@@ -294,7 +294,7 @@ sequenceDiagram
 - Over the cap, or the bot is off → contact options (phone, WhatsApp, form) instead.
 
 ## 16. shop_tick periodic job
-Runs every minute. Each task is idempotent and writes `JobRun`. A **separate watchdog** (its own systemd timer or an external uptime ping, not `shop_tick` itself) alerts the owner on Telegram + email when there is no successful run for **10 minutes**. (plan-006 S19 says 30 min for reconcile: aligned to 10 in v2.2.)
+Runs every minute from a loop container, under a PostgreSQL advisory lock. Each task is idempotent, has its own `max_age`, and writes one `JobRun` row. A **separate watchdog container** (not `shop_tick` itself) alerts the owner on Telegram + email, calling the adapters directly (not the outbox), when a task has no ok run within its `max_age` (default **10 min**; PayPal reconcile 30 min, plan-006 S19). `/healthz` returns 503 for an outside uptime monitor.
 
 | Task | Does |
 |---|---|

@@ -4,7 +4,8 @@ _Status: draft v0.1 · links: [overview](00-overview.md)_
 
 | Area | Requirement |
 |---|---|
-| Mobile | Storefront and portal fully usable at 360 px. Tap targets ≥ 44 px. No horizontal scroll. |
+| Mobile | **Mobile first everywhere** (storefront, checkout, account, portal, emails). Checked at 360 / 390 / 768 / 1280 px, tap targets ≥ 44 px, no horizontal scroll, inputs ≥ 16 px. Full rules and definition of done: [D0009](../decisions/0009-mobile-first.md). |
+| Code quality | SOLID principles applied the Django way (views thin, services own rules, adapters for outside services, one-way app dependencies): [D0008](../decisions/0008-solid-coding-principles.md). |
 | Speed | Storefront pages load in < 2.5 s (LCP) on 4G. Images are resized and served as WebP/AVIF with lazy loading. |
 | SEO | Server-rendered HTML, `/it/` + `/en/` URLs with `hreflang`, sitemap, product structured data, meta per language. |
 | Security | HTTPS only. PayPal secret on the server only. Prices checked on the server. CSRF on all forms. Portal login with strong passwords, rate-limited, and optional 2FA for the owner. |
@@ -16,6 +17,6 @@ _Status: draft v0.1 · links: [overview](00-overview.md)_
 | Staff alerts | Telegram bot (Q31). Bot token only in `.env`. Only linked portal users get messages. Messages carry the order number, total and a portal link, **no customer address or phone**. |
 | Analytics | Cookie-free self-hosted analytics (Umami or Plausible, Q32). No consent banner entry needed for it. |
 | AI chat bot | Read-only tools, server-side API key, rate limit + monthly spend cap, chats deleted after 30 days, provider named in the privacy policy ([13](13-ai-chat.md)). |
-| Backups | Daily DB backup, kept 30 days. Uploaded images backed up. Restore tested once before go-live. |
-| Monitoring | Error tracking, and a **Telegram** alert to the owner (email fallback) if a PayPal webhook fails or `shop_tick` stops. |
+| Backups | Daily DB backup, kept 30 days. Uploaded images backed up. **Encrypted and stored off the VPS on the owner's Google Drive.** Restore tested once before go-live. |
+| Monitoring | Error tracking (**Sentry EU**, no personal data), an outside uptime check (**UptimeRobot**), and a **Telegram** alert to the owner (email fallback) if a PayPal webhook fails or `shop_tick` stops. |
 | Browsers | Last 2 versions of Chrome, Safari (iOS), Firefox, Edge. |

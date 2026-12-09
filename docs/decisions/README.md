@@ -11,3 +11,5 @@ One file per decision: `NNNN-short-title.md` with Context, Decision, Consequence
 | [0005](0005-customer-auth-google-first.md) | Customer accounts |
 | [0006](0006-paypal-verification-gate.md) | PayPal verification gate |
 | [0007](0007-product-variants.md) | Product variants (SKU) |
+| [0008](0008-solid-coding-principles.md) | SOLID coding principles (Django way) |
+| [0009](0009-mobile-first.md) | Mobile first everywhere + checked definition of done |

@@ -1,6 +1,6 @@
 # Roadmap
 
-_v1.1 · 2026-12-09 · BRD v0.1 approved + interview round 2 (Q17–Q33, [BRD/00-overview.md §6.1](BRD/00-overview.md)) · decisions 0001–0007 accepted_
+_v1.1 · 2026-12-09 · BRD v0.1 approved + interview round 2 (Q17–Q33, [BRD/00-overview.md §6.1](BRD/00-overview.md)) · decisions 0001–0009 accepted (0008 SOLID, 0009 mobile first)_
 
 Before any plan: [architecture/](architecture/) holds the table structure, data flow and process flows that all plans share.
 

@@ -9,7 +9,7 @@ _Status: **accepted** · 2026-12-09_
 - One small team maintains it. The PayPal plan is already written for Django and DRF.
 
 ## Decision
-- **Backend:** Django (current LTS), PostgreSQL.
+- **Backend:** Django **6.1**, upgraded to **6.2 LTS** (April 2027) before go-live; PostgreSQL; Python 3.13. (Owner decision P1 in [plan-001](../plan-001/plan.md), 2026-12-09. Django 6 brings template partials for HTMX and built-in CSP.)
 - **Storefront:** Django templates that reuse the demo CSS as-is. The vanilla JS parts (cart drawer, filters, gallery) are kept and fed by the server.
 - **Portal:** Django templates + **HTMX** for in-place updates (confirm, collect, add a line) without a SPA. Small UI state is handled by a little vanilla JS or Alpine.js.
 - **API:** a small DRF (or Ninja) API only where JS needs JSON: PayPal create and capture, cart, live search.

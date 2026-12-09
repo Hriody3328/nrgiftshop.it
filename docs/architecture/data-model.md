@@ -18,9 +18,10 @@ _Links: [D0003 FIFO](../decisions/0003-inventory-costing-fifo.md) · [D0004 ledg
 | `accounts` | 001, 007 | User, CustomerProfile, Address, ConsentRecord, WishlistItem (+ allauth tables) |
 | `audit` | 001 | ActivityLog |
 | `notify` | 001 | NotificationOutbox, TelegramLink |
+| `core` | 001 | JobRun, WatchdogIncident (+ tick registry, healthz, watchdog, money helper, private media) |
 | `catalogue` | 002 | Category, Occasion, Recipient, Product, ProductImage, ProductOption, OptionValue, Variant |
 | `stock` | 004 (005 WP6 contract) | Supplier, SupplierCredit, Purchase, PurchaseLine, StockLot, VariantStock, StockReservation, StockMovement, OrderLineLot, DamagedLot |
-| `shop` | 005 | ShopSettings, ShippingMethod, CapZone, JobRun |
+| `shop` | 005 | ShopSettings, ShippingMethod, CapZone |
 | `cart` | 005 | Cart, CartItem |
 | `orders` | 005 | Order, OrderLine, **OrderLineCost** (owner-only), OrderEvent |
 | `payments` | 005 (base), 006 (PayPal) | Payment, OrderCredit, PaymentAttempt, RefundAttempt, PayPalWebhookEvent |
@@ -81,7 +82,8 @@ Analytics (Umami / Plausible) runs in its **own database** on the VPS. It holds 
 | **ShopSettings** (singleton) | free_shipping_threshold (60), deposit_pct (30), deposit_min (10), deposit_full_below, auto_confirm_on_deposit (true), pay_later_limit (150), ab_expiry_minutes (30), c_expiry_hours (48), options_enabled, max_open_unpaid (3), refused_deposit_default `keep\|refund`, **purchase_rates_include_vat** (true), return_window_days (30), return_shipping_payer, review_requires_purchase (true), review_pre_approval (false), review_request_days (5), staff_can_hide_reviews (false), low_stock_digest_hour (8), shop info (name, P.IVA, address, phone, hours: Q8) |
 | **ShippingMethod** | code `standard\|express\|pickup`, name_it/en, fee (5.90 / 9.90 / 0), cost_to_shop, cutoff_time, carrier `sendcloud\|own_staff\|none`, active |
 | **CapZone** | kind `express\|cod`, cap |
-| **JobRun** | name (`shop_tick`), started_at, finished_at, ok, detail | Heartbeat. Checked by an **external watchdog** (separate systemd timer / uptime ping), because a dead job cannot alert by itself. One threshold: 10 min. |
+| **JobRun** (`core`, plan-001) | task (registry name), started_at, finished_at, ok, detail | One row per task run; each registry task has its own `max_age` (default 10 min; PayPal reconcile 30 min). Pruned after 14 days. `shop_tick` holds a PostgreSQL advisory lock so runs never overlap. |
+| **WatchdogIncident** (`core`, plan-001) | task, opened_at, alerted_at, closed_at | Partial unique: one open incident per task. The **watchdog container** alerts the owner by calling the mail and Telegram adapters **directly** (not the outbox, which needs the tick). `/healthz` returns 503 for an outside uptime monitor. |
 
 ## 6. Cart and orders (`cart`, `orders`, plan-005)
 | Table | Key fields | Rules |

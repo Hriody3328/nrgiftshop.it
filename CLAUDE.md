@@ -42,6 +42,11 @@ Before writing any file, check that the path is under this project root. Reading
 - No path may confirm an order or record PayPal money without a verified PayPal capture: [D0006](docs/decisions/0006-paypal-verification-gate.md), [plan-006](docs/plan-006/plan.md), [plan-005](docs/plan-005/plan.md).
 - Every plan that touches orders, payments, refunds, coupons, stock or delivery gets an **independent adversarial review** (architect agent) before it is called final.
 
+## 6a. Code quality and mobile (mandatory)
+- **SOLID, the Django way** ([D0008](docs/decisions/0008-solid-coding-principles.md)): thin views; forms / serializers validate; **services** own business rules and transactions; **selectors** for reads; models hold data + DB constraints; outside services behind `integrations/*` adapters with a `Protocol`; one-way app dependencies, lower layers talk up only through hooks. No business logic in views, templates, admin or `save()`.
+- **Mobile first everywhere** ([D0009](docs/decisions/0009-mobile-first.md)): build for 360 px first. UI work is done only when `ui-verifier` has checked 360 / 390 / 768 / 1280 px (no horizontal scroll, tap targets ≥ 44 px, no console errors) and Lighthouse mobile meets the thresholds.
+- Every plan names its service / selector / adapter files and lists the phone layout of each page.
+
 ## 7. Stack and docs lookup
 - Django + PostgreSQL, server-rendered templates + HTMX, DRF only where JS needs JSON ([D0001](docs/decisions/0001-stack-django-templates-htmx.md)). Load `.claude/skills/stack-django-drf` before writing or reviewing Django code.
 - Look up library APIs (Django, DRF, allauth, PayPal…) with context7 instead of guessing. Say so when something could not be checked.
