@@ -11,7 +11,6 @@
 - [ ] plan-005 v2.1 also: D1 (B/C only Express or Pickup), D2 (staff cancel unpaid only), D4 (release on refused), D6 counter sale, D7 owner override to C
 - [ ] plan-006 v2.2: related_capture → related_payment, watchdog threshold 10 min
 - [ ] plan-007 … plan-015 + plan-016 AI chat bot (see docs/ROADMAP.md)
-- [ ] Owner: create GitHub private repo, give URL (Q18)
 - [ ] Owner: AI provider API for plan-016
 - [x] First git commit (user asked 2026-12-09; overrides Q17)
 - [ ] plan-006 WP1 PayPal client

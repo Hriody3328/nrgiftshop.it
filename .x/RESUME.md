@@ -5,7 +5,7 @@ _Last updated: 2026-12-09_
 Build NR Gift Shop: dynamic Django shop (IT/EN, PayPal, offers, coupons, reviews, returns) + mobile-first staff portal (orders, payment ledger, FIFO stock, profit reports), matching web-demo-templates/.
 
 ## Where it stopped
-- Project made self-contained (root CLAUDE.md, .claude/skills+agents, memory in .x/.memory, git init on main; first commit done 2026-12-09 at the user's request).
+- Project made self-contained (root CLAUDE.md, .claude/skills+agents, memory in .x/.memory, git init on main; first commit done 2026-12-09 at the user's request; remote origin = https://github.com/Hriody3328/nrgiftshop.it (private), main pushed).
 - plan-005 v2 and plan-006 v2.1 written and adversarially reviewed. Owner confirmed P1–P4 (keep deposit on refused delivery, C expires after 48h, counter sale in plan-008, cancel request plan-007/008).
 BRD v0.1 (docs/BRD/00–12) approved. Decisions 0001–0005 accepted. docs/ROADMAP.md v1.0 has 15 plans in 6 milestones. No code yet, no git repo yet.
 
@@ -20,7 +20,6 @@ BRD v0.1 (docs/BRD/00–12) approved. Decisions 0001–0005 accepted. docs/ROADM
 3. When all docs are done, wait for the user's go-ahead to build.
 
 ## Open questions for the user
-- GitHub repo URL (owner will create it).
 - AI provider API for plan-016.
 - Q23 VAT regime (accountant).
 - Q8 real company data (P.IVA, address, PayPal Business, Google OAuth): needed only for plan-015 go-live.
