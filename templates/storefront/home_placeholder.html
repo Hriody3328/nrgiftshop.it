@@ -1,0 +1,26 @@
+{% extends "storefront/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "NR Gift Shop Firenze — Italian gifts, hand-picked" %}{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-in">
+      <div class="hero-txt">
+        <span class="eyebrow">{% translate "Welcome to Florence" %}</span>
+        <h1>{% blocktranslate %}The right gift, <em>made in Italy.</em>{% endblocktranslate %}</h1>
+        <p>{% translate "Flowers, sweets, Florentine leather and small handmade treasures. You choose, we take care of the wrapping." %}</p>
+        <div class="cta">
+          <a class="btn btn-red" href="#">{% translate "Discover the shop" %}</a>
+          <a class="btn btn-line" href="#">{% translate "Gift boxes" %}</a>
+        </div>
+      </div>
+      <div class="hero-img hero-logo"><img src="{% static 'storefront/img/logo.jpg' %}" alt="NR Gift Shop Firenze" width="320" height="320"></div>
+    </div>
+  </div>
+</section>
+<section class="sec soft u-py-48">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>{% translate "The shop is opening soon" %}</h2><p>{% translate "Products, offers and online ordering are coming. Come back in a few days." %}</p></div></div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,160 @@
+"""Mobile layout checks (plan-001 M1 / T22) at 360, 390, 768 and 1280 px.
+
+Per page and width: no horizontal scroll, tap targets >= 44 px, form fields >= 16 px
+(no iOS zoom), no console errors. Screenshots go to .x/.tmp/e2e/.
+"""
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Browser, BrowserContext, Page
+
+pytestmark = pytest.mark.mobile
+
+WIDTHS = [360, 390, 768, 1280]
+PUBLIC_PAGES = ["/it/", "/en/", "/accounts/login/"]
+PORTAL_PAGE = "/portal/"
+MIN_TAP = 44
+MIN_FONT_PX = 16
+HEIGHT = 800
+
+# Returns a list of problem descriptions found in the current document.
+CHECK_JS = """
+({minTap, minFont}) => {
+  const problems = [];
+  const describe = (el) => {
+    const id = el.id ? '#' + el.id : '';
+    const cls = typeof el.className === 'string' && el.className
+      ? '.' + el.className.trim().split(/\\s+/).join('.') : '';
+    const text = (el.innerText || el.value || el.getAttribute('aria-label') || '')
+      .trim().slice(0, 30);
+    return `${el.tagName.toLowerCase()}${id}${cls} "${text}"`;
+  };
+  const isVisible = (el) => {
+    if (el.closest('[hidden], [inert], [aria-hidden="true"], template')) return false;
+    const style = getComputedStyle(el);
+    if (style.visibility === 'hidden' || style.display === 'none') return false;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return false;
+    // Off-canvas (slide-in menu while closed) is not tappable.
+    if (rect.right <= 0 || rect.left >= window.innerWidth) return false;
+    return true;
+  };
+  const isInlineTextLink = (el) =>
+    el.tagName === 'A' &&
+    getComputedStyle(el).display === 'inline' &&
+    !!el.closest('p, li, td, dd, label, small, figcaption');
+  const isSkipLink = (el) =>
+    el.tagName === 'A' && /skip/i.test(el.className + ' ' + (el.getAttribute('href') || ''));
+
+  if (document.documentElement.scrollWidth > window.innerWidth) {
+    problems.push(
+      `horizontal scroll: scrollWidth ${document.documentElement.scrollWidth} > ` +
+      `innerWidth ${window.innerWidth}`);
+  }
+
+  const clickable = document.querySelectorAll(
+    'a[href], button, input:not([type="hidden"]), select, [role="button"]');
+  for (const el of clickable) {
+    if (!isVisible(el) || isInlineTextLink(el) || isSkipLink(el)) continue;
+    let target = el;
+    // Checkboxes / radios are tapped through their label.
+    if (el.tagName === 'INPUT' && ['checkbox', 'radio'].includes(el.type)) {
+      const forLabel = el.id && document.querySelector(`label[for="${el.id}"]`);
+      target = el.closest('label') || forLabel || el;
+    }
+    const rect = target.getBoundingClientRect();
+    if (rect.width < minTap - 0.5 || rect.height < minTap - 0.5) {
+      problems.push(
+        `tap target ${Math.round(rect.width)}x${Math.round(rect.height)} px: ${describe(target)}`);
+    }
+  }
+
+  const fields = document.querySelectorAll(
+    'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])' +
+    ':not([type="submit"]):not([type="button"]), select, textarea');
+  for (const el of fields) {
+    if (!isVisible(el)) continue;
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    if (size < minFont) problems.push(`font-size ${size}px < ${minFont}px: ${describe(el)}`);
+  }
+  return problems;
+}
+"""
+
+
+@pytest.fixture
+def make_context(browser: Browser) -> Iterator:
+    contexts: list[BrowserContext] = []
+
+    def _make(width: int) -> BrowserContext:
+        context = browser.new_context(
+            viewport={"width": width, "height": HEIGHT},
+            has_touch=width < 768,
+            is_mobile=width < 768,
+        )
+        contexts.append(context)
+        return context
+
+    yield _make
+    for context in contexts:
+        context.close()
+
+
+def _watch_console(page: Page) -> list[str]:
+    errors: list[str] = []
+    page.on(
+        "console",
+        lambda msg: (
+            errors.append(f"console.{msg.type}: {msg.text}") if msg.type == "error" else None
+        ),
+    )
+    page.on("pageerror", lambda exc: errors.append(f"pageerror: {exc}"))
+    return errors
+
+
+def _login_as_owner(page: Page, base_url: str, email: str, password: str) -> None:
+    page.goto(f"{base_url}/accounts/login/")
+    page.fill("input[name='login']", email)
+    page.fill("input[name='password']", password)
+    with page.expect_navigation():
+        page.locator("form button[type='submit']").first.click()
+
+
+def _slug(path: str) -> str:
+    return path.strip("/").replace("/", "_") or "root"
+
+
+def _check_page(page: Page, base_url: str, path: str, width: int, shots: Path) -> None:
+    errors = _watch_console(page)
+    page.goto(f"{base_url}{path}", wait_until="networkidle")
+    page.screenshot(path=str(shots / f"{_slug(path)}-{width}.png"), full_page=True)
+    problems = page.evaluate(CHECK_JS, {"minTap": MIN_TAP, "minFont": MIN_FONT_PX})
+    problems += errors
+    assert not problems, f"{path} @ {width}px:\n  " + "\n  ".join(problems)
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("path", PUBLIC_PAGES)
+def test_public_page_layout(
+    make_context, e2e_base_url: str, screenshot_dir: Path, path: str, width: int
+) -> None:
+    page = make_context(width).new_page()
+    _check_page(page, e2e_base_url, path, width, screenshot_dir)
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_portal_home_layout(
+    make_context,
+    e2e_base_url: str,
+    owner_credentials: tuple[str, str],
+    screenshot_dir: Path,
+    width: int,
+) -> None:
+    page = make_context(width).new_page()
+    _login_as_owner(page, e2e_base_url, *owner_credentials)
+    assert page.url.rstrip("/").endswith(PORTAL_PAGE.rstrip("/")), (
+        f"owner login did not land on {PORTAL_PAGE}: {page.url}"
+    )
+    _check_page(page, e2e_base_url, PORTAL_PAGE, width, screenshot_dir)

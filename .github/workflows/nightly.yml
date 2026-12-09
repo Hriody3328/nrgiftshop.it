@@ -1,0 +1,77 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: nrgift
+          POSTGRES_PASSWORD: nrgift
+          POSTGRES_DB: nrgift_nightly
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nrgift -d nrgift_nightly"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://nrgift:nrgift@localhost:5432/nrgift_nightly
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      DJANGO_READ_DOTENV: "0"
+      SECRET_KEY: nightly-only-key
+      PGPASSWORD: nrgift
+      E2E_BASE_URL: http://localhost:8000
+      E2E_OWNER_EMAIL: e2e-owner@example.it
+      E2E_OWNER_PASSWORD: E2e-Owner-Pass-12345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: uv sync --frozen
+      - name: Install Chromium for Playwright
+        run: uv run playwright install --with-deps chromium
+      - name: Prepare database and owner
+        run: |
+          psql -h localhost -U nrgift -d nrgift_nightly \
+            -c "CREATE EXTENSION IF NOT EXISTS btree_gist" -c "CREATE EXTENSION IF NOT EXISTS pg_trgm"
+          uv run python manage.py migrate --noinput
+          uv run python manage.py createcachetable
+          uv run python manage.py create_owner --email "$E2E_OWNER_EMAIL" --password "$E2E_OWNER_PASSWORD"
+      - name: Start the app
+        run: |
+          nohup uv run python manage.py runserver 0.0.0.0:8000 --noreload > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null http://localhost:8000/it/ && exit 0
+            sleep 1
+          done
+          cat server.log
+          exit 1
+      - name: Mobile layout tests
+        run: uv run pytest tests/e2e -m mobile -v
+      - name: Lighthouse CI (mobile)
+        run: npx --yes @lhci/cli@0.15.x autorun --config=lighthouserc.json
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-reports
+          path: |
+            .x/.tmp/e2e/
+            .x/.tmp/lhci/
+          if-no-files-found: ignore

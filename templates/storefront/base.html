@@ -1,0 +1,29 @@
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}NR Gift Shop Firenze{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{% translate "Italian gifts hand-picked in Florence: flowers, sweets, leather goods, jewellery and gift boxes. Shipping across Italy." %}{% endblock %}">
+  {% include "partials/hreflang.html" %}
+  <link rel="icon" href="{% static 'storefront/img/logo.jpg' %}">
+  <link rel="preload" href="{% static 'storefront/fonts/inter-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'storefront/css/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/utilities.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body data-page="{% block page_key %}home{% endblock %}">
+  <a class="skip" href="#main">{% translate "Skip to content" %}</a>
+  <div class="topbar">{% blocktranslate %}<b>Free</b> shipping across Italy over €60 · Gift wrapping always included{% endblocktranslate %}</div>
+  {% include "storefront/partials/header.html" %}
+  {% include "storefront/partials/mobile_menu.html" %}
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+  {% include "storefront/partials/footer.html" %}
+  {% include "storefront/partials/cookie_bar.html" %}
+  <script src="{% static 'storefront/js/storefront.js' %}" defer></script>
+  {% block extra_body %}{% endblock %}
+</body>
+</html>

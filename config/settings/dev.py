@@ -1,0 +1,25 @@
+from .base import *  # noqa: F403
+from .base import env
+
+DEBUG = True
+SECRET_KEY = env.str("SECRET_KEY", default="dev-insecure-key-change-me")
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+DATABASES = {
+    "default": env.db("DATABASE_URL", default="postgres://nrgift:nrgift@localhost:5432/nrgift_dev")
+}
+
+# Console by default; set EMAIL_HOST (e.g. a mail catcher on port 1025) to send there.
+_email_host = env.str("EMAIL_HOST", default="")
+if _email_host:
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "OPTIONS": {
+                "host": _email_host,
+                "port": env.int("EMAIL_PORT", default=1025),
+                "timeout": 10,
+            },
+        }
+    }
+else:
+    MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}

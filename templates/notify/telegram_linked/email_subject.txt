@@ -1,0 +1,1 @@
+{% if LANGUAGE_CODE == "it" %}Telegram collegato{% else %}Telegram linked{% endif %}

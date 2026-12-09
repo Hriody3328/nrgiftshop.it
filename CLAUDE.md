@@ -21,10 +21,11 @@ Before writing any file, check that the path is under this project root. Reading
 3. Or simply run `/resume`. Save state with `/checkpoint` before stopping or `/clear`.
 4. Do not rely on chat history from another PC. If a fact is not in the repo, it is not known: ask the user instead of guessing.
 
-## 3. Current phase: DOCUMENTATION ONLY
-- **Do not write application code, scaffold Django, run migrations or start `/orchestrate`** until the user explicitly says to build.
-- The work now is finishing the plan docs in ROADMAP order (v1.1, 16 plans). plan-006 is done; plan-005 v2 is done but needs a v2.1 revision for variants (D0007).
-- Do not commit until all plans are written (BRD 00 Q17).
+## 3. Current phase: BUILD plan by plan
+- 2026-12-09: the project lead said to build **plan-001 (Project setup)**. Build only plans the user has approved for building; every other plan stays documentation until the user says so.
+- Plans still to write follow ROADMAP order (v1.1, 16 plans). plan-005 needs v2.1 (variants, D0007), plan-006 needs v2.2.
+- Commit or push only when the user asks (BRD 00 Q17 is superseded: the user asked for commits).
+- Local dev without Docker on this PC: PostgreSQL 17 on localhost, role `nrgift`, db `nrgift_dev` (credentials only in `.env`, never read or print it).
 
 ## 4. Language
 - Reply to the user in **Bangla (Bengali script)**, even when they write in romanized Bangla or English. Keep code, commands, paths and technical terms in English.

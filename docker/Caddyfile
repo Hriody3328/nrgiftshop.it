@@ -1,0 +1,58 @@
+# Caddy 2: HTTPS (automatic), reverse proxy to gunicorn, static + public media served directly.
+# SITE_DOMAIN defaults to the production domain; set it to "localhost" for a local test.
+
+{$SITE_DOMAIN:nrgiftshop.it} {
+	encode zstd gzip
+
+	# Access log: JSON, no query strings (plan-001 S4), no cookies / auth headers,
+	# daily roll, files older than 14 days (336h) are deleted.
+	log {
+		output file /var/log/caddy/access.log {
+			roll_at 00:00
+			roll_keep 400
+			roll_keep_for 336h
+		}
+		format filter {
+			wrap json
+			request>uri regexp \?.* ""
+			request>headers>Cookie delete
+			request>headers>Authorization delete
+			request>headers>Referer delete
+			resp_headers>Set-Cookie delete
+		}
+	}
+
+	# Collected static files (copied into the volume by the static-sync service).
+	handle_path /static/* {
+		root * /srv/static
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Public media only (product images). MEDIA_URL=/media/ maps to MEDIA_ROOT/public.
+	# The private media volume is not mounted in this container.
+	handle_path /media/* {
+		root * /srv/media/public
+		header Cache-Control "public, max-age=86400"
+		header X-Content-Type-Options "nosniff"
+		file_server
+	}
+
+	# Liveness probe is for the Docker healthcheck only (gunicorn directly); never public.
+	# /healthz (DB + stale tasks, body {"status": ...}) stays public for the uptime monitor.
+	@live path /healthz/live /healthz/live/*
+	respond @live 404
+
+	# Everything else goes to Django. Security headers (CSP, HSTS, X-Frame-Options,
+	# Referrer-Policy) are set by Django and passed through untouched.
+	handle {
+		reverse_proxy web:8000 {
+			# Real client IP for allauth rate limits (ALLAUTH_TRUSTED_PROXY_COUNT=1).
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+}
+
+www.{$SITE_DOMAIN:nrgiftshop.it} {
+	redir https://{$SITE_DOMAIN:nrgiftshop.it}{uri} permanent
+}

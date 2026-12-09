@@ -1,0 +1,15 @@
+{% if attrs.form.non_field_errors %}
+<ul class="errorlist" role="alert">{% for error in attrs.form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+{% endif %}
+{% for field in attrs.form %}{% if field.is_hidden %}{{ field }}{% else %}
+<div class="fld{% if field.errors %} has-error{% endif %}">
+  {% if field.widget_type == "checkbox" %}
+  <label class="chk" for="{{ field.id_for_label }}">{{ field }}<span>{{ field.label }}</span></label>
+  {% else %}
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {{ field }}
+  {% endif %}
+  {% for error in field.errors %}<p class="err" id="{{ field.auto_id }}_error{{ forloop.counter }}">{{ error }}</p>{% endfor %}
+  {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+</div>
+{% endif %}{% endfor %}

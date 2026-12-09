@@ -1,0 +1,24 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Telegram alerts" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Telegram alerts" %}</h1>
+{% if linked %}
+<p>{% translate "Telegram is linked to your account." %}</p>
+<form method="post" action="{% url 'notify:unlink' %}">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-secondary">{% translate "Unlink Telegram" %}</button>
+</form>
+{% else %}
+<p>{% translate "Telegram is not linked." %}</p>
+{% endif %}
+{% if deep_link %}
+<p>{% translate "Open the link in Telegram and press Start. It works once, for 10 minutes." %}</p>
+<p><a class="btn btn-primary" href="{{ deep_link }}" rel="noopener">{% translate "Open Telegram" %}</a></p>
+{% else %}
+<form method="post" action="{% url 'notify:link' %}">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-primary">{% translate "Get a link code" %}</button>
+</form>
+{% endif %}
+{% endblock %}

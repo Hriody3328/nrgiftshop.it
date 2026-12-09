@@ -1,0 +1,7 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{{ item.label }}{% endblock %}
+{% block content %}
+<h1 class="p-h1">{{ item.label }}</h1>
+<p class="p-text">{% blocktranslate with plan=item.plan %}Coming in {{ plan }}.{% endblocktranslate %}</p>
+{% endblock %}

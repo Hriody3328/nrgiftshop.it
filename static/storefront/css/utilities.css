@@ -1,0 +1,47 @@
+/* Storefront additions on top of the untouched demo style.css: replaces the demo's inline styles. */
+.u-mt-56 { margin-top: 56px; }
+.u-pt-8 { padding-top: 8px; }
+.u-py-48 { padding-top: 48px; padding-bottom: 48px; }
+.u-mb-8 { margin: 0 0 8px; }
+
+/* skip link */
+.skip { position: absolute; left: 8px; top: -60px; z-index: 100; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 10px; }
+.skip:focus { top: 8px; }
+
+/* language switch (POST to Django set_language) */
+.lang { display: inline-flex; margin: 0; border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.lang button { min-width: 44px; height: 44px; border-radius: 999px; font-size: 13px; font-weight: 600; letter-spacing: .06em; color: var(--muted); }
+.lang button.on { background: var(--ink); color: #fff; }
+.lang button:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+.mmenu .lang { align-self: flex-start; margin-top: 20px; }
+
+/* mobile menu: the demo search form + tap targets */
+.mmenu .f { margin: 0 0 8px; }
+.mmenu .f input { width: 100%; height: 48px; border: 1px solid var(--line); border-radius: 999px; padding: 0 18px; font-size: 16px; background: var(--soft); }
+.mmenu { overflow-y: auto; padding-bottom: max(20px, env(safe-area-inset-bottom)); padding-top: max(20px, env(safe-area-inset-top)); }
+.mmenu .x { width: 44px; height: 44px; display: grid; place-items: center; }
+
+/* footer tap targets on phones */
+.footer ul a { display: inline-block; padding: 10px 0; min-width: 44px; }
+.f-legal a { display: inline-block; padding: 12px 4px; }
+.news input { font-size: 16px; }
+.cookie .btn { min-height: 44px; }
+.cookie { bottom: max(24px, env(safe-area-inset-bottom)); }
+@media (max-width: 640px) { .cookie { left: 12px; right: 12px; width: auto; bottom: max(12px, env(safe-area-inset-bottom)); } }
+
+/* placeholder home */
+.hero-logo { display: grid; place-items: center; min-height: 320px; background: var(--gold-l); }
+.hero-logo img { width: min(60%, 320px); border-radius: 24px; }
+.hsearch input { font-size: 16px; }
+.hicons { align-items: center; }
+@media (max-width: 960px) { .header .lang { display: none; } }
+.noscroll { overflow: hidden; }
+
+/* 360 px: the header must fit burger + logo + three icons, so the wordmark hides (logo stays) */
+@media (max-width: 420px) { .header .brand span { display: none; } }
+.footer ul a { padding: 12px 0; min-height: 44px; }
+.lang button { height: 44px; }
+
+/* desktop nav: 44 px tap height without changing the demo look */
+.hnav { align-items: center; }
+.hnav a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; }

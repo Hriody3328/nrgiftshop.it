@@ -1,5 +1,5 @@
 # Resume
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-09 (plan-001 built)_
 
 ## Current goal
 Build NR Gift Shop: dynamic Django shop (IT/EN, PayPal, offers, coupons, reviews, returns) + mobile-first staff portal (orders, payment ledger, FIFO stock, profit reports), matching web-demo-templates/.
@@ -13,11 +13,16 @@ BRD v0.1 (docs/BRD/00–12) approved. Decisions 0001–0005 accepted. docs/ROADM
 
 - docs/architecture/ added (data-model, data-flow, process-flows) v0.2 after adversarial review; owner decisions D1–D8 in BRD 00 §6.2. Review follow-ups for plan-005 v2.1 / plan-006 v2.2 are in data-model.md §13 and .x/.task/tasks.md.
 
+## plan-001 build (2026-12-09)
+- User said "project setup ta kore felo": plan-001 v1.3 BUILT (not yet committed). Django 6.1.4, allauth 65.23.1, psycopg 3.3, Python 3.13, uv.
+- Local dev without Docker: PostgreSQL 17 on localhost, role `nrgift` (CREATEDB), db `nrgift_dev`, extensions btree_gist + pg_trgm in nrgift_dev and template1. `.env` written (never read it). `.env.example` is blocked by a deny rule; Docker/backup keys live in docker/prod.env.example.
+- Verified by me: check, makemigrations --check, ruff, mypy, lint-imports, pytest 147 passed + 16 e2e skipped; Playwright mobile e2e 16/16 at 360/390/768/1280 (owner e2e-owner@example.it, password in .x/.tmp/e2e_pw.txt); Lighthouse mobile /it/ perf 0.98 a11y 0.94, login 0.96 / 1.0; /healthz 200 after shop_tick, /healthz/live 200.
+- Review: reviewer + security-auditor; 12 confirmed findings fixed in one round (health deadlock, SMTP timeout, admin loop, fallback address, prod required keys, atomic fallback, poll savepoints, create_owner validation, create_superuser, log redaction, /portal/telegram/ page, infra hardening).
+- NOT verified (no Docker on this PC, nothing pushed): Docker image build, compose, Caddy validate, backup/restore (T34), GitHub Actions. gettext missing: .po/.mo made with polib — run makemessages/compilemessages on a PC with gettext.
+
 ## Next steps
-**DOCS ONLY — do not build or write code until the user explicitly says so.**
-1. Write the remaining plan docs with /plan-new in ROADMAP v1.1 order: 001, 002, 003, 004, then plan-005 v2.1 (variant revision), 007–014, 016, 015. plan-006 is done (v2.1).
-2. Do NOT commit until all plans are written (Q17).
-3. When all docs are done, wait for the user's go-ahead to build.
+1. Ask the user to commit + push plan-001 code; first GitHub Actions run will verify Docker/CI parts.
+2. Write remaining plan docs in ROADMAP v1.1 order: 002, 003, 004, plan-005 v2.1, plan-006 v2.2, 007–014, 016, 015. Build each only when the user says so.
 
 ## Open questions for the user
 - AI provider API for plan-016.

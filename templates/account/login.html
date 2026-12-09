@@ -1,0 +1,18 @@
+{% extends "account/base_entrance.html" %}
+{% load i18n allauth account %}
+{% block head_title %}{% trans "Sign in" %}{% endblock head_title %}
+{% block content %}
+    {% element h1 %}{% trans "Sign in" %}{% endelement %}
+    {% comment %}Signup is closed until plan-007: no "create account" text here.{% endcomment %}
+    {% url 'account_login' as login_url %}
+    {% element form form=form method="post" action=login_url tags="entrance,login" %}
+        {% slot body %}
+            {% csrf_token %}
+            {% element fields form=form %}{% endelement %}
+            {{ redirect_field }}
+        {% endslot %}
+        {% slot actions %}
+            {% element button type="submit" tags="prominent,login" %}{% trans "Sign in" %}{% endelement %}
+        {% endslot %}
+    {% endelement %}
+{% endblock content %}

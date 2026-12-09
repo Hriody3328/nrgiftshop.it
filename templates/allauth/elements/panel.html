@@ -1,0 +1,6 @@
+{% load allauth %}
+<section class="p-card p-panel">
+  <h2 class="p-h2">{% slot title %}{% endslot %}</h2>
+  {% slot body %}{% endslot %}
+  {% if slots.actions %}<div class="p-actions">{% for action in slots.actions %}{{ action }}{% endfor %}</div>{% endif %}
+</section>

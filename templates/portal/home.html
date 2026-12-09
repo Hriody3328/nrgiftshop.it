@@ -1,0 +1,11 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Home" %}{% endblock %}
+{% block content %}
+<h1 class="p-h1">{% translate "Home" %}</h1>
+<p class="p-text">{% translate "Today's overview will appear here. Coming in plan-008." %}</p>
+<div class="p-cards">
+  <div class="p-card"><b>{% translate "Orders" %}</b><span>{% translate "Coming in plan-008" %}</span></div>
+  <div class="p-card"><b>{% translate "Stock" %}</b><span>{% translate "Coming in plan-004" %}</span></div>
+</div>
+{% endblock %}

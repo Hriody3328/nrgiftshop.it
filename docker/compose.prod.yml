@@ -1,0 +1,165 @@
+# Production stack: caddy -> web (gunicorn), tick, watchdog, postgres, static + media volumes.
+#   docker compose -f docker/compose.prod.yml up -d --build
+# Secrets are split so each service only gets what it needs (see docker/prod.env.example):
+#   ../.env        web / tick / watchdog: SECRET_KEY, ALLOWED_HOSTS, SITE_URL, CSRF_TRUSTED_ORIGINS,
+#                  IP_HASH_SALT, OWNER_ALERT_EMAIL, DATABASE_URL (host "db") ...
+#   ../.env.db     db only: POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
+#   ../.env.backup backup only: DATABASE_URL, RESTIC_PASSWORD, RESTIC_REPOSITORY
+#
+# Nightly backup (host cron, 03:15):
+#   15 3 * * * cd /srv/nr-gift-shop && docker compose -f docker/compose.prod.yml run --rm backup
+# Restore (empty DB): docker compose -f docker/compose.prod.yml run --rm --entrypoint restore.sh backup
+name: nr-gift-shop
+
+x-web: &web
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+    target: prod
+  image: nr-gift-shop-web:latest
+  env_file: ../.env
+  environment: &web-env
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    MEDIA_ROOT: /data/media
+  restart: unless-stopped
+  init: true
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "14"
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-nrgiftshop.it}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - static:/srv/static:ro
+      - media_public:/srv/media/public:ro # the private media volume is deliberately NOT mounted
+      - caddy_data:/data
+      - caddy_config:/config
+      - caddy_logs:/var/log/caddy
+    depends_on:
+      static-sync:
+        condition: service_completed_successfully
+      web:
+        condition: service_healthy
+    logging: *logging
+
+  # One-shot: copy the static files baked into the image into the shared volume
+  # (a named volume is only seeded on first creation, so this keeps it current after a deploy).
+  static-sync:
+    <<: *web
+    user: root
+    command: ["sh", "-c", "cp -a /app/staticfiles/. /srv/static/"]
+    volumes:
+      - static:/srv/static
+    restart: "no"
+
+  web:
+    <<: *web
+    command:
+      - sh
+      - -c
+      - >
+        python manage.py migrate --noinput
+        && python manage.py createcachetable
+        && exec gunicorn config.wsgi:application
+        --bind 0.0.0.0:8000 --workers 3 --timeout 30
+        --access-logfile -
+        --access-logformat '%(t)s "%(m)s %(U)s %(H)s" %(s)s %(b)s %(L)s'
+    volumes:
+      - media_public:/data/media/public
+      - media_private:/data/media/private
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "/app/docker/healthcheck.py"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+  # tick / watchdog wait for web to be healthy. The web healthcheck is liveness only
+  # (/healthz/live: DB answers), and gunicorn starts only after `migrate`, so "healthy"
+  # means migrated. It must NOT depend on task freshness: that would be a deadlock
+  # (tasks never run -> web never healthy -> tick never starts).
+  tick:
+    <<: *web
+    command: ["/app/docker/loop.sh", "60", "python", "manage.py", "shop_tick"]
+    volumes:
+      - media_public:/data/media/public
+      - media_private:/data/media/private
+    depends_on:
+      db:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    logging: *logging
+
+  watchdog:
+    <<: *web
+    command: ["/app/docker/loop.sh", "120", "python", "manage.py", "watchdog"]
+    depends_on:
+      db:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    logging: *logging
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    env_file: ../.env.db # POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB (db only)
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db-init.sql:/docker-entrypoint-initdb.d/00-db-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  # Run on demand / from host cron (profile "backup"); never started by a plain `up`.
+  # pg_dump + media -> restic (encrypted) -> rclone remote "gdrive:" (owner's Google Drive).
+  backup:
+    profiles: ["backup"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: backup
+    image: nr-gift-shop-backup:latest
+    hostname: nrgift # restic filters snapshots by host; keep it stable
+    env_file: ../.env.backup # DATABASE_URL, RESTIC_PASSWORD, RESTIC_REPOSITORY (backup only)
+    environment:
+      RCLONE_CONFIG: /config/rclone/rclone.conf
+    volumes:
+      - ${RCLONE_CONFIG_DIR:-./rclone}:/config/rclone # rw: rclone refreshes the OAuth token
+      - media_public:/data/media/public:ro
+      - media_private:/data/media/private:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  pgdata:
+  static:
+  media_public:
+  media_private:
+  caddy_data:
+  caddy_config:
+  caddy_logs:

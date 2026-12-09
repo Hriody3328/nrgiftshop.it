@@ -1,0 +1,4 @@
+{% extends "portal/base.html" %}
+{% comment %}allauth pages (login, password, 2FA) are rendered inside the portal layout.
+allauth templates fill `head_title`, `content`, `extra_head` and `extra_body`.{% endcomment %}
+{% block title %}{% block head_title %}{% endblock head_title %}{% endblock title %}

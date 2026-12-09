@@ -4,9 +4,10 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
-- [ ] plan-001 (v1.2, build order WP0 → WP3 → rest) WP0 Skeleton · WP1 Tooling · WP2 Docker · WP3 Accounts · WP4 i18n · WP5 Storefront layout · WP6 Portal shell · WP7 Audit · WP8 Notify + integrations · WP9 Core job + health · WP10 CI + tests (T01–T34)
+- [x] plan-001 built (v1.3): WP0–WP10, review fixes applied, local checks green
+- [ ] plan-001: verify Docker build/compose/Caddy/backup-restore and GitHub Actions on first push
+- [ ] plan-001: run makemessages/compilemessages on a PC with gettext
 - [x] plan-001 owner decisions P1–P6 answered (Django 6.1→6.2 LTS, Google Drive backup, Sentry EU, UptimeRobot, anonymise, customer 7 days)
-- [ ] plan-001 final approval from owner
 - [ ] plan-007: GDPR delete = anonymise (P5); customer session 7 days (P6)
 - [ ] plan-015: UptimeRobot on /healthz (P4); Google Drive backup account + rclone token; monthly restore test
 - [ ] plan-001: confirm Django 6 CSP setting names and allauth trusted-proxy / rate-limit settings with context7 at build time

@@ -1,0 +1,2 @@
+{% load storefront_tags %}{% hreflang_links as alternates %}{% for code, url in alternates %}<link rel="alternate" hreflang="{{ code }}" href="{{ url }}">
+{% endfor %}{% if alternates %}<link rel="alternate" hreflang="x-default" href="{{ alternates.0.1 }}">{% endif %}

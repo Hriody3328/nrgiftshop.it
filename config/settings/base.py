@@ -1,0 +1,198 @@
+"""Settings shared by every environment. Secrets and hosts come from the environment."""
+
+from datetime import timedelta
+from pathlib import Path
+
+from django.utils.csp import CSP
+
+from config.env import BASE_DIR, env
+
+# --- Apps ---------------------------------------------------------------
+INSTALLED_APPS = [
+    # Custom admin config installs the owner-only admin site (apps.accounts.sites).
+    "apps.accounts.admin_config.OwnerAdminConfig",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django.contrib.postgres",
+    "allauth",
+    "allauth.account",
+    "allauth.mfa",
+    # Project apps. Direction: core <- audit <- accounts <- notify <- portal / storefront.
+    "apps.core",
+    "apps.audit",
+    "apps.accounts",
+    "apps.notify",
+    "apps.portal",
+    "apps.storefront",
+]
+
+# Order is fixed by plan-001 "Approach".
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
+    "apps.accounts.middleware.PortalLanguageMiddleware",
+    "apps.audit.middleware.AuditContextMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.template.context_processors.i18n",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+# --- i18n / time --------------------------------------------------------
+TIME_ZONE = "Europe/Rome"
+USE_TZ = True
+USE_I18N = True
+LANGUAGE_CODE = "it"
+LANGUAGES = [("it", "Italiano"), ("en", "English")]
+LOCALE_PATHS = [BASE_DIR / "locale"]
+
+# --- Static / media -----------------------------------------------------
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+
+MEDIA_URL = "/media/"
+MEDIA_ROOT = Path(env.str("MEDIA_ROOT", default=str(BASE_DIR / "media")))
+
+STORAGES = {
+    # Public media (product images): served by Caddy.
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {"location": str(MEDIA_ROOT / "public"), "base_url": MEDIA_URL},
+    },
+    # Private media (labels, return photos, receipts): never served by the web server.
+    "private": {
+        "BACKEND": "config.storage.PrivateFileSystemStorage",
+        "OPTIONS": {"location": str(MEDIA_ROOT / "private")},
+    },
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
+# --- Cache: shared by all gunicorn workers (allauth rate limits) --------
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+    }
+}
+
+# --- Auth ---------------------------------------------------------------
+AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
+]
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+LOGIN_URL = "account_login"
+LOGIN_REDIRECT_URL = "/portal/"
+LOGOUT_REDIRECT_URL = "/"
+
+# Staff / owner sessions expire after 12 h idle (customers: 7 days, set in plan-007).
+SESSION_COOKIE_AGE = int(timedelta(hours=12).total_seconds())
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+
+# allauth: email login, no username, no public signup (plan-007 opens it).
+ACCOUNT_ADAPTER = "apps.accounts.adapters.ClosedAccountAdapter"
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
+ACCOUNT_EMAIL_VERIFICATION = "none"  # internal users are created by the owner
+ACCOUNT_LOGOUT_REDIRECT_URL = "/"
+ACCOUNT_RATE_LIMITS = {
+    "login": "30/m/ip",
+    "login_failed": "10/m/ip,5/5m/key",
+}
+# Number of reverse proxies we control (Caddy = 1 in prod). 0 = ignore X-Forwarded-For.
+ALLAUTH_TRUSTED_PROXY_COUNT = env.int("ALLAUTH_TRUSTED_PROXY_COUNT", default=0)
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
+MFA_TOTP_ISSUER = "NR Gift Shop"
+
+# --- App settings read by later plans ----------------------------------
+SITE_URL = env.str("SITE_URL", default="http://localhost:8000")
+ADMIN_URL = env.str("ADMIN_URL", default="nr-control/").strip("/") + "/"
+IP_HASH_SALT = env.str("IP_HASH_SALT", default="dev-only-salt")
+TELEGRAM_BOT_TOKEN = env.str("TELEGRAM_BOT_TOKEN", default="")
+TELEGRAM_BOT_USERNAME = env.str("TELEGRAM_BOT_USERNAME", default="")
+OWNER_ALERT_EMAIL = env.str("OWNER_ALERT_EMAIL", default="")
+DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", default="NR Gift Shop <no-reply@localhost>")
+SENTRY_DSN = env.str("SENTRY_DSN", default="")
+
+# --- Content Security Policy (Django 6 built-in): no inline / eval scripts
+SECURE_CSP = {
+    "default-src": [CSP.SELF],
+    "script-src": [CSP.SELF],
+    "style-src": [CSP.SELF],
+    "img-src": [CSP.SELF, "data:"],
+    "font-src": [CSP.SELF],
+    "connect-src": [CSP.SELF],
+    "object-src": [CSP.NONE],
+    "base-uri": [CSP.SELF],
+    "frame-ancestors": [CSP.NONE],
+}
+
+# --- Logging: console only; log user ids, never emails ------------------
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"redact_email": {"()": "config.logging_filters.EmailRedactFilter"}},
+    "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "plain",
+            "filters": ["redact_email"],
+        }
+    },
+    "root": {"handlers": ["console"], "level": env.str("LOG_LEVEL", default="INFO")},
+}
+
+# Email uniqueness is a UniqueConstraint(Lower("email")), not unique=True on the field.
+SILENCED_SYSTEM_CHECKS = ["auth.W004"]
+
+# --- Notifications, tick, uploads (plan-001 WP7-WP9) -------------------
+# Client factories: swapped for fakes in tests (integrations/*/__init__.py).
+MAIL_CLIENT = "integrations.mail.client.DjangoMailClient"
+TELEGRAM_CLIENT = "integrations.telegram.client.TelegramBotClient"
+OUTBOX_MAX_ATTEMPTS = 5
+OUTBOX_BATCH_SIZE = 20
+OUTBOX_STALE_CLAIM_MINUTES = 15  # a row stuck in "sending" this long is retried
+TELEGRAM_LINK_TTL_MINUTES = 10
+TICK_LOCK_ID = 0x4E520001  # pg advisory lock key shared by every shop_tick run
+JOBRUN_KEEP_DAYS = 14
+UPLOAD_MAX_BYTES = 5 * 1024 * 1024

@@ -1,0 +1,244 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: nrgift
+          POSTGRES_PASSWORD: nrgift
+          POSTGRES_DB: nrgift_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nrgift -d nrgift_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://nrgift:nrgift@localhost:5432/nrgift_test
+      DJANGO_READ_DOTENV: "0"
+      PGPASSWORD: nrgift
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Create PostgreSQL extensions (app DB and template1 for the test DB)
+        run: |
+          for db in nrgift_test template1; do
+            psql -h localhost -U nrgift -d "$db" \
+              -c "CREATE EXTENSION IF NOT EXISTS btree_gist" \
+              -c "CREATE EXTENSION IF NOT EXISTS pg_trgm"
+          done
+      - name: Ruff lint
+        run: uv run ruff check .
+      - name: Ruff format
+        run: uv run ruff format --check .
+      - name: mypy
+        run: uv run mypy
+      - name: Import contracts
+        run: uv run lint-imports
+      - name: Migrations are up to date
+        run: uv run python manage.py makemigrations --check --dry-run
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.test
+      - name: Deploy check (prod settings, dummy env)
+        run: uv run python manage.py check --deploy --fail-level WARNING
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          SECRET_KEY: ci-only-0123456789-abcdefghijklmnopqrstuvwxyz-ZXCVBNMASDFGHJKL-qwertyuiop
+          ALLOWED_HOSTS: nrgiftshop.it
+          SITE_URL: https://nrgiftshop.it
+          IP_HASH_SALT: ci-only-salt-0123456789abcdef
+          OWNER_ALERT_EMAIL: owner@example.it
+      - name: Tests with coverage
+        run: uv run pytest --cov --cov-report=term-missing
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dummy .env for compose (env_file is required)
+        run: |
+          printf '%s\n' \
+            'SECRET_KEY=ci-dummy' 'ALLOWED_HOSTS=localhost' \
+            'DATABASE_URL=postgres://u:p@db:5432/d' > .env
+          printf '%s\n' 'POSTGRES_USER=u' 'POSTGRES_PASSWORD=p' 'POSTGRES_DB=d' > .env.db
+          printf '%s\n' 'DATABASE_URL=postgres://u:p@db:5432/d' \
+            'RESTIC_PASSWORD=ci' 'RESTIC_REPOSITORY=/repo' > .env.backup
+      - name: Compose files are valid
+        run: |
+          docker compose -f docker/compose.prod.yml config -q
+          docker compose -f docker/compose.dev.yml config -q
+      - name: Caddyfile is valid
+        run: |
+          docker run --rm -v "$PWD/docker/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Shell scripts parse
+        run: |
+          for f in docker/backup.sh docker/restore.sh; do bash -n "$f"; done
+          sh -n docker/loop.sh
+      - uses: docker/setup-buildx-action@v3
+      - name: Build prod image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: prod
+          load: true
+          tags: nr-gift-shop-web:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  e2e:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: nrgift
+          POSTGRES_PASSWORD: nrgift
+          POSTGRES_DB: nrgift_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nrgift -d nrgift_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://nrgift:nrgift@localhost:5432/nrgift_e2e
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      DJANGO_READ_DOTENV: "0"
+      SECRET_KEY: e2e-only-key
+      PGPASSWORD: nrgift
+      E2E_BASE_URL: http://localhost:8000
+      E2E_OWNER_EMAIL: e2e-owner@example.it
+      E2E_OWNER_PASSWORD: E2e-Owner-Pass-12345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Install Chromium for Playwright
+        run: uv run playwright install --with-deps chromium
+      - name: Prepare database and owner
+        run: |
+          psql -h localhost -U nrgift -d nrgift_e2e \
+            -c "CREATE EXTENSION IF NOT EXISTS btree_gist" -c "CREATE EXTENSION IF NOT EXISTS pg_trgm"
+          uv run python manage.py migrate --noinput
+          uv run python manage.py createcachetable
+          uv run python manage.py create_owner --email "$E2E_OWNER_EMAIL" --password "$E2E_OWNER_PASSWORD"
+      - name: Start the app
+        run: |
+          nohup uv run python manage.py runserver 0.0.0.0:8000 --noreload > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null http://localhost:8000/it/ && exit 0
+            sleep 1
+          done
+          cat server.log
+          exit 1
+      - name: Mobile layout tests
+        run: uv run pytest tests/e2e -m mobile -v
+      - name: Server log on failure
+        if: failure()
+        run: cat server.log
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: .x/.tmp/e2e/
+          if-no-files-found: ignore
+
+  backup-restore:
+    # T34: the backup script produces an encrypted repo and restore.sh restores it into an empty DB.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DB_URL: postgres://nrgift:nrgift@pg:5432
+      RESTIC_PASSWORD: ci-restic-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build prod and backup images
+        run: |
+          docker build -f docker/Dockerfile --target prod -t nr-gift-shop-web:ci .
+          docker build -f docker/Dockerfile --target backup -t nr-gift-shop-backup:ci .
+      - name: Start PostgreSQL (with db-init.sql) and migrate the source DB
+        run: |
+          docker network create t34
+          docker run -d --name pg --network t34 \
+            -e POSTGRES_USER=nrgift -e POSTGRES_PASSWORD=nrgift -e POSTGRES_DB=source \
+            -v "$PWD/docker/db-init.sql:/docker-entrypoint-initdb.d/00-db-init.sql:ro" \
+            postgres:17
+          for i in $(seq 1 30); do
+            docker exec pg pg_isready -U nrgift -d source && break
+            sleep 2
+          done
+          docker run --rm --network t34 \
+            -e DJANGO_SETTINGS_MODULE=config.settings.prod -e SECRET_KEY=ci-dummy \
+            -e ALLOWED_HOSTS=localhost -e DATABASE_URL="$DB_URL/source" \
+            nr-gift-shop-web:ci sh -c "python manage.py migrate --noinput && python manage.py createcachetable"
+          docker exec pg psql -U nrgift -d source \
+            -c "CREATE TABLE t34_marker (v text)" \
+            -c "INSERT INTO t34_marker VALUES ('t34-marker-row')"
+      - name: Backup to a local restic repository
+        run: |
+          mkdir -p media/public media/private repo restored
+          echo "public-t34" > media/public/hello.txt
+          echo "private-t34-secret" > media/private/label.txt
+          docker run --rm --network t34 --hostname nrgift \
+            -e DATABASE_URL="$DB_URL/source" -e RESTIC_PASSWORD -e RESTIC_REPOSITORY=/repo \
+            -v "$PWD/media:/data/media:ro" -v "$PWD/repo:/repo" \
+            nr-gift-shop-backup:ci
+      - name: Repository is encrypted (no plain text, no marker)
+        run: |
+          test -f repo/config
+          if grep -rla --exclude=config -e "t34-marker" -e "private-t34-secret" -e "public-t34" repo; then
+            echo "plain text found in the restic repository" >&2
+            exit 1
+          fi
+      - name: Restore into a fresh empty DB
+        run: |
+          docker exec pg createdb -U nrgift restored
+          docker run --rm --network t34 --hostname nrgift --entrypoint restore.sh \
+            -e DATABASE_URL="$DB_URL/restored" -e RESTIC_PASSWORD -e RESTIC_REPOSITORY=/repo \
+            -v "$PWD/repo:/repo" -v "$PWD/restored:/restore" \
+            nr-gift-shop-backup:ci
+      - name: Restored data matches
+        run: |
+          count="$(docker exec pg psql -U nrgift -d restored -Atc \
+            "SELECT count(*) FROM t34_marker WHERE v = 't34-marker-row'")"
+          test "$count" = "1"
+          diff media/public/hello.txt restored/data/media/public/hello.txt
+          diff media/private/label.txt restored/data/media/private/label.txt
+      - name: Restore refuses a non-empty DB
+        run: |
+          if docker run --rm --network t34 --hostname nrgift --entrypoint restore.sh \
+            -e DATABASE_URL="$DB_URL/restored" -e RESTIC_PASSWORD -e RESTIC_REPOSITORY=/repo \
+            -v "$PWD/repo:/repo" nr-gift-shop-backup:ci; then
+            echo "restore.sh must refuse a non-empty database" >&2
+            exit 1
+          fi

@@ -1,0 +1,35 @@
+{% load i18n %}
+<nav class="p-bottom" aria-label="{% translate 'Quick navigation' %}">
+  {% for item in nav.bottom|slice:":2" %}
+  <a class="p-tab{% if nav.active == item.key %} on{% endif %}" href="{{ item.url }}"{% if nav.active == item.key %} aria-current="page"{% endif %}>{% include "portal/partials/icon.html" with name=item.icon %}<span>{{ item.label }}</span></a>
+  {% endfor %}
+  <button class="p-tab p-plus" type="button" data-sheet-open="quick-sheet" aria-haspopup="dialog" aria-label="{% translate 'Quick add' %}">{% include "portal/partials/icon.html" with name="plus" %}</button>
+  {% for item in nav.bottom|slice:"2:" %}
+  <a class="p-tab{% if nav.active == item.key %} on{% endif %}" href="{{ item.url }}"{% if nav.active == item.key %} aria-current="page"{% endif %}>{% include "portal/partials/icon.html" with name=item.icon %}<span>{{ item.label }}</span></a>
+  {% endfor %}
+  <button class="p-tab" type="button" data-sheet-open="more-sheet" aria-haspopup="dialog">{% include "portal/partials/icon.html" with name="more" %}<span>{% translate "More" %}</span></button>
+</nav>
+
+<div class="p-sheet" id="quick-sheet" role="dialog" aria-modal="true" aria-label="{% translate 'Quick add' %}" inert>
+  <div class="p-sheet-bg" data-sheet-close></div>
+  <div class="p-sheet-panel">
+    <div class="p-sheet-head"><h2>{% translate "Quick add" %}</h2><button type="button" data-sheet-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button></div>
+    <div class="p-sheet-list">
+      {% for item in nav.quick_add %}<a href="{{ item.url }}">{{ item.label }}</a>{% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="p-sheet" id="more-sheet" role="dialog" aria-modal="true" aria-label="{% translate 'More' %}" inert>
+  <div class="p-sheet-bg" data-sheet-close></div>
+  <div class="p-sheet-panel">
+    <div class="p-sheet-head"><h2>{% translate "More" %}</h2><button type="button" data-sheet-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button></div>
+    <div class="p-sheet-list">
+      <a href="{{ nav.home.url }}">{{ nav.home.label }}</a>
+      {% for group in nav.groups %}
+      <h3>{{ group.label }}</h3>
+      {% for item in group.items %}<a href="{{ item.url }}">{{ item.label }}</a>{% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+</div>

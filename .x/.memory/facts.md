@@ -12,3 +12,4 @@ Conventions, gotchas and decisions learned while working. One bullet each, newes
 - Design source of truth: web-demo-templates/ (v4). Reuse its CSS as-is; tokens in assets/css/style.css :root.
 - Hard rule: order cannot be Delivered with balance > 0 (BRD 02 §2).
 - 2026-12-09 plan-001 owner decisions: Django 6.1 → 6.2 LTS; off-site backup = owner's Google Drive (restic encrypted, rclone); Sentry EU free; UptimeRobot free; GDPR delete = anonymise; customer session 7 days, staff 12 h idle.
+- 2026-12-09 plan-001 built: Django 6.1 uses MAILERS (EMAIL_BACKEND deprecated); admin = OwnerAdminConfig in apps/accounts/admin_config.py; tick registry in apps/core/tick_registry.py (apps register in AppConfig.ready); /healthz (public, status only) vs /healthz/live (Docker); prod requires SECRET_KEY, DATABASE_URL, ALLOWED_HOSTS, IP_HASH_SALT, OWNER_ALERT_EMAIL; prod secrets split .env / .env.db / .env.backup.

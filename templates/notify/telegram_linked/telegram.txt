@@ -1,0 +1,1 @@
+{% if LANGUAGE_CODE == "it" %}Telegram collegato: riceverai qui gli avvisi del negozio.{% else %}Telegram linked: you will get shop alerts here.{% endif %}

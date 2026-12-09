@@ -1,0 +1,26 @@
+{% load static i18n %}
+<header class="header"><div class="wrap">
+  <button class="hicon burger" id="burger" type="button" aria-label="{% translate 'Open menu' %}" aria-controls="mmenu" aria-expanded="false">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <a class="brand" href="{% url 'storefront:home' %}" aria-label="{% translate 'NR Gift Shop Firenze, home' %}">
+    <img src="{% static 'storefront/img/logo.jpg' %}" alt="" width="52" height="52">
+    <span><b>NR Gift Shop</b><small>Firenze</small></span>
+  </a>
+  <nav class="hnav" aria-label="{% translate 'Main' %}">
+    <a href="{% url 'storefront:home' %}" class="on">{% translate "Home" %}</a>
+    <a href="#">{% translate "Shop" %}</a>
+    <a href="#">{% translate "About us" %}</a>
+    <a href="#">{% translate "Contact" %}</a>
+  </nav>
+  <form class="hsearch" action="#" role="search">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input name="q" placeholder="{% translate 'Search for a gift…' %}" autocomplete="off" aria-label="{% translate 'Search products' %}">
+  </form>
+  <div class="hicons">
+    {% include "storefront/partials/language_switch.html" %}
+    <a class="hicon" href="#" aria-label="{% translate 'Wishlist' %}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.7C1.3 8.2 3.2 4.5 6.8 4.5c2.1 0 3.6 1.2 4.2 2.4.6-1.2 2.1-2.4 4.2-2.4 3.6 0 5.5 3.7 4 6.8C19 15.6 12 20 12 20z"/></svg></a>
+    <a class="hicon" href="#" aria-label="{% translate 'Account' %}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>
+    <a class="hicon" href="#" aria-label="{% translate 'Cart' %}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></a>
+  </div>
+</div></header>

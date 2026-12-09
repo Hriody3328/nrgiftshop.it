@@ -1,0 +1,4 @@
+{% block content %}{% endblock %}
+
+--
+{% if LANGUAGE_CODE == "it" %}Messaggio automatico di NR Gift Shop.{% else %}Automatic message from NR Gift Shop.{% endif %} {{ SITE_URL }}

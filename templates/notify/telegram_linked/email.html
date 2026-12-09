@@ -1,0 +1,5 @@
+{% extends "emails/base.html" %}
+{% block title %}{% if LANGUAGE_CODE == "it" %}Telegram collegato{% else %}Telegram linked{% endif %}{% endblock %}
+{% block content %}
+<p>{% if LANGUAGE_CODE == "it" %}Questo account Telegram riceverà gli avvisi del negozio.{% else %}This Telegram account will now receive shop alerts.{% endif %}</p>
+{% endblock %}

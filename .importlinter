@@ -1,0 +1,28 @@
+[importlinter]
+root_packages =
+    apps
+    config
+    integrations
+include_external_packages = True
+
+[importlinter:contract:app-layers]
+name = App direction: portal/storefront > notify > accounts > audit > core
+type = layers
+layers =
+    apps.portal | apps.storefront
+    apps.notify
+    apps.accounts
+    apps.audit
+    apps.core
+
+[importlinter:contract:no-sdk-outside-integrations]
+name = Only integrations may import requests, smtplib, httpx, telegram
+type = forbidden
+source_modules =
+    apps
+    config
+forbidden_modules =
+    requests
+    smtplib
+    httpx
+    telegram

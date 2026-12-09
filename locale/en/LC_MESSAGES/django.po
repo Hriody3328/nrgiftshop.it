@@ -1,0 +1,453 @@
+# NR Gift Shop — en translations (generated without gettext on this PC; makemessages regenerates it).
+msgid ""
+msgstr ""
+"Project-Id-Version: nr-gift-shop\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: templates/storefront/base.html:18
+msgid "<b>Free</b> shipping across Italy over €60 · Gift wrapping always included"
+msgstr ""
+
+#: apps/portal/menu.py:108
+msgid "AI chat bot"
+msgstr ""
+
+#: templates/storefront/partials/header.html:13 templates/storefront/partials/mobile_menu.html:11
+msgid "About us"
+msgstr ""
+
+#: templates/storefront/partials/cookie_bar.html:5
+msgid "Accept"
+msgstr ""
+
+#: templates/storefront/partials/header.html:23
+msgid "Account"
+msgstr ""
+
+#: templates/portal/partials/topbar.html:15
+msgid "Account menu"
+msgstr ""
+
+#: apps/portal/menu.py:109
+msgid "Activity log"
+msgstr ""
+
+#: apps/portal/menu.py:81
+msgid "Adjustments"
+msgstr ""
+
+#: templates/storefront/partials/footer.html:5
+msgid "All products"
+msgstr ""
+
+#: templates/storefront/partials/footer.html:6
+msgid "Anniversary"
+msgstr ""
+
+#: templates/404.html:9 templates/500.html:16
+msgid "Back to the home page"
+msgstr ""
+
+#: templates/403.html:7
+msgid "Back to the site"
+msgstr ""
+
+#: templates/storefront/partials/footer.html:6
+msgid "Birthday"
+msgstr ""
+
+#: templates/storefront/partials/header.html:24
+msgid "Cart"
+msgstr ""
+
+#: apps/portal/menu.py:91
+msgid "Cash collection"
+msgstr ""
+
+#: apps/portal/menu.py:58
+msgid "Catalogue"
+msgstr ""
+
+#: apps/portal/menu.py:61
+msgid "Categories"
+msgstr ""
+
+#: templates/portal/partials/topbar.html:17
+msgid "Change password"
+msgstr ""
+
+#: templates/portal/partials/bottom_bar.html:16 templates/portal/partials/bottom_bar.html:26
+msgid "Close"
+msgstr ""
+
+#: templates/storefront/partials/mobile_menu.html:5
+msgid "Close menu"
+msgstr ""
+
+#: templates/portal/empty.html:6
+#, python-format
+msgid "Coming in %(plan)s."
+msgstr ""
+
+#: templates/portal/home.html:9
+msgid "Coming in plan-004"
+msgstr ""
+
+#: templates/portal/home.html:8
+msgid "Coming in plan-008"
+msgstr ""
+
+#: templates/storefront/partials/footer.html:7 templates/storefront/partials/header.html:14 templates/storefront/partials/mobile_menu.html:12
+msgid "Contact"
+msgstr ""
+
+#: apps/portal/menu.py:53 apps/portal/menu.py:124
+msgid "Counter sale"
+msgstr ""
+
+#: apps/portal/menu.py:71
+msgid "Coupons"
+msgstr ""
+
+#: apps/portal/menu.py:51
+msgid "Customers"
+msgstr ""
+
+#: apps/portal/menu.py:82
+msgid "Damaged stock"
+msgstr ""
+
+#: templates/storefront/partials/cookie_bar.html:5
+msgid "Decline"
+msgstr ""
+
+#: templates/storefront/home_placeholder.html:13
+msgid "Discover the shop"
+msgstr ""
+
+#: apps/portal/menu.py:90
+msgid "Dues"
+msgstr ""
+
+#: templates/storefront/home_placeholder.html:11
+msgid "Flowers, sweets, Florentine leather and small handmade treasures. You choose, we take care of the wrapping."
+msgstr ""
+
+#: templates/portal/telegram_link.html:21
+msgid "Get a link code"
+msgstr ""
+
+#: templates/storefront/home_placeholder.html:14 templates/storefront/partials/footer.html:5
+msgid "Gift boxes"
+msgstr ""
+
+#: templates/storefront/partials/footer.html:6
+msgid "Graduation"
+msgstr ""
+
+#: templates/storefront/partials/footer.html:7
+msgid "Help"
+msgstr ""
+
+#: templates/portal/base.html:19
+msgid "Hide password"
+msgstr ""
+
+#: templates/storefront/partials/header.html:11 templates/storefront/partials/mobile_menu.html:9 templates/portal/home.html:3
+msgid "Home"
+msgstr ""
+
+#: apps/portal/menu.py:62
+msgid "Home & banners"
+msgstr ""
+
+#: templates/storefront/partials/footer.html:4
+msgid "Italian gifts hand-picked and wrapped in our shop in Florence, shipped across Italy."
+msgstr ""
+
+#: templates/storefront/base.html:7
+msgid "Italian gifts hand-picked in Florence: flowers, sweets, leather goods, jewellery and gift boxes. Shipping across Italy."
+msgstr ""
+
+#: templates/storefront/partials/language_switch.html:2 templates/portal/partials/topbar.html:7
+msgid "Language"
+msgstr ""
+
+#: templates/portal/partials/topbar.html:20
+msgid "Log out"
+msgstr ""
+
+#: templates/storefront/partials/header.html:10 templates/storefront/partials/mobile_menu.html:8
+msgid "Main"
+msgstr ""
+
+#: apps/portal/menu.py:68
+msgid "Marketing"
+msgstr ""
+
+#: templates/storefront/partials/mobile_menu.html:2 templates/portal/partials/sidebar.html:2
+msgid "Menu"
+msgstr ""
+
+#: templates/portal/partials/bottom_bar.html:10 templates/portal/partials/bottom_bar.html:23 templates/portal/partials/bottom_bar.html:26
+msgid "More"
+msgstr ""
+
+#: templates/storefront/home_placeholder.html:3
+msgid "NR Gift Shop Firenze — Italian gifts, hand-picked"
+msgstr ""
+
+#: templates/storefront/partials/header.html:6
+msgid "NR Gift Shop Firenze, home"
+msgstr ""
+
+#: templates/storefront/partials/footer.html:5
+msgid "New arrivals"
+msgstr ""
+
+#: apps/portal/menu.py:122
+msgid "New coupon"
+msgstr ""
+
+#: apps/portal/menu.py:121
+msgid "New offer"
+msgstr ""
+
+#: apps/portal/menu.py:123
+msgid "New product"
+msgstr ""
+
+#: apps/portal/menu.py:119
+msgid "New purchase"
+msgstr ""
+
+#: templates/403.html:3 templates/403.html:5
+msgid "Not allowed"
+msgstr ""
+
+#: templates/storefront/partials/footer.html:6
+msgid "Occasions"
+msgstr ""
+
+#: apps/portal/menu.py:70
+msgid "Offers"
+msgstr ""
+
+#: templates/portal/telegram_link.html:17
+msgid "Open Telegram"
+msgstr ""
+
+#: templates/storefront/partials/header.html:3
+msgid "Open menu"
+msgstr ""
+
+#: templates/portal/telegram_link.html:16
+msgid "Open the link in Telegram and press Start. It works once, for 10 minutes."
+msgstr ""
+
+#: templates/portal/home.html:8 apps/portal/menu.py:48
+msgid "Orders"
+msgstr ""
+
+#: templates/404.html:3 templates/404.html:7
+msgid "Page not found"
+msgstr ""
+
+#: apps/portal/menu.py:63
+msgid "Pages"
+msgstr ""
+
+#: apps/portal/menu.py:102
+msgid "Payments"
+msgstr ""
+
+#: apps/portal/menu.py:60
+msgid "Products"
+msgstr ""
+
+#: templates/storefront/home_placeholder.html:23
+msgid "Products, offers and online ordering are coming. Come back in a few days."
+msgstr ""
+
+#: apps/portal/menu.py:94
+msgid "Profit"
+msgstr ""
+
+#: apps/portal/menu.py:79
+msgid "Purchases"
+msgstr ""
+
+#: apps/portal/menu.py:93
+msgid "Purchases report"
+msgstr ""
+
+#: templates/portal/partials/bottom_bar.html:6 templates/portal/partials/bottom_bar.html:13 templates/portal/partials/bottom_bar.html:16
+msgid "Quick add"
+msgstr ""
+
+#: templates/portal/partials/bottom_bar.html:2
+msgid "Quick navigation"
+msgstr ""
+
+#: apps/portal/menu.py:95
+msgid "Rate change"
+msgstr ""
+
+#: apps/portal/menu.py:120
+msgid "Record payment"
+msgstr ""
+
+#: apps/portal/menu.py:87
+msgid "Reports"
+msgstr ""
+
+#: apps/portal/menu.py:50
+msgid "Returns"
+msgstr ""
+
+#: templates/storefront/partials/footer.html:7
+msgid "Returns and refunds"
+msgstr ""
+
+#: apps/portal/menu.py:52
+msgid "Reviews"
+msgstr ""
+
+#: apps/portal/menu.py:46 apps/portal/menu.py:89
+msgid "Sales"
+msgstr ""
+
+#: templates/storefront/partials/header.html:18 templates/storefront/partials/mobile_menu.html:7
+msgid "Search for a gift…"
+msgstr ""
+
+#: templates/storefront/partials/header.html:18 templates/storefront/partials/mobile_menu.html:7
+msgid "Search products"
+msgstr ""
+
+#: apps/portal/menu.py:100
+msgid "Settings"
+msgstr ""
+
+#: templates/storefront/partials/footer.html:7 apps/portal/menu.py:103
+msgid "Shipping"
+msgstr ""
+
+#: templates/storefront/partials/footer.html:5 templates/storefront/partials/header.html:12 templates/storefront/partials/mobile_menu.html:10
+msgid "Shop"
+msgstr ""
+
+#: apps/portal/menu.py:104
+msgid "Shop info"
+msgstr ""
+
+#: templates/portal/base.html:19
+msgid "Show password"
+msgstr ""
+
+#: templates/account/login.html:3 templates/account/login.html:5 templates/account/login.html:15
+msgid "Sign in"
+msgstr ""
+
+#: templates/storefront/base.html:17
+msgid "Skip to content"
+msgstr ""
+
+#: templates/500.html:14
+msgid "Something went wrong"
+msgstr ""
+
+#: templates/portal/home.html:9 apps/portal/menu.py:76 apps/portal/menu.py:78
+msgid "Stock"
+msgstr ""
+
+#: apps/portal/menu.py:92
+msgid "Stock report"
+msgstr ""
+
+#: apps/portal/menu.py:80
+msgid "Suppliers"
+msgstr ""
+
+#: templates/portal/telegram_link.html:3 templates/portal/telegram_link.html:5 apps/portal/menu.py:107
+msgid "Telegram alerts"
+msgstr ""
+
+#: templates/portal/telegram_link.html:7
+msgid "Telegram is linked to your account."
+msgstr ""
+
+#: templates/portal/telegram_link.html:13
+msgid "Telegram is not linked."
+msgstr ""
+
+#: templates/storefront/partials/footer.html:12
+msgid "Terms of sale"
+msgstr ""
+
+#: templates/404.html:8
+msgid "The page you are looking for does not exist."
+msgstr ""
+
+#: templates/storefront/home_placeholder.html:10
+msgid "The right gift, <em>made in Italy.</em>"
+msgstr ""
+
+#: templates/storefront/partials/footer.html:8
+msgid "The shop"
+msgstr ""
+
+#: templates/storefront/home_placeholder.html:23
+msgid "The shop is opening soon"
+msgstr ""
+
+#: apps/portal/menu.py:49
+msgid "Today's deliveries"
+msgstr ""
+
+#: templates/portal/home.html:6
+msgid "Today's overview will appear here. Coming in plan-008."
+msgstr ""
+
+#: templates/storefront/partials/footer.html:8
+msgid "Tue–Sat 10:00–19:30"
+msgstr ""
+
+#: templates/portal/partials/topbar.html:18
+msgid "Two-factor authentication"
+msgstr ""
+
+#: templates/portal/telegram_link.html:10
+msgid "Unlink Telegram"
+msgstr ""
+
+#: apps/portal/menu.py:105
+msgid "Users"
+msgstr ""
+
+#: templates/portal/partials/topbar.html:19
+msgid "View site"
+msgstr ""
+
+#: templates/500.html:15
+msgid "We have been notified. Please try again in a few minutes."
+msgstr ""
+
+#: templates/storefront/partials/cookie_bar.html:4
+msgid "We use technical cookies and, with your consent, analytics cookies to improve the shop."
+msgstr ""
+
+#: templates/storefront/home_placeholder.html:9
+msgid "Welcome to Florence"
+msgstr ""
+
+#: templates/storefront/partials/header.html:22 templates/storefront/partials/mobile_menu.html:13
+msgid "Wishlist"
+msgstr ""
+
+#: templates/403.html:6
+msgid "You do not have permission to open this page."
+msgstr ""

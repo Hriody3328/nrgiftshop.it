@@ -1,0 +1,20 @@
+{% load static i18n %}<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NR Gift Shop</title>
+  <link rel="stylesheet" href="{% static 'storefront/css/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/utilities.css' %}">
+</head>
+<body>
+  <main class="sec">
+    <div class="wrap">
+      <h1>{% translate "Something went wrong" %}</h1>
+      <p class="muted">{% translate "We have been notified. Please try again in a few minutes." %}</p>
+      <a class="btn btn-red" href="/">{% translate "Back to the home page" %}</a>
+    </div>
+  </main>
+</body>
+</html>

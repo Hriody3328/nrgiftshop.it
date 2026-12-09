@@ -1,0 +1,15 @@
+{% load static i18n %}
+<footer class="footer"><div class="wrap">
+  <div class="f-grid u-mt-56">
+    <div class="f-brand"><img src="{% static 'storefront/img/logo.jpg' %}" alt="NR Gift Shop Firenze" width="96" height="96" loading="lazy"><p>{% translate "Italian gifts hand-picked and wrapped in our shop in Florence, shipped across Italy." %}</p></div>
+    <div><h5>{% translate "Shop" %}</h5><ul><li><a href="#">{% translate "All products" %}</a></li><li><a href="#">{% translate "Gift boxes" %}</a></li><li><a href="#">{% translate "New arrivals" %}</a></li></ul></div>
+    <div><h5>{% translate "Occasions" %}</h5><ul><li><a href="#">{% translate "Birthday" %}</a></li><li><a href="#">{% translate "Anniversary" %}</a></li><li><a href="#">{% translate "Graduation" %}</a></li></ul></div>
+    <div><h5>{% translate "Help" %}</h5><ul><li><a href="#">{% translate "Shipping" %}</a></li><li><a href="#">{% translate "Returns and refunds" %}</a></li><li><a href="#">{% translate "Contact" %}</a></li></ul></div>
+    <div><h5>{% translate "The shop" %}</h5><ul><li>Via Esempio 12</li><li>50123 Firenze</li><li>{% translate "Tue–Sat 10:00–19:30" %}</li><li><a href="tel:+390550000000">+39 055 000 0000</a></li></ul></div>
+  </div>
+  <div class="f-legal">
+    <span>© 2026 NR Gift Shop Firenze · P.IVA 00000000000</span>
+    <span><a href="#">Privacy</a> · <a href="#">Cookie</a> · <a href="#">{% translate "Terms of sale" %}</a></span>
+    <div class="pay"><span>VISA</span><span>Mastercard</span><span>PayPal</span></div>
+  </div>
+</div></footer>

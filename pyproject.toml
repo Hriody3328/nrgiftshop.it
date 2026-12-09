@@ -1,0 +1,72 @@
+[project]
+name = "nr-gift-shop"
+version = "0.1.0"
+description = "NR Gift Shop: Django storefront + staff portal"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "django>=6.1,<6.2",
+    "psycopg[binary]>=3.2",
+    "django-environ>=0.12",
+    "django-allauth[mfa]>=65",
+    "gunicorn>=23",
+    "sentry-sdk>=2",
+    "requests>=2.34.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-django",
+    "pytest-cov",
+    "pytest-playwright",
+    "playwright",
+    "ruff",
+    "mypy",
+    "django-stubs[compatible-mypy]",
+    "import-linter",
+    "pre-commit",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["migrations", "web-demo-templates"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "C4", "SIM", "RUF"]
+ignore = ["RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106"]
+"conftest.py" = ["S101", "S107"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config", "integrations"]
+
+[tool.pytest.ini_options]
+addopts = "--ds=config.settings.test -p no:cacheprovider"
+python_files = ["test_*.py"]
+testpaths = ["apps", "tests"]
+filterwarnings = ["error::DeprecationWarning:apps", "error::DeprecationWarning:config"]
+
+[tool.mypy]
+python_version = "3.13"
+plugins = ["mypy_django_plugin.main"]
+files = ["apps/*/services.py", "apps/*/selectors.py", "integrations"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+no_implicit_optional = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+[tool.coverage.run]
+source = ["apps", "integrations", "config"]
+omit = ["*/migrations/*", "*/tests/*"]

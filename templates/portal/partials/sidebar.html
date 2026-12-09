@@ -1,0 +1,14 @@
+{% load i18n %}
+<aside class="p-side" aria-label="{% translate 'Menu' %}">
+  <nav>
+    <a class="p-link{% if nav.active == nav.home.key %} on{% endif %}" href="{{ nav.home.url }}"{% if nav.active == nav.home.key %} aria-current="page"{% endif %}>{% include "portal/partials/icon.html" with name="home" %}{{ nav.home.label }}</a>
+    {% for group in nav.groups %}
+    <div class="p-group">
+      <h2>{{ group.label }}</h2>
+      {% for item in group.items %}
+      <a class="p-link{% if nav.active == item.key %} on{% endif %}" href="{{ item.url }}"{% if nav.active == item.key %} aria-current="page"{% endif %}>{{ item.label }}</a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </nav>
+</aside>
