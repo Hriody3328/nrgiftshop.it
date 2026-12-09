@@ -1,0 +1,136 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{% if product %}{{ product.name_it }}{% else %}{% translate "New product" %}{% endif %}{% endblock %}
+{% block content %}
+<div class="p-head">
+  <a class="btn btn-line p-back" href="{% url 'portal:product_list' %}" aria-label="{% translate 'Back to products' %}">&larr;</a>
+  <h1 class="p-h1">{% if product %}{{ product.name_it }}{% else %}{% translate "New product" %}{% endif %}</h1>
+  {% if product %}
+  {% if product.active %}<span class="p-pill">{% translate "Online" %}</span>{% else %}<span class="p-pill off">{% translate "Offline" %}</span>{% endif %}
+  <details class="p-menu">
+    <summary class="p-edit-link" aria-label="{% translate 'More actions' %}">&#8943;</summary>
+    <div class="p-menu-list">
+      <form method="post" action="{% url 'portal:product_duplicate' product.pk %}">{% csrf_token %}<button type="submit">{% translate "Duplicate" %}</button></form>
+      {% if is_owner %}
+      <a href="{% url 'portal:product_history' product.pk %}">{% translate "History" %}</a>
+      <a class="p-danger" href="{% url 'portal:product_delete' product.pk %}">{% translate "Delete" %}</a>
+      {% endif %}
+    </div>
+  </details>
+  {% endif %}
+</div>
+
+{% if stale %}<div class="p-alert" role="alert"><p>{% translate "This product was changed by someone else after you opened it. Nothing was saved." %}{% if product %} <a href="{% url 'portal:product_edit' product.pk %}">{% translate "Reload the latest version" %}</a>{% endif %}</p></div>{% endif %}
+{% include "portal/products/_banner.html" %}
+{% if form.errors %}<div class="p-alert" role="alert"><p>{% translate "Please check the fields marked in red." %}</p>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+
+<div class="p-edit-cols" data-tabs>
+  <div class="p-tabs" role="tablist">
+    <button type="button" data-tab="edit" aria-selected="true">{% translate "Edit" %}</button>
+    <button type="button" data-tab="preview">{% translate "Preview" %}</button>
+  </div>
+
+  <div class="p-edit-main" data-tab-panel="edit">
+    <div class="p-edit-page">
+      <form id="product-form" class="p-edit-page" method="post" action="{% if product %}{% url 'portal:product_edit' product.pk %}{% else %}{% url 'portal:product_new' %}{% endif %}">
+        {% csrf_token %}
+        {{ form.loaded_at }}
+        {% for e in form.loaded_at.errors %}<p class="err">{{ e }}</p>{% endfor %}
+        {% if single and product %}{{ form.variant_id }}{{ form.variant_loaded_at }}{% endif %}
+
+        <section class="p-section" data-tabs>
+          <h2 class="p-h2">{% translate "Texts" %}</h2>
+          <div class="p-tabs" role="tablist">
+            <button type="button" data-tab="it" aria-selected="true">IT</button>
+            <button type="button" data-tab="en">EN</button>
+          </div>
+          <div data-tab-panel="it">
+            {% include "portal/products/_field.html" with field=form.name_it %}
+            {% include "portal/products/_field.html" with field=form.short_it %}
+            {% include "portal/products/_field.html" with field=form.description_it %}
+            {% include "portal/products/_field.html" with field=form.contents_it %}
+            {% include "portal/products/_field.html" with field=form.origin_it %}
+          </div>
+          <div data-tab-panel="en">
+            <p class="help">{% translate "Italian is shown for every field left empty here." %}</p>
+            {% include "portal/products/_field.html" with field=form.name_en %}
+            {% include "portal/products/_field.html" with field=form.short_en %}
+            {% include "portal/products/_field.html" with field=form.description_en %}
+            {% include "portal/products/_field.html" with field=form.contents_en %}
+            {% include "portal/products/_field.html" with field=form.origin_en %}
+          </div>
+        </section>
+
+        <section class="p-section">
+          <h2 class="p-h2">{% translate "Classification" %}</h2>
+          {% include "portal/products/_field.html" with field=form.category %}
+          <div class="fld"><span class="lbl" id="lbl-occasions">{{ form.occasions.label }}</span>
+            <div class="p-chipbox" role="group" aria-labelledby="lbl-occasions">{% for c in form.occasions %}<label class="p-chipitem">{{ c.tag }}<span>{{ c.choice_label }}</span></label>{% endfor %}</div>
+          </div>
+          <div class="fld"><span class="lbl" id="lbl-recipients">{{ form.recipients.label }}</span>
+            <div class="p-chipbox" role="group" aria-labelledby="lbl-recipients">{% for c in form.recipients %}<label class="p-chipitem">{{ c.tag }}<span>{{ c.choice_label }}</span></label>{% endfor %}</div>
+          </div>
+          {% include "portal/products/_field.html" with field=form.is_new %}
+          {% include "portal/products/_field.html" with field=form.is_bestseller_pin %}
+          <div class="fld{% if form.returnable.errors %} has-error{% endif %}"><span class="lbl" id="lbl-returnable">{{ form.returnable.label }}</span>
+            <div class="p-chipbox" role="radiogroup" aria-labelledby="lbl-returnable">{% for r in form.returnable %}<label class="p-chipitem">{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+            {% for e in form.returnable.errors %}<p class="err">{{ e }}</p>{% endfor %}
+          </div>
+        </section>
+
+        {% if single %}
+        <section class="p-section">
+          <h2 class="p-h2">{% translate "Price & shipping" %}</h2>
+          {% include "portal/products/_field.html" with field=form.sku %}
+          {% if has_price %}
+          {% include "portal/products/_field.html" with field=form.price %}
+          {% include "portal/products/_field.html" with field=form.compare_at_price %}
+          {% else %}
+          <div class="fld"><span class="lbl">{% translate "Price" %}</span>
+            <p class="p-readonly">{% translate "Price set by the owner" %}{% if current_price %}: <strong>{% include "portal/products/_price_text.html" with price=current_price %}</strong>{% endif %}</p>
+          </div>
+          {% endif %}
+          {% include "portal/products/_field.html" with field=form.weight_g %}
+        </section>
+        {% elif product %}
+        <section class="p-section">
+          <h2 class="p-h2">{% translate "Price & shipping" %}</h2>
+          <p class="help">{% translate "This product has several variants. Prices, SKU and weight are set on each variant below." %}</p>
+        </section>
+        {% endif %}
+        {% if form.slug_it %}
+        <details class="p-more"{% if form.slug_it.errors or form.slug_en.errors %} open{% endif %}>
+          <summary>{% translate "Advanced" %}</summary>
+          {% include "portal/products/_field.html" with field=form.slug_it %}
+          {% include "portal/products/_field.html" with field=form.slug_en %}
+        </details>
+        {% endif %}
+      </form>
+
+      {% if product %}
+      {% include "portal/products/panels/images.html" %}
+      {% include "portal/products/panels/variants.html" %}
+      {% include "portal/products/panels/status.html" %}
+      {% else %}
+      <section class="p-section">
+        <h2 class="p-h2">{% translate "Photos, options and status" %}</h2>
+        <p class="help">{% translate "Save the product first. Then you can add photos and options, and put it online." %}</p>
+      </section>
+      {% endif %}
+
+      <div class="p-savebar">
+        <button class="btn btn-primary" type="submit" form="product-form">{% translate "Save" %}</button>
+        <a class="btn btn-line" href="{% url 'portal:product_list' %}">{% translate "Cancel" %}</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-edit-side" data-tab-panel="preview">
+    <h2 class="p-h2 p-side-title">{% translate "Shop card" %}</h2>
+    <div id="card-preview" class="p-preview" hx-post="{% if product %}{% url 'portal:product_preview' product.pk %}{% else %}{% url 'portal:product_new_preview' %}{% endif %}" hx-trigger="input from:#product-form delay:400ms, change from:#product-form delay:400ms" hx-include="#product-form" hx-swap="innerHTML">
+      {% include "portal/products/_card.html" %}
+    </div>
+    <p class="help">{% translate "Updates while you type. Nothing is saved until you press Save." %}</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,5 +1,5 @@
 # Resume
-_Last updated: 2026-12-09 (plan-001 built)_
+_Last updated: 2026-12-09 (plan-002 built)_
 
 ## Current goal
 Build NR Gift Shop: dynamic Django shop (IT/EN, PayPal, offers, coupons, reviews, returns) + mobile-first staff portal (orders, payment ledger, FIFO stock, profit reports), matching web-demo-templates/.
@@ -20,7 +20,15 @@ BRD v0.1 (docs/BRD/00–12) approved. Decisions 0001–0005 accepted. docs/ROADM
 - Review: reviewer + security-auditor; 12 confirmed findings fixed in one round (health deadlock, SMTP timeout, admin loop, fallback address, prod required keys, atomic fallback, poll savepoints, create_owner validation, create_superuser, log redaction, /portal/telegram/ page, infra hardening).
 - NOT verified (no Docker on this PC, nothing pushed): Docker image build, compose, Caddy validate, backup/restore (T34), GitHub Actions. gettext missing: .po/.mo made with polib — run makemessages/compilemessages on a PC with gettext.
 
+## plan-002 Catalogue (2026-12-09)
+- Plan approved by the user and BUILT (uncommitted): apps/catalogue (models, services, selectors, hooks, seed), apps/portal/catalogue (views, forms, tables), apps/core imaging + csv_export + shop_format, integrations/imagefetch, portal Products (Table/Site view) and Categories screens, shared card partial + cards.css, Italian translations.
+- Verified by me: manage.py check, makemigrations --check, ruff, mypy, lint-imports, pytest 673 passed + 38 e2e skipped; Chrome e2e (tests/e2e/test_catalogue_layout.py, `--browser-channel chrome`) 21 passed. Reviewer + security-auditor findings fixed (1 round).
+- Local dev runs on this PC: .venv, PostgreSQL role nrgift / db nrgift_dev, `.env` rewritten (never read it), runserver on :8000, seed_demo_catalogue --images=placeholder loaded 52 products.
+- NOT verified: Lighthouse (0.83 once on the DEBUG server), Caddyfile, GitHub workflows, `--images=download`, makemessages (gettext missing).
+- User preference: ask as little as possible (.x/.memory/feedback-fewer-questions.md).
+
 ## Next steps
+0. Commit + push plan-001/plan-002 when the user asks (first CI run verifies Docker/Caddy/Lighthouse).
 1. Ask the user to commit + push plan-001 code; first GitHub Actions run will verify Docker/CI parts.
 2. Write remaining plan docs in ROADMAP v1.1 order: 002, 003, 004, plan-005 v2.1, plan-006 v2.2, 007–014, 016, 015. Build each only when the user says so.
 

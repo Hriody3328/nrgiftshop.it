@@ -150,6 +150,7 @@ jobs:
           uv run python manage.py migrate --noinput
           uv run python manage.py createcachetable
           uv run python manage.py create_owner --email "$E2E_OWNER_EMAIL" --password "$E2E_OWNER_PASSWORD"
+          uv run python manage.py seed_demo_catalogue --images=placeholder
       - name: Start the app
         run: |
           nohup uv run python manage.py runserver 0.0.0.0:8000 --noreload > server.log 2>&1 &

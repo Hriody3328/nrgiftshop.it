@@ -57,8 +57,14 @@ GROUPS: tuple[MenuGroup, ...] = (
         "catalogue",
         _("Catalogue"),
         (
-            MenuItem("products", _("Products"), plan="plan-002"),
-            MenuItem("categories", _("Categories"), OWNER_ONLY, plan="plan-002"),
+            MenuItem("products", _("Products"), plan="plan-002", path="/portal/products/"),
+            MenuItem(
+                "categories",
+                _("Categories"),
+                OWNER_ONLY,
+                plan="plan-002",
+                path="/portal/categories/",
+            ),
             MenuItem("banners", _("Home & banners"), OWNER_ONLY, plan="plan-009"),
             MenuItem("pages", _("Pages"), OWNER_ONLY, plan="plan-009"),
         ),
@@ -120,7 +126,7 @@ QUICK_ADD: tuple[MenuItem, ...] = (
     MenuItem("record-payment", _("Record payment"), plan="plan-008"),
     MenuItem("new-offer", _("New offer"), OWNER_ONLY, plan="plan-010"),
     MenuItem("new-coupon", _("New coupon"), OWNER_ONLY, plan="plan-011"),
-    MenuItem("new-product", _("New product"), plan="plan-002"),
+    MenuItem("new-product", _("New product"), plan="plan-002", path="/portal/products/new/"),
     MenuItem("counter-sale-new", _("Counter sale"), plan="plan-008"),
 )
 

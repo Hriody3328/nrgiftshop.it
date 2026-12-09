@@ -43,6 +43,22 @@
 	@live path /healthz/live /healthz/live/*
 	respond @live 404
 
+	# Portal uploads (product photos from the phone camera): allow up to 16 MB there.
+	# Django enforces the real limits (12 MB per image).
+	@portal path /portal/*
+	request_body @portal {
+		max_size 16MB
+	}
+
+	# Everywhere else a request body is small (forms, JSON): 2 MB. The two matchers do not
+	# overlap, so the smaller limit never also applies to the portal uploads.
+	@other {
+		not path /portal/*
+	}
+	request_body @other {
+		max_size 2MB
+	}
+
 	# Everything else goes to Django. Security headers (CSP, HSTS, X-Frame-Options,
 	# Referrer-Policy) are set by Django and passed through untouched.
 	handle {

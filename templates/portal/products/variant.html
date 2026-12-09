@@ -1,0 +1,53 @@
+{% extends "portal/base.html" %}
+{% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}
+{% block title %}{% if variant %}{{ variant.sku }}{% else %}{% translate "New variant" %}{% endif %}{% endblock %}
+{% block content %}
+<div class="p-head">
+  <a class="btn btn-line p-back" href="{% url 'portal:product_edit' product.pk %}" aria-label="{% translate 'Back to the product' %}">&larr;</a>
+  <h1 class="p-h1">{% if variant %}{{ variant.sku }}{% else %}{% translate "New variant" %}{% endif %}</h1>
+</div>
+<p class="p-text">{{ product.name_it }}</p>
+{% include "portal/products/_banner.html" %}
+{% if form.errors %}<div class="p-alert" role="alert"><p>{% translate "Please check the fields marked in red." %}</p>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+
+<form class="p-edit-page p-narrow" method="post" action="">
+  {% csrf_token %}
+  <section class="p-section">
+    {% for name in form.option_fields %}{% for field in form %}{% if field.name == name %}{% include "portal/products/_field.html" with field=field %}{% endif %}{% endfor %}{% endfor %}
+    {% include "portal/products/_field.html" with field=form.sku %}
+    {% if form.price %}
+    {% include "portal/products/_field.html" with field=form.price %}
+    {% include "portal/products/_field.html" with field=form.compare_at_price %}
+    {% else %}
+    <div class="fld"><span class="lbl">{% translate "Price" %}</span>
+      <p class="p-readonly">{% translate "Price set by the owner" %}{% if variant and variant.price %}: <strong>{{ variant.price|money:LANGUAGE_CODE }}</strong>{% endif %}</p>
+    </div>
+    {% endif %}
+    {% include "portal/products/_field.html" with field=form.weight_g %}
+    {% include "portal/products/_field.html" with field=form.low_stock_threshold %}
+  </section>
+
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Photo" %}</h2>
+    <div class="p-imgpick" role="radiogroup" aria-label="{% translate 'Photo of this variant' %}">
+      <label class="p-imgtile"><input type="radio" name="image" value=""{% if not form.image.value %} checked{% endif %}><span>{% translate "None" %}</span></label>
+      {% for img in product.images.all %}
+      <label class="p-imgtile"><input type="radio" name="image" value="{{ img.pk }}"{% if form.image.value|stringformat:"s" == img.pk|stringformat:"s" %} checked{% endif %}><img src="{{ img.thumb.url }}" alt="{{ img.alt_it|default:product.name_it }}" width="480" height="600" loading="lazy"></label>
+      {% endfor %}
+    </div>
+    {% for e in form.image.errors %}<p class="err">{{ e }}</p>{% endfor %}
+  </section>
+
+  {% if variant or is_owner %}
+  <section class="p-section">
+    {% include "portal/products/_field.html" with field=form.active %}
+    {% if not is_owner and variant and not variant.price %}<p class="help">{% translate "Only the owner can set a price, and a variant needs a price to be active." %}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <div class="p-savebar">
+    <button class="btn btn-primary" type="submit">{% translate "Save" %}</button>
+    <a class="btn btn-line" href="{% url 'portal:product_edit' product.pk %}">{% translate "Cancel" %}</a>
+  </div>
+</form>
+{% endblock %}

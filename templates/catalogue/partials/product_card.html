@@ -1,0 +1,24 @@
+{% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}{% comment %}
+Shared product card. Context: `card` (catalogue.selectors.ProductCard), `mode` ("portal" now; plan-003 adds "shop").
+{% endcomment %}<article class="pc{% if mode == 'portal' and not card.active %} pc-off{% endif %}">
+  <div class="pc-media">
+    {% if card.image_url %}<img src="{{ card.thumb_url|default:card.image_url }}" alt="" loading="lazy" width="480" height="600">{% endif %}
+    {% if card.badge == "sale" %}<span class="pc-flag sale">{% if card.sale_pct %}-{{ card.sale_pct }}%{% else %}{% translate "Sale" %}{% endif %}</span>
+    {% elif card.badge == "new" %}<span class="pc-flag new">{% translate "New" %}</span>
+    {% elif card.badge == "top" %}<span class="pc-flag">{% translate "Top" %}</span>{% endif %}
+    {% if mode == "portal" and card.product_id %}
+    <a class="p-edit" href="{% url 'portal:product_edit' card.product_id %}" aria-label="{% blocktranslate with name=card.name %}Edit {{ name }}{% endblocktranslate %}">&#9998;</a>
+    {% endif %}
+  </div>
+  <div class="pc-body">
+    {% if card.category %}<span class="pc-cat">{{ card.category }}</span>{% endif %}
+    <h4>{{ card.name }}</h4>
+    {% if mode == "portal" and not card.active %}<span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}
+    <div class="pc-foot">
+      <span class="price{% if card.compare_at %} sale{% endif %}">
+        {% if card.price_from is None %}<span class="p-pill warn">{% translate "Price needed" %}</span>
+        {% else %}{% if card.price_varies %}{% translate "from" %} {% endif %}{{ card.price_from|money:LANGUAGE_CODE }}{% if card.compare_at %}<s>{{ card.compare_at|money:LANGUAGE_CODE }}</s>{% endif %}{% endif %}
+      </span>
+    </div>
+  </div>
+</article>

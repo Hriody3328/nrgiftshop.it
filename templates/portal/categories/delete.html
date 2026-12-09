@@ -1,0 +1,28 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Delete" %} {{ term.name_it }}{% endblock %}
+{% block content %}
+<div class="p-head"><h1 class="p-h1">{% translate "Delete" %} &quot;{{ term.name_it }}&quot;?</h1></div>
+<div class="p-section">
+  {% if blocked %}
+  <div class="p-alert" role="alert">
+    {% blocktranslate count n=count %}This category has {{ n }} product. Move or deactivate it first.{% plural %}This category has {{ n }} products. Move or deactivate them first.{% endblocktranslate %}
+  </div>
+  <div class="p-actions">
+    <a class="btn btn-primary" href="{% url 'portal:product_list' %}?cat={{ term.pk }}">{% translate "Show these products" %}</a>
+    <a class="btn btn-line" href="{{ back_url }}">{% translate "Back" %}</a>
+  </div>
+  {% else %}
+  {% if kind == "category" %}
+  <p>{% translate "This category has no products. It will be deleted for good." %}</p>
+  {% else %}
+  <p>{% blocktranslate count n=count %}The {{ label }} is linked to {{ n }} product. Only the link is removed; the product stays.{% plural %}The {{ label }} is linked to {{ n }} products. Only the links are removed; the products stay.{% endblocktranslate %}</p>
+  {% endif %}
+  <form method="post" class="p-actions">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">{% translate "Delete" %}</button>
+    <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

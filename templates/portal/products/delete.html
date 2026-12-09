@@ -1,0 +1,29 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Delete product" %}{% endblock %}
+{% block content %}
+<div class="p-confirm">
+  <h1 class="p-h1">{% translate "Delete this product?" %}</h1>
+  <p class="p-text"><strong>{{ product.name_it }}</strong></p>
+  {% if blockers %}
+  <div class="p-alert" role="alert">
+    <p>{% translate "This product cannot be deleted because it is in use:" %}</p>
+    <ul>{% for b in blockers %}<li>{{ b }}</li>{% endfor %}</ul>
+    <p>{% translate "Take it offline instead. Customers will not see it, and nothing is lost." %}</p>
+  </div>
+  <div class="p-actions">
+    {% if product.active %}
+    <form method="post" action="{% url 'portal:product_active' product.pk %}">{% csrf_token %}<input type="hidden" name="active" value="0"><button class="btn btn-primary" type="submit">{% translate "Take offline" %}</button></form>
+    {% endif %}
+    <a class="btn btn-line" href="{% url 'portal:product_edit' product.pk %}">{% translate "Back" %}</a>
+  </div>
+  {% else %}
+  <p class="p-text">{% blocktranslate with v=variant_count p=image_count %}{{ v }} variant(s) and {{ p }} photo(s) will be deleted. This cannot be undone.{% endblocktranslate %}</p>
+  <form class="p-actions" method="post" action="{% url 'portal:product_delete' product.pk %}">
+    {% csrf_token %}
+    <button class="btn btn-danger p-big" type="submit">{% translate "Delete for good" %}</button>
+    <a class="btn btn-line" href="{% url 'portal:product_edit' product.pk %}">{% translate "Cancel" %}</a>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

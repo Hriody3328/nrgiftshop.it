@@ -12,7 +12,13 @@
 - [ ] plan-015: UptimeRobot on /healthz (P4); Google Drive backup account + rclone token; monthly restore test
 - [ ] plan-001: confirm Django 6 CSP setting names and allauth trusted-proxy / rate-limit settings with context7 at build time
 - [ ] plan-005 v2.1: shop_tick/JobRun now live in core (plan-001); plan-005 only registers expiry
-- [ ] plan-002 Catalogue
+- [x] plan-002 Catalogue: plan written (docs/plan-002/plan.md v1)
+- [x] plan-002 built (WP0–WP7), reviewer + security-auditor fixes done (1 round)
+- [ ] plan-002: commit when the user asks; first CI run verifies Lighthouse (3 runs), Caddyfile, workflows
+- [ ] plan-002: no separate independent architect review of price rights/delete rules was run (reviewer + security-auditor only)
+- [ ] plan-002: run makemessages/compilemessages on a PC with gettext (po/mo made with polib)
+- [ ] plan-002 follow-ups: see .x/.ai-suggest-me/plan-002-followups.md
+- [ ] plan-003 note: demo card buttons .pc-fav/.pc-add are below 44 px; fix in plan-003
 - [ ] plan-003 Storefront
 - [ ] plan-004 Stock & purchases
 - [ ] plan-005 v2.1 revision: product → variant (D0007), flat ship fee, no COD fee, PDF receipt + all items in docs/architecture/data-model.md §13 (channel/counter sale row, closing credit, expire/reject guard, record_manual_refund, Cancelling→New, return rows, related_payment, total>0, OrderLineCost, pay token, cancel request fields)

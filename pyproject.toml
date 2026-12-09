@@ -12,6 +12,7 @@ dependencies = [
     "gunicorn>=23",
     "sentry-sdk>=2",
     "requests>=2.34.2",
+    "pillow>=11",
 ]
 
 [dependency-groups]
@@ -56,7 +57,12 @@ filterwarnings = ["error::DeprecationWarning:apps", "error::DeprecationWarning:c
 [tool.mypy]
 python_version = "3.13"
 plugins = ["mypy_django_plugin.main"]
-files = ["apps/*/services.py", "apps/*/selectors.py", "integrations"]
+files = [
+    "apps/*/services.py",
+    "apps/*/services/*.py",
+    "apps/*/selectors.py",
+    "integrations",
+]
 ignore_missing_imports = true
 warn_unused_ignores = true
 warn_redundant_casts = true

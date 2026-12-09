@@ -7,3 +7,4 @@
 | plan-001 Project setup | built (uncommitted) | 2026-12-09 | v1.3; all local checks green; Docker/CI/backup unverified (no Docker here) |
 | plan-005 Cart, checkout & orders | planned | 2026-12-09 | final v2; **v2.1 revision needed: product → variant (D0007)** |
 | plan-006 PayPal integration | planned | 2026-12-09 | v2.1 (aligned with plan-005 v2); build after plan-005 |
+| plan-002 Catalogue | built (uncommitted) | 2026-12-09 | WP0–WP7 built; review + security fixes applied; 673 pytest passed; Chrome e2e 21/21; Lighthouse and Caddy/CI unverified |

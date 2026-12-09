@@ -1,0 +1,1 @@
+{% comment %}Error banner for panels and pages. Context: `error_lines` (list of short sentences).{% endcomment %}{% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}

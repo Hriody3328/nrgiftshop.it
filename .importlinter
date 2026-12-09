@@ -6,10 +6,11 @@ root_packages =
 include_external_packages = True
 
 [importlinter:contract:app-layers]
-name = App direction: portal/storefront > notify > accounts > audit > core
+name = App direction: portal/storefront > catalogue > notify > accounts > audit > core
 type = layers
 layers =
     apps.portal | apps.storefront
+    apps.catalogue
     apps.notify
     apps.accounts
     apps.audit

@@ -1,0 +1,32 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "History" %}{% endblock %}
+{% block content %}
+<div class="p-head">
+  <a class="btn btn-line p-back" href="{% url 'portal:product_edit' product.pk %}" aria-label="{% translate 'Back to the product' %}">&larr;</a>
+  <h1 class="p-h1">{% translate "History" %}</h1>
+</div>
+<p class="p-text">{{ product.name_it }}</p>
+{% if entries %}
+<table class="p-table">
+  <thead><tr><th scope="col">{% translate "When" %}</th><th scope="col">{% translate "Who" %}</th><th scope="col">{% translate "What" %}</th></tr></thead>
+  <tbody>
+    {% for e in entries %}
+    <tr>
+      <td class="p-cell-main">{{ e.at|date:"d/m/Y H:i" }}</td>
+      <td data-label="{% translate 'Who' %}">{{ e.who }}</td>
+      <td data-label="{% translate 'What' %}">{{ e.text }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if page.has_other_pages %}
+<p class="p-load">
+  {% if page.has_previous %}<a class="btn btn-line" href="?page={{ page.previous_page_number }}">{% translate "Newer" %}</a>{% endif %}
+  {% if page.has_next %}<a class="btn btn-line" href="?page={{ page.next_page_number }}">{% translate "Older" %}</a>{% endif %}
+</p>
+{% endif %}
+{% else %}
+<div class="p-empty"><h2 class="p-h2">{% translate "No changes yet" %}</h2></div>
+{% endif %}
+{% endblock %}

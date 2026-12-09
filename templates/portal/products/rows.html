@@ -1,0 +1,13 @@
+{% load i18n %}{% comment %}
+Table rows of one page (a <tbody>), then the "Load more" row while another page exists. The first page is
+included by list.html; "Load more" (HTMX) swaps its own <tbody> for the next page + a new "Load more".
+{% endcomment %}<tbody>
+{% for row in rows %}
+<tr{% if not row.product.active %} class="is-off"{% endif %}>
+  <td class="p-cell-sel"><label class="p-sel"><input type="checkbox" name="ids" value="{{ row.product.pk }}" data-select-item form="bulk-form" aria-label="{% blocktranslate with name=row.card.name %}Select {{ name }}{% endblocktranslate %}"></label></td>
+  {% for column in columns %}<td class="{% if column.main %}p-cell-main{% else %}p-col-{{ column.key }}{% if not column.phone %} p-hide-phone{% endif %}{% endif %}"{% if not column.main %} data-label="{{ column.label }}"{% endif %}>{% include column.template %}</td>{% endfor %}
+  <td class="p-cell-act"><a class="p-edit-link" href="{% url 'portal:product_edit' row.product.pk %}" aria-label="{% blocktranslate with name=row.card.name %}Edit {{ name }}{% endblocktranslate %}">&#9998;</a></td>
+</tr>
+{% endfor %}
+</tbody>
+{% if next_url %}<tbody id="load-more"><tr class="p-more-row"><td colspan="{{ columns|length|add:2 }}"><a class="btn btn-line" href="{{ next_url }}" hx-get="{{ next_url }}" hx-target="#load-more" hx-swap="outerHTML">{% translate "Load more" %}</a></td></tr></tbody>{% endif %}

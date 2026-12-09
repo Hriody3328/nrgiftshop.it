@@ -1,0 +1,38 @@
+{% load i18n %}{% with images=product.images.all %}
+<section class="p-section" id="panel-images">
+  <h2 class="p-h2">{% translate "Photos" %} <span class="p-count">{{ images|length }} / {{ max_images }}</span></h2>
+  {% include "portal/products/_banner.html" %}
+  {% if images %}
+  <ul class="p-thumbs">
+    {% for img in images %}
+    <li class="p-thumbcell">
+      <img src="{{ img.thumb.url }}" alt="{{ img.alt_it }}" width="480" height="600" loading="lazy">
+      <div class="p-thumbtools">
+        {% if not forloop.first %}<form method="post" action="{% url 'portal:product_image_edit' product.pk img.pk %}" hx-post="{% url 'portal:product_image_edit' product.pk img.pk %}" hx-target="#panel-images" hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="move" value="up"><button type="submit" aria-label="{% translate 'Move earlier' %}">&uarr;</button></form>{% endif %}
+        {% if not forloop.last %}<form method="post" action="{% url 'portal:product_image_edit' product.pk img.pk %}" hx-post="{% url 'portal:product_image_edit' product.pk img.pk %}" hx-target="#panel-images" hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="move" value="down"><button type="submit" aria-label="{% translate 'Move later' %}">&darr;</button></form>{% endif %}
+        <form method="post" action="{% url 'portal:product_image_delete' product.pk img.pk %}" hx-post="{% url 'portal:product_image_delete' product.pk img.pk %}" hx-target="#panel-images" hx-swap="outerHTML" hx-confirm="{% translate 'Remove this photo?' %}">{% csrf_token %}<button type="submit" aria-label="{% translate 'Remove photo' %}">&#10005;</button></form>
+      </div>
+      <details class="p-alt">
+        <summary>{% translate "Alt text" %}</summary>
+        <form method="post" action="{% url 'portal:product_image_edit' product.pk img.pk %}" hx-post="{% url 'portal:product_image_edit' product.pk img.pk %}" hx-target="#panel-images" hx-swap="outerHTML">
+          {% csrf_token %}
+          <div class="fld"><label for="alt-it-{{ img.pk }}">IT</label><input id="alt-it-{{ img.pk }}" type="text" name="alt_it" value="{{ img.alt_it }}" maxlength="200"></div>
+          <div class="fld"><label for="alt-en-{{ img.pk }}">EN</label><input id="alt-en-{{ img.pk }}" type="text" name="alt_en" value="{{ img.alt_en }}" maxlength="200"></div>
+          <button class="btn btn-line" type="submit">{% translate "Save text" %}</button>
+        </form>
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="help">{% translate "No photos yet. An online product needs at least one." %}</p>{% endif %}
+
+  {% if images|length < max_images %}
+  <form class="p-upload" method="post" enctype="multipart/form-data" action="{% url 'portal:product_image_add' product.pk %}" hx-post="{% url 'portal:product_image_add' product.pk %}" hx-encoding="multipart/form-data" hx-trigger="change, submit" hx-target="#panel-images" hx-swap="outerHTML">
+    {% csrf_token %}
+    <label class="lbl" for="image-file">{% translate "Add a photo (camera or gallery)" %}</label>
+    <input id="image-file" class="p-file" type="file" name="image" accept="image/*" required>
+    <button class="btn btn-line" type="submit">{% translate "Upload" %}</button>
+  </form>
+  {% else %}<p class="help">{% translate "Photo limit reached. Remove one to add another." %}</p>{% endif %}
+</section>
+{% endwith %}

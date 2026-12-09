@@ -1,0 +1,32 @@
+{% load i18n %}
+<div id="term-list" class="p-terms-wrap">
+  {% if terms %}
+  <ul class="p-terms">
+    {% for t in terms %}
+    <li class="p-term">
+      {% if t.image %}<img class="p-thumb" src="{{ t.image.url }}" alt="" width="56" height="70" loading="lazy">{% else %}<span class="p-thumb" aria-hidden="true"></span>{% endif %}
+      <a class="p-term-main" href="{% url 'portal:taxonomy_edit' kind=kind term_id=t.pk %}">
+        <span class="p-term-name">{{ t.name_it }}</span>
+        <span class="p-term-meta">
+          {% if not t.name_en %}<span class="p-pill warn">{% translate "EN missing" %}</span>{% endif %}
+          {% if kind == "category" and not t.active %}<span class="p-pill off">{% translate "Hidden" %}</span>{% endif %}
+          <span>{% blocktranslate count n=t.product_count %}{{ n }} product{% plural %}{{ n }} products{% endblocktranslate %}</span>
+        </span>
+      </a>
+      <span class="p-term-move">
+        <form method="post" action="{% url 'portal:taxonomy_move' kind=kind term_id=t.pk %}" hx-post="{% url 'portal:taxonomy_move' kind=kind term_id=t.pk %}" hx-target="#term-list" hx-swap="outerHTML">
+          {% csrf_token %}<input type="hidden" name="dir" value="up">
+          <button type="submit" class="p-move" aria-label="{% translate 'Move up' %}"{% if forloop.first %} disabled{% endif %}>&uarr;</button>
+        </form>
+        <form method="post" action="{% url 'portal:taxonomy_move' kind=kind term_id=t.pk %}" hx-post="{% url 'portal:taxonomy_move' kind=kind term_id=t.pk %}" hx-target="#term-list" hx-swap="outerHTML">
+          {% csrf_token %}<input type="hidden" name="dir" value="down">
+          <button type="submit" class="p-move" aria-label="{% translate 'Move down' %}"{% if forloop.last %} disabled{% endif %}>&darr;</button>
+        </form>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="p-text">{% translate "Nothing here yet." %}</p>
+  {% endif %}
+</div>

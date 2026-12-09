@@ -20,11 +20,12 @@ INSTALLED_APPS = [
     "allauth",
     "allauth.account",
     "allauth.mfa",
-    # Project apps. Direction: core <- audit <- accounts <- notify <- portal / storefront.
+    # Project apps. Layers: core, audit, accounts, notify, catalogue, then portal / storefront.
     "apps.core",
     "apps.audit",
     "apps.accounts",
     "apps.notify",
+    "apps.catalogue",
     "apps.portal",
     "apps.storefront",
 ]
@@ -196,3 +197,10 @@ TELEGRAM_LINK_TTL_MINUTES = 10
 TICK_LOCK_ID = 0x4E520001  # pg advisory lock key shared by every shop_tick run
 JOBRUN_KEEP_DAYS = 14
 UPLOAD_MAX_BYTES = 5 * 1024 * 1024
+
+# --- Catalogue images (plan-002) ----------------------------------------
+PRODUCT_IMAGE_MAX_BYTES = 12 * 1024 * 1024
+IMAGE_MAX_PIXELS = 40_000_000
+PRODUCT_IMAGES_MAX = 6
+IMAGE_FETCH_CLIENT = "integrations.imagefetch.client.RequestsImageFetcher"
+IMAGE_FETCH_ALLOWED_HOSTS = ["images.unsplash.com"]

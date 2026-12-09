@@ -1,0 +1,92 @@
+{% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}{% with options=product.options.all variants=product.variants.all %}
+<section class="p-section" id="panel-variants">
+  <h2 class="p-h2">{% translate "Options & variants" %}</h2>
+  {% include "portal/products/_banner.html" %}
+
+  {% for opt in options %}
+  <div class="p-option">
+    <p class="p-optionhead"><strong>{{ opt.name_it }}</strong>{% if opt.name_en %} <span class="help">EN: {{ opt.name_en }}</span>{% endif %}</p>
+    <ul class="p-valuechips">
+      {% for v in opt.values.all %}
+      <li class="p-vchip"><span>{{ v.value_it }}{% if v.value_en %} <small>/ {{ v.value_en }}</small>{% endif %}</span>
+        <form method="post" action="{% url 'portal:product_value_delete' product.pk opt.pk v.pk %}" hx-post="{% url 'portal:product_value_delete' product.pk opt.pk v.pk %}" hx-target="#panel-variants" hx-swap="outerHTML">{% csrf_token %}<button type="submit" aria-label="{% blocktranslate with name=v.value_it %}Remove {{ name }}{% endblocktranslate %}">&#10005;</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+    <details class="p-more">
+      <summary>{% translate "Edit this option" %}</summary>
+      <form class="p-inline" method="post" action="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-post="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-target="#panel-variants" hx-swap="outerHTML">
+        {% csrf_token %}<input type="hidden" name="op" value="rename">
+        <div class="fld"><label for="on-it-{{ opt.pk }}">{% translate "Name (IT)" %}</label><input id="on-it-{{ opt.pk }}" type="text" name="name_it" value="{{ opt.name_it }}" maxlength="60" required></div>
+        <div class="fld"><label for="on-en-{{ opt.pk }}">{% translate "Name (EN)" %}</label><input id="on-en-{{ opt.pk }}" type="text" name="name_en" value="{{ opt.name_en }}" maxlength="60"></div>
+        <button class="btn btn-line" type="submit">{% translate "Rename" %}</button>
+      </form>
+      {% for v in opt.values.all %}
+      <div class="p-valuerow">
+        <form class="p-inline" method="post" action="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-post="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-target="#panel-variants" hx-swap="outerHTML">
+          {% csrf_token %}<input type="hidden" name="op" value="rename_value"><input type="hidden" name="value_id" value="{{ v.pk }}">
+          <div class="fld"><label for="vi-{{ v.pk }}">IT</label><input id="vi-{{ v.pk }}" type="text" name="value_it" value="{{ v.value_it }}" maxlength="60" required></div>
+          <div class="fld"><label for="ve-{{ v.pk }}">EN</label><input id="ve-{{ v.pk }}" type="text" name="value_en" value="{{ v.value_en }}" maxlength="60"></div>
+          <button class="btn btn-line" type="submit">{% translate "Save" %}</button>
+        </form>
+        <span class="p-valuemove">
+          {% if not forloop.first %}<form method="post" action="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-post="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-target="#panel-variants" hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="op" value="move_value"><input type="hidden" name="value_id" value="{{ v.pk }}"><input type="hidden" name="dir" value="up"><button type="submit" aria-label="{% translate 'Move earlier' %}">&uarr;</button></form>{% endif %}
+          {% if not forloop.last %}<form method="post" action="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-post="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-target="#panel-variants" hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="op" value="move_value"><input type="hidden" name="value_id" value="{{ v.pk }}"><input type="hidden" name="dir" value="down"><button type="submit" aria-label="{% translate 'Move later' %}">&darr;</button></form>{% endif %}
+        </span>
+      </div>
+      {% endfor %}
+      <form class="p-inline" method="post" action="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-post="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-target="#panel-variants" hx-swap="outerHTML">
+        {% csrf_token %}<input type="hidden" name="op" value="add_value">
+        <div class="fld"><label for="av-it-{{ opt.pk }}">{% translate "New value (IT)" %}</label><input id="av-it-{{ opt.pk }}" type="text" name="value_it" maxlength="60" required></div>
+        <div class="fld"><label for="av-en-{{ opt.pk }}">{% translate "New value (EN)" %}</label><input id="av-en-{{ opt.pk }}" type="text" name="value_en" maxlength="60"></div>
+        <button class="btn btn-line" type="submit">{% translate "Add value" %}</button>
+      </form>
+      {% if forloop.last %}
+      <form method="post" action="{% url 'portal:product_option_delete' product.pk opt.pk %}" hx-post="{% url 'portal:product_option_delete' product.pk opt.pk %}" hx-target="#panel-variants" hx-swap="outerHTML" hx-confirm="{% translate 'Remove this option?' %}">{% csrf_token %}<button class="btn btn-line p-danger" type="submit">{% translate "Remove option" %}</button></form>
+      {% endif %}
+    </details>
+  </div>
+  {% empty %}
+  <p class="help">{% translate "No options. Add one (like Size or Colour) to sell variants of this product." %}</p>
+  {% endfor %}
+
+  <ul class="p-variants">
+    {% for v in variants %}
+    <li class="p-variant{% if not v.active %} is-off{% endif %}">
+      <a class="p-variant-main" href="{% url 'portal:product_variant_edit' product.pk v.pk %}">
+        <strong>{% if v.value1 %}{{ v.value1.value_it }}{% if v.value2 %} / {{ v.value2.value_it }}{% endif %}{% else %}{% translate "Standard" %}{% endif %}</strong>
+        <span class="help">{{ v.sku }} · {% if v.price %}{{ v.price|money:LANGUAGE_CODE }}{% else %}<span class="p-pill warn">{% translate "Price needed" %}</span>{% endif %}</span>
+      </a>
+      <span class="p-variant-tags">
+        {% if v.is_default %}<span class="p-pill">&#9733; {% translate "Default" %}</span>{% endif %}
+        <span class="p-pill{% if not v.active %} off{% endif %}">{% if v.active %}{% translate "Active" %}{% else %}{% translate "Inactive" %}{% endif %}</span>
+      </span>
+      <span class="p-variant-tools">
+        {% if not v.is_default %}<form method="post" action="{% url 'portal:product_variant_default' product.pk v.pk %}" hx-post="{% url 'portal:product_variant_default' product.pk v.pk %}" hx-target="#panel-variants" hx-swap="outerHTML">{% csrf_token %}<button class="btn btn-line" type="submit">{% translate "Make default" %}</button></form>{% endif %}
+        {% if is_owner %}<form method="post" action="{% url 'portal:product_variant_delete' product.pk v.pk %}" hx-post="{% url 'portal:product_variant_delete' product.pk v.pk %}" hx-target="#panel-variants" hx-swap="outerHTML" hx-confirm="{% translate 'Delete this variant?' %}">{% csrf_token %}<button class="btn btn-line p-danger" type="submit" aria-label="{% translate 'Delete variant' %}">&#10005;</button></form>{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <div class="p-actions">
+    {% if options %}
+    <a class="btn btn-line" href="{% url 'portal:product_variant_new' product.pk %}">+ {% translate "Add variant" %}</a>
+    <form method="post" action="{% url 'portal:product_variants_generate' product.pk %}" hx-post="{% url 'portal:product_variants_generate' product.pk %}" hx-target="#panel-variants" hx-swap="outerHTML">{% csrf_token %}<button class="btn btn-line" type="submit">{% translate "Generate missing variants" %}</button></form>
+    {% endif %}
+  </div>
+
+  {% if options|length < 2 %}
+  <details class="p-more">
+    <summary>+ {% translate "Add an option" %}</summary>
+    <form class="p-inline" method="post" action="{% url 'portal:product_option_add' product.pk %}" hx-post="{% url 'portal:product_option_add' product.pk %}" hx-target="#panel-variants" hx-swap="outerHTML">
+      {% csrf_token %}
+      <div class="fld"><label for="no-it">{% translate "Option name (IT)" %}</label><input id="no-it" type="text" name="name_it" maxlength="60" required placeholder="Taglia"></div>
+      <div class="fld"><label for="no-en">{% translate "Option name (EN)" %}</label><input id="no-en" type="text" name="name_en" maxlength="60" placeholder="Size"></div>
+      <div class="fld"><label for="no-values">{% translate "Values" %}</label><textarea id="no-values" name="values" rows="2" required placeholder="S, M, L"></textarea><p class="help">{% translate "Separate with commas. Add English after =, like Rosso=Red." %}</p></div>
+      <button class="btn btn-line" type="submit">{% translate "Add option" %}</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+{% endwith %}

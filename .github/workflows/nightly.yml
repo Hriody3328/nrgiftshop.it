@@ -53,6 +53,7 @@ jobs:
           uv run python manage.py migrate --noinput
           uv run python manage.py createcachetable
           uv run python manage.py create_owner --email "$E2E_OWNER_EMAIL" --password "$E2E_OWNER_PASSWORD"
+          uv run python manage.py seed_demo_catalogue --images=placeholder
       - name: Start the app
         run: |
           nohup uv run python manage.py runserver 0.0.0.0:8000 --noreload > server.log 2>&1 &
@@ -65,7 +66,10 @@ jobs:
       - name: Mobile layout tests
         run: uv run pytest tests/e2e -m mobile -v
       - name: Lighthouse CI (mobile)
-        run: npx --yes @lhci/cli@0.15.x autorun --config=lighthouserc.json
+        # puppeteer is required by collect.puppeteerScript (logs in for /portal/ pages)
+        run: |
+          npm install --no-save --no-package-lock @lhci/cli@0.15.x puppeteer
+          npx lhci autorun --config=lighthouserc.json
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

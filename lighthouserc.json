@@ -1,11 +1,19 @@
 {
   "ci": {
     "collect": {
-      "url": ["http://localhost:8000/it/", "http://localhost:8000/accounts/login/"],
+      "url": [
+        "http://localhost:8000/it/",
+        "http://localhost:8000/accounts/login/",
+        "http://localhost:8000/portal/products/",
+        "http://localhost:8000/portal/products/?view=site"
+      ],
       "numberOfRuns": 3,
+      "puppeteerScript": "lighthouse/portal-login.js",
+      "puppeteerLaunchOptions": {
+        "args": ["--no-sandbox", "--disable-setuid-sandbox"]
+      },
       "settings": {
-        "formFactor": "mobile",
-        "chromeFlags": "--no-sandbox --headless=new"
+        "formFactor": "mobile"
       }
     },
     "assert": {

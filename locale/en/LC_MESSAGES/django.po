@@ -2,20 +2,22 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: nr-gift-shop\n"
+"Language: en\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Language: en\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: templates/storefront/base.html:18
-msgid "<b>Free</b> shipping across Italy over €60 · Gift wrapping always included"
+msgid ""
+"<b>Free</b> shipping across Italy over €60 · Gift wrapping always included"
 msgstr ""
 
 #: apps/portal/menu.py:108
 msgid "AI chat bot"
 msgstr ""
 
-#: templates/storefront/partials/header.html:13 templates/storefront/partials/mobile_menu.html:11
+#: templates/storefront/partials/header.html:13
+#: templates/storefront/partials/mobile_menu.html:11
 msgid "About us"
 msgstr ""
 
@@ -79,7 +81,8 @@ msgstr ""
 msgid "Change password"
 msgstr ""
 
-#: templates/portal/partials/bottom_bar.html:16 templates/portal/partials/bottom_bar.html:26
+#: templates/portal/partials/bottom_bar.html:16
+#: templates/portal/partials/bottom_bar.html:26
 msgid "Close"
 msgstr ""
 
@@ -100,7 +103,9 @@ msgstr ""
 msgid "Coming in plan-008"
 msgstr ""
 
-#: templates/storefront/partials/footer.html:7 templates/storefront/partials/header.html:14 templates/storefront/partials/mobile_menu.html:12
+#: templates/storefront/partials/footer.html:7
+#: templates/storefront/partials/header.html:14
+#: templates/storefront/partials/mobile_menu.html:12
 msgid "Contact"
 msgstr ""
 
@@ -133,14 +138,17 @@ msgid "Dues"
 msgstr ""
 
 #: templates/storefront/home_placeholder.html:11
-msgid "Flowers, sweets, Florentine leather and small handmade treasures. You choose, we take care of the wrapping."
+msgid ""
+"Flowers, sweets, Florentine leather and small handmade treasures. You "
+"choose, we take care of the wrapping."
 msgstr ""
 
 #: templates/portal/telegram_link.html:21
 msgid "Get a link code"
 msgstr ""
 
-#: templates/storefront/home_placeholder.html:14 templates/storefront/partials/footer.html:5
+#: templates/storefront/home_placeholder.html:14
+#: templates/storefront/partials/footer.html:5
 msgid "Gift boxes"
 msgstr ""
 
@@ -156,7 +164,9 @@ msgstr ""
 msgid "Hide password"
 msgstr ""
 
-#: templates/storefront/partials/header.html:11 templates/storefront/partials/mobile_menu.html:9 templates/portal/home.html:3
+#: templates/storefront/partials/header.html:11
+#: templates/storefront/partials/mobile_menu.html:9
+#: templates/portal/home.html:3
 msgid "Home"
 msgstr ""
 
@@ -165,14 +175,19 @@ msgid "Home & banners"
 msgstr ""
 
 #: templates/storefront/partials/footer.html:4
-msgid "Italian gifts hand-picked and wrapped in our shop in Florence, shipped across Italy."
+msgid ""
+"Italian gifts hand-picked and wrapped in our shop in Florence, shipped "
+"across Italy."
 msgstr ""
 
 #: templates/storefront/base.html:7
-msgid "Italian gifts hand-picked in Florence: flowers, sweets, leather goods, jewellery and gift boxes. Shipping across Italy."
+msgid ""
+"Italian gifts hand-picked in Florence: flowers, sweets, leather goods, "
+"jewellery and gift boxes. Shipping across Italy."
 msgstr ""
 
-#: templates/storefront/partials/language_switch.html:2 templates/portal/partials/topbar.html:7
+#: templates/storefront/partials/language_switch.html:2
+#: templates/portal/partials/topbar.html:7
 msgid "Language"
 msgstr ""
 
@@ -180,7 +195,8 @@ msgstr ""
 msgid "Log out"
 msgstr ""
 
-#: templates/storefront/partials/header.html:10 templates/storefront/partials/mobile_menu.html:8
+#: templates/storefront/partials/header.html:10
+#: templates/storefront/partials/mobile_menu.html:8
 msgid "Main"
 msgstr ""
 
@@ -188,11 +204,14 @@ msgstr ""
 msgid "Marketing"
 msgstr ""
 
-#: templates/storefront/partials/mobile_menu.html:2 templates/portal/partials/sidebar.html:2
+#: templates/storefront/partials/mobile_menu.html:2
+#: templates/portal/partials/sidebar.html:2
 msgid "Menu"
 msgstr ""
 
-#: templates/portal/partials/bottom_bar.html:10 templates/portal/partials/bottom_bar.html:23 templates/portal/partials/bottom_bar.html:26
+#: templates/portal/partials/bottom_bar.html:10
+#: templates/portal/partials/bottom_bar.html:23
+#: templates/portal/partials/bottom_bar.html:26
 msgid "More"
 msgstr ""
 
@@ -245,7 +264,8 @@ msgid "Open menu"
 msgstr ""
 
 #: templates/portal/telegram_link.html:16
-msgid "Open the link in Telegram and press Start. It works once, for 10 minutes."
+msgid ""
+"Open the link in Telegram and press Start. It works once, for 10 minutes."
 msgstr ""
 
 #: templates/portal/home.html:8 apps/portal/menu.py:48
@@ -269,7 +289,8 @@ msgid "Products"
 msgstr ""
 
 #: templates/storefront/home_placeholder.html:23
-msgid "Products, offers and online ordering are coming. Come back in a few days."
+msgid ""
+"Products, offers and online ordering are coming. Come back in a few days."
 msgstr ""
 
 #: apps/portal/menu.py:94
@@ -284,7 +305,9 @@ msgstr ""
 msgid "Purchases report"
 msgstr ""
 
-#: templates/portal/partials/bottom_bar.html:6 templates/portal/partials/bottom_bar.html:13 templates/portal/partials/bottom_bar.html:16
+#: templates/portal/partials/bottom_bar.html:6
+#: templates/portal/partials/bottom_bar.html:13
+#: templates/portal/partials/bottom_bar.html:16
 msgid "Quick add"
 msgstr ""
 
@@ -320,11 +343,13 @@ msgstr ""
 msgid "Sales"
 msgstr ""
 
-#: templates/storefront/partials/header.html:18 templates/storefront/partials/mobile_menu.html:7
+#: templates/storefront/partials/header.html:18
+#: templates/storefront/partials/mobile_menu.html:7
 msgid "Search for a gift…"
 msgstr ""
 
-#: templates/storefront/partials/header.html:18 templates/storefront/partials/mobile_menu.html:7
+#: templates/storefront/partials/header.html:18
+#: templates/storefront/partials/mobile_menu.html:7
 msgid "Search products"
 msgstr ""
 
@@ -336,7 +361,9 @@ msgstr ""
 msgid "Shipping"
 msgstr ""
 
-#: templates/storefront/partials/footer.html:5 templates/storefront/partials/header.html:12 templates/storefront/partials/mobile_menu.html:10
+#: templates/storefront/partials/footer.html:5
+#: templates/storefront/partials/header.html:12
+#: templates/storefront/partials/mobile_menu.html:10
 msgid "Shop"
 msgstr ""
 
@@ -348,7 +375,8 @@ msgstr ""
 msgid "Show password"
 msgstr ""
 
-#: templates/account/login.html:3 templates/account/login.html:5 templates/account/login.html:15
+#: templates/account/login.html:3 templates/account/login.html:5
+#: templates/account/login.html:15
 msgid "Sign in"
 msgstr ""
 
@@ -372,7 +400,8 @@ msgstr ""
 msgid "Suppliers"
 msgstr ""
 
-#: templates/portal/telegram_link.html:3 templates/portal/telegram_link.html:5 apps/portal/menu.py:107
+#: templates/portal/telegram_link.html:3 templates/portal/telegram_link.html:5
+#: apps/portal/menu.py:107
 msgid "Telegram alerts"
 msgstr ""
 
@@ -437,17 +466,1325 @@ msgid "We have been notified. Please try again in a few minutes."
 msgstr ""
 
 #: templates/storefront/partials/cookie_bar.html:4
-msgid "We use technical cookies and, with your consent, analytics cookies to improve the shop."
+msgid ""
+"We use technical cookies and, with your consent, analytics cookies to "
+"improve the shop."
 msgstr ""
 
 #: templates/storefront/home_placeholder.html:9
 msgid "Welcome to Florence"
 msgstr ""
 
-#: templates/storefront/partials/header.html:22 templates/storefront/partials/mobile_menu.html:13
+#: templates/storefront/partials/header.html:22
+#: templates/storefront/partials/mobile_menu.html:13
 msgid "Wishlist"
 msgstr ""
 
 #: templates/403.html:6
 msgid "You do not have permission to open this page."
+msgstr ""
+
+#: templates/portal/categories/delete.html
+msgid "Delete"
+msgstr ""
+
+#: templates/portal/categories/delete.html
+msgid "Show these products"
+msgstr ""
+
+#: templates/portal/categories/delete.html
+msgid "Back"
+msgstr ""
+
+#: templates/portal/categories/delete.html
+msgid "This category has no products. It will be deleted for good."
+msgstr ""
+
+#: templates/portal/categories/delete.html
+msgid "Cancel"
+msgstr ""
+
+#: templates/portal/categories/delete.html
+msgid "This category has %(n)s product. Move or deactivate it first."
+msgid_plural ""
+"This category has %(n)s products. Move or deactivate them first."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/portal/categories/delete.html
+msgid ""
+"The %(label)s is linked to %(n)s product. Only the link is removed; the "
+"product stays."
+msgid_plural ""
+"The %(label)s is linked to %(n)s products. Only the links are removed; the "
+"products stay."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/portal/categories/form.html
+msgid "Take a photo or choose one from the gallery."
+msgstr ""
+
+#: templates/portal/categories/form.html
+msgid "Save"
+msgstr ""
+
+#: templates/portal/categories/list.html
+msgid "New"
+msgstr ""
+
+#: templates/portal/categories/list.html
+msgid "Sections"
+msgstr ""
+
+#: templates/portal/categories/_list.html
+msgid "EN missing"
+msgstr ""
+
+#: templates/portal/categories/_list.html
+msgid "Hidden"
+msgstr ""
+
+#: templates/portal/categories/_list.html
+msgid "Move up"
+msgstr ""
+
+#: templates/portal/categories/_list.html
+msgid "Move down"
+msgstr ""
+
+#: templates/portal/categories/_list.html
+msgid "Nothing here yet."
+msgstr ""
+
+#: templates/portal/categories/_list.html
+msgid "%(n)s product"
+msgid_plural "%(n)s products"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/portal/products/bulk_price.html
+msgid "Change prices"
+msgstr ""
+
+#: templates/portal/products/bulk_price.html
+msgid "Back to products"
+msgstr ""
+
+#: templates/portal/products/bulk_price.html
+msgid "Preview"
+msgstr ""
+
+#: templates/portal/products/bulk_price.html
+msgid "Product"
+msgstr ""
+
+#: templates/portal/products/bulk_price.html
+msgid "Price"
+msgstr ""
+
+#: templates/portal/products/bulk_price.html
+msgid "Old price"
+msgstr ""
+
+#: templates/portal/products/bulk_price.html
+msgid "No variant with a price to change."
+msgstr ""
+
+#: templates/portal/products/bulk_price.html
+msgid "Confirm and change prices"
+msgstr ""
+
+#: templates/portal/products/bulk_price.html
+msgid "%(n)s product selected. Every variant of it is changed."
+msgid_plural "%(n)s products selected. Every variant of them is changed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/portal/products/bulk_price.html
+msgid "Skipped, no price yet: %(skus)s"
+msgstr ""
+
+#: templates/portal/products/delete.html
+msgid "Delete product"
+msgstr ""
+
+#: templates/portal/products/delete.html
+msgid "Delete this product?"
+msgstr ""
+
+#: templates/portal/products/delete.html
+msgid "This product cannot be deleted because it is in use:"
+msgstr ""
+
+#: templates/portal/products/delete.html
+msgid ""
+"Take it offline instead. Customers will not see it, and nothing is lost."
+msgstr ""
+
+#: templates/portal/products/delete.html
+msgid "Take offline"
+msgstr ""
+
+#: templates/portal/products/delete.html
+msgid "Delete for good"
+msgstr ""
+
+#: templates/portal/products/delete.html
+msgid ""
+"%(v)s variant(s) and %(p)s photo(s) will be deleted. This cannot be undone."
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "Online"
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "Offline"
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "More actions"
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "Duplicate"
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "History"
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid ""
+"This product was changed by someone else after you opened it. Nothing was "
+"saved."
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "Reload the latest version"
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "Please check the fields marked in red."
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "Edit"
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "Texts"
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "Italian is shown for every field left empty here."
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "Classification"
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "Price & shipping"
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "Price set by the owner"
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid ""
+"This product has several variants. Prices, SKU and weight are set on each "
+"variant below."
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "Photos, options and status"
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid ""
+"Save the product first. Then you can add photos and options, and put it "
+"online."
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "Shop card"
+msgstr ""
+
+#: templates/portal/products/edit.html
+msgid "Updates while you type. Nothing is saved until you press Save."
+msgstr ""
+
+#: templates/portal/products/grid_items.html
+msgid "Select %(name)s"
+msgstr ""
+
+#: templates/portal/products/history.html
+msgid "Back to the product"
+msgstr ""
+
+#: templates/portal/products/history.html
+msgid "When"
+msgstr ""
+
+#: templates/portal/products/history.html
+msgid "Who"
+msgstr ""
+
+#: templates/portal/products/history.html
+msgid "What"
+msgstr ""
+
+#: templates/portal/products/history.html
+msgid "Newer"
+msgstr ""
+
+#: templates/portal/products/history.html
+msgid "Older"
+msgstr ""
+
+#: templates/portal/products/history.html
+msgid "No changes yet"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Search name or SKU"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Search"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Filters"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Category"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "All categories"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Status"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Tag"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Sort"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Apply"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Clear filters"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "View"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Table"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Site view"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Select"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Export CSV"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Select all"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Previous page"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "selected"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Activate"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Deactivate"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Change price"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "No products match"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Try other words or remove a filter."
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "No products yet"
+msgstr ""
+
+#: templates/portal/products/list.html
+msgid "Add your first product to start selling."
+msgstr ""
+
+#: templates/portal/products/rows.html
+msgid "Load more"
+msgstr ""
+
+#: templates/portal/products/rows.html
+msgid "Edit %(name)s"
+msgstr ""
+
+#: templates/portal/products/variant.html
+msgid "New variant"
+msgstr ""
+
+#: templates/portal/products/variant.html
+msgid "Photo"
+msgstr ""
+
+#: templates/portal/products/variant.html
+msgid "Photo of this variant"
+msgstr ""
+
+#: templates/portal/products/variant.html
+msgid "None"
+msgstr ""
+
+#: templates/portal/products/variant.html
+msgid ""
+"Only the owner can set a price, and a variant needs a price to be active."
+msgstr ""
+
+#: templates/portal/products/cells/price.html
+msgid "Price needed"
+msgstr ""
+
+#: templates/portal/products/cells/price.html
+msgid "from"
+msgstr ""
+
+#: templates/portal/products/cells/status.html
+msgid "Demo"
+msgstr ""
+
+#: templates/portal/products/panels/images.html
+msgid "Photos"
+msgstr ""
+
+#: templates/portal/products/panels/images.html
+msgid "Move earlier"
+msgstr ""
+
+#: templates/portal/products/panels/images.html
+msgid "Move later"
+msgstr ""
+
+#: templates/portal/products/panels/images.html
+msgid "Remove this photo?"
+msgstr ""
+
+#: templates/portal/products/panels/images.html
+msgid "Remove photo"
+msgstr ""
+
+#: templates/portal/products/panels/images.html
+msgid "Alt text"
+msgstr ""
+
+#: templates/portal/products/panels/images.html
+msgid "Save text"
+msgstr ""
+
+#: templates/portal/products/panels/images.html
+msgid "No photos yet. An online product needs at least one."
+msgstr ""
+
+#: templates/portal/products/panels/images.html
+msgid "Add a photo (camera or gallery)"
+msgstr ""
+
+#: templates/portal/products/panels/images.html
+msgid "Upload"
+msgstr ""
+
+#: templates/portal/products/panels/images.html
+msgid "Photo limit reached. Remove one to add another."
+msgstr ""
+
+#: templates/portal/products/panels/status.html
+msgid "Online: customers can see it"
+msgstr ""
+
+#: templates/portal/products/panels/status.html
+msgid "Offline: hidden from customers"
+msgstr ""
+
+#: templates/portal/products/panels/status.html
+msgid "Put online"
+msgstr ""
+
+#: templates/portal/products/panels/status.html
+msgid "Before it can go online:"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Options & variants"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Edit this option"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Name (IT)"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Name (EN)"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Rename"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "New value (IT)"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "New value (EN)"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Add value"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Remove this option?"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Remove option"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid ""
+"No options. Add one (like Size or Colour) to sell variants of this product."
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Standard"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Default"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Active"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Inactive"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Make default"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Delete this variant?"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Delete variant"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Add variant"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Generate missing variants"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Add an option"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Option name (IT)"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Option name (EN)"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Values"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Separate with commas. Add English after =, like Rosso=Red."
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Add option"
+msgstr ""
+
+#: templates/portal/products/panels/variants.html
+msgid "Remove %(name)s"
+msgstr ""
+
+#: templates/catalogue/partials/product_card.html
+msgid "Sale"
+msgstr ""
+
+#: templates/catalogue/partials/product_card.html
+msgid "Top"
+msgstr ""
+
+#: apps/notify/views.py:44
+msgid "Telegram unlinked."
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:43
+msgid "Variants"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:90
+msgid "Name"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:92
+msgid "Short text"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:95
+msgid "Description"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:101
+msgid "Contents"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:103
+msgid "One item per line."
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:112
+msgid "Origin"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:115
+msgid "Choose a category"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:125
+msgid "Recipients"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:129
+msgid "Tag: New"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:130
+msgid "Tag: Bestseller (pinned)"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:132
+msgid "Can be returned"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:139
+msgid "SKU"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:142
+msgid "Leave empty for an automatic code."
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:145
+msgid "Weight (g)"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:290
+msgid "Low-stock warning at"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:435
+msgid "Change"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:442
+msgid "Value"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:444
+msgid "Remove old (crossed-out) prices"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:55
+msgid "This amount is too large."
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:213
+msgid "Reload the page and try again."
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:53
+msgid "Enter a valid amount, like 49,90."
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:66
+msgid "Price (€)"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:68
+msgid "Old price (€)"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:70
+msgid "Shown crossed out. Must be higher than the price."
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:133
+msgid "Yes"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:133
+msgid "No"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:437
+msgid "Set the price to"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:438
+msgid "Change by percent (±%)"
+msgstr ""
+
+#: apps/portal/catalogue/forms/products.py:439
+msgid "Change by amount (± €)"
+msgstr ""
+
+#: apps/portal/catalogue/forms/taxonomy.py:13
+msgid "Name (Italian)"
+msgstr ""
+
+#: apps/portal/catalogue/forms/taxonomy.py:14
+msgid "Name (English)"
+msgstr ""
+
+#: apps/portal/catalogue/forms/taxonomy.py:16
+msgid "Slug"
+msgstr ""
+
+#: apps/portal/catalogue/forms/taxonomy.py:19
+msgid "Leave empty to build it from the Italian name."
+msgstr ""
+
+#: apps/portal/catalogue/forms/taxonomy.py:22
+msgid "Image"
+msgstr ""
+
+#: apps/portal/catalogue/forms/taxonomy.py:26
+msgid "Remove the current image"
+msgstr ""
+
+#: apps/portal/catalogue/forms/taxonomy.py:27
+msgid "Visible in the shop"
+msgstr ""
+
+#: apps/portal/catalogue/views/bulk.py:35
+msgid "%(n)d done"
+msgstr ""
+
+#: apps/portal/catalogue/views/bulk.py:97
+msgid "Select at least one product first."
+msgstr ""
+
+#: apps/portal/catalogue/views/bulk.py:38
+msgid "%(m)d skipped: %(why)s"
+msgstr ""
+
+#: apps/portal/catalogue/views/bulk.py:121
+msgid "%(n)d prices changed."
+msgstr ""
+
+#: apps/portal/catalogue/views/parts.py:231
+msgid "%(n)d variants created."
+msgstr ""
+
+#: apps/portal/catalogue/views/parts.py:280
+msgid "Variant added."
+msgstr ""
+
+#: apps/portal/catalogue/views/parts.py:309
+msgid "Variant saved."
+msgstr ""
+
+#: apps/portal/catalogue/views/parts.py:81
+msgid "Photo added."
+msgstr ""
+
+#: apps/portal/catalogue/views/parts.py:105
+msgid "Photo updated."
+msgstr ""
+
+#: apps/portal/catalogue/views/parts.py:119
+msgid "Photo removed."
+msgstr ""
+
+#: apps/portal/catalogue/views/parts.py:142
+msgid "Option added."
+msgstr ""
+
+#: apps/portal/catalogue/views/parts.py:186
+msgid "Option updated."
+msgstr ""
+
+#: apps/portal/catalogue/views/parts.py:200
+msgid "Option removed."
+msgstr ""
+
+#: apps/portal/catalogue/views/parts.py:215
+msgid "Value removed."
+msgstr ""
+
+#: apps/portal/catalogue/views/parts.py:259
+msgid "Add an option (like Size) before adding a variant."
+msgstr ""
+
+#: apps/portal/catalogue/views/parts.py:324
+msgid "Default variant changed."
+msgstr ""
+
+#: apps/portal/catalogue/views/parts.py:338
+msgid "Variant deleted."
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:360
+msgid "Product is online."
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:360
+msgid "Product is offline."
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:374
+msgid "Copied. The copy is offline until you switch it on."
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:194
+msgid "Product name"
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:286
+msgid "Saved."
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:394
+msgid "Product deleted."
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:241
+msgid "Product created. Add photos, then switch it on when it is ready."
+msgstr ""
+
+#: apps/portal/catalogue/views/taxonomy.py:30
+msgid "New category"
+msgstr ""
+
+#: apps/portal/catalogue/views/taxonomy.py:31
+msgid "Occasion"
+msgstr ""
+
+#: apps/portal/catalogue/views/taxonomy.py:31
+msgid "New occasion"
+msgstr ""
+
+#: apps/portal/catalogue/views/taxonomy.py:32
+msgid "Recipient"
+msgstr ""
+
+#: apps/portal/catalogue/views/taxonomy.py:32
+msgid "New recipient"
+msgstr ""
+
+#: apps/portal/catalogue/views/taxonomy.py:170
+msgid "Deleted."
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:99
+msgid "Product created"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:100
+msgid "Product put online"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:101
+msgid "Product taken offline"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:102
+msgid "Product duplicated"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:103
+msgid "Variant created"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:104
+msgid "Variant activated"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:105
+msgid "Variant deactivated"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:106
+msgid "Variant deleted"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:107
+msgid "Photo added"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:108
+msgid "Photo removed"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:109
+msgid "Option added"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:110
+msgid "Option removed"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:116
+msgid "none"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:151
+msgid "System"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:126
+msgid "Price%(sku)s: %(old)s → %(new)s"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:140
+msgid "Product changed"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:142
+msgid "Variant%(sku)s changed"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:132
+msgid "old price %(old)s → %(new)s"
+msgstr ""
+
+#: apps/portal/catalogue/tables.py:136
+msgid "(bulk)"
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:56
+msgid "All statuses"
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:59
+msgid "Needs a price"
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:62
+msgid "All tags"
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:62
+msgid "Bestseller pin"
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:64
+msgid "Name A-Z"
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:65
+msgid "Name Z-A"
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:66
+msgid "Price, low first"
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:67
+msgid "Price, high first"
+msgstr ""
+
+#: apps/portal/catalogue/views/products.py:68
+msgid "Newest first"
+msgstr ""
+
+#: apps/core/imaging.py:37
+msgid "Only JPEG, PNG, GIF and WebP images are allowed."
+msgstr ""
+
+#: apps/core/imaging.py:49
+msgid "The image has too many pixels."
+msgstr ""
+
+#: apps/core/imaging.py:44
+msgid "The file is not a readable image."
+msgstr ""
+
+#: apps/portal/catalogue/views/_common.py:56
+msgid "Something went wrong."
+msgstr ""
+
+#: apps/catalogue/services/bulk.py:107
+msgid "The new price must be above zero."
+msgstr ""
+
+#: apps/catalogue/services/bulk.py:109
+msgid "The old price must stay above the new price."
+msgstr ""
+
+#: apps/catalogue/services/bulk.py:191
+msgid "Invalid preview token."
+msgstr ""
+
+#: apps/catalogue/services/bulk.py:206
+msgid "Prices changed since the preview; preview again."
+msgstr ""
+
+#: apps/catalogue/services/bulk.py:99
+msgid "No price to change."
+msgstr ""
+
+#: apps/catalogue/services/bulk.py:187
+msgid "The preview expired; preview again."
+msgstr ""
+
+#: apps/catalogue/services/bulk.py:55
+msgid "Not found."
+msgstr ""
+
+#: apps/catalogue/services/bulk.py:34
+msgid "Select at least one product."
+msgstr ""
+
+#: apps/catalogue/services/bulk.py:115
+msgid "Unknown mode."
+msgstr ""
+
+#: apps/catalogue/services/bulk.py:117
+msgid "Enter a valid number."
+msgstr ""
+
+#: apps/catalogue/services/images.py:117
+msgid "An active product needs at least one photo."
+msgstr ""
+
+#: apps/catalogue/services/images.py:30
+msgid "Photo limit reached."
+msgstr ""
+
+#: apps/catalogue/services/images.py:118
+msgid "Last photo."
+msgstr ""
+
+#: apps/catalogue/services/options.py:57
+msgid "A product has at most 2 options."
+msgstr ""
+
+#: apps/catalogue/services/options.py:94
+msgid "Remove option 2 first."
+msgstr ""
+
+#: apps/catalogue/services/options.py:103
+msgid "Variants would become identical."
+msgstr ""
+
+#: apps/catalogue/services/options.py:167
+msgid "A variant uses this value."
+msgstr ""
+
+#: apps/catalogue/services/options.py:172
+msgid "An option needs at least one value."
+msgstr ""
+
+#: apps/catalogue/services/options.py:58
+msgid "Option limit reached."
+msgstr ""
+
+#: apps/catalogue/services/options.py:95
+msgid "Only the last option can go."
+msgstr ""
+
+#: apps/catalogue/services/options.py:104
+msgid "Delete the extra variants first."
+msgstr ""
+
+#: apps/catalogue/services/options.py:168
+msgid "Delete the variants first."
+msgstr ""
+
+#: apps/catalogue/services/options.py:173
+msgid "Last value."
+msgstr ""
+
+#: apps/catalogue/services/options.py:30
+msgid "Give at least one value."
+msgstr ""
+
+#: apps/catalogue/services/options.py:37
+msgid "The option name is required."
+msgstr ""
+
+#: apps/catalogue/services/options.py:119
+msgid "This value already exists."
+msgstr ""
+
+#: apps/catalogue/services/options.py:26
+msgid "Duplicate value: %(value)s."
+msgstr ""
+
+#: apps/catalogue/services/prices.py:42
+msgid "The price must be greater than zero."
+msgstr ""
+
+#: apps/catalogue/services/prices.py:44
+msgid "An active variant needs a price."
+msgstr ""
+
+#: apps/catalogue/services/prices.py:46
+msgid "The old price must be higher than the price."
+msgstr ""
+
+#: apps/catalogue/services/prices.py:48
+msgid "Invalid price."
+msgstr ""
+
+#: apps/catalogue/services/prices.py:27
+msgid "Enter a valid amount."
+msgstr ""
+
+#: apps/catalogue/services/products.py:207
+msgid "This product was changed by someone else."
+msgstr ""
+
+#: apps/catalogue/services/products.py:228
+msgid "Italian name missing."
+msgstr ""
+
+#: apps/catalogue/services/products.py:230
+msgid "Category missing."
+msgstr ""
+
+#: apps/catalogue/services/products.py:232
+msgid "At least one photo is needed."
+msgstr ""
+
+#: apps/catalogue/services/products.py:234
+msgid "At least one active variant with a price is needed."
+msgstr ""
+
+#: apps/catalogue/services/products.py:353
+msgid "This product is in use; deactivate it instead."
+msgstr ""
+
+#: apps/catalogue/services/products.py:246
+msgid "This product cannot go online yet."
+msgstr ""
+
+#: apps/catalogue/services/products.py:88
+msgid "Use lowercase letters, digits and dashes."
+msgstr ""
+
+#: apps/catalogue/services/products.py:91
+msgid "This slug is already used."
+msgstr ""
+
+#: apps/catalogue/services/products.py:107
+msgid "The Italian name is required."
+msgstr ""
+
+#: apps/catalogue/services/products.py:365
+msgid "Used by other records."
+msgstr ""
+
+#: apps/catalogue/services/taxonomy.py:133
+msgid "This category still has products."
+msgstr ""
+
+#: apps/catalogue/services/taxonomy.py:134
+msgid "Move its products first."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:50
+msgid "This SKU is already used."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:59
+msgid "Weight cannot be negative."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:61
+msgid "Threshold cannot be negative."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:103
+msgid "This combination already exists."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:171
+msgid "A variant needs a price to be active."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:268
+msgid "A product needs at least one variant."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:273
+msgid "This is the last active variant."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:278
+msgid "This variant is in use."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:178
+msgid "The last active variant of an active product cannot be deactivated."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:51
+msgid "SKU already used."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:104
+msgid "Duplicate combination."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:172
+msgid "No price."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:269
+msgid "Last variant."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:274
+msgid "Last active variant."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:46
+msgid "Use 3-32 letters, digits or dashes."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:90
+msgid "Image of another product."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:80
+msgid "Choose a value for %(option)s."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:74
+msgid "This product has no such option."
+msgstr ""
+
+#: apps/catalogue/services/variants.py:86
+msgid "Value of another option."
+msgstr ""
+
+msgid "Write decimals with a comma, like 1240,00."
+msgstr ""
+
+msgid "The new price is too large."
+msgstr ""
+
+msgid "An option has at most 50 values."
+msgstr ""
+
+msgid "Value limit reached."
+msgstr ""
+
+msgid "A value can have at most 60 characters."
+msgstr ""
+
+msgid "A product has at most 100 variants."
+msgstr ""
+
+msgid "Variant limit reached."
+msgstr ""
+
+msgid "This variant no longer exists."
+msgstr ""
+
+msgid "Variant already deleted."
+msgstr ""
+
+msgid "A product with this name was just created. Try again."
+msgstr ""
+
+msgid "Slug already used."
+msgstr ""
+
+msgid "Web address (IT)"
+msgstr ""
+
+msgid "Web address (EN)"
+msgstr ""
+
+msgid "Changing a slug breaks links that were already shared."
+msgstr ""
+
+msgid "Advanced"
+msgstr ""
+
+msgid "Option changed"
+msgstr ""
+
+msgid "Option value added"
+msgstr ""
+
+msgid "Option value renamed"
+msgstr ""
+
+msgid "Option value moved"
+msgstr ""
+
+msgid "Option value removed"
+msgstr ""
+
+msgid "Photo text changed"
+msgstr ""
+
+msgid "Photo moved"
 msgstr ""

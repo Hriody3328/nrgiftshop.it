@@ -1,0 +1,988 @@
+"""Portal product screens over HTTP: list, filters, view toggle, new / edit, status, copy,
+delete, preview, history, photos, options and variants (plan-002 T06 to T08, T13, T17, T19, T24)."""
+
+import re
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from django.conf import settings
+from django.urls import reverse
+from django.utils.html import escape
+from django.utils.translation import gettext as gt
+
+from apps.audit.models import ActivityLog
+from apps.catalogue import hooks
+from apps.catalogue.models import Product, ProductImage, Variant
+from apps.catalogue.services import images, options, products
+from apps.portal.models import PortalPreference
+
+from .catalogue_fixtures import *  # noqa: F403
+from .catalogue_fixtures import HX
+
+LIST = "portal:product_list"
+
+
+def url(name, **kw):
+    return reverse(f"portal:{name}", kwargs=kw)
+
+
+def form_data(product, **over):
+    """A valid edit-form POST for `product` (owner / single variant)."""
+    data = {
+        "name_it": product.name_it,
+        "category": product.category_id,
+        "returnable": "1",
+        "loaded_at": product.updated_at.isoformat(),
+        "weight_g": "0",
+    }
+    only = product.variants.all()
+    if len(only) == 1 and not product.options.exists():  # the form shows the one variant
+        data["variant_id"] = only[0].pk
+        data["variant_loaded_at"] = only[0].updated_at.isoformat()
+    data.update(over)
+    return data
+
+
+# --- list ---------------------------------------------------------------
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("who", ["owner_client", "staff_client"])
+def test_list_renders_table_and_site_view(who, request, make_product):
+    client = request.getfixturevalue(who)
+    make_product("Rosa rossa", photo=True)
+    table = client.get(url("product_list"))
+    assert table.status_code == 200
+    html = table.content.decode()
+    assert "Rosa rossa" in html and 'class="p-table' in html
+    site = client.get(url("product_list"), {"view": "site"})
+    assert site.status_code == 200
+    assert 'class="p-grid"' in site.content.decode() and 'class="pc' in site.content.decode()
+
+
+@pytest.mark.django_db
+def test_empty_states(owner_client, make_product):
+    assert gt("No products yet") in owner_client.get(url(LIST.split(":")[1])).content.decode()
+    make_product("Rosa")
+    html = owner_client.get(url("product_list"), {"q": "zzzz"}).content.decode()
+    assert gt("No products match") in html and gt("Clear filters") in html
+
+
+@pytest.mark.django_db
+def test_price_column_shows_from_when_variants_differ(owner_client, owner, make_product):
+    product = make_product("Box")
+    options.add_option(product, actor=owner, name_it="Size", values=["S", "L"])
+    from apps.catalogue.services import variants
+
+    variants.generate_variants(product, actor=owner)
+    large = Variant.objects.get(product=product, value1__value_it="L")
+    from apps.catalogue.services import prices
+
+    prices.set_variant_price(large, Decimal("30.00"), None, actor=owner)
+    html = owner_client.get(url("product_list")).content.decode()
+    assert gt("from") in html and "10,00" in html
+
+
+@pytest.mark.django_db
+def test_view_toggle_is_saved_per_user_and_query_overrides_once(
+    owner_client, staff_client, owner, make_product
+):
+    make_product("Rosa")
+    response = owner_client.post(
+        url("product_view_pref"), {"view": "site", "next": "/portal/products/"}
+    )
+    assert response.status_code == 302 and response["Location"] == "/portal/products/"
+    assert 'class="p-grid"' in owner_client.get(url("product_list")).content.decode()
+    # the other user keeps the default
+    assert 'class="p-table' in staff_client.get(url("product_list")).content.decode()
+    # ?view= overrides one request without saving
+    assert (
+        'class="p-table'
+        in owner_client.get(url("product_list"), {"view": "table"}).content.decode()
+    )
+    assert PortalPreference.objects.get(user=owner).value == "site"
+
+
+@pytest.mark.django_db
+def test_view_pref_rejects_bad_value_and_off_site_next(owner_client):
+    assert owner_client.post(url("product_view_pref"), {"view": "grid"}).status_code == 400
+    response = owner_client.post(
+        url("product_view_pref"), {"view": "table", "next": "https://evil.example/x"}
+    )
+    assert response.status_code == 302 and response["Location"] == url("product_list")
+
+
+@pytest.mark.django_db
+def test_search_name_it_en_and_sku(owner_client, make_product):
+    a = make_product("Rosa rossa")
+    b = make_product("Giglio", name_en="Lily")
+    sku_b = Variant.objects.get(product=b).sku
+
+    def names(**params):
+        html = owner_client.get(url("product_list"), params).content.decode()
+        return [n for n in ("Rosa rossa", "Giglio") if n in html]
+
+    assert names(q="rossa") == ["Rosa rossa"]
+    assert names(q="lily") == ["Giglio"]
+    assert names(q=sku_b.lower()) == ["Giglio"]
+    assert a.pk != b.pk and names() == ["Rosa rossa", "Giglio"]
+
+
+@pytest.mark.django_db
+def test_filters_status_tag_category_sort(owner_client, owner, category, make_product):
+    from apps.catalogue.models import Category
+
+    other = Category.objects.create(slug="casa", name_it="Casa")
+    live = make_product("Online uno", active=True)
+    off = make_product("Offline due", is_new=True)
+    nop = products.create_product(actor=owner, category=other, name_it="Senza prezzo")
+    cheap = make_product("Cheap", price=Decimal("2.00"))
+
+    def names(**params):
+        html = owner_client.get(url("product_list"), params).content.decode()
+        return {p.name_it for p in Product.objects.all() if f"<strong>{p.name_it}</strong>" in html}
+
+    assert names(status="active") == {live.name_it}
+    assert names(status="inactive") == {off.name_it, nop.name_it, cheap.name_it}
+    assert names(status="no_price") == {nop.name_it}
+    assert names(tag="new") == {off.name_it}
+    assert names(cat=other.pk) == {nop.name_it}
+    assert names(status="demo") == set()
+    html = owner_client.get(url("product_list"), {"sort": "price"}).content.decode()
+    assert html.index("Cheap") < html.index("Online uno")
+
+
+@pytest.mark.django_db
+def test_paging_load_more_returns_rows_fragment(owner_client, fast_products):
+    fast_products(51)
+    first = owner_client.get(url("product_list")).content.decode()
+    assert first.count('name="ids"') == 50
+    assert 'id="load-more"' in first and "page=2" in first
+    fragment = owner_client.get(url("product_list"), {"page": 2}, **HX)
+    html = fragment.content.decode()
+    assert fragment.status_code == 200 and "<html" not in html
+    assert html.count('name="ids"') == 1 and 'id="load-more"' not in html
+
+
+@pytest.mark.django_db
+def test_site_view_load_more_fragment_has_oob_container(owner_client, fast_products):
+    fast_products(51)
+    html = owner_client.get(url("product_list"), {"page": 2, "view": "site"}, **HX).content.decode()
+    assert html.count("<li") == 1 and 'hx-swap-oob="true"' in html
+
+
+# --- new / edit ---------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_new_owner_with_price_comma(owner_client, category):
+    assert owner_client.get(url("product_new")).status_code == 200
+    response = owner_client.post(
+        url("product_new"),
+        {
+            "name_it": "Tulipano",
+            "category": category.pk,
+            "returnable": "0",
+            "price": "49,90",
+            "weight_g": "300",
+        },
+    )
+    assert response.status_code == 302
+    product = Product.objects.get(name_it="Tulipano")
+    assert response["Location"] == url("product_edit", product_id=product.pk)
+    variant = product.variants.get()
+    assert variant.price == Decimal("49.90") and variant.weight_g == 300 and not product.returnable
+    assert not product.active
+
+
+@pytest.mark.django_db
+def test_new_staff_cannot_set_a_price(staff_client, category):
+    html = staff_client.get(url("product_new")).content.decode()
+    assert 'name="price"' not in html and gt("Price set by the owner") in html
+    response = staff_client.post(
+        url("product_new"),
+        {
+            "name_it": "Tulipano",
+            "category": category.pk,
+            "returnable": "1",
+            "price": "49,90",
+            "compare_at_price": "60",
+        },
+    )
+    assert response.status_code == 302
+    variant = Variant.objects.get(product__name_it="Tulipano")
+    assert variant.price is None and variant.compare_at_price is None and not variant.active
+
+
+@pytest.mark.django_db
+def test_new_validation_errors_are_422(owner_client, category):
+    response = owner_client.post(url("product_new"), {"name_it": "", "category": category.pk})
+    assert response.status_code == 422
+    assert gt("Please check the fields marked in red.") in response.content.decode()
+    bad_price = owner_client.post(
+        url("product_new"),
+        {"name_it": "X", "category": category.pk, "returnable": "1", "price": "abc"},
+    )
+    assert bad_price.status_code == 422 and not Product.objects.exists()
+
+
+@pytest.mark.django_db
+def test_edit_saves_texts_flags_and_logs(owner_client, owner, make_product, occasion):
+    product = make_product("Rosa")
+    response = owner_client.post(
+        url("product_edit", product_id=product.pk),
+        form_data(
+            product,
+            name_it="Rosa rossa",
+            name_en="Red rose",
+            occasions=[occasion.pk],
+            is_new="on",
+            price="12,50",
+        ),
+    )
+    assert response.status_code == 302
+    product.refresh_from_db()
+    assert (product.name_it, product.name_en, product.is_new) == ("Rosa rossa", "Red rose", True)
+    assert list(product.occasions.all()) == [occasion]
+    assert product.variants.get().price == Decimal("12.50")
+    assert ActivityLog.objects.filter(action="catalogue.product_updated").exists()
+    assert ActivityLog.objects.filter(action="catalogue.price_changed").exists()
+
+
+@pytest.mark.django_db
+def test_edit_staff_post_with_prices_leaves_prices_unchanged(staff_client, make_product):
+    product = make_product("Rosa", price=Decimal("10.00"))
+    html = staff_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    assert 'name="price"' not in html and gt("Price set by the owner") in html and "10,00" in html
+    response = staff_client.post(
+        url("product_edit", product_id=product.pk),
+        form_data(product, name_it="Rosa 2", price="1,00", compare_at_price="99"),
+    )
+    assert response.status_code == 302
+    variant = product.variants.get()
+    assert variant.price == Decimal("10.00") and variant.compare_at_price is None
+    product.refresh_from_db()
+    assert product.name_it == "Rosa 2"
+
+
+@pytest.mark.django_db
+def test_edit_stale_loaded_at_is_409_and_saves_nothing(owner_client, make_product):
+    product = make_product("Rosa")
+    data = form_data(product, name_it="Mine")
+    Product.objects.get(pk=product.pk).save()  # someone else saved after the form was loaded
+    response = owner_client.post(url("product_edit", product_id=product.pk), data)
+    assert response.status_code == 409
+    assert escape(gt("This product was changed by someone else.")) in response.content.decode()
+    product.refresh_from_db()
+    assert product.name_it == "Rosa"
+
+
+@pytest.mark.django_db
+def test_edit_invalid_price_pair_is_422_and_atomic(owner_client, make_product):
+    product = make_product("Rosa", price=Decimal("10.00"))
+    response = owner_client.post(
+        url("product_edit", product_id=product.pk),
+        form_data(product, name_it="Changed", price="10", compare_at_price="5"),
+    )
+    assert response.status_code == 422
+    product.refresh_from_db()
+    assert product.name_it == "Rosa"  # the product part rolled back with the variant part
+
+
+@pytest.mark.django_db
+def test_edit_page_shows_multi_variant_note(owner_client, owner, make_product):
+    product = make_product("Box")
+    options.add_option(product, actor=owner, name_it="Size", values=["S", "L"])
+    from apps.catalogue.services import variants
+
+    variants.generate_variants(product, actor=owner)
+    html = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    note = (
+        "This product has several variants. Prices, SKU and weight are set on each variant below."
+    )
+    assert gt(note) in html
+    assert 'name="price"' not in html and 'name="variant_id"' not in html
+
+
+@pytest.mark.django_db
+def test_edit_page_form_carries_full_precision_loaded_at(owner_client, make_product):
+    product = make_product("Rosa")
+    html = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    assert product.updated_at.isoformat() in html
+
+
+# --- status / copy / delete ---------------------------------------------
+
+
+@pytest.mark.django_db
+def test_active_refused_without_photo_then_allowed(owner_client, make_product, make_upload, owner):
+    product = make_product("Rosa")
+    target = url("product_active", product_id=product.pk)
+    refused = owner_client.post(target, {"active": "1"}, **HX)
+    assert refused.status_code == 409
+    assert escape(gt("At least one photo is needed.")) in refused.content.decode()
+    images.add_product_image(product, make_upload(), actor=owner)
+    ok = owner_client.post(target, {"active": "1"}, **HX)
+    assert ok.status_code == 200
+    html = ok.content.decode()
+    assert 'hx-swap-oob="true"' in html and gt("Take offline") in html
+    assert Product.objects.get(pk=product.pk).active
+    plain = owner_client.post(target, {"active": "0"})
+    assert plain.status_code == 302 and not Product.objects.get(pk=product.pk).active
+    assert ActivityLog.objects.filter(action="catalogue.product_activated").exists()
+
+
+@pytest.mark.django_db
+def test_duplicate_owner_keeps_price_staff_copy_has_none(owner_client, staff_client, make_product):
+    product = make_product("Rosa", photo=True, active=True)
+    response = owner_client.post(url("product_duplicate", product_id=product.pk))
+    copy = Product.objects.exclude(pk=product.pk).get()
+    assert response["Location"] == url("product_edit", product_id=copy.pk)
+    assert not copy.active and copy.variants.get().price == Decimal("10.00")
+    staff_client.post(url("product_duplicate", product_id=product.pk))
+    staff_copy = Product.objects.exclude(pk__in=[product.pk, copy.pk]).get()
+    assert not staff_copy.active and staff_copy.variants.get().price is None
+
+
+@pytest.mark.django_db
+def test_delete_owner_only_with_confirm_and_blockers(owner_client, staff_client, make_product):
+    product = make_product("Rosa")
+    target = url("product_delete", product_id=product.pk)
+    assert staff_client.get(target).status_code == 403
+    assert staff_client.post(target).status_code == 403
+    page = owner_client.get(target)
+    assert page.status_code == 200 and gt("Delete for good") in page.content.decode()
+
+    hooks.register_delete_blocker(lambda ids: ["Used in order 5."])
+    blocked = owner_client.post(target)
+    assert blocked.status_code == 409
+    assert (
+        "Used in order 5." in blocked.content.decode()
+        and Product.objects.filter(pk=product.pk).exists()
+    )
+
+    hooks.clear_hooks()
+    gone = owner_client.post(target)
+    assert gone.status_code == 302 and not Product.objects.filter(pk=product.pk).exists()
+
+
+# --- live preview (T19) -------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_preview_renders_unsaved_values_and_writes_nothing(owner_client, category, make_product):
+    product = make_product("Rosa", price=Decimal("10.00"))
+    logs, rows = ActivityLog.objects.count(), Product.objects.count()
+    response = owner_client.post(
+        url("product_preview", product_id=product.pk),
+        {
+            "name_it": "Nome nuovo",
+            "category": category.pk,
+            "price": "20,00",
+            "compare_at_price": "30,00",
+            "is_new": "on",
+        },
+        **HX,
+    )
+    html = response.content.decode()
+    assert response.status_code == 200 and "<html" not in html
+    assert "Nome nuovo" in html and "20,00" in html and "-33%" in html
+    new_page = owner_client.post(
+        url("product_new_preview"), {"name_it": "Bozza", "category": category.pk}, **HX
+    )
+    assert "Bozza" in new_page.content.decode() and gt("Price needed") in new_page.content.decode()
+    assert (ActivityLog.objects.count(), Product.objects.count()) == (logs, rows)
+    product.refresh_from_db()
+    assert product.name_it == "Rosa" and product.variants.get().price == Decimal("10.00")
+
+
+@pytest.mark.django_db
+def test_preview_staff_price_is_ignored(staff_client, category, make_product):
+    product = make_product("Rosa", price=Decimal("10.00"))
+    html = staff_client.post(
+        url("product_preview", product_id=product.pk),
+        {"name_it": "Rosa", "category": category.pk, "price": "99,00"},
+        **HX,
+    ).content.decode()
+    assert "10,00" in html and "99,00" not in html
+
+
+# --- history (T08) ------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_history_owner_sees_price_changes_staff_forbidden(
+    owner_client, staff_client, owner, make_product
+):
+    from apps.catalogue.services import prices
+
+    product = make_product("Rosa", price=Decimal("49.00"))
+    prices.set_variant_price(product.variants.get(), Decimal("53.90"), None, actor=owner)
+    target = url("product_history", product_id=product.pk)
+    assert staff_client.get(target).status_code == 403
+    html = owner_client.get(target).content.decode()
+    assert "€ 49,00 → € 53,90" in html or "€ 49,00 &rarr; € 53,90" in html
+    assert gt("Product created") in html
+
+
+# --- photos, options, variants ------------------------------------------
+
+
+@pytest.mark.django_db
+def test_image_upload_move_alt_delete_and_limit(owner_client, make_product, make_upload, owner):
+    product = make_product("Rosa")
+    add = url("product_image_add", product_id=product.pk)
+    response = owner_client.post(add, {"image": make_upload()}, **HX)
+    assert response.status_code == 200 and 'id="panel-images"' in response.content.decode()
+    owner_client.post(add, {"image": make_upload()}, **HX)
+    first, second = ProductImage.objects.filter(product=product)
+    edit = url("product_image_edit", product_id=product.pk, image_id=second.pk)
+    assert owner_client.post(edit, {"move": "up"}, **HX).status_code == 200
+    assert list(ProductImage.objects.filter(product=product).values_list("pk", flat=True)) == [
+        second.pk,
+        first.pk,
+    ]
+    assert (
+        owner_client.post(edit, {"alt_it": "Una rosa", "alt_en": "A rose"}, **HX).status_code == 200
+    )
+    second.refresh_from_db()
+    assert second.alt_it == "Una rosa"
+    for _ in range(4):
+        owner_client.post(add, {"image": make_upload()}, **HX)
+    assert ProductImage.objects.filter(product=product).count() == 6
+    seventh = owner_client.post(add, {"image": make_upload()}, **HX)
+    assert seventh.status_code == 409 and "limit" in seventh.content.decode().lower()
+    delete = url("product_image_delete", product_id=product.pk, image_id=first.pk)
+    assert owner_client.post(delete, **HX).status_code == 200
+    assert ProductImage.objects.filter(product=product).count() == 5
+
+
+@pytest.mark.django_db
+def test_image_upload_rejects_bad_files(owner_client, make_product):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    product = make_product("Rosa")
+    add = url("product_image_add", product_id=product.pk)
+    svg = SimpleUploadedFile("x.jpg", b"<svg xmlns='http://www.w3.org/2000/svg'></svg>")
+    response = owner_client.post(add, {"image": svg}, **HX)
+    assert response.status_code == 422 and not ProductImage.objects.exists()
+    assert owner_client.post(add, {}, **HX).status_code == 422
+
+
+@pytest.mark.django_db
+def test_image_actions_without_htmx_redirect_with_message(owner_client, make_product, make_upload):
+    product = make_product("Rosa")
+    response = owner_client.post(
+        url("product_image_add", product_id=product.pk), {"image": make_upload()}
+    )
+    assert response.status_code == 302 and response["Location"].endswith("#panel-images")
+    assert ProductImage.objects.filter(product=product).count() == 1
+
+
+@pytest.mark.django_db
+def test_options_values_generate_and_variant_pages(owner_client, staff_client, make_product):
+    product = make_product("Box")
+    add = url("product_option_add", product_id=product.pk)
+    response = owner_client.post(
+        add, {"name_it": "Taglia", "name_en": "Size", "values": "S=Small, L, XL"}, **HX
+    )
+    assert response.status_code == 200
+    option = product.options.get()
+    assert [v.value_it for v in option.values.all()] == ["S", "L", "XL"]
+    third = owner_client.post(add, {"name_it": "Colore", "values": "Rosso"}, **HX)
+    assert third.status_code == 200
+    over = owner_client.post(add, {"name_it": "Terzo", "values": "x"}, **HX)
+    assert over.status_code == 409
+    owner_client.post(
+        url(
+            "product_option_delete",
+            product_id=product.pk,
+            option_id=product.options.get(position=2).pk,
+        ),
+        **HX,
+    )
+
+    gen = owner_client.post(url("product_variants_generate", product_id=product.pk), **HX)
+    assert gen.status_code == 200 and product.variants.count() == 3
+    html = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    assert gt("Make default") in html and gt("Generate missing variants") in html
+
+    variant = product.variants.exclude(is_default=True).first()
+    page = owner_client.get(
+        url("product_variant_edit", product_id=product.pk, variant_id=variant.pk)
+    )
+    assert page.status_code == 200 and 'name="price"' in page.content.decode()
+    staff_page = staff_client.get(
+        url("product_variant_edit", product_id=product.pk, variant_id=variant.pk)
+    )
+    assert 'name="price"' not in staff_page.content.decode()
+    saved = owner_client.post(
+        url("product_variant_edit", product_id=product.pk, variant_id=variant.pk),
+        {
+            "value1": variant.value1_id,
+            "sku": "BOX-2",
+            "price": "12,00",
+            "weight_g": "10",
+            "low_stock_threshold": "5",
+            "active": "on",
+        },
+    )
+    assert saved.status_code == 302
+    variant.refresh_from_db()
+    assert (variant.sku, variant.price, variant.active, variant.low_stock_threshold) == (
+        "BOX-2",
+        Decimal("12.00"),
+        True,
+        5,
+    )
+
+    default = owner_client.post(
+        url("product_variant_default", product_id=product.pk, variant_id=variant.pk), **HX
+    )
+    assert default.status_code == 200 and Variant.objects.get(pk=variant.pk).is_default
+
+
+@pytest.mark.django_db
+def test_variant_new_needs_an_option_and_staff_variant_has_no_price(
+    owner_client, staff_client, make_product
+):
+    product = make_product("Box")
+    new = url("product_variant_new", product_id=product.pk)
+    assert owner_client.get(new).status_code == 302  # no option yet
+    owner_client.post(
+        url("product_option_add", product_id=product.pk),
+        {"name_it": "Taglia", "values": "S, L"},
+        **HX,
+    )
+    values = list(product.options.get().values.all())
+    response = staff_client.post(
+        new, {"value1": values[1].pk, "price": "50", "active": "on", "weight_g": "0"}
+    )
+    assert response.status_code == 302
+    created = Variant.objects.get(product=product, value1=values[1])
+    assert created.price is None and not created.active
+
+
+@pytest.mark.django_db
+def test_value_delete_in_use_is_409(owner_client, owner, make_product):
+    product = make_product("Box")
+    option = options.add_option(product, actor=owner, name_it="Taglia", values=["S", "L"])
+    used = option.values.first()
+    response = owner_client.post(
+        url("product_value_delete", product_id=product.pk, option_id=option.pk, value_id=used.pk),
+        **HX,
+    )
+    assert response.status_code == 409
+
+
+@pytest.mark.django_db
+def test_variant_delete_owner_only(owner_client, staff_client, owner, make_product):
+    from apps.catalogue.services import variants
+
+    product = make_product("Box")
+    options.add_option(product, actor=owner, name_it="Taglia", values=["S", "L"])
+    variants.generate_variants(product, actor=owner)
+    extra = product.variants.exclude(is_default=True).get()
+    target = url("product_variant_delete", product_id=product.pk, variant_id=extra.pk)
+    assert staff_client.post(target, **HX).status_code == 403
+    assert owner_client.post(target, **HX).status_code == 200
+    only = product.variants.get()
+    last = owner_client.post(
+        url("product_variant_delete", product_id=product.pk, variant_id=only.pk), **HX
+    )
+    assert last.status_code == 409
+
+
+# --- T24: CSP, inline code, escaping ------------------------------------
+
+SCRIPT_NAME = "<script>alert(1)</script>"
+
+
+@pytest.mark.django_db
+def test_script_in_product_name_is_escaped_everywhere(owner_client, owner, category, make_upload):
+    product = products.create_product(
+        actor=owner, category=category, name_it=SCRIPT_NAME, price=Decimal("5.00")
+    )
+    images.add_product_image(product, make_upload(), actor=owner)
+    pages = [
+        owner_client.get(url("product_list")),
+        owner_client.get(url("product_list"), {"view": "site"}),
+        owner_client.get(url("product_edit", product_id=product.pk)),
+        owner_client.get(url("product_history", product_id=product.pk)),
+        owner_client.get(url("product_delete", product_id=product.pk)),
+        owner_client.post(url("product_new_preview"), {"name_it": SCRIPT_NAME}, **HX),
+    ]
+    for page in pages:
+        html = page.content.decode()
+        assert page.status_code == 200
+        assert SCRIPT_NAME not in html
+        # Escaped, not dropped: a blank page would pass the line above.
+        assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html, page.request["PATH_INFO"]
+
+
+@pytest.mark.django_db
+def test_pages_have_csp_and_no_inline_code(owner_client, make_product):
+    product = make_product("Rosa", photo=True)
+    pages = [
+        url("product_list"),
+        url("product_list") + "?view=site",
+        url("product_new"),
+        url("product_edit", product_id=product.pk),
+        url("product_history", product_id=product.pk),
+        url("product_delete", product_id=product.pk),
+        url("product_bulk_price") + f"?ids={product.pk}",
+    ]
+    for path in pages:
+        response = owner_client.get(path)
+        assert response.status_code == 200, path
+        assert "Content-Security-Policy" in response.headers, path
+        html = response.content.decode()
+        assert not re.search(r"<script(?![^>]*\bsrc=)", html), path
+        assert " style=" not in html and "hx-on" not in html and " onclick=" not in html, path
+
+
+def test_product_templates_have_no_inline_style_script_or_hx_on():
+    root = Path(settings.BASE_DIR) / "templates" / "portal" / "products"
+    files = list(root.rglob("*.html"))
+    assert files
+    for file in files:
+        text = file.read_text(encoding="utf8")
+        assert not re.search(r"\sstyle\s*=", text), file
+        assert "hx-on" not in text and "|safe" not in text, file
+        assert not re.search(r"<script(?![^>]*\bsrc=)", text), file
+
+
+# --- review fixes: stale variant, form shape, messages, slugs, paging ----------------
+
+
+def edit(client, product, **over):
+    return client.post(url("product_edit", product_id=product.pk), form_data(product, **over))
+
+
+@pytest.mark.django_db
+def test_stale_variant_price_is_not_undone_by_a_typo_fix(owner_client, owner, make_product):
+    """M1 scenario A: a bulk change in another tab must survive a save from an older form."""
+    from apps.catalogue.services import bulk
+
+    product = make_product("Rosa", price=Decimal("49.00"))
+    old_form = form_data(product, name_it="Rosa (typo fixed)", price="49,00")
+    price_logs = ActivityLog.objects.filter(action="catalogue.price_changed").count()
+    preview = bulk.preview_price_change([product.pk], mode="pct", value="10", actor=owner)
+    bulk.apply_price_change(preview.token, actor=owner)
+    assert product.variants.get().price == Decimal("53.90")
+    response = owner_client.post(url("product_edit", product_id=product.pk), old_form)
+    assert response.status_code == 409
+    assert product.variants.get().price == Decimal("53.90")
+    product.refresh_from_db()
+    assert product.name_it == "Rosa"  # all or nothing
+    assert ActivityLog.objects.filter(action="catalogue.price_changed").count() == price_logs + 1
+
+
+@pytest.mark.django_db
+def test_stale_variant_sku_and_weight_are_not_reverted_by_staff(
+    staff_client, owner_client, make_product
+):
+    """M1 scenario B: staff save with an old form must not undo the owner's SKU / weight."""
+    product = make_product("Rosa", sku="ROSA-1", weight_g=100)
+    old_form = form_data(product, name_it="Rosa 2", sku="ROSA-1", weight_g="100")
+    variant = product.variants.get()
+    owner_client.post(
+        url("product_variant_edit", product_id=product.pk, variant_id=variant.pk),
+        {"sku": "ROSA-9", "weight_g": "250", "low_stock_threshold": "3", "price": "10,00"},
+    )
+    response = staff_client.post(url("product_edit", product_id=product.pk), old_form)
+    assert response.status_code == 409
+    variant.refresh_from_db()
+    assert (variant.sku, variant.weight_g) == ("ROSA-9", 250)
+
+
+@pytest.mark.django_db
+def test_form_without_variant_fields_cannot_write_them_after_option_removed(
+    owner_client, owner, make_product
+):
+    """M2: page rendered for a 1-option product (no price fields); the option is removed, then
+    Save. The missing fields must not wipe price / weight; the save is refused as stale."""
+    product = make_product("Box", price=Decimal("20.00"), weight_g=500)
+    option = options.add_option(product, actor=owner, name_it="Taglia", values=["S"])
+    page = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    assert 'name="price"' not in page
+    stale_form = form_data(product, name_it="Box 2")  # shape of the page: no variant keys
+    stale_form.pop("variant_id", None)
+    stale_form.pop("variant_loaded_at", None)
+    stale_form.pop("weight_g")
+    options.remove_option(option, actor=owner)
+    response = owner_client.post(url("product_edit", product_id=product.pk), stale_form)
+    assert response.status_code == 409
+    variant = product.variants.get()
+    assert (variant.price, variant.weight_g) == (Decimal("20.00"), 500)
+    product.refresh_from_db()
+    assert product.name_it == "Box"
+
+
+@pytest.mark.django_db
+def test_form_with_variant_fields_is_refused_after_an_option_was_added(
+    owner_client, owner, make_product
+):
+    """M2 opposite case: typed price / SKU must not be dropped silently while the rest saves."""
+    product = make_product("Box", price=Decimal("20.00"))
+    data = form_data(product, name_it="Box 2", price="25,00")
+    options.add_option(product, actor=owner, name_it="Taglia", values=["S", "L"])
+    response = owner_client.post(url("product_edit", product_id=product.pk), data)
+    assert response.status_code == 409
+    assert product.variants.get().price == Decimal("20.00")
+    product.refresh_from_db()
+    assert product.name_it == "Box"
+
+
+@pytest.mark.django_db
+def test_edit_page_posts_the_variant_identity(owner_client, make_product):
+    product = make_product("Rosa")
+    html = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    variant = product.variants.get()
+    assert f'name="variant_id" value="{variant.pk}"' in html
+    assert variant.updated_at.isoformat() in html
+
+
+@pytest.mark.django_db
+def test_duplicate_sku_is_a_field_error_not_the_stale_banner(owner_client, make_product):
+    make_product("Uno", sku="DUP-1")
+    other = make_product("Due", sku="DUP-2")
+    response = edit(owner_client, other, sku="DUP-1")
+    html = response.content.decode()
+    assert response.status_code == 422
+    assert escape(gt("This SKU is already used.")) in html
+    assert gt("This product was changed by someone else after you opened it.") not in html
+
+
+@pytest.mark.django_db
+def test_other_409_does_not_show_the_stale_banner(owner_client, make_product, monkeypatch):
+    from apps.catalogue.errors import ConflictError
+
+    product = make_product("Rosa")
+
+    def boom(*args, **kwargs):
+        raise ConflictError("Collision.")
+
+    monkeypatch.setattr(products, "update_product_and_variant", boom)
+    response = edit(owner_client, product)
+    html = response.content.decode()
+    assert response.status_code == 409
+    assert "Collision." in html
+    assert gt("Nothing was saved.") not in html
+
+
+@pytest.mark.django_db
+def test_new_product_page_has_no_empty_reload_link(owner_client, category):
+    response = owner_client.post(url("product_new"), {"name_it": "", "category": category.pk})
+    assert response.status_code == 422
+    assert 'href=""' not in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_new_product_duplicate_sku_is_422_with_field_error(owner_client, category, make_product):
+    make_product("Uno", sku="DUP-1")
+    response = owner_client.post(
+        url("product_new"),
+        {"name_it": "Due", "category": category.pk, "returnable": "1", "sku": "DUP-1"},
+    )
+    assert response.status_code == 422
+    assert escape(gt("This SKU is already used.")) in response.content.decode()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("text", ["1.240", "0.500"])
+def test_price_with_one_dot_and_three_digits_asks_for_a_comma(owner_client, make_product, text):
+    product = make_product("Rosa")
+    response = edit(owner_client, product, price=text)
+    assert response.status_code == 422
+    assert escape(gt("Write decimals with a comma, like 1240,00.")) in response.content.decode()
+    assert product.variants.get().price == Decimal("10.00")
+
+
+@pytest.mark.django_db
+def test_price_amounts_that_stay_valid(owner_client, make_product):
+    product = make_product("Rosa")
+    for text, expected in (("49.90", "49.90"), ("1.240,50", "1240.50"), ("49,90", "49.90")):
+        assert edit(owner_client, product, price=text).status_code == 302
+        assert product.variants.get().price == Decimal(expected)
+        product.refresh_from_db()
+
+
+@pytest.mark.django_db
+def test_huge_price_is_a_form_error_not_a_500(owner_client, staff_client, make_product):
+    product = make_product("Rosa")
+    assert edit(owner_client, product, price="1e30").status_code == 422
+    # the live preview parses prices for every role; staff must not crash it either
+    hit = staff_client.post(url("product_preview", product_id=product.pk), {"price": "1e30"})
+    assert hit.status_code == 200
+
+
+@pytest.mark.django_db
+def test_unchanged_seeded_product_save_changes_nothing(owner_client, owner, category):
+    """R7: browsers post CRLF in textareas; the seed stores LF. Nothing is a change."""
+    product = products.create_product(
+        actor=owner,
+        category=category,
+        name_it="Cesto",
+        price=Decimal("10.00"),
+        description_it="Riga uno\nRiga due",
+        contents_it="Miele\nPane",
+    )
+    before = Product.objects.get(pk=product.pk)
+    logs = ActivityLog.objects.count()
+    response = edit(
+        owner_client,
+        before,
+        description_it="Riga uno\r\nRiga due",
+        contents_it="Miele\r\nPane",
+        price="10,00",
+    )
+    assert response.status_code == 302
+    after = Product.objects.get(pk=product.pk)
+    assert after.updated_at == before.updated_at
+    assert after.description_it == "Riga uno\nRiga due"
+    assert ActivityLog.objects.count() == logs
+
+
+@pytest.mark.django_db
+def test_owner_edits_slugs_staff_has_no_slug_fields(owner_client, staff_client, make_product):
+    """R14: the slug fields exist for the owner only."""
+    product = make_product("Rosa")
+    page = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    assert 'name="slug_it"' in page and gt("Advanced") in page
+    staff_page = staff_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    assert 'name="slug_it"' not in staff_page
+    old = product.slug_it
+    assert edit(staff_client, product, slug_it="staff-slug").status_code == 302
+    product.refresh_from_db()
+    assert product.slug_it == old
+    assert edit(owner_client, product, slug_it="nuova-rosa", price="10,00").status_code == 302
+    product.refresh_from_db()
+    assert product.slug_it == "nuova-rosa"
+    bad = edit(owner_client, product, slug_it="Not A Slug!", price="10,00")
+    assert bad.status_code == 422
+
+
+@pytest.mark.django_db
+def test_load_more_past_the_last_page_adds_nothing(owner_client, fast_products):
+    """R11: an old "Load more" link must not repeat the last page."""
+    fast_products(51)
+    table = owner_client.get(url("product_list"), {"page": 9}, **HX)
+    assert table.status_code == 200 and table.content.decode().count('name="ids"') == 0
+    site = owner_client.get(url("product_list"), {"page": 9, "view": "site"}, **HX)
+    assert "<li" not in site.content.decode() and 'hx-swap-oob="true"' in site.content.decode()
+    junk = owner_client.get(url("product_list"), {"page": "abc"}, **HX)
+    assert junk.status_code == 200 and junk.content.decode().count('name="ids"') == 0
+
+
+# --- option and photo audit, owner-only relabel -------------------------------------
+
+
+@pytest.mark.django_db
+def test_staff_cannot_relabel_a_value_with_a_priced_variant(
+    staff_client, owner_client, owner, make_product
+):
+    product = make_product("Box", price=Decimal("20.00"))
+    option = options.add_option(product, actor=owner, name_it="Taglia", values=["S", "L"])
+    used = option.values.get(value_it="S")  # the priced default variant uses S
+    target = url("product_option_edit", product_id=product.pk, option_id=option.pk)
+    forbidden = staff_client.post(
+        target, {"op": "rename_value", "value_id": used.pk, "value_it": "XXL"}, **HX
+    )
+    assert forbidden.status_code == 403
+    used.refresh_from_db()
+    assert used.value_it == "S"
+    added = staff_client.post(target, {"op": "add_value", "value_it": "M"}, **HX)
+    assert added.status_code == 200
+    unused = option.values.get(value_it="L")
+    assert (
+        staff_client.post(
+            target, {"op": "rename_value", "value_id": unused.pk, "value_it": "Large"}, **HX
+        ).status_code
+        == 200
+    )
+    assert (
+        owner_client.post(
+            target, {"op": "rename_value", "value_id": used.pk, "value_it": "Small"}, **HX
+        ).status_code
+        == 200
+    )
+
+
+@pytest.mark.django_db
+def test_option_and_photo_changes_show_on_the_history_page(
+    owner_client, staff_client, owner, make_product, make_upload
+):
+    product = make_product("Box", price=Decimal("20.00"))
+    option = options.add_option(product, actor=owner, name_it="Taglia", values=["S", "L"])
+    target = url("product_option_edit", product_id=product.pk, option_id=option.pk)
+    unused = option.values.get(value_it="L")
+    staff_client.post(
+        target, {"op": "rename_value", "value_id": unused.pk, "value_it": "Big"}, **HX
+    )
+    staff_client.post(target, {"op": "move_value", "value_id": unused.pk, "dir": "up"}, **HX)
+    staff_client.post(target, {"op": "add_value", "value_it": "M"}, **HX)
+    staff_client.post(target, {"op": "rename", "name_it": "Misura"}, **HX)
+    photo = images.add_product_image(product, make_upload(), actor=owner)
+    staff_client.post(
+        url("product_image_edit", product_id=product.pk, image_id=photo.pk),
+        {"alt_it": "Una rosa"},
+        **HX,
+    )
+    staff_client.post(
+        url("product_image_edit", product_id=product.pk, image_id=photo.pk),
+        {"move": "up"},
+        **HX,
+    )
+    html = owner_client.get(url("product_history", product_id=product.pk)).content.decode()
+    for label in (
+        "Option value renamed",
+        "Option value moved",
+        "Option value added",
+        "Option changed",
+        "Photo text changed",
+        "Photo moved",
+    ):
+        assert gt(label) in html
+    row = ActivityLog.objects.get(action="catalogue.value_renamed")
+    assert row.data == {
+        "option_id": option.pk,
+        "value_id": unused.pk,
+        "fields": ["value_it"],
+    }  # ids and field names only, never the text itself
+
+
+@pytest.mark.django_db
+def test_overlong_option_value_is_422_not_500(owner_client, make_product):
+    product = make_product("Box")
+    add = url("product_option_add", product_id=product.pk)
+    response = owner_client.post(add, {"name_it": "Taglia", "values": "S, " + "x" * 61}, **HX)
+    assert response.status_code == 422
+    assert not product.options.exists()
+
+
+@pytest.mark.django_db
+def test_category_delete_link_uses_the_list_filter_name(
+    owner_client, owner, category, make_product
+):
+    make_product("Rosa")
+    html = owner_client.get(
+        url("taxonomy_delete", kind="category", term_id=category.pk)
+    ).content.decode()
+    assert f"?cat={category.pk}" in html and "?category=" not in html
+
+
+@pytest.mark.django_db
+def test_bulk_preview_problem_is_translated(owner_client, make_product):
+    from django.utils import translation
+
+    product = make_product("Rosa", price=Decimal("10.00"))
+    with translation.override("it"):
+        response = owner_client.post(
+            url("product_bulk_price"),
+            {"ids": str(product.pk), "mode": "amount", "value": "-10"},
+        )
+        html = response.content.decode()
+        assert gt("The new price must be above zero.") in html or "sopra zero" in html
+        assert "The new price must be above zero." not in html

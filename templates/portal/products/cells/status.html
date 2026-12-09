@@ -1,0 +1,1 @@
+{% load i18n %}{% if row.product.active %}<span class="p-pill">{% translate "Online" %}</span>{% else %}<span class="p-pill off">{% translate "Offline" %}</span>{% endif %}{% if row.product.is_demo %} <span class="p-pill off">{% translate "Demo" %}</span>{% endif %}

@@ -54,13 +54,14 @@ Analytics (Umami / Plausible) runs in its **own database** on the VPS. It holds 
 ## 3. Catalogue (`catalogue`, plan-002)
 | Table | Key fields | Rules |
 |---|---|---|
-| **Category** | slug, name_it/en, image, sort, active | Same list and order as the demo shop page. "Box Regalo" is one of them. |
-| **Occasion**, **Recipient** | slug, name_it/en, sort | Shop filters |
-| **Product** | slug_it, slug_en, name_it/en, short_it/en, description_it/en, contents_it/en, category, occasions (M2M), recipients (M2M), is_new, is_bestseller_pin, returnable, active, created_at, **rating_avg, rating_count** (cache) | Shared texts and images. Never holds price or stock. Rating cache updated by the reviews service. |
-| **ProductImage** | product, image, alt_it/en, sort | ≤ 6 per product, WebP/AVIF renditions |
-| **ProductOption** | product, position `1\|2`, name_it/en | unique (product, position). Max 2 (D0007). |
-| **OptionValue** | option, value_it/en, sort | e.g. Small / Large |
-| **Variant** | product, **sku** (unique), value1 (null), value2 (null), **price**, compare_at_price (null), weight_g, image (null), low_stock_threshold (3), is_default, active | unique (product, value1, value2). A product without options has exactly one `is_default` variant. **Everything about money and stock points here.** |
+| **Category** | slug (unique, language-neutral), name_it/en, image (WebP, null), sort, active | Same list and order as the demo shop page. "Box Regalo" is one of them. CHECK `name_it` not blank. Index (active, sort). Deleted only when it has no products (PROTECT). |
+| **Occasion** | slug, name_it/en, **image** (null), sort | Shop filter and homepage tile. CHECK `name_it` not blank. |
+| **Recipient** | slug, name_it/en, sort | Shop filter. CHECK `name_it` not blank. |
+| **Product** | slug_it, slug_en, name_it/en, short_it/en, description_it/en, contents_it/en (one item per line), **origin_it/en** (≤ 120), category (PROTECT), occasions (M2M), recipients (M2M), is_new, is_bestseller_pin, returnable, active (default false), **is_demo**, created_at (default now, seed may set it), **updated_at** (auto; stale-edit check), **rating_avg, rating_count** (cache) | Shared texts and images. Never holds price or stock. Rating cache updated by the reviews service. CHECK `name_it` not blank, `rating_avg` 0–5. Indexes (active, category), (created_at). |
+| **ProductImage** | product (CASCADE), image (WebP ≤ 1600 px), **thumb** (480×600 WebP), **width, height**, alt_it/en, sort, created_at | ≤ 6 per product (service, product row lock). Random file names `catalogue/products/<product_id>/<uuid4>.webp` (+ `_card.webp`). Index (product, sort). srcset / AVIF later (plan-015). |
+| **ProductOption** | product, position `1\|2`, name_it/en | UNIQUE (product, position); CHECK position IN (1, 2). Max 2 (D0007). |
+| **OptionValue** | option (CASCADE), value_it/en, sort | e.g. Small / Large. UNIQUE (option, value_it); CHECK `value_it` not blank. |
+| **Variant** | product, **sku** (unique), value1 (null), value2 (null), **price**, compare_at_price (null), weight_g, image (null), low_stock_threshold (3), is_default, active | `price` is null until the owner sets it; value1 / value2 are FK OptionValue with `RESTRICT`. CHECKs: price null or > 0; compare_at null or (price set and compare_at > price); active ⇒ price set; value2 ⇒ value1; SKU matches `^[A-Z0-9][A-Z0-9-]{2,31}$`. UNIQUE (product, value1, value2) **NULLS NOT DISTINCT**; partial UNIQUE (product) WHERE is_default (at most one; at least one by services). Index (product, active). A product without options has exactly one `is_default` variant. **Everything about money and stock points here.** |
 
 ## 4. Stock and purchases (`stock`, plan-004; contract from plan-005 WP6)
 | Table | Key fields | Rules |

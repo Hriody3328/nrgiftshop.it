@@ -1,0 +1,8 @@
+{% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}<a class="p-rowlink" href="{% url 'portal:product_edit' row.product.pk %}">
+  {% if row.card.thumb_url %}<img class="p-thumb" src="{{ row.card.thumb_url }}" alt="" width="56" height="70" loading="lazy">{% else %}<span class="p-thumb" aria-hidden="true"></span>{% endif %}
+  <span class="p-rowtext">
+    <strong>{{ row.card.name }}</strong>
+    {% if row.default %}<small>{{ row.default.sku }}</small>{% endif %}
+    <span class="p-phone-only p-sub">{% if row.card.category %}{{ row.card.category }} · {% endif %}{% include "portal/products/cells/price.html" %} {% include "portal/products/cells/status.html" %}</span>
+  </span>
+</a>

@@ -1,0 +1,5 @@
+{% load i18n %}{% for row in rows %}<li class="p-gcell">
+  <label class="p-sel"><input type="checkbox" name="ids" value="{{ row.product.pk }}" data-select-item form="bulk-form" aria-label="{% blocktranslate with name=row.card.name %}Select {{ name }}{% endblocktranslate %}"></label>
+  {% include "catalogue/partials/product_card.html" with card=row.card mode="portal" %}
+</li>{% endfor %}
+{% if oob %}{% include "portal/products/_load_more.html" %}{% endif %}

@@ -1,0 +1,14 @@
+{% load i18n %}{% if oob %}<input type="hidden" id="id_loaded_at" name="loaded_at" value="{{ product.updated_at.isoformat }}" hx-swap-oob="true">{% endif %}
+<section class="p-section" id="panel-status">
+  <h2 class="p-h2">{% translate "Status" %}</h2>
+  {% include "portal/products/_banner.html" %}
+  <p>{% if product.active %}<span class="p-pill">{% translate "Online: customers can see it" %}</span>{% else %}<span class="p-pill off">{% translate "Offline: hidden from customers" %}</span>{% endif %}</p>
+  <form method="post" action="{% url 'portal:product_active' product.pk %}" hx-post="{% url 'portal:product_active' product.pk %}" hx-target="#panel-status" hx-swap="outerHTML">
+    {% csrf_token %}
+    <input type="hidden" name="active" value="{% if product.active %}0{% else %}1{% endif %}">
+    <button class="btn {% if product.active %}btn-line{% else %}btn-primary{% endif %}" type="submit">{% if product.active %}{% translate "Take offline" %}{% else %}{% translate "Put online" %}{% endif %}</button>
+  </form>
+  {% if not product.active and problems %}
+  <div class="help"><p>{% translate "Before it can go online:" %}</p><ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
+  {% endif %}
+</section>

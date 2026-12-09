@@ -1,0 +1,1822 @@
+{
+ "categories": [
+  {
+   "slug": "fiori",
+   "name_it": "Fiori",
+   "name_en": "Flowers",
+   "image": "https://images.unsplash.com/photo-1563241527-3004b7be0ffd?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  },
+  {
+   "slug": "pasticceria",
+   "name_it": "Pasticceria",
+   "name_en": "Pastries",
+   "image": "https://images.unsplash.com/photo-1569864358642-9d1684040f43?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  },
+  {
+   "slug": "gastronomia",
+   "name_it": "Gastronomia",
+   "name_en": "Delicatessen",
+   "image": "https://images.unsplash.com/photo-1553361371-9b22f78e8b1d?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  },
+  {
+   "slug": "casa",
+   "name_it": "Casa",
+   "name_en": "Home",
+   "image": "https://images.unsplash.com/photo-1612196808214-b8e1d6145a8c?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  },
+  {
+   "slug": "bellezza",
+   "name_it": "Bellezza",
+   "name_en": "Beauty",
+   "image": "https://images.unsplash.com/photo-1617897903246-719242758050?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  },
+  {
+   "slug": "gioielli",
+   "name_it": "Gioielli",
+   "name_en": "Jewellery",
+   "image": "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  },
+  {
+   "slug": "pelletteria",
+   "name_it": "Pelletteria",
+   "name_en": "Leather goods",
+   "image": "https://images.unsplash.com/photo-1600857062241-98e5dba7f214?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  },
+  {
+   "slug": "cartoleria",
+   "name_it": "Cartoleria",
+   "name_en": "Stationery",
+   "image": "https://images.unsplash.com/photo-1531346878377-a5be20888e57?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  },
+  {
+   "slug": "box-regalo",
+   "name_it": "Box Regalo",
+   "name_en": "Gift boxes",
+   "image": "https://images.unsplash.com/photo-1513201099705-a9746e1e201f?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  }
+ ],
+ "occasions": [
+  {
+   "slug": "compleanno",
+   "name_it": "Compleanno",
+   "name_en": "Birthday",
+   "image": "https://images.unsplash.com/photo-1577998474517-7eeeed4e448a?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  },
+  {
+   "slug": "anniversario",
+   "name_it": "Anniversario",
+   "name_en": "Anniversary",
+   "image": "https://images.unsplash.com/photo-1520854221256-17451cc331bf?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  },
+  {
+   "slug": "laurea",
+   "name_it": "Laurea",
+   "name_en": "Graduation",
+   "image": "https://images.unsplash.com/photo-1519682337058-a94d519337bc?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  },
+  {
+   "slug": "matrimonio",
+   "name_it": "Matrimonio",
+   "name_en": "Wedding",
+   "image": "https://images.unsplash.com/photo-1610701596007-11502861dcfa?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  },
+  {
+   "slug": "natale",
+   "name_it": "Natale",
+   "name_en": "Christmas",
+   "image": "https://images.unsplash.com/photo-1543258103-a62bdc069871?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  },
+  {
+   "slug": "festa-della-mamma",
+   "name_it": "Festa della Mamma",
+   "name_en": "Mother's Day",
+   "image": "https://images.unsplash.com/photo-1561181286-d3fee7d55364?fm=jpg&fit=crop&w=1200&h=1500&q=80"
+  },
+  {
+   "slug": "grazie",
+   "name_it": "Grazie",
+   "name_en": "Thank you",
+   "image": null
+  }
+ ],
+ "recipients": [
+  {
+   "slug": "lei",
+   "name_it": "Lei",
+   "name_en": "For her"
+  },
+  {
+   "slug": "lui",
+   "name_it": "Lui",
+   "name_en": "For him"
+  },
+  {
+   "slug": "coppia",
+   "name_it": "Coppia",
+   "name_en": "For couples"
+  },
+  {
+   "slug": "bambini",
+   "name_it": "Bambini",
+   "name_en": "For children"
+  },
+  {
+   "slug": "colleghi",
+   "name_it": "Colleghi",
+   "name_en": "For colleagues"
+  }
+ ],
+ "products": [
+  {
+   "sku": "DEMO-001",
+   "name_it": "Bouquet Primavera",
+   "category": "fiori",
+   "occasions": [
+    "compleanno",
+    "festa-della-mamma",
+    "grazie"
+   ],
+   "recipients": [
+    "lei"
+   ],
+   "price": "49.00",
+   "compare_at_price": null,
+   "short_it": "Rose inglesi, ranuncoli e lisianthus in toni cipria, legati a mano con nastro di seta.",
+   "description_it": "Rose inglesi, ranuncoli e lisianthus in toni cipria, legati a mano con nastro di seta. Ideale per: compleanno, festa della mamma, grazie. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Fiori di Sanremo",
+   "is_new": false,
+   "is_bestseller_pin": true,
+   "returnable": false,
+   "weight_g": 1500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1563241527-3004b7be0ffd?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Bouquet Primavera"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1487530811176-3780de880c2d?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Bouquet Primavera"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-002",
+   "name_it": "Tulipani Rosa · 20 steli",
+   "category": "fiori",
+   "occasions": [
+    "festa-della-mamma",
+    "grazie"
+   ],
+   "recipients": [
+    "lei",
+    "colleghi"
+   ],
+   "price": "35.00",
+   "compare_at_price": null,
+   "short_it": "Venti tulipani a stelo lungo, raccolti la mattina della consegna.",
+   "description_it": "Venti tulipani a stelo lungo, raccolti la mattina della consegna. Ideale per: festa della mamma, grazie. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Coltivati in Lombardia",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 1500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1561181286-d3fee7d55364?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Tulipani Rosa · 20 steli"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-003",
+   "name_it": "Girasoli di Sicilia",
+   "category": "fiori",
+   "occasions": [
+    "compleanno",
+    "laurea",
+    "grazie"
+   ],
+   "recipients": [
+    "lei",
+    "lui",
+    "colleghi"
+   ],
+   "price": "39.00",
+   "compare_at_price": null,
+   "short_it": "Un mazzo di girasoli pieno di sole, per chi ha bisogno di una giornata luminosa.",
+   "description_it": "Un mazzo di girasoli pieno di sole, per chi ha bisogno di una giornata luminosa. Ideale per: compleanno, laurea, grazie. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Ragusa, Sicilia",
+   "is_new": true,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 1500,
+   "age_days": 0,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1455659817273-f96807779a8a?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Girasoli di Sicilia"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-004",
+   "name_it": "Bouquet di Campo",
+   "category": "fiori",
+   "occasions": [
+    "anniversario",
+    "matrimonio"
+   ],
+   "recipients": [
+    "lei",
+    "coppia"
+   ],
+   "price": "55.00",
+   "compare_at_price": "65.00",
+   "short_it": "Composizione selvatica e romantica: peonie, eucalipto, rose da giardino.",
+   "description_it": "Composizione selvatica e romantica: peonie, eucalipto, rose da giardino. Ideale per: anniversario, matrimonio. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Fiori di Sanremo",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 1500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1487530811176-3780de880c2d?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Bouquet di Campo"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1563241527-3004b7be0ffd?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Bouquet di Campo"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-005",
+   "name_it": "Cuore di Rose",
+   "category": "fiori",
+   "occasions": [
+    "anniversario"
+   ],
+   "recipients": [
+    "lei",
+    "coppia"
+   ],
+   "price": "59.00",
+   "compare_at_price": null,
+   "short_it": "Rose e ranuncoli disposti a cuore. Il gesto più semplice, ancora il più bello.",
+   "description_it": "Rose e ranuncoli disposti a cuore. Il gesto più semplice, ancora il più bello. Ideale per: anniversario. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Fiori di Sanremo",
+   "is_new": false,
+   "is_bestseller_pin": true,
+   "returnable": false,
+   "weight_g": 1500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1526047932273-341f2a7631f9?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Cuore di Rose"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-006",
+   "name_it": "Trio di Vasi a Bocciolo",
+   "category": "casa",
+   "occasions": [
+    "matrimonio",
+    "grazie"
+   ],
+   "recipients": [
+    "coppia",
+    "lei"
+   ],
+   "price": "42.00",
+   "compare_at_price": null,
+   "short_it": "Tre piccoli vasi in gres con base in rovere, per un solo fiore alla volta.",
+   "description_it": "Tre piccoli vasi in gres con base in rovere, per un solo fiore alla volta. Ideale per: matrimonio, grazie. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Ceramica di Nove (VI)",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 1200,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Trio di Vasi a Bocciolo"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1612196808214-b8e1d6145a8c?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Trio di Vasi a Bocciolo"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-007",
+   "name_it": "Macarons Assortiti · 12",
+   "category": "pasticceria",
+   "occasions": [
+    "compleanno",
+    "grazie",
+    "festa-della-mamma"
+   ],
+   "recipients": [
+    "lei",
+    "colleghi",
+    "bambini"
+   ],
+   "price": "24.00",
+   "compare_at_price": null,
+   "short_it": "Pistacchio di Bronte, lampone, caffè, vaniglia, limone di Amalfi e cioccolato.",
+   "description_it": "Pistacchio di Bronte, lampone, caffè, vaniglia, limone di Amalfi e cioccolato. Ideale per: compleanno, grazie, festa della mamma. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Laboratorio di Oltrarno",
+   "is_new": false,
+   "is_bestseller_pin": true,
+   "returnable": false,
+   "weight_g": 800,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1569864358642-9d1684040f43?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Macarons Assortiti · 12"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1558326567-98ae2405596b?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Macarons Assortiti · 12"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-008",
+   "name_it": "Torre di Macarons",
+   "category": "pasticceria",
+   "occasions": [
+    "matrimonio",
+    "compleanno"
+   ],
+   "recipients": [
+    "coppia",
+    "bambini"
+   ],
+   "price": "38.00",
+   "compare_at_price": null,
+   "short_it": "Una piccola torre di 18 macarons pastello, perfetta per un tavolo in festa.",
+   "description_it": "Una piccola torre di 18 macarons pastello, perfetta per un tavolo in festa. Ideale per: matrimonio, compleanno. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Laboratorio di Oltrarno",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 800,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1558326567-98ae2405596b?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Torre di Macarons"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1569864358642-9d1684040f43?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Torre di Macarons"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-009",
+   "name_it": "Tartufi al Cioccolato",
+   "category": "pasticceria",
+   "occasions": [
+    "grazie",
+    "natale",
+    "anniversario"
+   ],
+   "recipients": [
+    "lei",
+    "lui",
+    "colleghi"
+   ],
+   "price": "19.00",
+   "compare_at_price": null,
+   "short_it": "Sedici tartufi al cacao con nocciole IGP del Piemonte.",
+   "description_it": "Sedici tartufi al cacao con nocciole IGP del Piemonte. Ideale per: grazie, natale, anniversario. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Torino",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 800,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1549007994-cb92caebd54b?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Tartufi al Cioccolato"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1511381939415-e44015466834?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Tartufi al Cioccolato"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-010",
+   "name_it": "Fondente 70% · Trio",
+   "category": "pasticceria",
+   "occasions": [
+    "grazie",
+    "natale"
+   ],
+   "recipients": [
+    "lui",
+    "colleghi"
+   ],
+   "price": "14.00",
+   "compare_at_price": null,
+   "short_it": "Tre tavolette di cioccolato di Modica lavorato a freddo: classico, arancia, sale.",
+   "description_it": "Tre tavolette di cioccolato di Modica lavorato a freddo: classico, arancia, sale. Ideale per: grazie, natale. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Modica, Sicilia",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 800,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1511381939415-e44015466834?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Fondente 70% · Trio"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1549007994-cb92caebd54b?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Fondente 70% · Trio"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-011",
+   "name_it": "Biscotti della Nonna",
+   "category": "pasticceria",
+   "occasions": [
+    "grazie",
+    "natale"
+   ],
+   "recipients": [
+    "bambini",
+    "colleghi"
+   ],
+   "price": "16.00",
+   "compare_at_price": null,
+   "short_it": "Frollini al burro e gocce di cioccolato, in una latta da conservare.",
+   "description_it": "Frollini al burro e gocce di cioccolato, in una latta da conservare. Ideale per: grazie, natale. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Forno di quartiere, Firenze",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 800,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Biscotti della Nonna"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-012",
+   "name_it": "Torta Sacher",
+   "category": "pasticceria",
+   "occasions": [
+    "compleanno",
+    "anniversario"
+   ],
+   "recipients": [
+    "lui",
+    "coppia"
+   ],
+   "price": "42.00",
+   "compare_at_price": null,
+   "short_it": "Cioccolato fondente e confettura di albicocca. Serve 8 persone. Ritiro o consegna a Firenze.",
+   "description_it": "Cioccolato fondente e confettura di albicocca. Serve 8 persone. Ritiro o consegna a Firenze. Ideale per: compleanno, anniversario. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 800,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1578985545062-69928b1d9587?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Torta Sacher"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-013",
+   "name_it": "Panna Cotta alle Fragole · 6",
+   "category": "pasticceria",
+   "occasions": [
+    "festa-della-mamma",
+    "grazie"
+   ],
+   "recipients": [
+    "lei",
+    "bambini"
+   ],
+   "price": "22.00",
+   "compare_at_price": null,
+   "short_it": "Sei vasetti di panna cotta con fragole fresche e menta.",
+   "description_it": "Sei vasetti di panna cotta con fragole fresche e menta. Ideale per: festa della mamma, grazie. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": true,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 800,
+   "age_days": 0,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1488477181946-6428a0291777?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Panna Cotta alle Fragole · 6"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-014",
+   "name_it": "Millefoglie della Domenica",
+   "category": "pasticceria",
+   "occasions": [
+    "compleanno",
+    "festa-della-mamma"
+   ],
+   "recipients": [
+    "lei",
+    "coppia"
+   ],
+   "price": "36.00",
+   "compare_at_price": null,
+   "short_it": "Sfoglia caramellata e crema chantilly, come nelle migliori pasticcerie fiorentine.",
+   "description_it": "Sfoglia caramellata e crema chantilly, come nelle migliori pasticcerie fiorentine. Ideale per: compleanno, festa della mamma. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 800,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1571115177098-24ec42ed204d?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Millefoglie della Domenica"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-015",
+   "name_it": "Torta di Compleanno",
+   "category": "pasticceria",
+   "occasions": [
+    "compleanno"
+   ],
+   "recipients": [
+    "bambini",
+    "lei",
+    "lui"
+   ],
+   "price": "45.00",
+   "compare_at_price": null,
+   "short_it": "Pan di Spagna, crema al mascarpone e frutti di bosco. Scritta personalizzata inclusa.",
+   "description_it": "Pan di Spagna, crema al mascarpone e frutti di bosco. Scritta personalizzata inclusa. Ideale per: compleanno. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": true,
+   "returnable": false,
+   "weight_g": 800,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1577998474517-7eeeed4e448a?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Torta di Compleanno"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-016",
+   "name_it": "Cupcake al Limone · 4",
+   "category": "pasticceria",
+   "occasions": [
+    "compleanno",
+    "grazie"
+   ],
+   "recipients": [
+    "bambini",
+    "colleghi"
+   ],
+   "price": "18.00",
+   "compare_at_price": null,
+   "short_it": "Con limoni della Costiera Amalfitana e meringa tostata.",
+   "description_it": "Con limoni della Costiera Amalfitana e meringa tostata. Ideale per: compleanno, grazie. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 800,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1576618148400-f54bed99fcfd?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Cupcake al Limone · 4"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-017",
+   "name_it": "Rosso Riserva 2019",
+   "category": "gastronomia",
+   "occasions": [
+    "anniversario",
+    "laurea",
+    "natale"
+   ],
+   "recipients": [
+    "lui",
+    "coppia"
+   ],
+   "price": "32.00",
+   "compare_at_price": null,
+   "short_it": "Sangiovese in purezza, 24 mesi in botte grande. In cassetta di legno.",
+   "description_it": "Sangiovese in purezza, 24 mesi in botte grande. In cassetta di legno. Ideale per: anniversario, laurea, natale. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Montalcino, Toscana",
+   "is_new": false,
+   "is_bestseller_pin": true,
+   "returnable": false,
+   "weight_g": 1500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1553361371-9b22f78e8b1d?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Rosso Riserva 2019"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1474722883778-792e7990302f?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Rosso Riserva 2019"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-018",
+   "name_it": "Cofanetto Barolo",
+   "category": "gastronomia",
+   "occasions": [
+    "laurea",
+    "natale",
+    "matrimonio"
+   ],
+   "recipients": [
+    "lui",
+    "coppia"
+   ],
+   "price": "68.00",
+   "compare_at_price": null,
+   "short_it": "Una bottiglia di Barolo DOCG con due calici in cristallo.",
+   "description_it": "Una bottiglia di Barolo DOCG con due calici in cristallo. Ideale per: laurea, natale, matrimonio. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Langhe, Piemonte",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 1500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1584916201218-f4242ceb4809?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Cofanetto Barolo"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1553361371-9b22f78e8b1d?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Cofanetto Barolo"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-019",
+   "name_it": "Miele di Acacia",
+   "category": "gastronomia",
+   "occasions": [
+    "grazie",
+    "natale"
+   ],
+   "recipients": [
+    "colleghi",
+    "lei"
+   ],
+   "price": "15.00",
+   "compare_at_price": null,
+   "short_it": "Miele crudo di acacia con spargimiele in legno di faggio.",
+   "description_it": "Miele crudo di acacia con spargimiele in legno di faggio. Ideale per: grazie, natale. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Apicoltura in Val d'Aosta",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 1500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Miele di Acacia"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-020",
+   "name_it": "Caffè Specialty Firenze",
+   "category": "gastronomia",
+   "occasions": [
+    "grazie",
+    "laurea"
+   ],
+   "recipients": [
+    "lui",
+    "colleghi"
+   ],
+   "price": "18.00",
+   "compare_at_price": null,
+   "short_it": "Miscela 100% arabica tostata a Firenze. 500 g, in grani o macinato per moka.",
+   "description_it": "Miscela 100% arabica tostata a Firenze. 500 g, in grani o macinato per moka. Ideale per: grazie, laurea. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Torrefazione a Santo Spirito",
+   "is_new": true,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 1500,
+   "age_days": 0,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1447933601403-0c6688de566e?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Caffè Specialty Firenze"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Caffè Specialty Firenze"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-021",
+   "name_it": "Kit Espresso",
+   "category": "gastronomia",
+   "occasions": [
+    "grazie",
+    "laurea",
+    "natale"
+   ],
+   "recipients": [
+    "lui",
+    "coppia",
+    "colleghi"
+   ],
+   "price": "29.00",
+   "compare_at_price": null,
+   "short_it": "Due tazzine in porcellana, 250 g di caffè e cucchiaini in ottone.",
+   "description_it": "Due tazzine in porcellana, 250 g di caffè e cucchiaini in ottone. Ideale per: grazie, laurea, natale. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 1500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Kit Espresso"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Kit Espresso"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-022",
+   "name_it": "Pasta Artigianale · Trio",
+   "category": "gastronomia",
+   "occasions": [
+    "natale",
+    "grazie"
+   ],
+   "recipients": [
+    "coppia",
+    "colleghi"
+   ],
+   "price": "21.00",
+   "compare_at_price": null,
+   "short_it": "Tagliatelle, paccheri e penne trafilate al bronzo, essiccate lentamente.",
+   "description_it": "Tagliatelle, paccheri e penne trafilate al bronzo, essiccate lentamente. Ideale per: natale, grazie. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Gragnano, Campania",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 1500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1551183053-bf91a1d81141?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Pasta Artigianale · Trio"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Pasta Artigianale · Trio"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-023",
+   "name_it": "Spezie del Mediterraneo",
+   "category": "gastronomia",
+   "occasions": [
+    "matrimonio",
+    "natale"
+   ],
+   "recipients": [
+    "coppia"
+   ],
+   "price": "26.00",
+   "compare_at_price": null,
+   "short_it": "Sei spezie in vasetti di vetro: origano di Pantelleria, peperoncino calabrese, finocchietto…",
+   "description_it": "Sei spezie in vasetti di vetro: origano di Pantelleria, peperoncino calabrese, finocchietto… Ideale per: matrimonio, natale. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 1500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1506368249639-73a05d6f6488?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Spezie del Mediterraneo"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-024",
+   "name_it": "Tè e Tisane · Selezione",
+   "category": "gastronomia",
+   "occasions": [
+    "grazie",
+    "festa-della-mamma"
+   ],
+   "recipients": [
+    "lei",
+    "colleghi"
+   ],
+   "price": "19.00",
+   "compare_at_price": null,
+   "short_it": "Cinque blend in foglia, dal tè verde al bergamotto di Calabria.",
+   "description_it": "Cinque blend in foglia, dal tè verde al bergamotto di Calabria. Ideale per: grazie, festa della mamma. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": false,
+   "weight_g": 1500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1576092768241-dec231879fc3?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Tè e Tisane · Selezione"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1556679343-c7306c1976bc?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Tè e Tisane · Selezione"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-025",
+   "name_it": "Vaso Bianco Modernista",
+   "category": "casa",
+   "occasions": [
+    "matrimonio",
+    "anniversario"
+   ],
+   "recipients": [
+    "coppia",
+    "lei"
+   ],
+   "price": "58.00",
+   "compare_at_price": null,
+   "short_it": "Vaso in ceramica opaca dalle forme morbide, modellato a mano. Ogni pezzo è unico.",
+   "description_it": "Vaso in ceramica opaca dalle forme morbide, modellato a mano. Ogni pezzo è unico. Ideale per: matrimonio, anniversario. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Ceramica di Nove (VI)",
+   "is_new": false,
+   "is_bestseller_pin": true,
+   "returnable": true,
+   "weight_g": 1200,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1612196808214-b8e1d6145a8c?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Vaso Bianco Modernista"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Vaso Bianco Modernista"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-026",
+   "name_it": "Coppia di Vasi Grigi",
+   "category": "casa",
+   "occasions": [
+    "matrimonio",
+    "grazie"
+   ],
+   "recipients": [
+    "coppia"
+   ],
+   "price": "46.00",
+   "compare_at_price": null,
+   "short_it": "Due bottiglie in gres grigio perla, per fiori secchi o rami.",
+   "description_it": "Due bottiglie in gres grigio perla, per fiori secchi o rami. Ideale per: matrimonio, grazie. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 1200,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Coppia di Vasi Grigi"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-027",
+   "name_it": "Candela Ambra e Fico",
+   "category": "casa",
+   "occasions": [
+    "grazie",
+    "compleanno",
+    "natale"
+   ],
+   "recipients": [
+    "lei",
+    "colleghi"
+   ],
+   "price": "28.00",
+   "compare_at_price": null,
+   "short_it": "Cera di soia, note di fico, cedro e vaniglia. 45 ore di combustione.",
+   "description_it": "Cera di soia, note di fico, cedro e vaniglia. 45 ore di combustione. Ideale per: grazie, compleanno, natale. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Colata a mano a Firenze",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 1200,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1572726729207-a78d6feb18d7?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Candela Ambra e Fico"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1602874801007-bd458bb1b8b6?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Candela Ambra e Fico"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-028",
+   "name_it": "Candela Notte di Cedro",
+   "category": "casa",
+   "occasions": [
+    "natale",
+    "anniversario"
+   ],
+   "recipients": [
+    "lui",
+    "coppia"
+   ],
+   "price": "32.00",
+   "compare_at_price": null,
+   "short_it": "Cedro affumicato, pepe nero e vetiver, in vetro fumé riutilizzabile.",
+   "description_it": "Cedro affumicato, pepe nero e vetiver, in vetro fumé riutilizzabile. Ideale per: natale, anniversario. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": true,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 1200,
+   "age_days": 0,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1603006905003-be475563bc59?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Candela Notte di Cedro"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1602874801007-bd458bb1b8b6?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Candela Notte di Cedro"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-029",
+   "name_it": "Tazze in Ceramica · 4",
+   "category": "casa",
+   "occasions": [
+    "matrimonio",
+    "natale"
+   ],
+   "recipients": [
+    "coppia"
+   ],
+   "price": "44.00",
+   "compare_at_price": null,
+   "short_it": "Quattro tazze tornite a mano in smalti avena e sabbia.",
+   "description_it": "Quattro tazze tornite a mano in smalti avena e sabbia. Ideale per: matrimonio, natale. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Deruta, Umbria",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 1200,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1610701596007-11502861dcfa?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Tazze in Ceramica · 4"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Tazze in Ceramica · 4"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-030",
+   "name_it": "Cactus in Vaso",
+   "category": "casa",
+   "occasions": [
+    "grazie",
+    "laurea"
+   ],
+   "recipients": [
+    "colleghi",
+    "bambini"
+   ],
+   "price": "15.00",
+   "compare_at_price": null,
+   "short_it": "Facile, allegro, quasi immortale. Con vaso in terracotta.",
+   "description_it": "Facile, allegro, quasi immortale. Con vaso in terracotta. Ideale per: grazie, laurea. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 1200,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1459411552884-841db9b3cc2a?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Cactus in Vaso"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1485955900006-10f4d324d411?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Cactus in Vaso"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-031",
+   "name_it": "Siero Botanico",
+   "category": "bellezza",
+   "occasions": [
+    "compleanno",
+    "festa-della-mamma"
+   ],
+   "recipients": [
+    "lei"
+   ],
+   "price": "38.00",
+   "compare_at_price": null,
+   "short_it": "Olio di rosa mosqueta, jojoba e neroli. Leggero, si assorbe in un attimo.",
+   "description_it": "Olio di rosa mosqueta, jojoba e neroli. Leggero, si assorbe in un attimo. Ideale per: compleanno, festa della mamma. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Formulato in Toscana",
+   "is_new": true,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 400,
+   "age_days": 0,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1617897903246-719242758050?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Siero Botanico"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Siero Botanico"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-032",
+   "name_it": "Rituale Skincare",
+   "category": "bellezza",
+   "occasions": [
+    "compleanno",
+    "anniversario",
+    "festa-della-mamma"
+   ],
+   "recipients": [
+    "lei"
+   ],
+   "price": "64.00",
+   "compare_at_price": "78.00",
+   "short_it": "Detergente, tonico, siero e crema in un astuccio regalo.",
+   "description_it": "Detergente, tonico, siero e crema in un astuccio regalo. Ideale per: compleanno, anniversario, festa della mamma. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 400,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1612817288484-6f916006741a?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Rituale Skincare"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Rituale Skincare"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-033",
+   "name_it": "Saponi Artigianali · 4",
+   "category": "bellezza",
+   "occasions": [
+    "grazie",
+    "natale"
+   ],
+   "recipients": [
+    "lei",
+    "colleghi"
+   ],
+   "price": "22.00",
+   "compare_at_price": null,
+   "short_it": "Olio extravergine pugliese, argilla e fiori secchi. Lavorati a freddo.",
+   "description_it": "Olio extravergine pugliese, argilla e fiori secchi. Lavorati a freddo. Ideale per: grazie, natale. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Saponificio in Puglia",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 400,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1607006344380-b6775a0824a7?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Saponi Artigianali · 4"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-034",
+   "name_it": "Crema Mani al Fico",
+   "category": "bellezza",
+   "occasions": [
+    "grazie",
+    "festa-della-mamma"
+   ],
+   "recipients": [
+    "lei",
+    "colleghi"
+   ],
+   "price": "19.00",
+   "compare_at_price": null,
+   "short_it": "Crema mani nutriente al burro di karité e fico d'India.",
+   "description_it": "Crema mani nutriente al burro di karité e fico d'India. Ideale per: grazie, festa della mamma. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 400,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Crema Mani al Fico"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-035",
+   "name_it": "Orecchini Notte",
+   "category": "gioielli",
+   "occasions": [
+    "anniversario",
+    "matrimonio"
+   ],
+   "recipients": [
+    "lei"
+   ],
+   "price": "120.00",
+   "compare_at_price": null,
+   "short_it": "Pendenti in argento 925 con zaffiri sintetici e zirconi.",
+   "description_it": "Pendenti in argento 925 con zaffiri sintetici e zirconi. Ideale per: anniversario, matrimonio. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Laboratorio orafo, Valenza",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 200,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Orecchini Notte"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-036",
+   "name_it": "Anello Solitario",
+   "category": "gioielli",
+   "occasions": [
+    "anniversario",
+    "matrimonio"
+   ],
+   "recipients": [
+    "lei"
+   ],
+   "price": "240.00",
+   "compare_at_price": null,
+   "short_it": "Argento rodiato con zircone taglio brillante e pavé laterale.",
+   "description_it": "Argento rodiato con zircone taglio brillante e pavé laterale. Ideale per: anniversario, matrimonio. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Valenza (AL)",
+   "is_new": false,
+   "is_bestseller_pin": true,
+   "returnable": true,
+   "weight_g": 200,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1605100804763-247f67b3557e?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Anello Solitario"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1608042314453-ae338d80c427?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Anello Solitario"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-037",
+   "name_it": "Bracciale Luce",
+   "category": "gioielli",
+   "occasions": [
+    "anniversario",
+    "laurea",
+    "compleanno"
+   ],
+   "recipients": [
+    "lei"
+   ],
+   "price": "180.00",
+   "compare_at_price": "210.00",
+   "short_it": "Maglie in argento e zirconi che catturano la luce a ogni movimento.",
+   "description_it": "Maglie in argento e zirconi che catturano la luce a ogni movimento. Ideale per: anniversario, laurea, compleanno. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 200,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1573408301185-9146fe634ad0?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Bracciale Luce"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-038",
+   "name_it": "Catena Oro Spessa",
+   "category": "gioielli",
+   "occasions": [
+    "compleanno",
+    "laurea"
+   ],
+   "recipients": [
+    "lei",
+    "lui"
+   ],
+   "price": "95.00",
+   "compare_at_price": null,
+   "short_it": "Catena a maglia groumette in ottone placcato oro 18k.",
+   "description_it": "Catena a maglia groumette in ottone placcato oro 18k. Ideale per: compleanno, laurea. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Arezzo",
+   "is_new": true,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 200,
+   "age_days": 0,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1602173574767-37ac01994b2a?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Catena Oro Spessa"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-039",
+   "name_it": "Orecchini Conchiglia",
+   "category": "gioielli",
+   "occasions": [
+    "compleanno",
+    "festa-della-mamma"
+   ],
+   "recipients": [
+    "lei"
+   ],
+   "price": "68.00",
+   "compare_at_price": null,
+   "short_it": "Conchiglie vere bagnate in oro, ispirate alle spiagge del Salento.",
+   "description_it": "Conchiglie vere bagnate in oro, ispirate alle spiagge del Salento. Ideale per: compleanno, festa della mamma. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 200,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1617038220319-276d3cfab638?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Orecchini Conchiglia"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-040",
+   "name_it": "Collana di Perle",
+   "category": "gioielli",
+   "occasions": [
+    "matrimonio",
+    "festa-della-mamma"
+   ],
+   "recipients": [
+    "lei"
+   ],
+   "price": "150.00",
+   "compare_at_price": null,
+   "short_it": "Perle d'acqua dolce su filo di seta, chiusura in argento.",
+   "description_it": "Perle d'acqua dolce su filo di seta, chiusura in argento. Ideale per: matrimonio, festa della mamma. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 200,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Collana di Perle"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-041",
+   "name_it": "Borsa a Mano in Cuoio",
+   "category": "pelletteria",
+   "occasions": [
+    "compleanno",
+    "anniversario",
+    "laurea"
+   ],
+   "recipients": [
+    "lei"
+   ],
+   "price": "169.00",
+   "compare_at_price": null,
+   "short_it": "Borsa a mano in pelle color cuoio, tracolla removibile. Cucita a mano a Firenze, migliora con gli anni.",
+   "description_it": "Borsa a mano in pelle color cuoio, tracolla removibile. Cucita a mano a Firenze, migliora con gli anni. Ideale per: compleanno, anniversario, laurea. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Pelle conciata in Toscana",
+   "is_new": false,
+   "is_bestseller_pin": true,
+   "returnable": true,
+   "weight_g": 900,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1600857062241-98e5dba7f214?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Borsa a Mano in Cuoio"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-042",
+   "name_it": "Portafoglio in Pelle",
+   "category": "pelletteria",
+   "occasions": [
+    "laurea",
+    "natale",
+    "compleanno"
+   ],
+   "recipients": [
+    "lui"
+   ],
+   "price": "65.00",
+   "compare_at_price": null,
+   "short_it": "Portafoglio bifold in pelle conciata al vegetale. Iniziali in omaggio.",
+   "description_it": "Portafoglio bifold in pelle conciata al vegetale. Iniziali in omaggio. Ideale per: laurea, natale, compleanno. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Firenze",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 900,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1627123424574-724758594e93?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Portafoglio in Pelle"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-044",
+   "name_it": "Occhiali da Sole Tondi",
+   "category": "pelletteria",
+   "occasions": [
+    "compleanno",
+    "laurea"
+   ],
+   "recipients": [
+    "lei",
+    "lui"
+   ],
+   "price": "89.00",
+   "compare_at_price": null,
+   "short_it": "Montatura metallica oro chiaro, lenti verdi polarizzate. Astuccio in pelle.",
+   "description_it": "Montatura metallica oro chiaro, lenti verdi polarizzate. Astuccio in pelle. Ideale per: compleanno, laurea. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Cadore, Belluno",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 900,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1511499767150-a48a237f0083?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Occhiali da Sole Tondi"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-045",
+   "name_it": "Taccuino in Lino",
+   "category": "cartoleria",
+   "occasions": [
+    "laurea",
+    "grazie"
+   ],
+   "recipients": [
+    "colleghi",
+    "lui",
+    "lei"
+   ],
+   "price": "18.00",
+   "compare_at_price": null,
+   "short_it": "Carta avorio 120 g, copertina in lino. Incisione delle iniziali in omaggio.",
+   "description_it": "Carta avorio 120 g, copertina in lino. Incisione delle iniziali in omaggio. Ideale per: laurea, grazie. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "Legatoria fiorentina",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1531346878377-a5be20888e57?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Taccuino in Lino"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Taccuino in Lino"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-046",
+   "name_it": "Set da Scrittura",
+   "category": "cartoleria",
+   "occasions": [
+    "laurea",
+    "grazie"
+   ],
+   "recipients": [
+    "colleghi",
+    "bambini"
+   ],
+   "price": "26.00",
+   "compare_at_price": null,
+   "short_it": "Matite, evidenziatori pastello e un taccuino a puntini.",
+   "description_it": "Matite, evidenziatori pastello e un taccuino a puntini. Ideale per: laurea, grazie. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Set da Scrittura"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1531346878377-a5be20888e57?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Set da Scrittura"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-047",
+   "name_it": "Libri del Mese · 3",
+   "category": "cartoleria",
+   "occasions": [
+    "laurea",
+    "compleanno",
+    "natale"
+   ],
+   "recipients": [
+    "lei",
+    "lui"
+   ],
+   "price": "30.00",
+   "compare_at_price": null,
+   "short_it": "Tre romanzi scelti dalla nostra libraia, incartati in carta di Varese.",
+   "description_it": "Tre romanzi scelti dalla nostra libraia, incartati in carta di Varese. Ideale per: laurea, compleanno, natale. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "",
+   "origin_it": "",
+   "is_new": true,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 500,
+   "age_days": 0,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1519682337058-a94d519337bc?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Libri del Mese · 3"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Libri del Mese · 3"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-048",
+   "name_it": "Box Dolce Vita",
+   "category": "box-regalo",
+   "occasions": [
+    "compleanno",
+    "anniversario",
+    "grazie"
+   ],
+   "recipients": [
+    "lei",
+    "coppia"
+   ],
+   "price": "79.00",
+   "compare_at_price": null,
+   "short_it": "Il nostro best seller: tutto ciò che rende bella una giornata italiana.",
+   "description_it": "Il nostro best seller: tutto ciò che rende bella una giornata italiana. Ideale per: compleanno, anniversario, grazie. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "Candela Ambra e Fico\nMacarons · 6\nMiele di Acacia\nBiglietto scritto a mano",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": true,
+   "returnable": true,
+   "weight_g": 2500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1608755728617-aefab37d2edd?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Box Dolce Vita"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1513201099705-a9746e1e201f?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Box Dolce Vita"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-049",
+   "name_it": "Box Aperitivo",
+   "category": "box-regalo",
+   "occasions": [
+    "laurea",
+    "grazie",
+    "natale"
+   ],
+   "recipients": [
+    "lui",
+    "coppia",
+    "colleghi"
+   ],
+   "price": "69.00",
+   "compare_at_price": null,
+   "short_it": "L'aperitivo toscano, in una scatola.",
+   "description_it": "L'aperitivo toscano, in una scatola. Ideale per: laurea, grazie, natale. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "Rosso Riserva 2019\nTaralli pugliesi\nOlive taggiasche\nDue calici",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 2500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Box Aperitivo"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1553361371-9b22f78e8b1d?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Box Aperitivo"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-050",
+   "name_it": "Box Colazione",
+   "category": "box-regalo",
+   "occasions": [
+    "festa-della-mamma",
+    "grazie",
+    "compleanno"
+   ],
+   "recipients": [
+    "lei",
+    "coppia"
+   ],
+   "price": "49.00",
+   "compare_at_price": null,
+   "short_it": "Per una domenica mattina lenta.",
+   "description_it": "Per una domenica mattina lenta. Ideale per: festa della mamma, grazie, compleanno. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "Caffè Specialty 250 g\nBiscotti della Nonna\nMiele di Acacia\nTazza in ceramica",
+   "origin_it": "",
+   "is_new": true,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 2500,
+   "age_days": 0,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Box Colazione"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Box Colazione"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-051",
+   "name_it": "Box Natale Fiorentino",
+   "category": "box-regalo",
+   "occasions": [
+    "natale"
+   ],
+   "recipients": [
+    "coppia",
+    "colleghi",
+    "lei",
+    "lui"
+   ],
+   "price": "89.00",
+   "compare_at_price": null,
+   "short_it": "Panettone artigianale e tutto il calore delle feste.",
+   "description_it": "Panettone artigianale e tutto il calore delle feste. Ideale per: natale. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "Panettone classico 1 kg\nVin Santo del Chianti\nCandela Notte di Cedro\nDecorazione in vetro",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 2500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1543258103-a62bdc069871?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Box Natale Fiorentino"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1512389142860-9c449e58a543?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Box Natale Fiorentino"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-052",
+   "name_it": "Box Classica",
+   "category": "box-regalo",
+   "occasions": [
+    "compleanno",
+    "anniversario"
+   ],
+   "recipients": [
+    "lei",
+    "lui"
+   ],
+   "price": "59.00",
+   "compare_at_price": null,
+   "short_it": "Carta kraft, nastro di seta fucsia e tre piccole meraviglie.",
+   "description_it": "Carta kraft, nastro di seta fucsia e tre piccole meraviglie. Ideale per: compleanno, anniversario. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "Fondente 70% · Trio\nSaponi artigianali · 2\nTaccuino in lino",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 2500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1513201099705-a9746e1e201f?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Box Classica"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1608755728617-aefab37d2edd?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Box Classica"
+    }
+   ]
+  },
+  {
+   "sku": "DEMO-053",
+   "name_it": "Box Sorpresa",
+   "category": "box-regalo",
+   "occasions": [
+    "grazie",
+    "compleanno"
+   ],
+   "recipients": [
+    "lei",
+    "lui",
+    "colleghi",
+    "bambini"
+   ],
+   "price": "39.00",
+   "compare_at_price": null,
+   "short_it": "Dicci per chi è e il budget: scegliamo noi tre sorprese.",
+   "description_it": "Dicci per chi è e il budget: scegliamo noi tre sorprese. Ideale per: grazie, compleanno. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.",
+   "contents_it": "3 sorprese scelte da noi\nSpago e ceralacca\nBiglietto",
+   "origin_it": "",
+   "is_new": false,
+   "is_bestseller_pin": false,
+   "returnable": true,
+   "weight_g": 2500,
+   "age_days": 60,
+   "images": [
+    {
+     "url": "https://images.unsplash.com/photo-1512909006721-3d6018887383?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Box Sorpresa"
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1607344645866-009c320b63e0?fm=jpg&fit=crop&w=1200&h=1500&q=80",
+     "alt_it": "Box Sorpresa"
+    }
+   ]
+  }
+ ]
+}

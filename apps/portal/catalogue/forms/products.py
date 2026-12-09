@@ -1,0 +1,501 @@
+"""Forms of the product screens. They parse and validate input; services own the rules.
+
+Price fields exist only for the owner (`OwnerPriceMixin`): a staff form has no price field, so a
+crafted POST cannot reach the service with one (the service checks the role as well, S1).
+"""
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+from django import forms
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
+
+from apps.catalogue.errors import ValidationFailed
+from apps.catalogue.models import (
+    Category,
+    Occasion,
+    OptionValue,
+    Product,
+    ProductImage,
+    Recipient,
+    Variant,
+)
+from apps.catalogue.selectors import SORTS, STATUSES, TAGS
+from apps.catalogue.services import prices
+
+MAX_EXPORT_IDS = 500
+PRICE_FIELDS = ("price", "compare_at_price")
+_SPECIFIC_MONEY_ERRORS = (
+    "Write decimals with a comma, like 1240,00.",
+    "This amount is too large.",
+)
+MAX_VALUES_TEXT = 5000
+
+
+class MoneyField(forms.Field):
+    """Accepts `49,90`, `49.90` and `1.240,50`; the cleaned value is a Decimal (or None)."""
+
+    widget = forms.TextInput
+
+    def widget_attrs(self, widget: forms.Widget) -> dict[str, str]:
+        attrs = super().widget_attrs(widget)
+        attrs.update({"inputmode": "decimal", "autocomplete": "off", "maxlength": "14"})
+        return attrs
+
+    def prepare_value(self, value: Any) -> Any:
+        if isinstance(value, Decimal):
+            return f"{value:.2f}".replace(".", ",")
+        return value
+
+    def to_python(self, value: Any) -> Any:
+        text = str(value).strip() if value not in self.empty_values else ""
+        if not text:
+            return None
+        try:
+            amount = prices.parse_money(text)
+        except ValidationFailed as exc:
+            message = next(iter(exc.errors.get("price", [])), "")
+            if message in _SPECIFIC_MONEY_ERRORS:  # asks for a comma / says "too large"
+                raise forms.ValidationError(gettext(message)) from exc
+            raise forms.ValidationError(_("Enter a valid amount, like 49,90.")) from exc
+        return amount
+
+
+class OwnerPriceMixin:
+    """Adds price / compare-at fields for the owner only; everyone else gets neither."""
+
+    fields: dict[str, forms.Field]
+
+    def init_price_fields(self, *, owner: bool, present: bool = True) -> None:
+        if owner and present:
+            self.fields["price"] = MoneyField(label=_("Price (€)"), required=False)
+            self.fields["compare_at_price"] = MoneyField(
+                label=_("Old price (€)"),
+                required=False,
+                help_text=_("Shown crossed out. Must be higher than the price."),
+            )
+
+    def price_changes(self) -> dict[str, Any]:
+        cleaned: dict[str, Any] = getattr(self, "cleaned_data", {})
+        return {k: cleaned.get(k) for k in PRICE_FIELDS if k in self.fields}
+
+
+def add_service_errors(form: forms.Form, errors: dict[str, list[str]], fallback: list[str]) -> None:
+    """Show service validation errors next to their fields (others on top of the form)."""
+    for name, messages in errors.items():
+        target = name if name in form.fields else None
+        for message in messages:
+            form.add_error(target, gettext(message))
+    if not errors:
+        for message in fallback:
+            form.add_error(None, gettext(message))
+
+
+class ProductForm(OwnerPriceMixin, forms.Form):
+    name_it = forms.CharField(label=_("Name"), max_length=160)
+    name_en = forms.CharField(label=_("Name"), max_length=160, required=False)
+    short_it = forms.CharField(label=_("Short text"), max_length=300, required=False)
+    short_en = forms.CharField(label=_("Short text"), max_length=300, required=False)
+    description_it = forms.CharField(
+        label=_("Description"), required=False, widget=forms.Textarea(attrs={"rows": 5})
+    )
+    description_en = forms.CharField(
+        label=_("Description"), required=False, widget=forms.Textarea(attrs={"rows": 5})
+    )
+    contents_it = forms.CharField(
+        label=_("Contents"),
+        required=False,
+        help_text=_("One item per line."),
+        widget=forms.Textarea(attrs={"rows": 4}),
+    )
+    contents_en = forms.CharField(
+        label=_("Contents"),
+        required=False,
+        help_text=_("One item per line."),
+        widget=forms.Textarea(attrs={"rows": 4}),
+    )
+    origin_it = forms.CharField(label=_("Origin"), max_length=120, required=False)
+    origin_en = forms.CharField(label=_("Origin"), max_length=120, required=False)
+    category = forms.ModelChoiceField(
+        Category.objects.all(), label=_("Category"), empty_label=_("Choose a category")
+    )
+    occasions = forms.ModelMultipleChoiceField(
+        Occasion.objects.all(),
+        label=_("Occasions"),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+    )
+    recipients = forms.ModelMultipleChoiceField(
+        Recipient.objects.all(),
+        label=_("Recipients"),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+    )
+    is_new = forms.BooleanField(label=_("Tag: New"), required=False)
+    is_bestseller_pin = forms.BooleanField(label=_("Tag: Bestseller (pinned)"), required=False)
+    returnable = forms.TypedChoiceField(
+        label=_("Can be returned"),
+        choices=[("1", _("Yes")), ("0", _("No"))],
+        coerce=lambda v: v == "1",
+        widget=forms.RadioSelect,
+    )
+    loaded_at = forms.CharField(widget=forms.HiddenInput, required=False)
+    # Which variant the form showed and when it was last saved (single-variant products only)
+    variant_id = forms.CharField(widget=forms.HiddenInput, required=False)
+    variant_loaded_at = forms.CharField(widget=forms.HiddenInput, required=False)
+    sku = forms.CharField(
+        label=_("SKU"),
+        max_length=32,
+        required=False,
+        help_text=_("Leave empty for an automatic code."),
+    )
+    weight_g = forms.IntegerField(
+        label=_("Weight (g)"),
+        min_value=0,
+        max_value=1_000_000,
+        required=False,
+        widget=forms.NumberInput(attrs={"inputmode": "numeric"}),
+    )
+
+    TEXT_FIELDS = (
+        "name_it",
+        "name_en",
+        "short_it",
+        "short_en",
+        "description_it",
+        "description_en",
+        "contents_it",
+        "contents_en",
+        "origin_it",
+        "origin_en",
+    )
+
+    def __init__(
+        self,
+        *args: Any,
+        owner: bool,
+        single_variant: bool = True,
+        editing: bool = False,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self.editing = editing
+        self.single_variant = single_variant
+        if not single_variant:
+            del self.fields["sku"], self.fields["weight_g"]
+        self.init_price_fields(owner=owner, present=single_variant)
+        if owner and editing:  # only the owner may change a slug (a link people may have shared)
+            help_text = _("Changing a slug breaks links that were already shared.")
+            for name in ("slug_it", "slug_en"):
+                self.fields[name] = forms.CharField(
+                    label=_("Web address (IT)") if name == "slug_it" else _("Web address (EN)"),
+                    max_length=160,
+                    required=False,
+                    help_text=help_text,
+                )
+
+    @staticmethod
+    def initial_for(product: Product, default: Variant | None, *, single_variant: bool) -> dict:
+        initial: dict[str, Any] = {
+            name: getattr(product, name) for name in (*ProductForm.TEXT_FIELDS, "category")
+        }
+        initial.update(
+            occasions=[o.pk for o in product.occasions.all()],
+            recipients=[r.pk for r in product.recipients.all()],
+            is_new=product.is_new,
+            is_bestseller_pin=product.is_bestseller_pin,
+            returnable="1" if product.returnable else "0",
+            loaded_at=product.updated_at.isoformat(),
+            slug_it=product.slug_it,
+            slug_en=product.slug_en,
+        )
+        if single_variant and default is not None:
+            initial.update(
+                variant_id=default.pk,
+                variant_loaded_at=default.updated_at.isoformat(),
+                sku=default.sku,
+                weight_g=default.weight_g,
+                price=default.price,
+                compare_at_price=default.compare_at_price,
+            )
+        return initial
+
+    def clean_loaded_at(self) -> datetime | None:
+        raw = self.cleaned_data.get("loaded_at", "")
+        if not raw:
+            if self.editing:
+                raise forms.ValidationError(_("Reload the page and try again."))
+            return None
+        try:
+            value = datetime.fromisoformat(raw)
+        except ValueError as exc:
+            raise forms.ValidationError(_("Reload the page and try again.")) from exc
+        if value.tzinfo is None:
+            raise forms.ValidationError(_("Reload the page and try again."))
+        return value
+
+    def clean_variant_id(self) -> int | None:
+        raw = self.cleaned_data.get("variant_id", "")
+        if not raw:
+            return None
+        if not raw.isdigit() or len(raw) > 9:
+            raise forms.ValidationError(_("Reload the page and try again."))
+        return int(raw)
+
+    def clean_variant_loaded_at(self) -> datetime | None:
+        raw = self.cleaned_data.get("variant_loaded_at", "")
+        if not raw:
+            return None
+        try:
+            value = datetime.fromisoformat(raw)
+        except ValueError as exc:
+            raise forms.ValidationError(_("Reload the page and try again.")) from exc
+        if value.tzinfo is None:
+            raise forms.ValidationError(_("Reload the page and try again."))
+        return value
+
+    def product_changes(self) -> dict[str, Any]:
+        """Keyword arguments for `products.update_product` (without `loaded_at`)."""
+        c = self.cleaned_data
+        changes: dict[str, Any] = {name: c[name] for name in self.TEXT_FIELDS}
+        changes.update(
+            category=c["category"],
+            occasions=list(c["occasions"]),
+            recipients=list(c["recipients"]),
+            is_new=c["is_new"],
+            is_bestseller_pin=c["is_bestseller_pin"],
+            returnable=c["returnable"],
+        )
+        for slug in ("slug_it", "slug_en"):
+            if c.get(slug):  # blank = leave it alone
+                changes[slug] = c[slug]
+        return changes
+
+    def variant_changes(self) -> dict[str, Any]:
+        """Keyword arguments for `variants.update_variant` (single-variant products)."""
+        if not self.single_variant:
+            return {}
+        changes: dict[str, Any] = {"weight_g": self.cleaned_data.get("weight_g") or 0}
+        if self.cleaned_data.get("sku"):
+            changes["sku"] = self.cleaned_data["sku"]
+        changes.update(self.price_changes())
+        return changes
+
+    def create_kwargs(self) -> dict[str, Any]:
+        """Keyword arguments for `products.create_product`."""
+        c = self.cleaned_data
+        kwargs = {name: c[name] for name in self.TEXT_FIELDS if name != "name_it"} | {
+            "is_new": c["is_new"],
+            "is_bestseller_pin": c["is_bestseller_pin"],
+            "returnable": c["returnable"],
+        }
+        return {
+            **kwargs,
+            "category": c["category"],
+            "name_it": c["name_it"],
+            "occasions": list(c["occasions"]),
+            "recipients": list(c["recipients"]),
+            "sku": c.get("sku") or "",
+            "weight_g": c.get("weight_g") or 0,
+            "price": c.get("price"),
+            "compare_at_price": c.get("compare_at_price"),
+        }
+
+
+class PreviewForm(forms.Form):
+    """Loose form for the live card preview: unsaved values, every field optional."""
+
+    name_it = forms.CharField(required=False)
+    name_en = forms.CharField(required=False)
+    category = forms.ModelChoiceField(Category.objects.all(), required=False)
+    is_new = forms.BooleanField(required=False)
+    is_bestseller_pin = forms.BooleanField(required=False)
+    price = MoneyField(required=False)
+    compare_at_price = MoneyField(required=False)
+
+
+class VariantForm(OwnerPriceMixin, forms.Form):
+    """Add / edit one variant. Option value fields appear for the options the product has."""
+
+    sku = forms.CharField(
+        label=_("SKU"),
+        max_length=32,
+        required=False,
+        help_text=_("Leave empty for an automatic code."),
+    )
+    weight_g = forms.IntegerField(
+        label=_("Weight (g)"),
+        min_value=0,
+        max_value=1_000_000,
+        required=False,
+        widget=forms.NumberInput(attrs={"inputmode": "numeric"}),
+    )
+    low_stock_threshold = forms.IntegerField(
+        label=_("Low-stock warning at"),
+        min_value=0,
+        max_value=100_000,
+        required=False,
+        widget=forms.NumberInput(attrs={"inputmode": "numeric"}),
+    )
+    image = forms.ModelChoiceField(ProductImage.objects.none(), required=False)
+    active = forms.BooleanField(label=_("Active"), required=False)
+
+    def __init__(self, *args: Any, product: Product, owner: bool, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.product = product
+        self.option_fields: list[str] = []
+        for option in product.options.all():
+            name = f"value{option.position}"
+            self.fields[name] = forms.ModelChoiceField(
+                OptionValue.objects.filter(option_id=option.pk),
+                label=option.name_it,
+                empty_label=None,
+            )
+            self.option_fields.append(name)
+        self.fields["image"].queryset = ProductImage.objects.filter(product_id=product.pk)  # type: ignore[attr-defined]
+        self.init_price_fields(owner=owner)
+        self.order_fields([*self.option_fields, *self.fields.keys()])
+
+    @staticmethod
+    def initial_for(variant: Variant) -> dict[str, Any]:
+        return {
+            "value1": variant.value1_id,
+            "value2": variant.value2_id,
+            "sku": variant.sku,
+            "weight_g": variant.weight_g,
+            "low_stock_threshold": variant.low_stock_threshold,
+            "image": variant.image_id,
+            "active": variant.active,
+            "price": variant.price,
+            "compare_at_price": variant.compare_at_price,
+        }
+
+    def variant_kwargs(self) -> dict[str, Any]:
+        c = self.cleaned_data
+        threshold = c.get("low_stock_threshold")
+        kwargs: dict[str, Any] = {
+            "weight_g": c.get("weight_g") or 0,
+            "low_stock_threshold": 3 if threshold is None else threshold,
+            "image": c.get("image"),
+        }
+        for name in self.option_fields:
+            kwargs[name] = c[name]
+        if c.get("sku"):
+            kwargs["sku"] = c["sku"]
+        kwargs.update(self.price_changes())
+        return kwargs
+
+
+class OptionForm(forms.Form):
+    """New option: name plus its values. Values: comma or line separated, `Rosso=Red` for EN."""
+
+    name_it = forms.CharField(label=_("Option name (IT)"), max_length=60)
+    name_en = forms.CharField(label=_("Option name (EN)"), max_length=60, required=False)
+    values = forms.CharField(
+        label=_("Values"),
+        help_text=_("Separate with commas. Add English after =, like Rosso=Red."),
+        max_length=MAX_VALUES_TEXT,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+    def clean_values(self) -> str:
+        text = self.cleaned_data["values"]
+        for chunk in text.replace("\n", ",").split(","):
+            it, _sep, en = chunk.partition("=")
+            if len(it.strip()) > 60 or len(en.strip()) > 60:
+                raise forms.ValidationError(_("A value can have at most 60 characters."))
+        return text
+
+    def value_pairs(self) -> list[tuple[str, str]]:
+        pairs = []
+        for chunk in self.cleaned_data["values"].replace("\n", ",").split(","):
+            it, _sep, en = chunk.partition("=")
+            if it.strip():
+                pairs.append((it.strip(), en.strip()))
+        return pairs
+
+
+class OptionRenameForm(forms.Form):
+    name_it = forms.CharField(max_length=60)
+    name_en = forms.CharField(max_length=60, required=False)
+
+
+class ValueForm(forms.Form):
+    value_it = forms.CharField(max_length=60)
+    value_en = forms.CharField(max_length=60, required=False)
+
+
+class ImageForm(forms.Form):
+    image = forms.FileField(allow_empty_file=True)
+    alt_it = forms.CharField(max_length=200, required=False)
+    alt_en = forms.CharField(max_length=200, required=False)
+
+
+class AltForm(forms.Form):
+    alt_it = forms.CharField(max_length=200, required=False)
+    alt_en = forms.CharField(max_length=200, required=False)
+
+
+class ProductFilterForm(forms.Form):
+    """The GET filters of the list, the export and the bulk screens. Bad values are ignored."""
+
+    q = forms.CharField(required=False, max_length=100)
+    cat = forms.IntegerField(required=False, min_value=1)
+    status = forms.ChoiceField(required=False, choices=[(s, s) for s in STATUSES])
+    tag = forms.ChoiceField(required=False, choices=[(t, t) for t in TAGS])
+    sort = forms.ChoiceField(required=False, choices=[(s, s) for s in SORTS])
+    view = forms.ChoiceField(required=False, choices=[("table", "table"), ("site", "site")])
+
+    def values(self) -> dict[str, Any]:
+        """Always safe to use: an invalid field counts as 'no filter'."""
+        self.is_valid()
+        data = {k: v for k, v in self.cleaned_data.items() if v not in (None, "")}
+        return {"sort": "name", **data}
+
+    def selector_kwargs(self) -> dict[str, Any]:
+        v = self.values()
+        return {
+            "q": v.get("q", ""),
+            "category": v.get("cat"),
+            "status": v.get("status", ""),
+            "tag": v.get("tag", ""),
+        }
+
+    def has_filters(self) -> bool:
+        v = self.values()
+        return any(k in v for k in ("q", "cat", "status", "tag"))
+
+
+def parse_ids(raw: list[str], *, limit: int) -> list[int]:
+    """Ids from repeated fields and / or comma lists. ValueError for junk, OverflowError if
+    there are more than `limit`."""
+    ids: list[int] = []
+    for chunk in raw:
+        for part in chunk.replace(" ", "").split(","):
+            if not part:
+                continue
+            if not part.isdigit() or len(part) > 9:
+                raise ValueError("Invalid id.")
+            ids.append(int(part))
+    unique = list(dict.fromkeys(ids))
+    if len(unique) > limit:
+        raise OverflowError(limit)
+    return unique
+
+
+class BulkPriceForm(forms.Form):
+    mode = forms.ChoiceField(
+        label=_("Change"),
+        choices=[
+            ("set", _("Set the price to")),
+            ("pct", _("Change by percent (±%)")),
+            ("amount", _("Change by amount (± €)")),
+        ],
+    )
+    value = MoneyField(label=_("Value"), required=True)
+    clear_compare_at = forms.BooleanField(
+        label=_("Remove old (crossed-out) prices"), required=False
+    )
+    token = forms.CharField(required=False, widget=forms.HiddenInput)

@@ -1,0 +1,39 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="p-head"><h1 class="p-h1">{{ title }}</h1></div>
+<form method="post" enctype="multipart/form-data" class="p-form p-section" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="p-alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% for field in form %}
+  {% if field.name == "clear_image" and term and term.image %}
+  <div class="fld"><label class="chk">{{ field }} <span>{{ field.label }}</span></label></div>
+  {% elif field.name == "clear_image" %}
+  {% elif field.name == "image" %}
+  <div class="fld{% if field.errors %} has-error{% endif %}">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {% if term and term.image %}<img class="p-thumb p-thumb-lg" src="{{ term.image.url }}" alt="" width="96" height="120">{% endif %}
+    {{ field }}
+    <p class="help">{% translate "Take a photo or choose one from the gallery." %}</p>
+    {% for e in field.errors %}<p class="err">{{ e }}</p>{% endfor %}
+  </div>
+  {% elif field.name == "active" %}
+  <div class="fld"><label class="chk">{{ field }} <span>{{ field.label }}</span></label>
+    {% for e in field.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>
+  {% else %}
+  <div class="fld{% if field.errors %} has-error{% endif %}">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+    {% for e in field.errors %}<p class="err">{{ e }}</p>{% endfor %}
+  </div>
+  {% endif %}
+  {% endfor %}
+  <div class="p-savebar">
+    <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>
+    <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+    {% if term %}<a class="btn btn-link" href="{% url 'portal:taxonomy_delete' kind=kind term_id=term.pk %}">{% translate "Delete" %}</a>{% endif %}
+  </div>
+</form>
+{% endblock %}

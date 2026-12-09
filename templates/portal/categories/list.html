@@ -1,0 +1,13 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Categories" %}{% endblock %}
+{% block content %}
+<div class="p-head">
+  <h1 class="p-h1">{% translate "Categories" %}</h1>
+  <a class="btn btn-primary" href="{% url 'portal:taxonomy_new' kind=kind %}">+ {% translate "New" %}</a>
+</div>
+<nav class="p-chips" aria-label="{% translate 'Sections' %}">
+  {% for t in tabs %}<a href="{% url 'portal:taxonomy_list' %}?tab={{ t.tab }}"{% if t.on %} class="on" aria-current="page"{% endif %}>{{ t.label }}</a>{% endfor %}
+</nav>
+{% include "portal/categories/_list.html" %}
+{% endblock %}
