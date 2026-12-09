@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Negozio — NR Gift Shop Firenze</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=15">
+</head>
+<body data-page="shop">
+
+<main class="wrap">
+  <div class="page-head" style="padding-bottom:24px">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><span id="crumb">Negozio</span></div>
+    <h1 id="title">Tutti i regali</h1>
+  </div>
+
+  <div class="shop">
+    <!-- left sidebar: filters -->
+    <aside class="side" id="side" aria-label="Filtri">
+      <div class="side-head"><h3>Filtri</h3><button class="clear" id="clearAll">Azzera tutto</button><button class="x" id="closeSide" aria-label="Chiudi filtri"></button></div>
+      <div class="side-body">
+        <details class="fgroup" open><summary>Categoria</summary><div class="opts" id="oCat"></div></details>
+        <details class="fgroup" open><summary>Occasione</summary><div class="opts" id="oOcc"></div></details>
+        <details class="fgroup" open><summary>Per chi</summary><div class="opts" id="oPer"></div></details>
+        <details class="fgroup" open><summary>Prezzo</summary>
+          <div class="opts" id="oPrice"></div>
+          <div class="prange" style="padding-bottom:16px">
+            <input id="pMin" type="number" min="0" inputmode="numeric" placeholder="Min €" aria-label="Prezzo minimo">
+            <span class="muted">–</span>
+            <input id="pMax" type="number" min="0" inputmode="numeric" placeholder="Max €" aria-label="Prezzo massimo">
+          </div>
+        </details>
+        <details class="fgroup" open><summary>Altro</summary><div class="opts">
+          <label class="fo"><input type="checkbox" id="oSale"><span>In offerta</span></label>
+          <label class="fo"><input type="checkbox" id="oNew"><span>Novità</span></label>
+          <label class="fo"><input type="checkbox" id="oFav"><span>Solo preferiti</span></label>
+        </div></details>
+      </div>
+      <div class="side-foot"><button class="btn btn-red btn-block" id="showRes">Mostra prodotti</button></div>
+    </aside>
+
+    <!-- products -->
+    <section>
+      <div class="shop-top">
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="chip ftoggle" id="openSide">Filtri <small id="fCount"></small></button>
+          <span class="count" id="count"></span>
+        </div>
+        <div class="r">
+          <select class="sel" id="fSort" aria-label="Ordina">
+            <option value="">In evidenza</option><option value="top">Più amati</option><option value="new">Novità</option>
+            <option value="asc">Prezzo crescente</option><option value="desc">Prezzo decrescente</option>
+          </select>
+          <div class="density" id="density" aria-label="Prodotti per riga"><button data-c="5" aria-label="5 per riga">5</button><button data-c="6" aria-label="6 per riga">6</button></div>
+        </div>
+      </div>
+      <div class="active" id="active"></div>
+      <div class="grid" id="grid"></div>
+      <div class="noresults" id="none" hidden><h3>Nessun prodotto trovato</h3><p>Prova a togliere qualche filtro.</p><button class="btn btn-dark" id="reset2">Azzera filtri</button></div>
+    </section>
+  </div>
+</main>
+<div class="veil" id="sideVeil" style="z-index:75"></div>
+
+<script src="assets/js/data.js?v=15"></script>
+<script src="assets/js/app.js?v=15"></script>
+<script>
+(function () {
+  const { card, observe, S, esc, eur, I } = NR;
+  const qs = new URLSearchParams(location.search);
+  const list = (k) => (qs.get(k) || "").split(",").filter(Boolean);
+  const PRICES = [["0-25", "Fino a 25 €"], ["25-50", "25 – 50 €"], ["50-100", "50 – 100 €"], ["100-", "Oltre 100 €"]];
+  const st = {
+    cat: list("cat"), occ: list("occ"), per: list("per"), price: qs.get("price") || "",
+    min: qs.get("min") || "", max: qs.get("max") || "", sale: qs.get("offerte") === "1", nuovo: qs.get("novita") === "1",
+    fav: qs.get("preferiti") === "1", sort: qs.get("sort") || "", q: qs.get("q") || "",
+  };
+
+  closeSide.innerHTML = I.close;
+
+  // 5 or 6 products per row, remembered
+  let cols = localStorage.getItem("nr4-cols") || (innerWidth > 1500 ? "6" : "5");
+  const setCols = (c) => {
+    cols = c; localStorage.setItem("nr4-cols", c);
+    grid.className = "grid g" + c;
+    density.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.c === c));
+  };
+  density.onclick = e => { const b = e.target.closest("button"); if (b) setCols(b.dataset.c); };
+  setCols(cols);
+
+  // filtering; `skip` lets the sidebar count options while ignoring their own group
+  const inPrice = (p) => {
+    if (st.price) { const [a, b] = st.price.split("-"); if (p.price < +a || (b && p.price > +b)) return false; }
+    if (st.min && p.price < +st.min) return false;
+    if (st.max && p.price > +st.max) return false;
+    return true;
+  };
+  const match = (p, skip) =>
+    (skip === "cat" || !st.cat.length || st.cat.includes(p.cat)) &&
+    (skip === "occ" || !st.occ.length || st.occ.some(o => p.occ.includes(o))) &&
+    (skip === "per" || !st.per.length || st.per.some(o => p.for.includes(o))) &&
+    (skip === "price" || inPrice(p)) &&
+    (!st.sale || p.was) && (!st.nuovo || p.tag === "nuovo") && (!st.fav || S.fav.includes(p.id)) &&
+    (!st.q || (p.name + " " + p.cat + " " + p.desc).toLowerCase().includes(st.q.toLowerCase()));
+
+  const opt = (group, value, label, n, checked, type = "checkbox") =>
+    `<label class="fo ${n ? "" : "zero"}"><input type="${type}" name="${group}" data-g="${group}" value="${esc(value)}" ${checked ? "checked" : ""}><span>${label}</span><small>${n}</small></label>`;
+
+  function drawSide() {
+    const cnt = (skip, f) => PRODUCTS.filter(p => match(p, skip) && f(p)).length;
+    oCat.innerHTML = CATS.map(c => opt("cat", c, c, cnt("cat", p => p.cat === c), st.cat.includes(c))).join("");
+    oOcc.innerHTML = OCCASIONS.map(o => opt("occ", o, o, cnt("occ", p => p.occ.includes(o)), st.occ.includes(o))).join("");
+    oPer.innerHTML = FOR.map(o => opt("per", o, o, cnt("per", p => p.for.includes(o)), st.per.includes(o))).join("");
+    oPrice.innerHTML = opt("price", "", "Tutti i prezzi", cnt("price", () => true), !st.price, "radio") +
+      PRICES.map(([v, l]) => { const [a, b] = v.split("-"); return opt("price", v, l, cnt("price", p => p.price >= +a && (!b || p.price <= +b)), st.price === v, "radio"); }).join("");
+    pMin.value = st.min; pMax.value = st.max;
+    oSale.checked = st.sale; oNew.checked = st.nuovo; oFav.checked = st.fav;
+  }
+
+  function drawActive() {
+    const tags = [
+      ...st.cat.map(v => ["cat", v, v]), ...st.occ.map(v => ["occ", v, v]), ...st.per.map(v => ["per", v, "Per " + v]),
+      ...(st.price ? [["price", st.price, PRICES.find(x => x[0] === st.price)?.[1]]] : []),
+      ...(st.min ? [["min", st.min, "Da " + eur(+st.min)]] : []), ...(st.max ? [["max", st.max, "Fino a " + eur(+st.max)]] : []),
+      ...(st.sale ? [["sale", 1, "In offerta"]] : []), ...(st.nuovo ? [["nuovo", 1, "Novità"]] : []),
+      ...(st.fav ? [["fav", 1, "Preferiti"]] : []), ...(st.q ? [["q", st.q, `“${st.q}”`]] : []),
+    ];
+    active.innerHTML = tags.map(([k, v, l]) => `<span class="atag">${esc(l)}<button data-k="${k}" data-v="${esc(v)}" aria-label="Rimuovi filtro ${esc(l)}">×</button></span>`).join("");
+    fCount.textContent = tags.length ? `(${tags.length})` : "";
+    clearAll.hidden = !tags.length;
+  }
+
+  function draw() {
+    let r = PRODUCTS.filter(p => match(p));
+    if (st.sort === "asc") r.sort((a, b) => a.price - b.price);
+    if (st.sort === "desc") r.sort((a, b) => b.price - a.price);
+    if (st.sort === "top") r.sort((a, b) => (b.tag === "top") - (a.tag === "top"));
+    if (st.sort === "new") r.sort((a, b) => (b.tag === "nuovo") - (a.tag === "nuovo"));
+
+    const t = st.fav ? "I tuoi preferiti" : st.q ? `Risultati per “${st.q}”` : st.cat.length === 1 ? st.cat[0] : st.occ.length === 1 && !st.cat.length ? `Regali per: ${st.occ[0]}` : "Tutti i regali";
+    title.textContent = t; crumb.textContent = t; document.title = `${t} — NR Gift Shop Firenze`;
+    count.textContent = `${r.length} prodotti`;
+    showRes.textContent = `Mostra ${r.length} prodotti`;
+    fSort.value = st.sort;
+    grid.innerHTML = r.map(p => card(p)).join("");
+    none.hidden = r.length > 0;
+    drawSide(); drawActive(); observe(grid);
+
+    const u = new URLSearchParams();
+    ["cat", "occ", "per"].forEach(k => st[k].length && u.set(k, st[k].join(",")));
+    if (st.price) u.set("price", st.price); if (st.min) u.set("min", st.min); if (st.max) u.set("max", st.max);
+    if (st.sale) u.set("offerte", "1"); if (st.nuovo) u.set("novita", "1"); if (st.fav) u.set("preferiti", "1");
+    if (st.sort) u.set("sort", st.sort); if (st.q) u.set("q", st.q);
+    history.replaceState(null, "", "negozio.html" + (u.toString() ? "?" + u : ""));
+  }
+
+  // sidebar events
+  side.addEventListener("change", e => {
+    const i = e.target;
+    if (i.dataset.g === "price") st.price = i.value;
+    else if (i.dataset.g) { const a = st[i.dataset.g]; i.checked ? a.push(i.value) : a.splice(a.indexOf(i.value), 1); }
+    else if (i === oSale) st.sale = i.checked;
+    else if (i === oNew) st.nuovo = i.checked;
+    else if (i === oFav) st.fav = i.checked;
+    else if (i === pMin || i === pMax) { st.min = pMin.value; st.max = pMax.value; }
+    draw();
+  });
+  active.onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const { k, v } = b.dataset;
+    if (Array.isArray(st[k])) st[k] = st[k].filter(x => x !== v);
+    else if (k === "sale" || k === "nuovo" || k === "fav") st[k] = false;
+    else st[k] = "";
+    draw();
+  };
+  const clear = () => { Object.assign(st, { cat: [], occ: [], per: [], price: "", min: "", max: "", sale: false, nuovo: false, fav: false, q: "" }); draw(); };
+  clearAll.onclick = clear; reset2.onclick = clear;
+  fSort.onchange = () => { st.sort = fSort.value; draw(); };
+  document.addEventListener("click", e => { if (st.fav && e.target.closest(".pc [data-fav]")) setTimeout(draw, 0); });
+
+  // mobile: sidebar slides in from the left
+  const openF = () => { side.classList.add("open"); sideVeil.classList.add("open"); document.body.style.overflow = "hidden"; };
+  const closeF = () => { side.classList.remove("open"); sideVeil.classList.remove("open"); document.body.style.overflow = ""; };
+  openSide.onclick = openF; closeSide.onclick = closeF; sideVeil.onclick = closeF; showRes.onclick = closeF;
+  addEventListener("keydown", e => { if (e.key === "Escape") closeF(); });
+
+  draw();
+})();
+</script>
+</body>
+</html>

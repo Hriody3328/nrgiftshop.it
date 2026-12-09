@@ -1,0 +1,31 @@
+# AI workspace scratch (not shared). The rest of .x/ IS tracked so work resumes on any PC.
+.x/.tmp/
+.playwright-mcp/
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Python / Django
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+*.sqlite3
+media/
+staticfiles/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

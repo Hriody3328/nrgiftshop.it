@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Negozio — NR Gift Shop Firenze</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=15">
+</head>
+<body data-page="box">
+
+<main class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><span id="crumb">Negozio</span></div>
+    <h1 id="title">Tutti i regali</h1>
+  </div>
+
+  <div class="toolbar" style="border-bottom:0;padding-bottom:0;margin-bottom:0">
+    <div class="chips chips-scroll" id="catChips"></div>
+  </div>
+  <div class="toolbar">
+    <div class="l">
+      <select class="sel" id="fOcc" aria-label="Occasione"><option value="">Occasione</option></select>
+      <select class="sel" id="fPer" aria-label="Per chi"><option value="">Per chi</option></select>
+      <select class="sel" id="fPrice" aria-label="Prezzo">
+        <option value="">Prezzo</option><option value="0-25">Fino a 25 €</option><option value="25-50">25 – 50 €</option>
+        <option value="50-100">50 – 100 €</option><option value="100-9999">Oltre 100 €</option>
+      </select>
+      <button class="chip" id="reset" hidden>Azzera filtri ✕</button>
+    </div>
+    <div class="r">
+      <span class="count" id="count"></span>
+      <select class="sel" id="fSort" aria-label="Ordina">
+        <option value="">In evidenza</option><option value="top">Più amati</option><option value="new">Novità</option>
+        <option value="asc">Prezzo crescente</option><option value="desc">Prezzo decrescente</option>
+      </select>
+      <div class="density" id="density" aria-label="Prodotti per riga"><button data-c="5">5</button><button data-c="6">6</button></div>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="noresults" id="none" hidden><h3>Nessun prodotto trovato</h3><p>Prova a cambiare i filtri.</p><button class="btn btn-dark" id="reset2">Azzera filtri</button></div>
+</main>
+
+<script src="assets/js/data.js?v=15"></script>
+<script src="assets/js/app.js?v=15"></script>
+<script>
+(function () {
+  const { card, observe, S, esc } = NR;
+  const qs = new URLSearchParams(location.search);
+  const st = { cat: qs.get("cat") || "", occ: qs.get("occ") || "", per: qs.get("per") || "", price: qs.get("price") || "", sort: qs.get("sort") || "", q: qs.get("q") || "", fav: qs.get("preferiti") === "1" };
+
+  fOcc.innerHTML += OCCASIONS.map(o => `<option>${o}</option>`).join("");
+  fPer.innerHTML += FOR.map(o => `<option>${o}</option>`).join("");
+
+  // products per row: 4 / 5 / 6, remembered
+  let cols = localStorage.getItem("nr4-cols") || (innerWidth > 1400 ? "6" : "5");
+  const setCols = (c) => {
+    cols = c; localStorage.setItem("nr4-cols", c);
+    grid.className = "grid g" + c;
+    density.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.c === c));
+  };
+  density.onclick = e => { const b = e.target.closest("button"); if (b) setCols(b.dataset.c); };
+  setCols(cols);
+
+  function list() {
+    let r = PRODUCTS.filter(p =>
+      (!st.cat || p.cat === st.cat) && (!st.occ || p.occ.includes(st.occ)) && (!st.per || p.for.includes(st.per)) &&
+      (!st.fav || S.fav.includes(p.id)) &&
+      (!st.q || (p.name + " " + p.cat + " " + p.desc).toLowerCase().includes(st.q.toLowerCase())) &&
+      (!st.price || (([a, b]) => p.price >= a && p.price <= b)(st.price.split("-").map(Number))));
+    if (st.sort === "asc") r.sort((a, b) => a.price - b.price);
+    if (st.sort === "desc") r.sort((a, b) => b.price - a.price);
+    if (st.sort === "top") r.sort((a, b) => (b.tag === "top") - (a.tag === "top"));
+    if (st.sort === "new") r.sort((a, b) => (b.tag === "nuovo") - (a.tag === "nuovo"));
+    return r;
+  }
+
+  function draw() {
+    const base = PRODUCTS.filter(p => !st.fav || S.fav.includes(p.id));
+    catChips.innerHTML = [["", "Tutti", base.length], ...CATS.map(c => [c, c, base.filter(p => p.cat === c).length])]
+      .map(([v, t, n]) => `<button class="chip ${st.cat === v ? "on" : ""}" data-cat="${esc(v)}">${t} <small>${n}</small></button>`).join("");
+    fOcc.value = st.occ; fPer.value = st.per; fPrice.value = st.price; fSort.value = st.sort;
+
+    const r = list();
+    const t = st.fav ? "I tuoi preferiti" : st.q ? `Risultati per “${st.q}”` : st.cat || (st.occ ? `Regali per: ${st.occ}` : "Tutti i regali");
+    title.textContent = t; crumb.textContent = t; document.title = `${t} — NR Gift Shop Firenze`;
+    count.textContent = `${r.length} prodotti`;
+    grid.innerHTML = r.map(p => card(p)).join("");
+    none.hidden = r.length > 0;
+    reset.hidden = !(st.cat || st.occ || st.per || st.price || st.q || st.fav);
+    observe(grid);
+
+    const u = new URLSearchParams();
+    if (st.cat) u.set("cat", st.cat); if (st.occ) u.set("occ", st.occ); if (st.per) u.set("per", st.per);
+    if (st.price) u.set("price", st.price); if (st.sort) u.set("sort", st.sort); if (st.q) u.set("q", st.q); if (st.fav) u.set("preferiti", "1");
+    history.replaceState(null, "", "box-regalo.html" + (u.toString() ? "?" + u : ""));
+  }
+
+  catChips.onclick = e => { const b = e.target.closest("[data-cat]"); if (b) { st.cat = b.dataset.cat; draw(); } };
+  fOcc.onchange = () => { st.occ = fOcc.value; draw(); };
+  fPer.onchange = () => { st.per = fPer.value; draw(); };
+  fPrice.onchange = () => { st.price = fPrice.value; draw(); };
+  fSort.onchange = () => { st.sort = fSort.value; draw(); };
+  const clear = () => { Object.assign(st, { cat: "", occ: "", per: "", price: "", q: "", fav: false }); draw(); };
+  reset.onclick = clear; reset2.onclick = clear;
+  document.addEventListener("click", e => { if (st.fav && e.target.closest("[data-fav]")) setTimeout(draw, 0); });
+
+  draw();
+})();
+</script>
+</body>
+</html>

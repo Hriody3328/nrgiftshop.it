@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NR Gift Shop Firenze — Regali italiani scelti a mano</title>
+  <meta name="description" content="Regali italiani scelti a mano a Firenze: fiori, dolci, pelletteria, gioielli e box regalo. Spedizione in tutta Italia.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=15">
+</head>
+<body data-page="home">
+
+<main>
+  <!-- hero -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-in">
+        <div class="hero-txt">
+          <span class="eyebrow">Benvenuti a Firenze</span>
+          <h1>Il regalo giusto, <em>fatto in Italia.</em></h1>
+          <p>Fiori, dolci, pelle fiorentina e piccoli tesori artigianali. Scegli tu, al pacchetto pensiamo noi.</p>
+          <div class="cta">
+            <a class="btn btn-red" href="negozio.html">Scopri il negozio</a>
+            <a class="btn btn-line" href="negozio.html?cat=Box%20Regalo">Box regalo</a>
+          </div>
+          <div class="hero-trust">
+            <div><b>4,9/5</b>2.300 recensioni</div>
+            <div><b>24/48 h</b>Consegna in Italia</div>
+            <div><b>46</b>Artigiani italiani</div>
+          </div>
+        </div>
+        <div class="hero-img"><img data-img="giftStack" data-w="1100" alt="Pacchi regalo con nastro"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- categories -->
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><h2>Categorie</h2><p>Trova il regalo per ogni gusto.</p></div>
+        <a class="link" href="negozio.html">Tutti i prodotti →</a>
+      </div>
+      <div class="cats" id="cats"></div>
+    </div>
+  </section>
+
+  <!-- new arrivals -->
+  <section class="sec" style="padding-top:8px">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><h2>Novità</h2><p>Gli ultimi arrivi nel nostro negozio.</p></div>
+        <div class="chips" id="tabs" role="tablist"></div>
+      </div>
+      <div class="grid g6 rows2" id="newGrid"></div>
+      <div class="more"><a class="btn btn-line" id="newMore" href="negozio.html?novita=1">Vedi tutte le novità</a></div>
+    </div>
+  </section>
+
+  <!-- promos -->
+  <section class="sec" style="padding-top:8px">
+    <div class="wrap promos">
+      <a class="promo rv" href="negozio.html?cat=Box%20Regalo">
+        <img data-img="darkGifts" data-w="1000" alt="" loading="lazy">
+        <div><h3>Box regalo pronte</h3><p>Composte da noi, consegnate con biglietto scritto a mano.</p><span class="btn">Scegli una box</span></div>
+      </a>
+      <a class="promo rv" href="negozio.html?occ=Laurea">
+        <img data-img="booksHand" data-w="1000" alt="" loading="lazy">
+        <div><h3>Idee per la Laurea</h3><p>Penne, taccuini, pelle e un buon vino per festeggiare.</p><span class="btn">Vedi le idee</span></div>
+      </a>
+    </div>
+  </section>
+
+  <!-- bestsellers -->
+  <section class="sec soft">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><h2>I più amati</h2><p>I regali scelti più spesso dai nostri clienti.</p></div>
+        <a class="link" href="negozio.html?sort=top">Vedi tutti →</a>
+      </div>
+      <div class="grid g6 rows2" id="topGrid"></div>
+      <div class="more"><a class="btn btn-line" href="negozio.html?sort=top">Vedi tutti i più amati</a></div>
+    </div>
+  </section>
+
+  <!-- occasions -->
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><h2>Per ogni occasione</h2><p>Compleanni, anniversari, lauree e feste.</p></div>
+      </div>
+      <div class="occs" id="occs"></div>
+    </div>
+  </section>
+
+  <!-- about strip -->
+  <section class="sec" style="padding-top:8px">
+    <div class="wrap about">
+      <div class="ph rv"><img data-img="pottery" data-w="1000" alt="Mani di un artigiano al tornio" loading="lazy"></div>
+      <div class="rv">
+        <span class="eyebrow">La nostra bottega</span>
+        <h2>Una piccola bottega nel cuore di Firenze</h2>
+        <p>Dal 2019 scegliamo regali da artigiani italiani che conosciamo di persona. Ogni pacco viene preparato a mano nel nostro negozio, con carta, nastro e un biglietto scritto da noi.</p>
+        <div class="stats">
+          <div><b>2019</b><span>Anno di apertura</span></div>
+          <div><b>46</b><span>Artigiani</span></div>
+          <div><b>20</b><span>Regioni servite</span></div>
+        </div>
+        <a class="btn btn-dark" href="chi-siamo.html">La nostra storia</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- services -->
+  <section class="sec soft" style="padding:48px 0">
+    <div class="wrap services" id="services"></div>
+  </section>
+</main>
+
+<script src="assets/js/data.js?v=15"></script>
+<script src="assets/js/app.js?v=15"></script>
+<script>
+(function () {
+  const { card, observe, I } = NR;
+  document.querySelectorAll("img[data-img]").forEach(i => i.src = img(i.dataset.img, i.dataset.w || 900));
+
+  // categories
+  cats.innerHTML = CATS.map(c => {
+    const n = PRODUCTS.filter(p => p.cat === c).length;
+    return `<a class="cat" href="negozio.html?cat=${encodeURIComponent(c)}"><div class="ph"><img loading="lazy" src="${img(CAT_IMG[c], 300, 300)}" alt=""></div><b>${c}</b><small>${n} prodotti</small></a>`;
+  }).join("");
+
+  // new arrivals with simple tabs
+  const TABS = [["Tutti", null], ["Fiori", "Fiori"], ["Dolci", "Pasticceria"], ["Casa", "Casa"], ["Gioielli", "Gioielli"]];
+  const pick = (cat) => {
+    const base = cat ? PRODUCTS.filter(p => p.cat === cat) : PRODUCTS;
+    const fresh = base.filter(p => p.tag === "nuovo");
+    return [...fresh, ...base.filter(p => p.tag !== "nuovo")].slice(0, 12);
+  };
+  const drawNew = (cat) => { newMore.href = cat ? "negozio.html?cat=" + encodeURIComponent(cat) + "&sort=new" : "negozio.html?novita=1"; newGrid.innerHTML = pick(cat).map(p => card(p)).join(""); observe(newGrid); };
+  tabs.innerHTML = TABS.map(([t, c], i) => `<button class="chip ${i ? "" : "on"}" role="tab" aria-selected="${!i}" data-c="${c || ""}">${t}</button>`).join("");
+  tabs.onclick = e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    tabs.querySelectorAll(".chip").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); });
+    drawNew(b.dataset.c || null);
+  };
+  drawNew(null);
+
+  // bestsellers
+  // bestsellers: 2 rows (12). Items tagged "top" first, then the most versatile gifts (most occasions).
+  const tops = PRODUCTS.filter(p => p.tag === "top");
+  const fill = PRODUCTS.filter(p => !p.tag).sort((a, b) => b.occ.length - a.occ.length || a.id - b.id);
+  topGrid.innerHTML = [...tops, ...fill].slice(0, 12).map(p => card(p)).join("");
+
+  // occasions
+  occs.innerHTML = OCC_TILES.map(([o, k]) => `<a class="occ" href="negozio.html?occ=${encodeURIComponent(o)}"><img loading="lazy" src="${img(k, 400, 530)}" alt=""><span>${o}<i>→</i></span></a>`).join("");
+
+  // services
+  services.innerHTML = [
+    [I.truck, "Spedizione in 24/48 h", "Gratuita sopra i 60 €. In giornata a Firenze."],
+    [I.gift, "Confezione inclusa", "Carta, nastro e biglietto, sempre gratis."],
+    [I.pen, "Biglietto a mano", "Scriviamo noi il tuo messaggio."],
+    [I.back, "Reso in 30 giorni", "Facile e gratuito per gli articoli non deperibili."],
+  ].map(([i, t, s]) => `<div class="svc"><span class="ic">${i}</span><div><b>${t}</b><span>${s}</span></div></div>`).join("");
+
+  observe();
+})();
+</script>
+</body>
+</html>

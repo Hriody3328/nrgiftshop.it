@@ -1,0 +1,66 @@
+# Roadmap
+
+_v1.1 · 2026-12-09 · BRD v0.1 approved + interview round 2 (Q17–Q33, [BRD/00-overview.md §6.1](BRD/00-overview.md)) · decisions 0001–0007 accepted_
+
+Before any plan: [architecture/](architecture/) holds the table structure, data flow and process flows that all plans share.
+
+Each plan becomes `docs/plan-<id>/plan.md` via `/plan-new <id> <title>` and is built with `/orchestrate plan-<id>`. Plans are ordered so that each one only needs the ones before it. A milestone ends with something the owner can open and try.
+
+## Milestones at a glance
+| Milestone | Plans | The owner can try… |
+|---|---|---|
+| **M1 Foundation** | 001 – 003 | The real website in IT/EN with products from the database, looking like the demo |
+| **M2 Stock** | 004 | Entering purchases on a phone and seeing stock and lot costs |
+| **M3 Selling** | 005 – 008 | Full shop: order, pay (PayPal sandbox / deposit / pay later), Google login, portal order flow up to Collect & deliver |
+| **M4 Marketing** | 009 – 011 | Editing banners and pages with a live preview, running offers and coupons |
+| **M5 After-sales** | 012 – 013 | Returns (stock or damaged) and product reviews |
+| **M6 Launch** | 014, 016, 015 | Reports, the website AI chat bot, then go-live with real data and PayPal live |
+
+## Plans
+### M1 — Foundation
+| Plan | Scope | BRD | Done when |
+|---|---|---|---|
+| **plan-001 Project setup** | git, Django + PostgreSQL, settings per env (.env), **custom User model** + roles (owner / staff / customer), Docker (EU VPS target), Gmail SMTP mail backend (swappable), **Telegram bot notifier** (staff alerts, email fallback), IT/EN with `/it/` `/en/` + browser detect, base layout from the demo CSS, portal shell (login, bottom bar / sidebar, empty pages), activity log, ruff + pytest + CI | 00, 06, 08 · D0001, D0002, D0005 | Site and portal start, language auto-switches, staff can log in, checks green |
+| **plan-002 Catalogue** | Category, Occasion, Recipient, Product (IT/EN fields, images, tags, active), **options + variants (SKU, price, weight, image; D0007)**, seed from `data.js` (52 products, one default variant each), portal Products & Categories with **Table / Site view** | 01 §4, 04 §6.1 | All demo products are in the DB and editable in the portal |
+| **plan-003 Storefront** | Home, Shop (sidebar filters, counts, sort, 5/6 per row, URL filters, search), Product page, About, Contact (saved + emailed), header / mobile menu / footer, language switch, wishlist (local) | 01, 08 | Every demo page works with DB data in IT and EN, on mobile and desktop |
+
+### M2 — Stock
+| Plan | Scope | BRD | Done when |
+|---|---|---|---|
+| **plan-004 Stock & purchases** | Suppliers, **purchase entry** (phone-first), FIFO lots **per variant**, IVA-in-cost setting (Q23), stock movements, adjustments, **damaged stock**, on hand / reserved / available, low-stock (Telegram daily digest) and rate-jump alerts, rate-change view per product | 03 · D0003 | Owner enters purchases at different rates and sees lots, stock value and old vs new margin |
+
+### M3 — Selling
+| Plan | Scope | BRD | Done when |
+|---|---|---|---|
+| **plan-005 Cart, checkout & orders** ([plan](plan-005/plan.md) ✍ v2 → **v2.1 needed: product → variant**, D0007) | Server cart, flat shipping fee, no COD fee, non-fiscal PDF receipt, server pricing, stock check + **reservation**, checkout, order statuses (incl. Delivery refused), **payment ledger**, `deliver()` with the balance = 0 rule, FIFO consume on delivery, deposit / auto-confirm / pay-later / COD-area settings, emails IT/EN, order tracking page | 02, 01 §6 · D0004 | An order goes New → Delivered with mixed payments, and is blocked while a balance is due |
+| **plan-006 PayPal** ([plan](plan-006/plan.md) ✍ v2.1) | Security-first: single verification gate, full payment, deposit, pay balance, capture + webhook + reconcile (idempotent), refunds, reversals, sandbox | 02 §5, `paypal.html` | Sandbox: full payment, deposit + cash and balance payment all work end to end |
+| **plan-007 Customer accounts** | Google login, profile + addresses (+ request-cancellation button), settings (set / change password, language, log out everywhere, GDPR export / delete), levels Guest / Registered / Verified, payment-option gating, order history, wishlist sync, guest-order linking | 07 · D0005 | A new customer logs in with Google, completes the profile, orders, gets Verified on delivery |
+| **plan-008 Portal operations** | Home (today) dashboard, orders list + detail, Confirm → Ship → **Collect & deliver**, record payment, cancel / refund (owner), customers list with level, cancellation-request approval, **counter sale** (exact amount, non-PayPal, via plan-005 rules), **Sendcloud labels + tracking (manual tracking fallback)**, today's deliveries for own staff, Telegram alerts (new order, needs review), permissions owner vs staff | 04, 02 §8 | Staff run a full day on a phone, and the owner sees what staff cannot |
+
+### M4 — Marketing
+| Plan | Scope | BRD | Done when |
+|---|---|---|---|
+| **plan-009 Content & live preview** | Content pages (privacy, cookie, terms, returns, shipping, FAQ, about…) with IT/EN, versions, publish dates, consent version on orders. Home hero / promo **banner editor** with text over the image, desktop / mobile preview from the real templates. | 10, 04 §6 | Owner writes a policy and edits a banner, and sees exactly how it will look before publishing |
+| **plan-010 Offers** | Offer with date-time range, **offer lines (product → all variants, same discount, offer qty per variant ≤ stock)**, offer filter + banner in the shop, home strip, menu "Offerte", cart split lines, frozen prices on orders, R18 | 01 §5 | Winter offer runs on its own, stops at its qty and end time, mixed cart prices are right |
+| **plan-011 Coupons** | Coupon rules (type, cap, dates, minimum, scope, skip offer items, total / per-customer uses, personal), apply in cart / link, use reservation, pro-rata split, sorry coupon, R20 | 12 | Every rule is enforced on the server, and profit per line includes the coupon |
+
+### M5 — After-sales
+| Plan | Scope | BRD | Done when |
+|---|---|---|---|
+| **plan-012 Returns** | Return requests (customer / staff), approve / reject, receive **back to stock (default) / damaged**, write-off and repair, refund through the ledger + PayPal, net figures, R17 | 09 | A return puts stock back or into damaged stock, and refunds and profit are correct |
+| **plan-013 Reviews** | Verified-purchase reviews, stars on cards and product page, review email, My reviews, moderation (hide with reason / unhide / reply), R19, "how reviews work" text | 11 | Customer reviews a delivered product, owner hides and replies, averages count published reviews only |
+
+### M6 — Launch
+| Plan | Scope | BRD | Done when |
+|---|---|---|---|
+| **plan-014 Reports** | R1–R8 (dashboard, sales, dues, cash collection, profit, rate change, stock, purchases), date ranges, CSV, owner-only figures | 05 | The owner can answer "what did we sell, who owes us, what did we earn" from the phone |
+| **plan-016 AI chat bot** | Storefront chat (IT/EN): FAQ answers from published pages, product search, **own-order status for logged-in customers only**, read-only tools, provider adapter (API from owner), rate limit + spend cap, 30-day chat log, portal on/off + house answers | 13 | The bot answers, finds products and shows a customer's own order, and cannot change anything |
+| **plan-015 Go-live** | Real company data (Q8), domain **nrgiftshop.it**, PayPal live + webhook, Sendcloud live, Telegram bot, cookie-free analytics (Umami / Plausible), Google OAuth live, SEO (sitemap, hreflang, structured data), image pipeline, backups + restore test, monitoring, security review, owner and staff training | 06 | Site is live, a real order is paid and delivered, and backups are verified |
+
+## Later (backlog)
+Phase-2 reports (R9–R16) · bulk coupon codes · occasion reminders · saved gift recipients · review photos · SMS OTP · courier COD outside Florence · Satispay · customer WhatsApp / SMS · Brevo instead of Gmail SMTP · loyalty points · Apple / Facebook login · e-invoicing (SDI)
+
+## Working rules
+- One plan at a time: `/plan-new` → review the plan → `/orchestrate` → `/checkpoint`.
+- A plan is done only when its checks pass and its "Done when" is shown working.
+- New ideas found during work go to `.x/.ai-suggest-me/`, not into the current plan.

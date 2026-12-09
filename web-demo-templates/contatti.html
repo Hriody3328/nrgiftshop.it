@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contatti — NR Gift Shop Firenze</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=15">
+</head>
+<body data-page="contact">
+
+<main class="wrap">
+  <div class="page-head" style="padding-bottom:32px">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><span>Contatti</span></div>
+    <h1>Contattaci</h1>
+    <p class="muted" style="margin-top:8px">Ti rispondiamo entro un giorno lavorativo.</p>
+  </div>
+
+  <div class="contact">
+    <div class="cinfo" id="cinfo"></div>
+
+    <form class="cform" id="cform" novalidate>
+      <h2>Scrivici</h2>
+      <p class="muted">Domande su un ordine, regali aziendali o un'idea speciale.</p>
+      <div class="frow">
+        <div class="f"><label for="fName">Nome *</label><input id="fName" autocomplete="name"></div>
+        <div class="f"><label for="fEmail">Email *</label><input id="fEmail" type="email" autocomplete="email"></div>
+      </div>
+      <div class="f"><label for="fTopic">Argomento</label>
+        <select id="fTopic" class="sel" style="border-radius:10px;height:46px"><option>Informazioni su un ordine</option><option>Regali aziendali</option><option>Resi e rimborsi</option><option>Altro</option></select></div>
+      <div class="f"><label for="fMsg">Messaggio *</label><textarea id="fMsg" style="height:130px"></textarea></div>
+      <label class="opt" style="border:0"><input type="checkbox" id="fOk"><span>Ho letto l'<a href="#" style="text-decoration:underline">informativa sulla privacy</a> e acconsento al trattamento dei dati. *</span></label>
+      <p class="ferr" id="fErr" hidden></p>
+      <button class="btn btn-red" style="margin-top:6px">Invia messaggio</button>
+    </form>
+  </div>
+
+  <section class="sec" id="faq">
+    <div class="faq">
+      <div class="sec-head"><div><h2>Domande frequenti</h2></div></div>
+      <div class="acc" id="faqList"></div>
+    </div>
+  </section>
+</main>
+
+<script src="assets/js/data.js?v=15"></script>
+<script src="assets/js/app.js?v=15"></script>
+<script>
+(function () {
+  const { I, toast } = NR;
+  const H = [["Lunedì", "Chiuso"], ["Martedì", "10:00 – 19:30"], ["Mercoledì", "10:00 – 19:30"], ["Giovedì", "10:00 – 19:30"], ["Venerdì", "10:00 – 19:30"], ["Sabato", "10:00 – 19:30"], ["Domenica", "11:00 – 18:00"]];
+  const today = (new Date().getDay() + 6) % 7;
+  cinfo.innerHTML = `
+    <div class="cbox"><span class="ic">${I.pin}</span><div><b>Negozio</b><span>Via Esempio 12, 50123 Firenze</span></div></div>
+    <div class="cbox"><span class="ic">${I.phone}</span><div><b>Telefono e WhatsApp</b><a href="tel:+390550000000">+39 055 000 0000</a></div></div>
+    <div class="cbox"><span class="ic">${I.mail}</span><div><b>Email</b><a href="mailto:ciao@example.com">ciao@example.com</a></div></div>
+    <div class="cbox"><span class="ic">${I.clock}</span><div style="flex:1"><b>Orari</b>
+      <table class="hours">${H.map(([d, h], i) => `<tr class="${i === today ? "today" : ""}"><td>${d}</td><td>${h}</td></tr>`).join("")}</table></div></div>`;
+
+  const Q = [
+    ["Quanto costa la spedizione?", "5,90 € in tutta Italia, gratuita sopra i 60 €. A Firenze consegniamo in giornata per ordini entro le 13:00 (9,90 €)."],
+    ["Posso aggiungere un biglietto?", "Sì, è gratuito. Scrivi il messaggio nel carrello o nella pagina del prodotto e lo scriviamo noi a mano."],
+    ["Il prezzo è visibile nel pacco?", "No, non inseriamo mai prezzi o fatture nel pacco regalo. La ricevuta arriva solo via email a chi acquista."],
+    ["Come funzionano i resi?", "Hai 30 giorni per restituire gli articoli non deperibili, con reso gratuito. Fiori e dolci freschi non sono rimborsabili."],
+    ["Fate regali aziendali?", "Sì, prepariamo box personalizzate con il vostro logo da 10 pezzi in su. Scriveteci dal modulo qui sopra."],
+  ];
+  faqList.innerHTML = Q.map(([q, a], i) => `<details ${i ? "" : "open"}><summary>${q}</summary><p>${a}</p></details>`).join("");
+
+  cform.onsubmit = (e) => {
+    e.preventDefault();
+    const bad = [];
+    [["fName", v => v], ["fEmail", v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)], ["fMsg", v => v.length > 4]].forEach(([id, ok]) => {
+      const el = document.getElementById(id), good = ok(el.value.trim());
+      el.closest(".f").classList.toggle("err", !good); if (!good) bad.push(id);
+    });
+    fErr.hidden = !(bad.length || !fOk.checked);
+    fErr.textContent = bad.length ? "Compila i campi obbligatori." : "Devi accettare l'informativa sulla privacy.";
+    if (bad.length || !fOk.checked) return;
+    cform.reset(); toast("Messaggio inviato. Ti rispondiamo presto!");
+  };
+})();
+</script>
+</body>
+</html>

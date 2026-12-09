@@ -1,0 +1,13 @@
+# Decisions
+
+One file per decision: `NNNN-short-title.md` with Context, Decision, Consequences.
+
+| # | Decision |
+|---|---|
+| [0001](0001-stack-django-templates-htmx.md) | Stack: Django, templates, HTMX |
+| [0002](0002-i18n-browser-detect.md) | IT/EN i18n |
+| [0003](0003-inventory-costing-fifo.md) | FIFO stock lots |
+| [0004](0004-payments-ledger.md) | Append-only payment ledger |
+| [0005](0005-customer-auth-google-first.md) | Customer accounts |
+| [0006](0006-paypal-verification-gate.md) | PayPal verification gate |
+| [0007](0007-product-variants.md) | Product variants (SKU) |

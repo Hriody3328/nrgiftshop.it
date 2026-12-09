@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chi siamo — NR Gift Shop Firenze</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=15">
+</head>
+<body data-page="about">
+
+<main>
+  <section class="sec" style="padding-top:36px">
+    <div class="wrap">
+      <div class="crumbs"><a href="index.html">Home</a><span>/</span><span>Chi siamo</span></div>
+      <div class="intro">
+        <div>
+          <span class="eyebrow">Dal 2019 · Firenze</span>
+          <h1>Una bottega di regali, non un magazzino</h1>
+          <p>NR Gift Shop è nato a Firenze dall'idea di Nadia e Riccardo: un negozio dove ogni oggetto ha una storia e chi lo fa ha un nome e un cognome.</p>
+          <p>Oggi lavoriamo con 46 artigiani in tutta Italia e spediamo in ogni regione. Ogni pacco è ancora preparato a mano, nel nostro negozio.</p>
+          <a class="btn btn-red" href="negozio.html" style="margin-top:10px">Visita il negozio</a>
+        </div>
+        <img class="logo-big rv" src="assets/img/logo.jpg" alt="Logo NR Gift Shop Firenze">
+      </div>
+    </div>
+  </section>
+
+  <section class="sec soft">
+    <div class="wrap">
+      <div class="sec-head"><div><h2>In cosa crediamo</h2></div></div>
+      <div class="values" id="values"></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-head"><div><h2>I nostri artigiani</h2><p>Alcune delle botteghe con cui lavoriamo.</p></div></div>
+      <div class="makers" id="makers"></div>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:0">
+    <div class="wrap about">
+      <div class="ph rv"><img data-img="bowPattern" data-w="1000" alt="Scatole regalo con nastro" loading="lazy"></div>
+      <div class="rv">
+        <h2>Vieni a trovarci</h2>
+        <p>Il nostro negozio è a due passi dal Duomo. Puoi ritirare gli ordini online gratis, o passare a scegliere un regalo con noi.</p>
+        <div class="stats">
+          <div><b>Mar–Sab</b><span>10:00 – 19:30</span></div>
+          <div><b>Dom</b><span>11:00 – 18:00</span></div>
+        </div>
+        <a class="btn btn-dark" href="contatti.html">Contatti e orari</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="assets/js/data.js?v=15"></script>
+<script src="assets/js/app.js?v=15"></script>
+<script>
+(function () {
+  const { I, observe } = NR;
+  values.innerHTML = [
+    [I.star, "Solo made in Italy", "Compriamo da chi lavora in Italia e andiamo a conoscerlo."],
+    [I.leaf, "Senza plastica", "Carta, spago e cotone. Tutto riciclabile."],
+    [I.shield, "Giusti con gli artigiani", "Paghiamo ogni bottega entro 15 giorni."],
+    [I.phone, "Persone vere", "Ti risponde qualcuno del negozio, non un robot."],
+  ].map(([i, t, s]) => `<div class="value"><span class="ic">${i}</span><b>${t}</b><span>${s}</span></div>`).join("");
+
+  const M = [["Ceramiche Nove", "Nove (VI) · ceramica", "whiteVase"], ["Fiori di Riviera", "Sanremo · fiori", "wildBouquet"], ["Cioccolato Antico", "Modica · cioccolato", "darkChoc"],
+             ["Pelle & Filo", "Firenze · pelletteria", "wallet"], ["Pastificio del Sole", "Gragnano · pasta", "tagliatelle"], ["Legatoria Rossi", "Firenze · cartoleria", "notebook"]];
+  makers.innerHTML = M.map(([n, l, k]) => `<div class="maker"><div class="ph"><img loading="lazy" src="${img(k, 420, 560)}" alt=""></div><b>${n}</b><span>${l}</span></div>`).join("");
+
+  document.querySelectorAll("img[data-img]").forEach(i => i.src = img(i.dataset.img, i.dataset.w || 900));
+  observe();
+})();
+</script>
+</body>
+</html>

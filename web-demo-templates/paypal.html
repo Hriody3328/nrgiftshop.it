@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PayPal integration plan — NR Gift Shop Firenze</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=15">
+  <style>
+    .doc { max-width: 1040px; margin: 0 auto; }
+    .doc h2 { font-size: 28px; margin: 56px 0 14px; scroll-margin-top: 96px; }
+    .doc h3 { font-family: var(--sans); font-size: 16px; font-weight: 600; margin: 26px 0 8px; }
+    .doc p, .doc li { color: #3d3a36; font-size: 15px; }
+    .doc ul, .doc ol { padding-left: 20px; }
+    .doc li { margin-bottom: 6px; }
+    .lead { font-size: 18px !important; color: var(--muted) !important; max-width: 70ch; }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 8px; }
+    .flow { display: grid; gap: 10px; margin-top: 18px; }
+    .fstep { display: grid; grid-template-columns: 40px 170px 1fr; gap: 14px; align-items: start; border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; background: #fff; }
+    .fstep .n { width: 32px; height: 32px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+    .fstep .who { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); padding-top: 7px; }
+    .fstep p { margin: 0; padding-top: 5px; }
+    .lanes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+    .lane { background: var(--soft); border-radius: var(--r); padding: 18px; }
+    .lane b { display: block; margin-bottom: 6px; }
+    .lane span { font-size: 14px; color: var(--muted); }
+    table.t { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+    .t th, .t td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .t th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; background: var(--soft); }
+    .t td:first-child { white-space: nowrap; }
+    code { font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--soft); padding: 1px 6px; border-radius: 5px; word-break: break-word; }
+    pre { background: #14161c; color: #e6e8ee; border-radius: var(--r); padding: 18px 20px; overflow-x: auto; font: 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; margin: 10px 0 0; }
+    pre code { background: none; padding: 0; color: inherit; font: inherit; }
+    pre .c { color: #7f8799; }
+    .file { display: inline-block; margin-top: 22px; font: 12px ui-monospace, Consolas, monospace; background: var(--ink); color: #fff; padding: 4px 10px; border-radius: 6px 6px 0 0; }
+    .file + pre { border-top-left-radius: 0; margin-top: 0; }
+    .note { border-left: 3px solid var(--gold); background: var(--gold-l); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 14px; margin: 16px 0; }
+    .check li { list-style: none; position: relative; padding-left: 4px; }
+    .check { padding-left: 22px !important; }
+    .check li::before { content: "☐"; position: absolute; left: -22px; color: var(--red); }
+    @media (max-width: 760px) { .fstep { grid-template-columns: 36px 1fr; } .fstep p { grid-column: 2; padding-top: 0; } .lanes { grid-template-columns: 1fr; } .t td:first-child { white-space: normal; } }
+  </style>
+</head>
+<body data-page="pp">
+
+<main class="wrap">
+  <div class="doc">
+    <div class="page-head">
+      <div class="crumbs"><a href="index.html">Home</a><span>/</span><span>PayPal integration</span></div>
+      <span class="eyebrow">For the developer and the shop owner</span>
+      <h1>PayPal integration plan</h1>
+      <p class="lead" style="margin-top:12px">How PayPal connects to the NR Gift Shop site: what the customer sees, what our Django server does, which links and keys are needed, and how to test before going live.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+        <a class="btn btn-red" href="negozio.html">Try the demo checkout</a>
+        <a class="btn btn-line" href="#code">Jump to the code</a>
+      </div>
+      <p class="muted" style="font-size:13px;margin-top:12px">Demo: add any product → Cart → <i>Procedi all'acquisto</i> → choose <b>PayPal</b> → press the yellow button. The PayPal window there is simulated and shows each server call as it happens.</p>
+    </div>
+
+    <div class="toc">
+      <a class="chip" href="#flow">1 · How it works</a><a class="chip" href="#owner">2 · What the owner provides</a>
+      <a class="chip" href="#links">3 · Links &amp; endpoints</a><a class="chip" href="#code">4 · Code</a>
+      <a class="chip" href="#test">5 · Testing</a><a class="chip" href="#live">6 · Go-live checklist</a>
+    </div>
+
+    <!-- 1 -->
+    <h2 id="flow">1 · How it works</h2>
+    <p>We use PayPal <b>Standard Checkout</b> with the <b>server-side</b> pattern. PayPal's own button and popup handle the payment details, so card and PayPal login data never reach our site. Our server creates and captures the order, and it always works out the total itself.</p>
+    <div class="lanes">
+      <div class="lane"><b>Browser (our site)</b><span>Loads the PayPal JS SDK, shows the yellow PayPal button and "Paga in 3 rate", and calls our API.</span></div>
+      <div class="lane"><b>Django server (our API)</b><span>Keeps the secret key. Creates the PayPal order and captures it, then saves the order as paid.</span></div>
+      <div class="lane"><b>PayPal</b><span>Customer logs in and approves. PayPal moves the money and sends us a webhook.</span></div>
+    </div>
+    <div class="flow">
+      <div class="fstep"><span class="n">1</span><span class="who">Browser</span><p>The customer fills in name, email, phone and address, chooses PayPal, then clicks the PayPal button. The SDK calls <code>createOrder()</code>.</p></div>
+      <div class="fstep"><span class="n">2</span><span class="who">Browser → Server</span><p><code>POST /api/paypal/orders/</code> with the cart (product ids, quantities, shipping choice). <b>No prices are sent</b>: the server reads them from the database.</p></div>
+      <div class="fstep"><span class="n">3</span><span class="who">Server → PayPal</span><p>The server gets an access token, then sends <code>POST /v2/checkout/orders</code> with <code>intent: CAPTURE</code>, total in EUR and our order number. PayPal returns an order id, which we pass back to the browser.</p></div>
+      <div class="fstep"><span class="n">4</span><span class="who">PayPal popup</span><p>PayPal opens its window. The customer logs in or pays by card, can choose <i>Paga in 3 rate</i>, and approves.</p></div>
+      <div class="fstep"><span class="n">5</span><span class="who">Browser → Server</span><p>The SDK calls <code>onApprove({ orderID })</code>. We call <code>POST /api/paypal/orders/&lt;id&gt;/capture/</code>.</p></div>
+      <div class="fstep"><span class="n">6</span><span class="who">Server → PayPal</span><p><code>POST /v2/checkout/orders/&lt;id&gt;/capture</code>. If the status is <code>COMPLETED</code> and the amount matches, the order becomes <b>paid</b>. We save the capture id, update stock and send the confirmation email.</p></div>
+      <div class="fstep"><span class="n">7</span><span class="who">PayPal → Server</span><p>Webhook <code>PAYMENT.CAPTURE.COMPLETED</code> (and later <code>…REFUNDED</code> or <code>…REVERSED</code>) reaches <code>/api/paypal/webhook/</code>. We verify the signature and update the order if step 6 did not already do it, for example when the customer closed the browser.</p></div>
+    </div>
+    <div class="note"><b>If the customer cancels</b> (closes the popup), <code>onCancel</code> fires. Nothing is captured, nothing is charged, and the customer stays on the checkout with a message. <b>If the card is declined</b>, the capture returns <code>INSTRUMENT_DECLINED</code> and the frontend calls <code>actions.restart()</code> so the customer can pick another funding source.</div>
+
+    <!-- 2 -->
+    <h2 id="owner">2 · What the shop owner needs to provide</h2>
+    <ol>
+      <li>A <b>PayPal Business account</b> in the company's name, fully verified (P.IVA, IBAN and identity documents). It can be opened at paypal.com/it/business.</li>
+      <li>Access to <b>developer.paypal.com</b> with that account. There, under <i>Apps &amp; Credentials</i>, create an app named "NR Gift Shop" in <b>Sandbox</b> and again in <b>Live</b>.</li>
+      <li>Send the developer the <b>Client ID</b> of each app (it is public). Share the <b>Secret</b> only through a password manager or a secure channel, never by email or chat.</li>
+      <li>Confirm that <b>Paga in 3 rate</b> (Pay Later) is active. It is on by default for eligible Italian business accounts.</li>
+      <li>A refund policy and the legal pages (Termini di vendita, Privacy). PayPal asks for them during review.</li>
+    </ol>
+
+    <!-- 3 -->
+    <h2 id="links">3 · Links, endpoints and keys</h2>
+    <h3>PayPal side</h3>
+    <table class="t">
+      <tr><th>What</th><th>Sandbox (testing)</th><th>Live</th></tr>
+      <tr><td>REST API base</td><td><code>https://api-m.sandbox.paypal.com</code></td><td><code>https://api-m.paypal.com</code></td></tr>
+      <tr><td>JS SDK (browser)</td><td colspan="2"><code>https://www.paypal.com/sdk/js?client-id=CLIENT_ID&amp;currency=EUR&amp;intent=capture&amp;components=buttons,messages&amp;enable-funding=paylater&amp;locale=it_IT</code><br><span class="muted">Same URL for both. The Client ID decides sandbox or live.</span></td></tr>
+      <tr><td>Access token</td><td colspan="2"><code>POST /v1/oauth2/token</code> (Basic auth with Client ID and Secret, <code>grant_type=client_credentials</code>)</td></tr>
+      <tr><td>Create order</td><td colspan="2"><code>POST /v2/checkout/orders</code></td></tr>
+      <tr><td>Capture order</td><td colspan="2"><code>POST /v2/checkout/orders/{id}/capture</code></td></tr>
+      <tr><td>Refund</td><td colspan="2"><code>POST /v2/payments/captures/{capture_id}/refund</code></td></tr>
+      <tr><td>Verify webhook</td><td colspan="2"><code>POST /v1/notifications/verify-webhook-signature</code></td></tr>
+      <tr><td>Dashboard</td><td><code>developer.paypal.com</code> → Sandbox accounts</td><td><code>paypal.com/it/business</code> → Activity</td></tr>
+    </table>
+
+    <h3>Our side (Django API)</h3>
+    <table class="t">
+      <tr><th>Endpoint</th><th>Called by</th><th>Does</th></tr>
+      <tr><td><code>POST /api/paypal/orders/</code></td><td>PayPal button <code>createOrder</code></td><td>Validates the checkout form, creates our <code>Order</code> (pending) with server prices, creates the PayPal order, returns <code>{"id": "…"}</code>.</td></tr>
+      <tr><td><code>POST /api/paypal/orders/&lt;id&gt;/capture/</code></td><td>PayPal button <code>onApprove</code></td><td>Captures the payment, marks the order paid and returns the order number and capture id. Safe to call twice.</td></tr>
+      <tr><td><code>POST /api/paypal/webhook/</code></td><td>PayPal servers</td><td>Verifies the signature, then handles <code>PAYMENT.CAPTURE.COMPLETED</code>, <code>DENIED</code>, <code>REFUNDED</code> and <code>REVERSED</code>.</td></tr>
+    </table>
+
+    <h3>Environment variables (server only)</h3>
+    <pre><code>PAYPAL_MODE=sandbox                 <span class="c"># "live" in production</span>
+PAYPAL_CLIENT_ID=AbC...             <span class="c"># public, also used in the SDK script URL</span>
+PAYPAL_CLIENT_SECRET=EfG...         <span class="c"># secret: never in the frontend, never in git</span>
+PAYPAL_WEBHOOK_ID=1AB23456CD789012E <span class="c"># from the app's Webhooks section</span></code></pre>
+    <p style="margin-top:12px">Webhook URL to register in the PayPal app: <code>https://&lt;your-domain&gt;/api/paypal/webhook/</code>. Subscribe to these events: <code>PAYMENT.CAPTURE.COMPLETED</code>, <code>PAYMENT.CAPTURE.DENIED</code>, <code>PAYMENT.CAPTURE.REFUNDED</code>, <code>PAYMENT.CAPTURE.REVERSED</code>.</p>
+
+    <!-- 4 -->
+    <h2 id="code">4 · Code (Django + DRF)</h2>
+    <p>This is a sketch to build from, not tested production code. It follows the project rules: logic lives in <code>services.py</code>, views stay thin, writes are atomic, and the server never trusts prices sent by the client.</p>
+
+    <span class="file">templates/checkout.html (frontend)</span>
+<pre><code>&lt;div id="paypal-buttons"&gt;&lt;/div&gt;
+&lt;script src="https://www.paypal.com/sdk/js?client-id={{ PAYPAL_CLIENT_ID }}&amp;currency=EUR&amp;intent=capture&amp;components=buttons,messages&amp;enable-funding=paylater&amp;locale=it_IT"&gt;&lt;/script&gt;
+&lt;script&gt;
+const csrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1];
+const api = (url, body) =&gt; fetch(url, {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+  body: JSON.stringify(body || {}),
+}).then(r =&gt; r.json());
+
+paypal.Buttons({
+  style: { layout: "vertical", color: "gold", shape: "pill", label: "paypal" },
+
+  <span class="c">// 1-3: our server creates the order; only cart ids + quantities are sent</span>
+  createOrder: () =&gt; api("/api/paypal/orders/", checkoutForm()).then(d =&gt; d.id),
+
+  <span class="c">// 5-6: our server captures; retry if the card was declined</span>
+  onApprove: (data, actions) =&gt; api(`/api/paypal/orders/${data.orderID}/capture/`).then(res =&gt; {
+    if (res.issue === "INSTRUMENT_DECLINED") return actions.restart();
+    if (res.error) return showError("Il pagamento non è andato a buon fine. Riprova.");
+    location.href = `/ordine/${res.order}/grazie/`;
+  }),
+
+  onCancel: () =&gt; showError("Pagamento annullato. Non ti è stato addebitato nulla."),
+  onError: () =&gt; showError("PayPal non è disponibile al momento. Riprova tra poco."),
+}).render("#paypal-buttons");
+&lt;/script&gt;</code></pre>
+
+    <span class="file">payments/models.py</span>
+<pre><code>class Order(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending"; PAID = "paid"; FAILED = "failed"; REFUNDED = "refunded"
+
+    number = models.CharField(max_length=20, unique=True)          <span class="c"># NR-2026-12345</span>
+    email = models.EmailField()
+    total = models.DecimalField(max_digits=10, decimal_places=2)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
+    paypal_order_id = models.CharField(max_length=40, blank=True, db_index=True)
+    paypal_capture_id = models.CharField(max_length=40, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["paypal_order_id"], condition=~models.Q(paypal_order_id=""),
+                                    name="uniq_paypal_order_id"),
+        ]</code></pre>
+
+    <span class="file">payments/paypal_client.py</span>
+<pre><code>import requests
+from django.conf import settings
+from django.core.cache import cache
+
+BASE = {"sandbox": "https://api-m.sandbox.paypal.com", "live": "https://api-m.paypal.com"}[settings.PAYPAL_MODE]
+
+
+class PayPalError(Exception):
+    def __init__(self, status, data):
+        super().__init__(f"PayPal {status}")
+        self.status, self.data = status, data
+        details = (data or {}).get("details") or [{}]
+        self.issue = details[0].get("issue")          <span class="c"># e.g. INSTRUMENT_DECLINED</span>
+
+
+def _token() -> str:
+    token = cache.get("paypal_access_token")
+    if token:
+        return token
+    r = requests.post(f"{BASE}/v1/oauth2/token", data={"grant_type": "client_credentials"},
+                      auth=(settings.PAYPAL_CLIENT_ID, settings.PAYPAL_CLIENT_SECRET), timeout=15)
+    r.raise_for_status()
+    data = r.json()
+    cache.set("paypal_access_token", data["access_token"], data["expires_in"] - 60)
+    return data["access_token"]
+
+
+def post(path: str, payload: dict | None = None, request_id: str | None = None) -> dict:
+    headers = {"Authorization": f"Bearer {_token()}", "Content-Type": "application/json"}
+    if request_id:
+        headers["PayPal-Request-Id"] = request_id     <span class="c"># idempotency: safe retries</span>
+    r = requests.post(f"{BASE}{path}", json=payload or {}, headers=headers, timeout=20)
+    data = r.json() if r.content else {}
+    if r.status_code not in (200, 201):
+        raise PayPalError(r.status_code, data)
+    return data</code></pre>
+
+    <span class="file">payments/services.py</span>
+<pre><code>from decimal import Decimal
+from django.db import transaction
+from . import paypal_client as pp
+from .models import Order
+
+
+def start_paypal_payment(order: Order) -&gt; str:
+    data = pp.post("/v2/checkout/orders", {
+        "intent": "CAPTURE",
+        "purchase_units": [{
+            "reference_id": order.number,
+            "invoice_id": order.number,
+            "amount": {"currency_code": "EUR", "value": f"{order.total:.2f}"},
+        }],
+        "payment_source": {"paypal": {"experience_context": {
+            "brand_name": "NR Gift Shop Firenze", "locale": "it-IT",
+            "shipping_preference": "NO_SHIPPING",     <span class="c"># address is collected on our site</span>
+            "user_action": "PAY_NOW",
+        }}},
+    }, request_id=f"create-{order.number}")
+    order.paypal_order_id = data["id"]
+    order.save(update_fields=["paypal_order_id"])
+    return data["id"]
+
+
+def capture_paypal_payment(order_id: int) -&gt; Order:
+    with transaction.atomic():
+        order = Order.objects.select_for_update().get(pk=order_id)
+        if order.status == Order.Status.PAID:
+            return order                              <span class="c"># double click or webhook got here first</span>
+        data = pp.post(f"/v2/checkout/orders/{order.paypal_order_id}/capture",
+                       request_id=f"capture-{order.number}")
+        capture = data["purchase_units"][0]["payments"]["captures"][0]
+        ok = capture["status"] == "COMPLETED" and Decimal(capture["amount"]["value"]) == order.total
+        if ok:
+            order.status = Order.Status.PAID
+            order.paypal_capture_id = capture["id"]
+            order.save(update_fields=["status", "paypal_capture_id"])
+            transaction.on_commit(lambda: send_order_confirmation(order.pk))   <span class="c"># email after commit</span>
+        else:
+            order.status = Order.Status.FAILED
+            order.save(update_fields=["status"])
+    if not ok:                                        <span class="c"># raise outside the block so FAILED is committed</span>
+        raise pp.PayPalError(422, data)
+    return order</code></pre>
+
+    <span class="file">payments/views.py</span>
+<pre><code>from django.shortcuts import get_object_or_404
+from rest_framework import status
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from . import paypal_client as pp
+from .models import Order
+from .serializers import CheckoutSerializer
+from .services import capture_paypal_payment, create_order_from_cart, start_paypal_payment
+
+
+class PayPalCreateOrderView(APIView):
+    permission_classes = [AllowAny]           <span class="c"># guest checkout; CSRF still enforced</span>
+    throttle_scope = "checkout"
+
+    def post(self, request):
+        ser = CheckoutSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)    <span class="c"># Italian phone, 5-digit CAP, stock</span>
+        order = create_order_from_cart(ser.validated_data)   <span class="c"># prices from the DB</span>
+        request.session["checkout_order"] = order.pk
+        return Response({"id": start_paypal_payment(order)}, status=status.HTTP_201_CREATED)
+
+
+class PayPalCaptureView(APIView):
+    permission_classes = [AllowAny]
+    throttle_scope = "checkout"
+
+    def post(self, request, paypal_order_id):
+        <span class="c"># only the session that created this order may capture it</span>
+        order = get_object_or_404(Order, paypal_order_id=paypal_order_id,
+                                  pk=request.session.get("checkout_order"))
+        try:
+            order = capture_paypal_payment(order.pk)
+        except pp.PayPalError as e:
+            return Response({"error": "capture_failed", "issue": e.issue},
+                            status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+        return Response({"order": order.number, "status": order.status,
+                         "capture_id": order.paypal_capture_id})</code></pre>
+
+    <span class="file">payments/webhooks.py</span>
+<pre><code>import json
+from django.conf import settings
+from django.http import HttpResponse, HttpResponseBadRequest
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
+from . import paypal_client as pp
+from .services import handle_paypal_event
+
+
+@csrf_exempt                                  <span class="c"># PayPal cannot send a CSRF token; the signature replaces it</span>
+@require_POST
+def paypal_webhook(request):
+    event = json.loads(request.body)
+    h = request.headers
+    check = pp.post("/v1/notifications/verify-webhook-signature", {
+        "auth_algo": h.get("PAYPAL-AUTH-ALGO"),
+        "cert_url": h.get("PAYPAL-CERT-URL"),
+        "transmission_id": h.get("PAYPAL-TRANSMISSION-ID"),
+        "transmission_sig": h.get("PAYPAL-TRANSMISSION-SIG"),
+        "transmission_time": h.get("PAYPAL-TRANSMISSION-TIME"),
+        "webhook_id": settings.PAYPAL_WEBHOOK_ID,
+        "webhook_event": event,
+    })
+    if check.get("verification_status") != "SUCCESS":
+        return HttpResponseBadRequest("invalid signature")
+    handle_paypal_event(event)                <span class="c"># idempotent: look up by capture/order id</span>
+    return HttpResponse(status=200)</code></pre>
+
+    <span class="file">payments/urls.py</span>
+<pre><code>urlpatterns = [
+    path("api/paypal/orders/", PayPalCreateOrderView.as_view()),
+    path("api/paypal/orders/&lt;str:paypal_order_id&gt;/capture/", PayPalCaptureView.as_view()),
+    path("api/paypal/webhook/", paypal_webhook),
+]</code></pre>
+
+    <!-- 5 -->
+    <h2 id="test">5 · Testing in sandbox</h2>
+    <ol>
+      <li>In developer.paypal.com → <i>Sandbox accounts</i>, PayPal creates a test <b>business</b> account (the shop) and a test <b>personal</b> account (the buyer). Log in to the popup with the buyer account.</li>
+      <li>Use <code>PAYPAL_MODE=sandbox</code> and the Sandbox Client ID and Secret. No real money moves.</li>
+      <li>Test these cases:
+        <ul>
+          <li>a successful payment</li>
+          <li>Paga in 3 rate</li>
+          <li>closing the popup (cancel)</li>
+          <li>a declined card (the sandbox lets you force errors)</li>
+          <li>a double click on the PayPal button</li>
+          <li>a webhook arriving before or after the capture</li>
+        </ul>
+      </li>
+      <li>Webhooks need a public URL. Locally, use a tunnel (e.g. <code>ngrok http 8000</code>) and register that URL in the Sandbox app.</li>
+      <li>Automated tests (pytest): mock the PayPal HTTP calls with the <code>responses</code> library. For each endpoint, cover success, validation error, capture from another session (404), declined capture (422), and a repeated capture that returns the same result.</li>
+    </ol>
+
+    <!-- 6 -->
+    <h2 id="live">6 · Go-live checklist</h2>
+    <ul class="check">
+      <li>Live app created and Live Client ID and Secret set on the server (<code>PAYPAL_MODE=live</code>)</li>
+      <li>Live webhook registered with the four events, and <code>PAYPAL_WEBHOOK_ID</code> updated</li>
+      <li>HTTPS on the domain; the Secret exists only in server env vars, never in git or the frontend</li>
+      <li>One real payment of a few euros made and then refunded from the PayPal dashboard</li>
+      <li>Order emails show the PayPal transaction id</li>
+      <li>Termini di vendita and Privacy mention PayPal as a payment provider</li>
+      <li>Throttling on <code>/api/paypal/*</code>, and logging of PayPal errors with no personal data in the logs</li>
+    </ul>
+  </div>
+</main>
+
+<script src="assets/js/data.js?v=15"></script>
+<script src="assets/js/app.js?v=15"></script>
+</body>
+</html>

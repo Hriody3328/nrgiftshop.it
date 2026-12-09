@@ -1,0 +1,217 @@
+# Data model — all tables
+
+_v0.2 · 2026-12-09 (after adversarial review) · source of truth for table names across plans. Each plan owns the tables marked with its number and may refine fields, but not rename or move them without updating this file._
+_Links: [D0003 FIFO](../decisions/0003-inventory-costing-fifo.md) · [D0004 ledger](../decisions/0004-payments-ledger.md) · [D0006 PayPal gate](../decisions/0006-paypal-verification-gate.md) · [D0007 variants](../decisions/0007-product-variants.md) · [plan-005](../plan-005/plan.md) · [plan-006](../plan-006/plan.md)_
+
+## 0. Conventions (all tables)
+- PostgreSQL. Primary key `id` (bigint) unless noted. Public ids that appear in URLs or at PayPal are separate `UUID`s.
+- Money: `Decimal(10,2)`, EUR only, `ROUND_HALF_UP`. Never float.
+- Translated text: `<field>_it` + `<field>_en` columns. EN may be empty → IT is shown (D0002).
+- Time: `timestamptz`, shown in Europe/Rome.
+- **Append-only** tables (no UPDATE / DELETE, enforced by service + DB trigger): `Payment`, `OrderCredit`, `StockMovement`, `OrderEvent`, `ActivityLog`, `PayPalWebhookEvent` (except `processed_at`, `result`, `error_text`, and the purge that blanks `raw_body` / `headers` after `purge_after`).
+- **Computed, never stored by hand:** order balance and payment status, customer "Registered", offer status (scheduled / active / ended), coupon "expired".
+- `PROTECT` on every FK that points at money or stock history (orders, lines, lots, payments). Products and variants are deactivated, never deleted once sold.
+
+## 1. Django apps and who owns them
+| App | Plan | Tables |
+|---|---|---|
+| `accounts` | 001, 007 | User, CustomerProfile, Address, ConsentRecord, WishlistItem (+ allauth tables) |
+| `audit` | 001 | ActivityLog |
+| `notify` | 001 | NotificationOutbox, TelegramLink |
+| `catalogue` | 002 | Category, Occasion, Recipient, Product, ProductImage, ProductOption, OptionValue, Variant |
+| `stock` | 004 (005 WP6 contract) | Supplier, SupplierCredit, Purchase, PurchaseLine, StockLot, VariantStock, StockReservation, StockMovement, OrderLineLot, DamagedLot |
+| `shop` | 005 | ShopSettings, ShippingMethod, CapZone, JobRun |
+| `cart` | 005 | Cart, CartItem |
+| `orders` | 005 | Order, OrderLine, **OrderLineCost** (owner-only), OrderEvent |
+| `payments` | 005 (base), 006 (PayPal) | Payment, OrderCredit, PaymentAttempt, RefundAttempt, PayPalWebhookEvent |
+| `fulfilment` | 008 | Shipment, SendcloudWebhookEvent |
+| `content` | 009 | Page, PageVersion, FaqItem, Banner, ContactMessage |
+| `offers` | 010 | Offer, OfferLine, OfferUse |
+| `coupons` | 011 | Coupon, CouponTarget, CouponAllowedCustomer, CouponUse |
+| `returns` | 012 | ReturnRequest, ReturnLine |
+| `reviews` | 013 | Review, ReviewReply |
+| `chat` | 016 | ChatSettings, HouseAnswer, ChatSession, ChatMessage, ChatUsageMonth |
+| `reports` | 014 | no tables (read-only queries; materialised views only if needed for speed) |
+
+Analytics (Umami / Plausible) runs in its **own database** on the VPS. It holds no customer data from this schema.
+
+---
+
+## 2. Accounts and people (`accounts`, `audit`, `notify`)
+| Table | Key fields | Rules |
+|---|---|---|
+| **User** | email (unique, lower-cased, citext), full_name, role `owner\|staff\|customer`, password (unusable until set), language `it\|en`, is_active, date_joined, last_login | Custom user from the **first migration** (D0005). Customer email comes from Google and never changes. Staff log in with password (+ optional 2FA for owner). |
+| **CustomerProfile** | user (1:1), mobile, date_of_birth (null), newsletter_opt_in, **verified** (bool), verified_at, verified_source `delivery\|owner`, verified_note | "Registered" is computed: name + mobile + ≥ 1 address. `verified` is set only by the `on_delivered` hook (real money > 0) or the owner with a note; cleared by Delivery refused or a reversal (plan-005 O15). |
+| **Address** | user, label, recipient_name, street, cap, city, province, phone, notes, is_default | Belongs to the user (IDOR check). Orders copy it as a snapshot. |
+| **ConsentRecord** | user (null), email, kind `privacy\|terms\|newsletter\|contact`, page_version (FK), ip_hash, at | Which policy version was shown or accepted. |
+| **WishlistItem** | user, product, added_at | unique (user, product). Guests keep it in localStorage (plan-003), synced on login (plan-007). |
+| allauth tables | SocialAccount, SocialToken, EmailAddress… | Library-owned. Exact set checked against current docs in plan-007. |
+| **ActivityLog** | actor (null = system), action, object_type, object_id, data (json, no PII), ip_hash, at | Append-only. Every money, stock, price, status and settings change. |
+| **TelegramLink** | user (1:1), chat_id (unique), link_code_hash, link_code_expires_at (10 min), linked_at, active | Only linked **portal users** get alerts. |
+| **NotificationOutbox** | channel `email\|telegram`, to (user or address), template, context (json), language, status `pending\|sending\|sent\|failed`, **dedupe_key** (unique), attempts, next_try_at, locked_at, sent_at, fallback_of (FK self) | Written in the same transaction as the event, sent **after commit** by `shop_tick`, rows claimed with `SELECT … FOR UPDATE SKIP LOCKED` so two runs never double-send. Telegram failure → an email row (`fallback_of`). |
+
+## 3. Catalogue (`catalogue`, plan-002)
+| Table | Key fields | Rules |
+|---|---|---|
+| **Category** | slug, name_it/en, image, sort, active | Same list and order as the demo shop page. "Box Regalo" is one of them. |
+| **Occasion**, **Recipient** | slug, name_it/en, sort | Shop filters |
+| **Product** | slug_it, slug_en, name_it/en, short_it/en, description_it/en, contents_it/en, category, occasions (M2M), recipients (M2M), is_new, is_bestseller_pin, returnable, active, created_at, **rating_avg, rating_count** (cache) | Shared texts and images. Never holds price or stock. Rating cache updated by the reviews service. |
+| **ProductImage** | product, image, alt_it/en, sort | ≤ 6 per product, WebP/AVIF renditions |
+| **ProductOption** | product, position `1\|2`, name_it/en | unique (product, position). Max 2 (D0007). |
+| **OptionValue** | option, value_it/en, sort | e.g. Small / Large |
+| **Variant** | product, **sku** (unique), value1 (null), value2 (null), **price**, compare_at_price (null), weight_g, image (null), low_stock_threshold (3), is_default, active | unique (product, value1, value2). A product without options has exactly one `is_default` variant. **Everything about money and stock points here.** |
+
+## 4. Stock and purchases (`stock`, plan-004; contract from plan-005 WP6)
+| Table | Key fields | Rules |
+|---|---|---|
+| **Supplier** | name, phone, email, vat_no, notes, active | |
+| **SupplierCredit** | supplier, damaged_lot (null), amount ≥ 0, note, created_by, created_at | Damaged item sent back to the supplier (BRD 09 §4). |
+| **Purchase** | supplier (null), date, invoice_ref, note, rates_include_vat, created_by, created_at | The IVA mode is copied from ShopSettings at entry (Q23). |
+| **PurchaseLine** | purchase, variant, qty > 0, unit_cost ≥ 0 | Each line creates one lot. |
+| **StockLot** | variant, purchase_line (null), source `purchase\|adjustment\|repair`, received_at, qty_in, **qty_left**, unit_cost, cost_includes_vat | CHECK 0 ≤ qty_left ≤ qty_in. Never overwritten (rate history). |
+| **VariantStock** | variant (1:1, **lock row**), on_hand, reserved, damaged | CHECK all ≥ 0, reserved ≤ on_hand. Invariant: on_hand = Σ lot.qty_left; damaged = Σ DamagedLot.qty_left. `available = on_hand − reserved`. _(plan-005 v2 calls it `ProductStock`; v2.1 renames it.)_ |
+| **StockReservation** | order_line (**unique**), variant, qty > 0, status `active\|released\|consumed`, changed_at | Status changes once (idempotent). |
+| **OrderLineLot** | order_line, lot, qty > 0, unit_cost, **returned_qty** (CHECK 0 ≤ returned_qty ≤ qty) | FIFO parts of a delivered line (D0003). Returns go back to these lots; `returned_qty` stops a double restock. Owner-only (cost). |
+| **DamagedLot** | variant, lot (origin), qty_in, qty_left, unit_cost, source `return\|adjustment`, return_line (null) | Never sold. Write-off or repair moves it out. |
+| **StockMovement** | variant, kind, qty (signed), lot (null), damaged_lot (null), order_line (null), return_line (null), purchase_line (null), reason, user, at | Append-only. Kinds: `purchase_in, sale_out, return_in, damaged_in, write_off, repair_in, adjust_in, adjust_out, supplier_return`. Reservations are **not** movements. |
+
+## 5. Shop settings and jobs (`shop`, plan-005)
+| Table | Key fields |
+|---|---|
+| **ShopSettings** (singleton) | free_shipping_threshold (60), deposit_pct (30), deposit_min (10), deposit_full_below, auto_confirm_on_deposit (true), pay_later_limit (150), ab_expiry_minutes (30), c_expiry_hours (48), options_enabled, max_open_unpaid (3), refused_deposit_default `keep\|refund`, **purchase_rates_include_vat** (true), return_window_days (30), return_shipping_payer, review_requires_purchase (true), review_pre_approval (false), review_request_days (5), staff_can_hide_reviews (false), low_stock_digest_hour (8), shop info (name, P.IVA, address, phone, hours: Q8) |
+| **ShippingMethod** | code `standard\|express\|pickup`, name_it/en, fee (5.90 / 9.90 / 0), cost_to_shop, cutoff_time, carrier `sendcloud\|own_staff\|none`, active |
+| **CapZone** | kind `express\|cod`, cap |
+| **JobRun** | name (`shop_tick`), started_at, finished_at, ok, detail | Heartbeat. Checked by an **external watchdog** (separate systemd timer / uptime ping), because a dead job cannot alert by itself. One threshold: 10 min. |
+
+## 6. Cart and orders (`cart`, `orders`, plan-005)
+| Table | Key fields | Rules |
+|---|---|---|
+| **Cart** | user (null), session_key_hash, coupon_code (null), updated_at | One per session or user, merged on login. |
+| **CartItem** | cart, **variant**, qty, gift_note (≤ 200), gift_wrap | Qty capped at available. No prices stored. |
+| **Order** | number (Postgres sequence → `NR-2026-000123`), **channel `online\|store`**, user (null), email (null for store), name, phone, language, address snapshot + address (null), delivery_method (null for store), payment_option `A\|B\|C` (null for store), status, previous_status, needs_review + review_reason, subtotal, savings, coupon (null), coupon_code (snapshot), coupon_discount, shipping_fee, shipping_cost_to_shop (owner-only), **total**, **deposit_amount** (frozen), access_token_hash, token_expires_at, **pay_token_hash, pay_token_expires_at (15 min), pay_token_used_at** (QR at the door, plan-006 F9), pickup_pin_hash, checkout_key (unique, null for store), cancel_requested_at, cancel_request_reason, terms_version, privacy_version, expires_at, timestamps per status | Totals and deposit are **frozen** at placement. No one edits them; a correction is an owner credit. CHECK `total > 0` (PayPal cannot charge € 0; the coupon engine keeps ≥ € 0.01), CHECK `0 ≤ deposit_amount ≤ total`. Online orders: CHECK email, delivery_method, payment_option NOT NULL. |
+| **OrderLine** | order, **variant** (PROTECT), snapshot product_name_it/en + variant_label + sku, qty > 0, list_price, unit_price, offer_line (null), coupon_share ≥ 0, gift_note, gift_wrap | CHECK `unit_price × qty − coupon_share ≥ 0`. An offer line and a normal line for the same variant may coexist. **No cost columns here**: staff screens, the AI bot and exports read this table. |
+| **OrderLineCost** | order_line (1:1), cost_total, profit, computed_at | **Owner-only.** Filled at delivery from `OrderLineLot`, adjusted by returns. Staff code paths never import it, so cost cannot leak by accident. |
+| **OrderEvent** | order, type, from_status, to_status, user (null), reason, data (json), at | Append-only timeline. |
+
+Statuses: `new, confirmed, shipped, ready_for_pickup, delivered, rejected, expired, cancelling, cancelled, delivery_refused, partially_returned, returned` (transition table in plan-005).
+
+**Closing rule:** when an order reaches **Cancelled, Expired, Rejected or Delivery refused**, the service writes a **closing `OrderCredit`** for `amount_due − paid`, so its balance is exactly 0 and it never shows up in R3 or with a "Pay balance" button. `expire_due` and `reject` **refuse** (and flag the owner) while `paid ≠ 0` or `needs_review` is set; money must first be refunded through the cancel flow.
+
+## 7. Payments (`payments`, plan-005 base + plan-006 PayPal)
+| Table | Key fields | Rules |
+|---|---|---|
+| **Payment** (ledger) | order, kind `payment\|refund\|reversal\|reinstatement`, method `paypal\|cash\|card_terminal\|bank_transfer`, amount > 0, reference (required for card / bank, optional for cash), attempt (null), **related_payment** (FK self, null; plan-006 calls it `related_capture`, aligned to `related_payment` in plan-005 v2.1), paypal_capture_id, paypal_refund_id, paypal_event_key, paypal_fee, paypal_net, verified_at, recorded_by (staff, null), initiated_by (owner, null), note, created_at | Append-only. **CHECK** `method='paypal'` ⇒ `recorded_by IS NULL` and a PayPal id is set; non-PayPal ⇒ all PayPal ids NULL. CHECK `kind='payment' AND method='paypal'` ⇒ `paypal_capture_id NOT NULL`; CHECK `kind='refund' AND method='paypal'` ⇒ `paypal_refund_id NOT NULL`. Unique `paypal_capture_id WHERE kind='payment'`, unique `paypal_refund_id`, unique `paypal_event_key`. PayPal rows only via the plan-006 gate functions `record_verified_capture`, `record_verified_refund`, `record_reversal` (D0006). Non-PayPal refunds only via `record_manual_refund` (owner, amount ≤ non-PayPal paid − earlier refunds, always with a credit). |
+| **OrderCredit** | order, amount > 0, reason, refund_attempt (null), return_request (null), created_by, created_at | Append-only. Σ credits ≤ total. Owner or cancel / refuse / return services only. |
+| **PaymentAttempt** | public_id (UUID → PayPal `custom_id`), order, purpose `full\|deposit\|balance`, amount (CHECK > 0), currency, seq (unique per order), paypal_order_id (unique), status `created\|approved\|pending\|captured\|declined\|voided\|expired`, created_by_user / session hash, expires_at, last_paypal_status, last_checked_at | Partial unique: one open attempt per order. |
+| **RefundAttempt** | request_id (UUID, saved before the call), capture (FK Payment), amount, reason `return\|cancel\|correction`, status `pending\|completed\|failed`, paypal_refund_id, initiated_by, created_at | |
+| **PayPalWebhookEvent** | event_id (unique), event_type, resource_id, raw_body, headers, received_at, processed_at, result, error_text, purge_after | Signature verified on the raw body; resource re-fetched before use. |
+
+**Computed** (D0004): `amount_due = total − Σ credits` · `paid = Σ payment − Σ refund − Σ reversal + Σ reinstatement` · `balance = amount_due − paid`.
+
+## 8. Fulfilment (`fulfilment`, plan-008)
+| Table | Key fields | Rules |
+|---|---|---|
+| **Shipment** | order, source `sendcloud\|manual`, carrier (BRT / GLS / Poste…), sendcloud_parcel_id (unique, null), tracking_number, tracking_url, label_file (private), weight_g, status `label_created\|in_transit\|delivered_by_carrier\|problem\|voided`, created_by, created_at | Partial unique: one non-voided shipment per order. **Carrier "delivered" never marks the order Delivered by itself.** Staff confirm Delivered through `deliver()`, which still needs balance = 0. |
+| **SendcloudWebhookEvent** | event_key (unique), parcel_id, raw_body, received_at, processed_at, result | Signature checked; dedupe; feeds `Shipment.status` only. |
+
+## 9. Marketing (`offers` plan-010, `coupons` plan-011, `content` plan-009)
+| Table | Key fields | Rules |
+|---|---|---|
+| **Offer** | slug, title_it/en, starts_at, ends_at, priority, max_qty_per_order (null), hide_when_sold_out, strip_banner (FK Banner), shop_banner (FK Banner), created_by | Status computed from the time. |
+| **OfferLine** | offer, **variant**, discount_type `pct\|amount\|fixed`, value, offer_qty, sold_qty, reserved_qty (CHECK `0 ≤ sold_qty + reserved_qty ≤ offer_qty`), starts_at, ends_at (copied from the offer) | `offer_qty ≤ available` at save. Exclusion constraint (btree_gist): one variant in only one offer for overlapping times. |
+| **OfferUse** | offer_line, order_line (**unique**), qty > 0, status `active\|released\|consumed` | The offer-qty reservation (plan-005 O4). Idempotent like StockReservation. Released on cancel, expire, reject and delivery refused. |
+| **Coupon** | code (unique, upper), internal_name, text_it/en, kind `pct\|amount\|free_shipping`, value, max_discount, starts_at, ends_at, min_subtotal, scope `all\|categories\|products`, skip_offer_items (true), total_limit, per_customer_limit (1), personal, paused, created_by | |
+| **CouponTarget** | coupon, mode `include\|exclude`, category (null), product (null) | CHECK exactly one of category / product. A product includes all its variants. |
+| **CouponAllowedCustomer** | coupon, user | For personal coupons. |
+| **CouponUse** | coupon, order (**unique**), user (null), email_norm, status `active\|released\|consumed` | Reserved at placement; released on cancel, expire, reject and delivery refused. |
+| **Page** | key, slug_it, slug_en, kind `legal\|info\|faq`, in_footer, sort | |
+| **PageVersion** | page, version_no, title_it/en, body_it/en (sanitised HTML), status `draft\|published`, effective_from, published_by, published_at | Old versions are kept; orders and consents point at a version. |
+| **FaqItem** | page_version, question_it/en, answer_it/en, sort | Also feeds the AI chat bot. |
+| **Banner** | kind `hero\|promo\|offer_strip\|offer_shop`, image_desktop, image_mobile, headline_it/en, sub_it/en, button_text_it/en, link, text_position, text_tone, focus_x, focus_y, starts_at, ends_at, status `draft\|published`, sort | Previewed with the real templates. |
+| **ContactMessage** | name, email, phone, message, privacy_version, created_at, handled_by, handled_at | |
+
+## 10. After-sales (`returns` plan-012, `reviews` plan-013)
+| Table | Key fields | Rules |
+|---|---|---|
+| **ReturnRequest** | number, order, status `requested\|approved\|rejected\|received\|refunded\|closed`, reason, created_by (customer or staff), photo, refund_shipping, refund_amount (CHECK ≥ 0), note | Only Delivered / Partially returned orders inside the window, returnable products only. Service under the order lock: Σ ReturnLine.qty (not rejected) ≤ OrderLine.qty, and refund ≤ still refundable. |
+| **ReturnLine** | return_request, order_line, qty > 0, reason, outcome `stock\|damaged` (default stock), refund_amount, cost_amount (owner-only), received_by, received_at | Stock goes back to the **same lots** (via OrderLineLot) or into DamagedLot. Refund = Payment(refund) + OrderCredit of the same amount. |
+| **Review** | product, user, order_line (null → no "verified purchase" badge), stars 1–5, title, comment, language, status `published\|pending\|hidden`, hidden_reason, hidden_by, hidden_at, returned_flag, created_at, updated_at | unique (product, user). Only published reviews count in the rating. |
+| **ReviewReply** | review (1:1), text_it/en, author, created_at | |
+
+## 11. AI chat bot (`chat`, plan-016)
+| Table | Key fields | Rules |
+|---|---|---|
+| **ChatSettings** (singleton) | enabled, welcome_it/en, monthly_cap_eur, provider, model, system_prompt_version | API key only in `.env`. |
+| **HouseAnswer** | question_it/en, answer_it/en, active | Owner-written extra answers. |
+| **ChatSession** | public_id (UUID), user (null), session_key_hash, language, started_at, purge_after (30 days) | |
+| **ChatMessage** | session, role `user\|assistant\|tool`, content, tool_name, unanswered (bool), tokens_in, tokens_out, cost, created_at | Deleted with the session after 30 days. |
+| **ChatUsageMonth** | month, tokens, cost | Stops the bot at the spend cap. |
+
+---
+
+## 12. Diagrams (core relations)
+
+### 12.1 Catalogue and stock
+```mermaid
+erDiagram
+  Category ||--o{ Product : has
+  Product ||--o{ ProductImage : shows
+  Product ||--o{ ProductOption : "max 2"
+  ProductOption ||--o{ OptionValue : has
+  Product ||--|{ Variant : "sold as"
+  Variant ||--|| VariantStock : "lock row"
+  Supplier ||--o{ Purchase : from
+  Purchase ||--|{ PurchaseLine : lines
+  PurchaseLine ||--|| StockLot : creates
+  Variant ||--o{ StockLot : "FIFO lots"
+  Variant ||--o{ DamagedLot : damaged
+  Variant ||--o{ StockMovement : history
+```
+
+### 12.2 Orders, stock use and money
+```mermaid
+erDiagram
+  User ||--o| CustomerProfile : has
+  User ||--o{ Address : saves
+  User ||--o{ Order : places
+  Order ||--|{ OrderLine : lines
+  Variant ||--o{ OrderLine : sold
+  OrderLine ||--o{ StockReservation : reserves
+  OrderLine ||--o| OrderLineCost : "owner-only cost"
+  OrderLine ||--o{ OrderLineLot : "FIFO parts"
+  StockLot ||--o{ OrderLineLot : "used by"
+  Order ||--o{ OrderEvent : timeline
+  Order ||--o{ PaymentAttempt : "PayPal tries"
+  PaymentAttempt ||--o| Payment : "verified capture"
+  Order ||--o{ Payment : ledger
+  Order ||--o{ OrderCredit : credits
+  Payment ||--o{ RefundAttempt : refunds
+  Order ||--o{ Shipment : ships
+```
+
+### 12.3 Marketing and after-sales
+```mermaid
+erDiagram
+  Offer ||--|{ OfferLine : lines
+  Variant ||--o{ OfferLine : "on offer"
+  OfferLine ||--o{ OfferUse : reserves
+  OrderLine ||--o| OfferUse : uses
+  Coupon ||--o{ CouponTarget : scope
+  Coupon ||--o{ CouponUse : uses
+  Order ||--o| CouponUse : applies
+  Order ||--o{ ReturnRequest : returns
+  ReturnRequest ||--|{ ReturnLine : items
+  OrderLine ||--o{ ReturnLine : returned
+  Product ||--o{ Review : reviews
+  Review ||--o| ReviewReply : reply
+  Page ||--|{ PageVersion : versions
+  Order }o--|| PageVersion : "terms accepted"
+```
+
+## 13. Open points for the plans
+- **plan-005 v2.1** (from this review): rename `ProductStock` → `VariantStock` and `product` → `variant`; `Order.channel` + counter-sale transition row; closing credit on final statuses; `expire_due` / `reject` refuse while money or review is present; `record_manual_refund`; `Cancelling → New` abort; `PartiallyReturned → PartiallyReturned / Returned` rows (or plan-012 adds them); `related_payment` name; `total > 0`; cost moved to `OrderLineCost`; pay-token fields; cancel-request fields; release on reject and refused.
+- **plan-006 v2.2** (small): `related_capture` → `related_payment`; needs-review branch is unchanged.
+- plan-004: DB trigger vs service-only enforcement of `on_hand = Σ lot.qty_left`. The nightly check also compares `reserved = Σ active StockReservation` and `OfferLine.reserved_qty / sold_qty = Σ OfferUse`.
+- plan-008: does the Sendcloud webhook feed `Shipment.status` (yes, signature-checked), and who confirms Delivered for Standard orders (staff, one tap from the "carrier delivered" list).
+- Owner decisions D1–D8 are recorded in [BRD 00 §6.2](../BRD/00-overview.md): B / C only with Express or Pickup; staff cancel only unpaid orders; staff see own purchase rates for 24 h; coupon / offer qty back on refused, not on return; damage loss at write-off (`DamagedLot` shows "at risk" until then); counter sale applies offers, optional coupon and customer; owner may override C rules with a reason; owner 2FA optional.
+- plan-016: provider adapter fields in `ChatSettings` once the owner gives the API.

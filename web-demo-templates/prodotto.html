@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prodotto — NR Gift Shop Firenze</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=15">
+</head>
+<body data-page="shop">
+
+<main class="wrap">
+  <div class="page-head" style="padding-bottom:16px">
+    <div class="crumbs" style="margin:0"><a href="index.html">Home</a><span>/</span><a href="negozio.html" id="cCat">Negozio</a><span>/</span><span id="cName"></span></div>
+  </div>
+
+  <div class="pdp">
+    <div class="gallery">
+      <div class="thumbs" id="thumbs"></div>
+      <div class="main-img"><img id="mainImg" alt=""></div>
+    </div>
+
+    <div class="pdp-info">
+      <span class="eyebrow" id="pCat" style="margin:0"></span>
+      <h1 id="pTitle"></h1>
+      <div class="pdp-price" id="pPrice"></div>
+      <p class="pdp-desc" id="pDesc"></p>
+      <div id="pContents"></div>
+
+      <div class="f"><label for="pNote">Messaggio sul biglietto <span class="muted" id="nc" style="font-weight:400">0/200</span></label>
+        <textarea id="pNote" maxlength="200" placeholder="Lo scriviamo noi a mano."></textarea></div>
+      <label class="opt" style="border-bottom:0;padding-bottom:0"><input type="checkbox" id="pWrap" checked><span><b>Confezione regalo</b><small>Carta, nastro e biglietto — gratuita</small></span></label>
+
+      <div class="pdp-buy">
+        <div class="qty"><button id="dec" aria-label="Diminuisci">−</button><span id="qn">1</span><button id="inc" aria-label="Aumenta">+</button></div>
+        <button class="btn btn-red" id="addBtn">Aggiungi al carrello</button>
+        <button class="fav" id="favBtn" aria-label="Aggiungi ai preferiti"></button>
+      </div>
+
+      <div class="perks" id="perks"></div>
+
+      <div class="acc" style="margin-top:18px">
+        <details open><summary>Dettagli</summary><p id="pLong"></p></details>
+        <details><summary>Spedizione</summary><p>Standard in tutta Italia in 24/48 ore: 5,90 € (gratuita sopra i 60 €). Express in giornata a Firenze per ordini entro le 13:00: 9,90 €. Ritiro gratuito in negozio, Via Esempio 12.</p></details>
+        <details><summary>Resi</summary><p>Hai 30 giorni per restituire gli articoli non deperibili, con reso gratuito. Fiori e dolci freschi non sono rimborsabili, ma se arrivano danneggiati li sostituiamo subito.</p></details>
+      </div>
+    </div>
+  </div>
+
+  <section class="sec" style="padding-top:32px">
+    <div class="sec-head"><div><h2>Potrebbe piacerti anche</h2></div><a class="link" id="moreLink" href="negozio.html">Vedi la categoria →</a></div>
+    <div class="grid g6" id="rel"></div>
+  </section>
+</main>
+
+<script src="assets/js/data.js?v=15"></script>
+<script src="assets/js/app.js?v=15"></script>
+<script>
+(function () {
+  const { card, observe, esc, eur, S, add, byId, I } = NR;
+  const p = byId(new URLSearchParams(location.search).get("id")) || PRODUCTS[0];
+  document.title = `${p.name} — NR Gift Shop Firenze`;
+
+  cCat.textContent = p.cat; cCat.href = "negozio.html?cat=" + encodeURIComponent(p.cat);
+  cName.textContent = p.name;
+  pCat.textContent = p.cat + (p.origin ? " · " + p.origin : "");
+  pTitle.textContent = p.name;
+  pDesc.textContent = p.desc;
+  pLong.textContent = `${p.desc} Ideale per: ${p.occ.join(", ").toLowerCase() || "ogni occasione"}. Ogni articolo viene controllato e incartato a mano nel nostro negozio di Firenze.`;
+  pPrice.innerHTML = `${eur(p.price)}${p.was ? `<s>${eur(p.was)}</s><span class="off">−${Math.round((1 - p.price / p.was) * 100)}%</span>` : ""}<small>IVA inclusa</small>`;
+  if (p.contents) pContents.innerHTML = `<div class="f" style="margin:4px 0 6px"><label>Cosa c'è nella box</label></div><ul class="contents">${p.contents.map(c => `<li>${esc(c)}</li>`).join("")}</ul>`;
+
+  // gallery: thumbnails only when there is more than one photo
+  const shots = [p.img, p.alt].filter(Boolean);
+  const show = (k) => { mainImg.src = img(k, 1000, 1250); mainImg.alt = p.name; thumbs.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === k)); };
+  thumbs.innerHTML = shots.length > 1 ? shots.map(k => `<button data-k="${k}" aria-label="Mostra foto"><img src="${img(k, 160, 200)}" alt=""></button>`).join("") : "";
+  if (shots.length < 2) document.querySelector(".gallery").style.gridTemplateColumns = "1fr";
+  thumbs.onclick = e => { const b = e.target.closest("button"); if (b) show(b.dataset.k); };
+  show(p.img);
+
+  pNote.value = S.note;
+  const nc2 = () => nc.textContent = `${pNote.value.length}/200`; nc2();
+  pNote.oninput = () => { S.note = pNote.value; localStorage.setItem("nr3-note", JSON.stringify(S.note)); nc2(); };
+  pWrap.checked = S.wrap;
+  pWrap.onchange = () => { S.wrap = pWrap.checked; localStorage.setItem("nr3-wrap", JSON.stringify(S.wrap)); };
+
+  let q = 1;
+  dec.onclick = () => { q = Math.max(1, q - 1); qn.textContent = q; };
+  inc.onclick = () => { q = Math.min(20, q + 1); qn.textContent = q; };
+  addBtn.onclick = () => add(p.id, q, true);
+
+  favBtn.innerHTML = I.heart; favBtn.dataset.fav = p.id;
+  favBtn.classList.toggle("on", S.fav.includes(p.id));
+
+  perks.innerHTML = [[I.truck, "Consegna in 24/48 h · gratuita sopra i 60 €"], [I.gift, "Confezione regalo e biglietto inclusi"], [I.shield, "Pagamento sicuro · reso entro 30 giorni"]]
+    .map(([i, t]) => `<div>${i}<span>${t}</span></div>`).join("");
+
+  moreLink.href = "negozio.html?cat=" + encodeURIComponent(p.cat);
+  const relList = PRODUCTS.filter(x => x.id !== p.id)
+    .map(x => ({ x, s: (x.cat === p.cat ? 2 : 0) + x.occ.filter(o => p.occ.includes(o)).length + (x.for.some(f => p.for.includes(f)) ? 1 : 0) }))
+    .sort((a, b) => b.s - a.s || a.x.id - b.x.id).slice(0, 6).map(r => r.x);
+  rel.innerHTML = relList.map(x => card(x)).join("");
+  observe();
+})();
+</script>
+</body>
+</html>
