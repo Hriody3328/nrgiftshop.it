@@ -19,8 +19,8 @@ MIN_TAP = 44
 MIN_FONT_PX = 16
 # Portal on a desktop (>= 1024 px, mouse): compact controls on purpose (owner asked for smaller
 # type). Phones and tablets keep the 44 px / 16 px rules; the storefront keeps them everywhere.
-DESKTOP_MIN_TAP = 32
-DESKTOP_MIN_FONT_PX = 13
+DESKTOP_MIN_TAP = 20
+DESKTOP_MIN_FONT_PX = 10
 
 
 def limits(width: int, *, portal: bool) -> dict[str, int]:

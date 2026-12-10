@@ -149,3 +149,164 @@ def test_phone_keeps_top_bar_and_profile_menu_works(make_page, e2e_base_url, wid
     page.evaluate("window.nrTheme.set('auto')")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert not errors, errors
+
+
+def test_products_toolbar_is_one_row_on_the_right(make_page, e2e_base_url) -> None:
+    page = make_page(1440, 900)
+    page.goto(f"{e2e_base_url}/portal/products/", wait_until="networkidle")
+    boxes = {
+        name: page.locator(sel).first.bounding_box()
+        for name, sel in {
+            "title": ".p-products .p-h1",
+            "search": ".p-toolbar input[type='search']",
+            "cat": ".p-toolbar select[name='cat']",
+            "status": ".p-toolbar select[name='status']",
+            "tag": ".p-toolbar select[name='tag']",
+            "sort": ".p-toolbar select[name='sort']",
+            "new": ".p-products .p-new",
+        }.items()
+    }
+    assert all(boxes.values()), boxes
+    centres = [b["y"] + b["height"] / 2 for b in boxes.values() if b]
+    assert max(centres) - min(centres) <= 6, f"toolbar is not one row: {centres}"
+    assert boxes["search"]["x"] > 440, "search must sit on the right side"
+    assert boxes["title"]["x"] < boxes["search"]["x"] < boxes["sort"]["x"] < boxes["new"]["x"]
+    # filters work straight from the row: pick a category and the list narrows
+    total = page.locator(".p-count").inner_text()
+    value = page.locator(
+        ".p-toolbar select[name='cat'] option:not([value=''])"
+    ).first.get_attribute("value")
+    with page.expect_navigation():
+        page.select_option(".p-toolbar select[name='cat']", value)
+    assert f"cat={value}" in page.url
+    assert page.locator(".p-count").inner_text() != total
+
+
+def test_phone_filters_fold_behind_a_button(make_page, e2e_base_url) -> None:
+    page = make_page(390, 800)
+    page.goto(f"{e2e_base_url}/portal/products/", wait_until="networkidle")
+    button = page.locator("[data-filters-toggle]")
+    assert button.is_visible()
+    assert not page.locator(".p-toolbar select[name='cat']").is_visible()
+    box = button.bounding_box()
+    assert box and box["height"] >= 44
+    button.click()
+    assert page.locator(".p-toolbar select[name='cat']").is_visible()
+    assert button.get_attribute("aria-expanded") == "true"
+    button.click()
+    assert not page.locator(".p-toolbar select[name='cat']").is_visible()
+
+
+def test_every_menu_item_has_an_icon_before_its_name(make_page, e2e_base_url) -> None:
+    page = make_page(1440, 900)
+    page.goto(f"{e2e_base_url}/portal/products/", wait_until="networkidle")
+    links = page.locator(".p-side-nav .p-link")
+    assert links.count() >= 20
+    missing = page.evaluate(
+        "[...document.querySelectorAll('.p-side-nav .p-link')]"
+        ".filter(a => !a.firstElementChild || !a.firstElementChild.matches('svg.pi')"
+        " || a.firstElementChild.querySelector('circle:only-child'))"
+        ".map(a => a.textContent.trim())"
+    )
+    assert missing == [], f"menu items without a proper icon: {missing}"
+    size = page.evaluate(
+        "parseFloat(getComputedStyle(document.querySelector('.p-side-nav .p-link-text')).fontSize)"
+    )
+    assert 13 <= size <= 14.5, f"menu font is {size}px"
+
+
+def test_menu_can_be_hidden_to_an_icon_rail_and_comes_back(make_page, e2e_base_url) -> None:
+    page = make_page(1440, 900)
+    page.goto(f"{e2e_base_url}/portal/products/", wait_until="networkidle")
+    page.evaluate("localStorage.removeItem('nr-side')")
+    page.reload(wait_until="networkidle")
+    toggle = page.locator("[data-side-toggle]")
+    open_width = page.locator(".p-side").bounding_box()["width"]
+    open_left = page.locator(".p-page").bounding_box()["x"]
+    assert toggle.get_attribute("aria-expanded") == "true"
+    toggle.click()
+    page.wait_for_timeout(350)
+    assert page.evaluate("document.documentElement.dataset.side") == "collapsed"
+    assert toggle.get_attribute("aria-expanded") == "false"
+    rail = page.locator(".p-side").bounding_box()["width"]
+    assert rail < 70 < open_width, (rail, open_width)
+    assert page.locator(".p-page").bounding_box()["x"] < open_left - 100  # content grew
+    text_box = page.locator(".p-side-nav .p-link-text").first.bounding_box()
+    assert text_box and text_box["width"] <= 2  # names hidden, still read by screen readers
+    assert page.locator(".p-side-nav .p-link").first.get_attribute("title")  # tooltip
+    page.reload(wait_until="networkidle")  # the choice is remembered, no flash of the open menu
+    assert page.evaluate("document.documentElement.dataset.side") == "collapsed"
+    assert page.locator(".p-side").bounding_box()["width"] < 70
+    page.locator("[data-side-toggle]").click()
+    page.wait_for_timeout(350)
+    assert page.locator(".p-side").bounding_box()["width"] >= open_width - 2
+    assert page.evaluate("document.documentElement.dataset.side") is None
+
+
+def test_menu_scroll_position_survives_opening_another_page(make_page, e2e_base_url) -> None:
+    page = make_page(1440, 640)  # short window so the menu scrolls
+    page.goto(f"{e2e_base_url}/portal/products/", wait_until="networkidle")
+    page.evaluate("sessionStorage.removeItem('nr-side-scroll')")
+    page.reload(wait_until="networkidle")
+    nav = page.locator(".p-side-nav")
+    closed = page.locator(".p-group:not(.is-open) > .p-ghead")
+    while closed.count():
+        closed.first.click()  # open every group so the menu is long enough to scroll
+    assert page.evaluate(
+        "(() => { const n = document.querySelector('.p-side-nav');"
+        " return n.scrollHeight > n.clientHeight + 50; })()"
+    )
+    page.evaluate("document.querySelector('.p-side-nav').scrollTop = 160")
+    page.wait_for_timeout(200)
+    link = page.locator(".p-side-nav a.p-link[href='/portal/purchases/']")
+    with page.expect_navigation():
+        link.click()
+    page.wait_for_load_state("networkidle")
+    assert "/portal/purchases/" in page.url
+    top = page.evaluate("document.querySelector('.p-side-nav').scrollTop")
+    assert abs(top - 160) <= 3, f"menu jumped: scrollTop is {top}, expected about 160"
+    assert nav.locator(".p-link.on").count() == 1
+    # the open page's link is always in view, even when the saved position would hide it
+    page.evaluate("document.querySelector('.p-side-nav').scrollTop = 0")
+    page.wait_for_timeout(200)
+    page.goto(f"{e2e_base_url}/portal/activity-log/", wait_until="networkidle")
+    inside = page.evaluate(
+        "(() => { const n = document.querySelector('.p-side-nav').getBoundingClientRect();"
+        " const a = document.querySelector('.p-link.on').getBoundingClientRect();"
+        " return a.top >= n.top - 1 && a.bottom <= n.bottom + 1; })()"
+    )
+    assert inside, "the current page's menu item is outside the visible menu"
+
+
+def test_menu_groups_fold_open_and_remember_their_state(make_page, e2e_base_url) -> None:
+    page = make_page(1440, 900)
+    page.goto(f"{e2e_base_url}/portal/products/", wait_until="networkidle")
+    page.evaluate("sessionStorage.clear()")
+    page.reload(wait_until="networkidle")
+    catalogue = page.locator(".p-group[data-group='catalogue']")
+    sales = page.locator(".p-group[data-group='sales']")
+    assert catalogue.locator(".p-ghead").get_attribute("aria-expanded") == "true"  # holds this page
+    assert sales.locator(".p-ghead").get_attribute("aria-expanded") == "false"
+    assert not sales.locator(".p-link").first.is_visible()
+    sales.locator(".p-ghead").click()
+    assert sales.locator(".p-link").first.is_visible()
+    page.reload(wait_until="networkidle")  # remembered, and no jump
+    assert sales.locator(".p-link").first.is_visible()
+    sales.locator(".p-ghead").click()
+    assert not sales.locator(".p-link").first.is_visible()
+
+
+def test_icon_rail_shows_a_group_flyout_on_hover(make_page, e2e_base_url) -> None:
+    page = make_page(1440, 900)
+    page.goto(f"{e2e_base_url}/portal/products/", wait_until="networkidle")
+    page.evaluate("localStorage.setItem('nr-side', 'collapsed')")
+    page.reload(wait_until="networkidle")
+    sales = page.locator(".p-group[data-group='sales']")
+    assert not sales.locator(".p-link").first.is_visible()
+    sales.locator(".p-ghead").hover()
+    page.wait_for_timeout(150)
+    link = sales.locator(".p-link").first
+    assert link.is_visible()
+    box = link.bounding_box()
+    assert box and box["width"] > 100  # label visible inside the flyout
+    page.evaluate("localStorage.removeItem('nr-side')")

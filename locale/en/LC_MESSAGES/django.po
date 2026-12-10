@@ -1803,3 +1803,12 @@ msgstr ""
 
 msgid "Switch light / dark mode"
 msgstr ""
+
+msgid "Hide menu"
+msgstr ""
+
+msgid "Show menu"
+msgstr ""
+
+msgid "Main menu"
+msgstr ""

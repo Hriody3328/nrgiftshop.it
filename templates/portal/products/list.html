@@ -5,36 +5,35 @@
 <div data-select-root class="p-products">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Products" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
-    <a class="btn btn-primary" href="{% url 'portal:product_new' %}">+ {% translate "New" %}</a>
+    <a class="btn btn-primary p-new" href="{% url 'portal:product_new' %}">+ {% translate "New" %}</a>
+    <form class="p-toolbar" method="get" action="{{ list_url }}" role="search">
+      {% if values.view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+      <input type="search" name="q" value="{{ values.q|default:'' }}" maxlength="100" placeholder="{% translate 'Search name or SKU' %}" aria-label="{% translate 'Search name or SKU' %}" enterkeyhint="search">
+      <button class="btn btn-line" type="submit">{% translate "Search" %}</button>
+      <button type="button" class="btn btn-line p-filters-btn" data-filters-toggle aria-controls="p-filters" aria-expanded="{% if has_filters %}true{% else %}false{% endif %}">{% translate "Filters" %}</button>
+      <div class="p-filters{% if has_filters %} open{% endif %}" id="p-filters">
+        <div class="p-toolbar-row">
+          <select name="cat" aria-label="{% translate 'Category' %}">
+            <option value="">{% translate "All categories" %}</option>
+            {% for c in categories %}<option value="{{ c.pk }}"{% if values.cat == c.pk %} selected{% endif %}>{{ c.name_it }}</option>{% endfor %}
+          </select>
+          <select name="status" aria-label="{% translate 'Status' %}">
+            {% for val, label in status_choices %}<option value="{{ val }}"{% if values.status|default:'' == val %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <select name="tag" aria-label="{% translate 'Tag' %}">
+            {% for val, label in tag_choices %}<option value="{{ val }}"{% if values.tag|default:'' == val %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <select name="sort" aria-label="{% translate 'Sort' %}">
+            {% for val, label in sort_choices %}<option value="{{ val }}"{% if values.sort == val %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="p-filter-actions">
+          <button class="btn btn-primary p-apply" type="submit">{% translate "Apply" %}</button>
+          {% if has_filters %}<a class="btn btn-line" href="{{ list_url }}">{% translate "Clear filters" %}</a>{% endif %}
+        </div>
+      </div>
+    </form>
   </div>
-
-  <form class="p-toolbar" method="get" action="{{ list_url }}" role="search">
-    {% if values.view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
-    <input type="search" name="q" value="{{ values.q|default:'' }}" maxlength="100" placeholder="{% translate 'Search name or SKU' %}" aria-label="{% translate 'Search name or SKU' %}" enterkeyhint="search">
-    <button class="btn btn-line" type="submit">{% translate "Search" %}</button>
-    <details class="p-filters"{% if has_filters %} open{% endif %}>
-      <summary class="btn btn-line">{% translate "Filters" %}</summary>
-      <div class="p-toolbar-row">
-        <select name="cat" aria-label="{% translate 'Category' %}">
-          <option value="">{% translate "All categories" %}</option>
-          {% for c in categories %}<option value="{{ c.pk }}"{% if values.cat == c.pk %} selected{% endif %}>{{ c.name_it }}</option>{% endfor %}
-        </select>
-        <select name="status" aria-label="{% translate 'Status' %}">
-          {% for val, label in status_choices %}<option value="{{ val }}"{% if values.status|default:'' == val %} selected{% endif %}>{{ label }}</option>{% endfor %}
-        </select>
-        <select name="tag" aria-label="{% translate 'Tag' %}">
-          {% for val, label in tag_choices %}<option value="{{ val }}"{% if values.tag|default:'' == val %} selected{% endif %}>{{ label }}</option>{% endfor %}
-        </select>
-        <select name="sort" aria-label="{% translate 'Sort' %}">
-          {% for val, label in sort_choices %}<option value="{{ val }}"{% if values.sort == val %} selected{% endif %}>{{ label }}</option>{% endfor %}
-        </select>
-      </div>
-      <div class="p-filter-actions">
-        <button class="btn btn-primary" type="submit">{% translate "Apply" %}</button>
-        {% if has_filters %}<a class="btn btn-line" href="{{ list_url }}">{% translate "Clear filters" %}</a>{% endif %}
-      </div>
-    </details>
-  </form>
 
   <div class="p-bar">
     <form class="p-seg" method="post" action="{% url 'portal:product_view_pref' %}" aria-label="{% translate 'View' %}">

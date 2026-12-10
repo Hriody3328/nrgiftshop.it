@@ -118,6 +118,23 @@
     roots().forEach(syncSelection);
   }
 
+  /* ---- products list: "Filters" button on phones; on a wide screen the filters sit in the row and
+     changing one searches at once ---- */
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-filters-toggle]");
+    if (!btn) return;
+    const box = document.getElementById(btn.getAttribute("aria-controls"));
+    if (!box) return;
+    const open = box.classList.toggle("open");
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.addEventListener("change", (e) => {
+    const select = e.target.closest(".p-toolbar select");
+    if (select && select.form && window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) {
+      select.form.requestSubmit();
+    }
+  });
+
   document.addEventListener("htmx:afterSwap", (e) => initAll(e.target && e.target.querySelectorAll ? e.target : document));
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => initAll(document));
   else initAll(document);

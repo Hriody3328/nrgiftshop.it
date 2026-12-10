@@ -34,10 +34,13 @@ def portal_nav(context: template.Context) -> dict[str, Any]:
         if path == i.url or (i.url != menu.PORTAL_PREFIX and path.startswith(i.url))
     ]
     active = max(matches, key=lambda i: len(i.url)).key if matches else ""
+    groups = menu.groups_for(role)
+    active_group = next((g.key for g in groups if any(i.key == active for i in g.items)), "")
     return {
         "show": True,
         "home": menu.HOME,
-        "groups": menu.groups_for(role),
+        "groups": groups,
+        "active_group": active_group,
         "bottom": menu.bottom_bar_for(role),
         "quick_add": menu.quick_add_for(role),
         "active": active,

@@ -1838,3 +1838,12 @@ msgstr "Automatico"
 
 msgid "Switch light / dark mode"
 msgstr "Passa da chiaro a scuro"
+
+msgid "Hide menu"
+msgstr "Nascondi il menu"
+
+msgid "Show menu"
+msgstr "Mostra il menu"
+
+msgid "Main menu"
+msgstr "Menu principale"

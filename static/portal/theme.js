@@ -28,6 +28,7 @@
     },
     toggle: function () { this.set(root.getAttribute("data-theme") === "dark" ? "light" : "dark"); }
   };
+  try { if (localStorage.getItem("nr-side") === "collapsed") root.setAttribute("data-side", "collapsed"); } catch (e) {}
   apply();
   document.addEventListener("DOMContentLoaded", function () { syncButtons(pref()); });
   if (mq && mq.addEventListener) mq.addEventListener("change", apply);

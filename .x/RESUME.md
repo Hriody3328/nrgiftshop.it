@@ -1,5 +1,5 @@
 # Resume
-_Last updated: 2026-12-09 (plan-002 built)_
+_Last updated: 2026-12-10 (portal shell redesign committed and pushed)_
 
 ## Current goal
 Build NR Gift Shop: dynamic Django shop (IT/EN, PayPal, offers, coupons, reviews, returns) + mobile-first staff portal (orders, payment ledger, FIFO stock, profit reports), matching web-demo-templates/.
@@ -27,9 +27,15 @@ BRD v0.1 (docs/BRD/00–12) approved. Decisions 0001–0005 accepted. docs/ROADM
 - NOT verified: Lighthouse (0.83 once on the DEBUG server), Caddyfile, GitHub workflows, `--images=download`, makemessages (gettext missing).
 - User preference: ask as little as possible (.x/.memory/feedback-fewer-questions.md).
 
+## Portal shell (2026-12-10)
+- Own full-height sidebar (no top bar on >=1024px), profile popover (language, theme, account), dark mode (`nr-theme`), dense desktop sizes for mouse devices only (D0009 amended), products toolbar in one row.
+- Sidebar v2: collapsible groups (icon, label, count, caret), icon before every item, hide to an icon rail with hover flyouts, group open state + scroll kept in sessionStorage (`nr-side-groups`, `nr-side-scroll`), rail state in localStorage (`nr-side`). Files: templates/portal/partials/sidebar.html, static/portal/{sidebar,theme,portal}.js/css, apps/portal/menu.py.
+- Verified: e2e `-m mobile --browser-channel chrome` 60 passed, apps/portal 432 passed, ruff clean. NOT reviewed by reviewer/security-auditor after the sidebar v2 work.
+- Other PC: needs PostgreSQL + `.env` (never committed), `uv sync`, `manage.py migrate`, `seed_demo_catalogue --images=placeholder`. e2e needs a throwaway DB (nrgift_e2e) + `create_owner` e2e-owner@example.it.
+
 ## Next steps
-0. Commit + push plan-001/plan-002 when the user asks (first CI run verifies Docker/Caddy/Lighthouse).
-1. Ask the user to commit + push plan-001 code; first GitHub Actions run will verify Docker/CI parts.
+0. Check the first GitHub Actions run (Docker/Caddy/Lighthouse) after the push.
+1. Next plan: plan-003 Storefront (needs the user's go to build).
 2. Write remaining plan docs in ROADMAP v1.1 order: 002, 003, 004, plan-005 v2.1, plan-006 v2.2, 007–014, 016, 015. Build each only when the user says so.
 
 ## Open questions for the user

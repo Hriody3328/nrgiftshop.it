@@ -14,6 +14,27 @@ OWNER_ONLY = (Role.OWNER,)
 PORTAL_PREFIX = "/portal/"
 
 
+ICONS: dict[str, str] = {
+    "home": "home", "orders": "orders", "deliveries": "truck", "returns": "undo",
+    "customers": "users", "reviews": "star", "counter-sale": "receipt",
+    "products": "gift", "categories": "grid", "banners": "image", "pages": "file",
+    "offers": "percent", "coupons": "ticket",
+    "stock": "stock", "purchases": "cart", "suppliers": "factory",
+    "adjustments": "sliders", "damaged": "alert",
+    "reports-sales": "chart", "reports-dues": "clock", "reports-cash": "cash",
+    "reports-stock": "layers", "reports-purchases": "clipboard",
+    "reports-profit": "trend", "reports-rate-change": "swap",
+    "settings-payments": "card", "settings-shipping": "pin", "settings-shop": "store",
+    "users": "user-shield", "telegram": "send", "ai-chat": "chat", "activity-log": "history",
+}  # fmt: skip
+
+
+GROUP_ICONS: dict[str, str] = {
+    "sales": "cash", "catalogue": "gift", "marketing": "percent",
+    "stock": "stock", "reports": "chart", "settings": "sliders",
+}  # fmt: skip
+
+
 @dataclass(frozen=True)
 class MenuItem:
     key: str
@@ -22,6 +43,11 @@ class MenuItem:
     plan: str = ""  # the plan that builds the real page, shown on the empty page
     path: str = ""  # literal URL for pages that live elsewhere (e.g. Telegram link)
     icon: str = "dot"
+
+    @property
+    def icon_name(self) -> str:
+        """Icon shown before the label in the sidebar (see `partials/icon.html`)."""
+        return ICONS.get(self.key, self.icon)
 
     @property
     def url(self) -> str:
@@ -36,6 +62,11 @@ class MenuGroup:
     key: str
     label: str | Promise
     items: tuple[MenuItem, ...]
+
+    @property
+    def icon_name(self) -> str:
+        """Icon of the group heading in the sidebar (and in the hidden icon rail)."""
+        return GROUP_ICONS.get(self.key, "dot")
 
 
 HOME = MenuItem("home", _("Home"), plan="plan-008", path=PORTAL_PREFIX, icon="home")

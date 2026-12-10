@@ -36,7 +36,9 @@ Most customers will shop from a phone, and staff run the shop from a phone. The 
 
 ## Amendment 2026-12-10: compact portal on desktop with a mouse
 The owner asked for smaller type and tighter controls in the staff portal. Rule: from 1024 px **and** a mouse
-(`hover: hover` and `pointer: fine`) the portal may use compact controls (inputs and buttons 34-38 px, text 13-14 px,
-icon buttons >= 32 px). Phones, tablets and touch laptops/iPads keep the original rules: body and inputs >= 16 px,
+(`hover: hover` and `pointer: fine`) the portal may use compact controls (inputs and buttons 26-34 px, text 11-13 px,
+icon buttons >= 20 px). Phones, tablets and touch laptops/iPads keep the original rules: body and inputs >= 16 px,
 tap targets >= 44 px. The storefront is not affected. `tests/e2e/test_mobile_layout.py` applies the compact limits
 only to portal pages at >= 1024 px.
+
+2026-12-10 (later): the owner asked for denser screens (more rows per screen, less scrolling). Mouse desktop limits are now: tap >= 20 px, text >= 10 px. The sidebar link height follows the window height (`clamp(20px, 2.2vh, 28px)`).
