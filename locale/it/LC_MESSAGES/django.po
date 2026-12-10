@@ -1823,3 +1823,18 @@ msgstr "Testo della foto modificato"
 
 msgid "Photo moved"
 msgstr "Foto spostata"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Light"
+msgstr "Chiaro"
+
+msgid "Dark"
+msgstr "Scuro"
+
+msgid "Automatic"
+msgstr "Automatico"
+
+msgid "Switch light / dark mode"
+msgstr "Passa da chiaro a scuro"

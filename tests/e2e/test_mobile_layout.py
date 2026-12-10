@@ -17,6 +17,18 @@ PUBLIC_PAGES = ["/it/", "/en/", "/accounts/login/"]
 PORTAL_PAGE = "/portal/"
 MIN_TAP = 44
 MIN_FONT_PX = 16
+# Portal on a desktop (>= 1024 px, mouse): compact controls on purpose (owner asked for smaller
+# type). Phones and tablets keep the 44 px / 16 px rules; the storefront keeps them everywhere.
+DESKTOP_MIN_TAP = 32
+DESKTOP_MIN_FONT_PX = 13
+
+
+def limits(width: int, *, portal: bool) -> dict[str, int]:
+    if portal and width >= 1024:
+        return {"minTap": DESKTOP_MIN_TAP, "minFont": DESKTOP_MIN_FONT_PX}
+    return {"minTap": MIN_TAP, "minFont": MIN_FONT_PX}
+
+
 HEIGHT = 800
 
 # Returns a list of problem descriptions found in the current document.
@@ -126,11 +138,13 @@ def _slug(path: str) -> str:
     return path.strip("/").replace("/", "_") or "root"
 
 
-def _check_page(page: Page, base_url: str, path: str, width: int, shots: Path) -> None:
+def _check_page(
+    page: Page, base_url: str, path: str, width: int, shots: Path, *, portal: bool = False
+) -> None:
     errors = _watch_console(page)
     page.goto(f"{base_url}{path}", wait_until="networkidle")
     page.screenshot(path=str(shots / f"{_slug(path)}-{width}.png"), full_page=True)
-    problems = page.evaluate(CHECK_JS, {"minTap": MIN_TAP, "minFont": MIN_FONT_PX})
+    problems = page.evaluate(CHECK_JS, limits(width, portal=portal))
     problems += errors
     assert not problems, f"{path} @ {width}px:\n  " + "\n  ".join(problems)
 
@@ -141,7 +155,10 @@ def test_public_page_layout(
     make_context, e2e_base_url: str, screenshot_dir: Path, path: str, width: int
 ) -> None:
     page = make_context(width).new_page()
-    _check_page(page, e2e_base_url, path, width, screenshot_dir)
+    # the sign-in page is styled by portal.css, so it follows the portal rules
+    _check_page(
+        page, e2e_base_url, path, width, screenshot_dir, portal=path.startswith("/accounts/")
+    )
 
 
 @pytest.mark.parametrize("width", WIDTHS)
@@ -157,4 +174,4 @@ def test_portal_home_layout(
     assert page.url.rstrip("/").endswith(PORTAL_PAGE.rstrip("/")), (
         f"owner login did not land on {PORTAL_PAGE}: {page.url}"
     )
-    _check_page(page, e2e_base_url, PORTAL_PAGE, width, screenshot_dir)
+    _check_page(page, e2e_base_url, PORTAL_PAGE, width, screenshot_dir, portal=True)

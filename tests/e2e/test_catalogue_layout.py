@@ -29,11 +29,10 @@ import pytest
 from playwright.sync_api import Browser, BrowserContext, Page
 from test_mobile_layout import (
     CHECK_JS,
-    MIN_FONT_PX,
-    MIN_TAP,
     WIDTHS,
     _login_as_owner,
     _watch_console,
+    limits,
 )
 
 pytestmark = pytest.mark.mobile
@@ -85,7 +84,7 @@ def _check(page: Page, base_url: str, path: str, width: int, shots: Path) -> Non
     errors = _watch_console(page)
     page.goto(f"{base_url}{path}", wait_until="networkidle")
     page.screenshot(path=str(shots / f"catalogue-{_slug(path)}-{width}.png"), full_page=True)
-    problems = page.evaluate(CHECK_JS, {"minTap": MIN_TAP, "minFont": MIN_FONT_PX})
+    problems = page.evaluate(CHECK_JS, limits(width, portal=True))
     problems += errors
     assert not problems, f"{path} @ {width}px:\n  " + "\n  ".join(problems)
 

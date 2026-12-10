@@ -1788,3 +1788,18 @@ msgstr ""
 
 msgid "Photo moved"
 msgstr ""
+
+msgid "Theme"
+msgstr ""
+
+msgid "Light"
+msgstr ""
+
+msgid "Dark"
+msgstr ""
+
+msgid "Automatic"
+msgstr ""
+
+msgid "Switch light / dark mode"
+msgstr ""

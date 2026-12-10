@@ -1,23 +1,8 @@
-{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}
+{% load static i18n %}
 <header class="p-top">
   <a class="p-brand" href="{% url 'portal:home' %}">
     <img src="{% static 'storefront/img/logo.jpg' %}" alt="" width="36" height="36">
     <span>NR Portal</span>
   </a>
-  <form class="p-lang" action="{% url 'portal:set_language' %}" method="post" aria-label="{% translate 'Language' %}">
-    {% csrf_token %}
-    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-    {% for code, name in LANGUAGES %}
-    <button type="submit" name="language" value="{{ code }}" lang="{{ code }}" title="{{ name }}"{% if code == LANGUAGE_CODE %} class="on" aria-current="true"{% endif %}>{{ code|upper }}</button>
-    {% endfor %}
-  </form>
-  <details class="p-user">
-    <summary aria-label="{% translate 'Account menu' %}"><svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></summary>
-    <div class="p-user-menu">
-      <a href="{% url 'account_change_password' %}">{% translate "Change password" %}</a>
-      <a href="{% url 'mfa_index' %}">{% translate "Two-factor authentication" %}</a>
-      <a href="/" target="_blank" rel="noopener">{% translate "View site" %}</a>
-      <a href="{% url 'account_logout' %}">{% translate "Log out" %}</a>
-    </div>
-  </details>
+  {% include "portal/partials/profile_menu.html" %}
 </header>

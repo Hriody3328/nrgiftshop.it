@@ -36,6 +36,24 @@
     if (e.key === "Escape" && openSheet) setSheet(openSheet, false);
   });
 
+  /* ---- theme buttons and the profile popover ---- */
+  document.addEventListener("click", (e) => {
+    const set = e.target.closest("[data-theme-set]");
+    if (set && window.nrTheme) window.nrTheme.set(set.dataset.themeSet);
+    if (e.target.closest("[data-theme-toggle]") && window.nrTheme) window.nrTheme.toggle();
+    document.querySelectorAll("details.p-profile[open]").forEach((d) => {
+      if (!d.contains(e.target)) d.removeAttribute("open");
+    });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    document.querySelectorAll("details.p-profile[open]").forEach((d) => {
+      d.removeAttribute("open");
+      const s = d.querySelector("summary");
+      s && s.focus();
+    });
+  });
+
   /* ---- show / hide password ---- */
   const body = document.body;
   const eye = '<svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
