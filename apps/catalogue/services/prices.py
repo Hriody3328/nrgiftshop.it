@@ -15,23 +15,36 @@ from ._common import Actor, log, require_owner
 PRICE_CHANGED = "catalogue.price_changed"
 
 
-_ONE_DOT_THREE_DIGITS = re.compile(r"\d*\.\d{3}")
+# "1,240" or "1.240": English readers mean 1240 / 1.24, Italian ones 1.24 / 1240. Refused.
+_AMBIGUOUS = re.compile(r"\d{1,3}[.,]\d{3}")
+_COMMA_THOUSANDS = re.compile(r"\d{1,3}(,\d{3}){2,}")  # 1,240,500
 MAX_DIGITS_BEFORE_POINT = 8  # numeric(10, 2)
 
 
 def parse_money(text: str) -> Decimal:
-    """Accept `49,90`, `49.90` and `1.240,50`. Raises ValidationFailed.
+    """Read an amount the owner typed. Amounts are shown in English (`1,240.50`), and the
+    Italian way still works, because that is how many people here type:
 
-    `1.240` (one dot, three digits, no comma) is refused: an Italian reader means 1240 and
-    an English one 1.24, so the owner must write the decimals with a comma.
+    `49.90`, `1240.50`, `1,240.50`, `1,240,500` -> English
+    `49,90`, `1.240,50`                        -> Italian (comma = decimals)
+
+    With both marks, the last one is the decimal mark. `1,240` and `1.240` (one mark and three
+    digits after it) are refused: they mean 1240 to one reader and 1.24 to another.
+    Raises ValidationFailed.
     """
-    cleaned = text.strip().replace("€", "").replace(" ", "")
-    if "," in cleaned:
-        cleaned = cleaned.replace(".", "").replace(",", ".")
-    elif _ONE_DOT_THREE_DIGITS.fullmatch(cleaned) and cleaned.count(".") == 1:
+    cleaned = text.strip().replace("€", "").replace(" ", "").replace("\u00a0", "")
+    if "," in cleaned and "." in cleaned:
+        decimal_mark = "." if cleaned.rfind(".") > cleaned.rfind(",") else ","
+        thousands = "," if decimal_mark == "." else "."
+        cleaned = cleaned.replace(thousands, "").replace(decimal_mark, ".")
+    elif _AMBIGUOUS.fullmatch(cleaned):
         raise ValidationFailed(
-            errors={"price": [gettext_noop("Write decimals with a comma, like 1240,00.")]}
+            errors={"price": [gettext_noop("Write decimals with a point, like 1240.00.")]}
         )
+    elif _COMMA_THOUSANDS.fullmatch(cleaned):
+        cleaned = cleaned.replace(",", "")
+    elif "," in cleaned:
+        cleaned = cleaned.replace(",", ".")
     invalid = ValidationFailed(errors={"price": [gettext_noop("Enter a valid amount.")]})
     try:
         value = Decimal(cleaned)

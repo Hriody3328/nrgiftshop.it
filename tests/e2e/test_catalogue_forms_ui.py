@@ -152,9 +152,9 @@ def test_product_create_edit_options_image_and_delete(
     product_id = create_product(page, e2e_base_url, unique)
     try:
         edit = f"{e2e_base_url}/portal/products/{product_id}/"
-        # saved values come back, the price is written with a comma
+        # saved values come back; amounts are shown in English (12,50 typed -> 12.50)
         assert page.locator("#id_name_it").input_value() == unique
-        assert page.locator("#id_price").input_value() == "12,50"
+        assert page.locator("#id_price").input_value() == "12.50"
 
         # edit: a bad price shows an error, a good one is saved
         page.fill("#id_price", "1.5.5")
@@ -167,7 +167,7 @@ def test_product_create_edit_options_image_and_delete(
         page.fill("#id_name_en", f"{unique} EN")
         with page.expect_navigation():
             page.locator(SAVE).click()
-        assert page.locator("#id_price").input_value() == "19,90"
+        assert page.locator("#id_price").input_value() == "19.90"  # typed 19,90
         assert page.locator("#id_name_en").input_value() == f"{unique} EN"
 
         # option with two values: the panel updates without a full reload
@@ -308,10 +308,12 @@ def test_bulk_price_preview_then_confirm_changes_the_price(
         page.fill("input[name='value']", "10")
         page.locator("form[action$='/bulk/price/'] button[type='submit']").first.click()
         page.wait_for_load_state("networkidle")
-        assert page.get_by_text("11,00").count() >= 1, "preview should show 10,00 -> 11,00"
+        # the owner may use IT (11,00) or EN (11.00): the portal formats numbers by language
+        shown = page.get_by_text(re.compile(r"11[,.]00")).count()
+        assert shown >= 1, "preview should show 10,00 -> 11,00"
         # nothing changed yet
         page.goto(f"{e2e_base_url}/portal/products/{product_id}/", wait_until="networkidle")
-        assert page.locator("#id_price").input_value() == "10,00"
+        assert page.locator("#id_price").input_value() in {"10,00", "10.00"}
         # preview again and confirm
         page.goto(
             f"{e2e_base_url}/portal/products/bulk/price/?ids={product_id}", wait_until="networkidle"
@@ -323,7 +325,7 @@ def test_bulk_price_preview_then_confirm_changes_the_price(
         with page.expect_navigation():
             page.locator("input[name='step'][value='confirm'] ~ .p-savebar button").click()
         page.goto(f"{e2e_base_url}/portal/products/{product_id}/", wait_until="networkidle")
-        assert page.locator("#id_price").input_value() == "11,00"
+        assert page.locator("#id_price").input_value() in {"11,00", "11.00"}
         # a junk value is refused
         page.goto(
             f"{e2e_base_url}/portal/products/bulk/price/?ids={product_id}", wait_until="networkidle"

@@ -1,7 +1,9 @@
 from django.contrib.auth.base_user import AbstractBaseUser
+from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from .managers import UserManager
 
@@ -17,10 +19,23 @@ class Language(models.TextChoices):
     EN = "en", "English"
 
 
+USERNAME_RE = r"^[A-Za-z0-9][A-Za-z0-9._-]{2,29}$"
+username_validator = RegexValidator(
+    USERNAME_RE,
+    _("3-30 letters, digits, dots, dashes or underscores; it starts with a letter or digit."),
+)
+
+
 class User(AbstractBaseUser):
-    """Custom user: email login, role-based. `is_staff` (Django admin) is owner-only."""
+    """Custom user, role-based. Sign in with the email or, if set, the username (letter case is
+    ignored for both). `is_staff` (Django admin) is owner-only."""
 
     email = models.EmailField(max_length=254)
+    # Optional login name: no "@", so it never looks like an email; unique ignoring letter case.
+    # NULL (not "") when unset, so any number of users can have no username.
+    username = models.CharField(  # noqa: DJ001
+        max_length=30, null=True, blank=True, validators=[username_validator]
+    )
     full_name = models.CharField(max_length=150, blank=True)
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.CUSTOMER)
     language = models.CharField(max_length=2, choices=Language.choices, default=Language.IT)
@@ -36,6 +51,7 @@ class User(AbstractBaseUser):
     class Meta:
         constraints = [
             models.UniqueConstraint(Lower("email"), name="accounts_user_email_ci_unique"),
+            models.UniqueConstraint(Lower("username"), name="accounts_user_username_ci_unique"),
             models.CheckConstraint(
                 condition=models.Q(is_staff=False) | models.Q(role="owner"),
                 name="accounts_user_is_staff_only_owner",

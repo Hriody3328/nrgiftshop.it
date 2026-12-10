@@ -11,6 +11,7 @@ PC_RULE = re.compile(r"(^|[\s,}])\.(pc[\w-]*|price)\b", re.M)
 URL_NAMES = {
     "product_list": {},
     "product_view_pref": {},
+    "product_per_page_pref": {},
     "product_export": {},
     "product_new": {},
     "product_new_preview": {},

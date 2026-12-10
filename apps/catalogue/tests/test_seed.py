@@ -194,3 +194,55 @@ def test_interrupted_photo_run_is_finished_by_the_next_run(small_data, monkeypat
     assert Product.objects.filter(active=True).count() == 3
     again = loader.load(images_mode="placeholder")
     assert again.products_activated == 0 and ProductImage.objects.filter(product=half).count() == 2
+
+
+def _jpeg(colour=(200, 160, 120)) -> bytes:
+    out = io.BytesIO()
+    Image.new("RGB", (120, 150), colour).save(out, format="JPEG")
+    return out.getvalue()
+
+
+def test_refresh_images_replaces_placeholders_of_demo_products_only(small_data, owner, category):
+    loader.load(images_mode="placeholder")
+    own = products.create_product(actor=owner, category=category, name_it="Mio", price="5.00")
+    from apps.catalogue.services import images as image_services
+
+    mine = image_services.add_product_image(own, io.BytesIO(_png()), actor=owner)
+    before = set(ProductImage.objects.filter(product__is_demo=True).values_list("pk", flat=True))
+    fetcher = FakeImageFetcher(_jpeg())
+    report = loader.refresh_demo_images(fetcher=fetcher)
+    assert report.products_refreshed == 3 and not report.problems
+    after = set(ProductImage.objects.filter(product__is_demo=True).values_list("pk", flat=True))
+    assert after and not (after & before), "every old demo photo is replaced"
+    for row in small_data["products"]:
+        product = Variant.objects.get(sku=row["sku"]).product
+        assert product.images.count() == len(row["images"]) and product.active
+    assert ProductImage.objects.filter(pk=mine.pk).exists(), "owner photos are never touched"
+    assert len(fetcher.calls) == len(set(fetcher.calls)), "each URL is downloaded once"
+    assert report.terms_refreshed >= 1
+
+
+def test_refresh_keeps_old_photos_when_a_download_fails(small_data):
+    loader.load(images_mode="placeholder")
+    row = small_data["products"][0]
+    product = Variant.objects.get(sku=row["sku"]).product
+    before = list(product.images.values_list("pk", flat=True))
+    report = loader.refresh_demo_images(
+        fetcher=FakeImageFetcher(_jpeg(), fail={row["images"][-1]["url"]})
+    )
+    assert list(product.images.values_list("pk", flat=True)) == before
+    assert any(row["sku"] in p and "photos kept" in p for p in report.problems)
+    assert product.active
+
+
+def test_refresh_keeps_old_photos_when_the_bytes_are_refused(small_data):
+    loader.load(images_mode="placeholder")
+    before = set(ProductImage.objects.values_list("pk", flat=True))
+    report = loader.refresh_demo_images(fetcher=FakeImageFetcher(b"<svg></svg>"))
+    assert set(ProductImage.objects.values_list("pk", flat=True)) == before
+    assert report.products_refreshed == 0 and report.problems
+
+
+def test_refresh_flag_and_remove_do_not_mix():
+    with pytest.raises(CommandError):
+        call_command("seed_demo_catalogue", "--refresh-images", "--remove", stdout=StringIO())

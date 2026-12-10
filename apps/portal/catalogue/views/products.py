@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
-from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
+from django.core.paginator import Page, Paginator
 from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -24,6 +24,7 @@ from apps.catalogue.models import Product
 from apps.catalogue.services import products as product_services
 from apps.core import csv_export
 from apps.portal import services as portal_services
+from apps.portal.selectors import PER_PAGE_CHOICES
 from apps.portal.services import InvalidPreferenceError
 
 from .. import tables
@@ -41,7 +42,6 @@ from ._common import (
     detail_or_404,
     edit_url,
     error_lines,
-    is_htmx,
     is_owner,
     product_or_404,
     respond_panel,
@@ -64,8 +64,8 @@ SORT_CHOICES = [
     ("-price", _lazy("Price, high first")),
     ("-created", _lazy("Newest first")),
 ]
-PAGE_SIZE = 50
 VIEW_KEY = "products.view"
+PER_PAGE_KEY = "products.per_page"  # rows per page (20 / 30 / 50 / 100 / 500), saved per user
 LIST_URL_NAME = "portal:product_list"
 
 
@@ -95,31 +95,20 @@ def product_list(request: HttpRequest, **kwargs: int | str) -> HttpResponse:
     view = values.get("view") or portal_services.get_preference(user, VIEW_KEY)
     columns = tables.columns_for(user.role)
     queryset = selectors.product_list(sort=values["sort"], **form.selector_kwargs())
-    paginator = Paginator(tables.annotate(queryset, columns), PAGE_SIZE)
-    raw_page = request.GET.get("page")
-    fragment = f"portal/products/{'grid_items' if view == 'site' else 'rows'}.html"
-    try:
-        page = paginator.page(raw_page or 1)
-    except (EmptyPage, PageNotAnInteger):
-        if is_htmx(request) and raw_page:  # "Load more" past the last page: nothing, no repeat
-            empty = {"rows": [], "columns": columns, "next_url": "", "oob": True}
-            return render(request, fragment, empty)
-        page = paginator.get_page(raw_page)
+    per_page = int(portal_services.get_preference(user, PER_PAGE_KEY))
+    paginator = Paginator(tables.annotate(queryset, columns), per_page)
+    page = paginator.get_page(request.GET.get("page"))  # junk or past the end -> a valid page
     products = list(page.object_list)
     rows = tables.build_rows(products, selectors.product_cards(products))
     list_url = reverse(LIST_URL_NAME)
-    next_url = prev_url = ""
-    if page.has_next():
-        next_url = f"{list_url}?{_query(form, page=page.next_page_number())}"
-    if page.has_previous():
-        prev_url = f"{list_url}?{_query(form, page=page.previous_page_number())}"
     context: dict[str, Any] = {
         "rows": rows,
         "page": page,
         "view": view,
         "columns": columns,
-        "next_url": next_url,
-        "prev_url": prev_url,
+        "pager": _pager(page, list_url, form),
+        "per_page": str(per_page),
+        "per_page_choices": PER_PAGE_CHOICES,
         "status_choices": STATUS_CHOICES,
         "tag_choices": TAG_CHOICES,
         "sort_choices": SORT_CHOICES,
@@ -134,9 +123,32 @@ def product_list(request: HttpRequest, **kwargs: int | str) -> HttpResponse:
         "query_for_export": _query(form, sort=None, view=None, page=None),
         "list_url": list_url,
     }
-    if is_htmx(request) and page.number > 1:
-        return render(request, fragment, {**context, "oob": True})
     return render(request, "portal/products/list.html", context)
+
+
+def _pager(page: Page, list_url: str, form: ProductFilterForm) -> dict[str, Any]:
+    """Numbered pager: prev / next links and the page numbers with "…" gaps (1 2 3 … 9)."""
+
+    def link(number: int) -> str:
+        return f"{list_url}?{_query(form, page=number if number > 1 else None)}"
+
+    numbers = page.paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1)
+    return {
+        "show": page.paginator.num_pages > 1,
+        "prev": link(page.previous_page_number()) if page.has_previous() else "",
+        "next": link(page.next_page_number()) if page.has_next() else "",
+        "items": [
+            {
+                "number": n,
+                "url": "" if n == page.paginator.ELLIPSIS else link(int(n)),
+                "current": n == page.number,
+            }
+            for n in numbers
+        ],
+        "first": page.start_index(),
+        "last": page.end_index(),
+        "total": page.paginator.count,
+    }
 
 
 def _headers(columns: list[tables.Column], sort: str, form: ProductFilterForm) -> list[dict]:
@@ -146,6 +158,19 @@ def _headers(columns: list[tables.Column], sort: str, form: ProductFilterForm) -
         href = f"?{_query(form, sort=next_sort, page=None)}" if next_sort else ""
         headers.append({"column": column, "href": href, "state": state})
     return headers
+
+
+@require_role(Role.OWNER, Role.STAFF)
+@require_POST
+def product_per_page_pref(request: HttpRequest, **kwargs: int | str) -> HttpResponse:
+    """Remember how many rows the list shows; back to page 1 of the same filters."""
+    try:
+        portal_services.set_preference(
+            current_user(request), PER_PAGE_KEY, request.POST.get("per_page", "")
+        )
+    except InvalidPreferenceError:
+        return HttpResponseBadRequest("Unknown page size.")
+    return redirect(safe_next(request, reverse(LIST_URL_NAME)))
 
 
 @require_role(Role.OWNER, Role.STAFF)

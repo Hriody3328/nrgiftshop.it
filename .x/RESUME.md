@@ -33,6 +33,8 @@ BRD v0.1 (docs/BRD/00–12) approved. Decisions 0001–0005 accepted. docs/ROADM
 - Verified: e2e `-m mobile --browser-channel chrome` 60 passed, apps/portal 432 passed, ruff clean. NOT reviewed by reviewer/security-auditor after the sidebar v2 work.
 - Other PC: needs PostgreSQL + `.env` (never committed), `uv sync`, `manage.py migrate`, `seed_demo_catalogue --images=placeholder`. e2e needs a throwaway DB (nrgift_e2e) + `create_owner` e2e-owner@example.it.
 
+- 2026-12-10 office PC: sidebar v3 (larger, modern) appended at the end of static/portal/portal.css: width 264 / rail 68, rows 44 px, group heads 15 px, pages 14.5 px, icon tiles 32 px (Home too), count pills. Two e2e tests in tests/e2e/test_portal_shell.py updated to the new sizes. Uncommitted. portal.css now has several layered sidebar blocks; consolidating them is a follow-up.
+
 ## Next steps
 0. Check the first GitHub Actions run (Docker/Caddy/Lighthouse) after the push.
 1. Next plan: plan-003 Storefront (needs the user's go to build).
@@ -44,4 +46,51 @@ BRD v0.1 (docs/BRD/00–12) approved. Decisions 0001–0005 accepted. docs/ROADM
 - Q8 real company data (P.IVA, address, PayPal Business, Google OAuth): needed only for plan-015 go-live.
 
 ## How to verify
-Docs only so far. Read docs/ROADMAP.md and docs/BRD/README.md.
+`uv sync && uv run python manage.py migrate && uv run pytest -q` (2026-12-10 on the office PC: 750 passed, 61 skipped e2e). Checks: ruff, mypy, lint-imports, makemigrations --check. e2e: `-m mobile --browser-channel chrome` with E2E_* env.
+
+## 2026-12-10 — products list v3 (uncommitted)
+- `static/portal/combo.js` (new): searchable keyboard dropdown for `select[data-combo]` and any portal select with > 8 options (ArrowDown/Up, Enter, Esc, Tab, type-to-filter; native select stays hidden and is submitted).
+- Products list header redesigned (title + count pill, Select / Export / New; filter card with search, 4 combos, Table|Site view); hover motion; row hover.
+- PAGE_SIZE 50 -> 20 with a numbered pager (`_pager.html`, `views.products._pager`, Django get_elided_page_range); user asked for NO infinite scroll on lists. `_load_more.html` and the HTMX load-more fragment path were removed.
+- Rows per page menu (20/30/50/100/500) next to the pager: preference `products.per_page` (apps/portal/selectors.py REGISTRY), POST `portal:product_per_page_pref`, `select[data-autosubmit]` in catalogue.js.
+- combo.js draws options in chunks of 50 and draws more on list scroll ("scroll pagination only in dropdowns", user rule).
+- Dark mode softened (bg #24221f, card #2d2a27).
+- "No match" msgid added (IT: Nessun risultato) via polib. e2e bulk price test made language-neutral.
+- Checks: ruff clean, all unit tests 745 passed, e2e 63 passed.
+- Data grid v4 (`table.p-dg` in `.p-dg-wrap`, CSS block "Data grid v4" at the end of portal.css): sticky header with sort arrows, 44px thumbs (gift placeholder), SKU tag, category chip, right-aligned price with sale badge (card.sale_pct), dot status pills, SVG pencil, whole-row click (catalogue.js), row hover. Phone = cards; 768-1199 hides variants / Demo / old price.
+- Pager, rows-per-page and sort headers swap `#p-results` in place (hx-boost + hx-select, `show:none`, `scrollIntoViewOnBoost:false`): no reload, scroll position kept, URL pushed, focus to current page.
+- Checks after this: ruff clean, unit 747 passed, e2e 64 passed.
+- Demo photos: `seed_demo_catalogue --refresh-images` (loader.refresh_demo_images) downloaded 97 Unsplash photos; 52 demo products + 15 terms now have real photos (were bordeaux placeholders). Demo-only, keeps old photos if a download fails.
+- Amounts: English everywhere, `€1,240.00` (core.money.format_eur; `money` filter ignores lang). MoneyField shows `49.90`; parse_money accepts English and Italian typing, refuses `1,240` / `1.240`. CSV export left Italian-Excel style (`;`, decimal comma) on purpose: ask the owner.
+- Checks: unit 758 passed, e2e 64 passed (two full runs; one earlier full run had 2 pager-test failures that did not repeat).
+
+## 2026-12-10 — sidebar v3.1 (smaller)
+- portal.css: "sidebar v3.1" block appended (desktop ≥1024): side 248px, rows 14px / kids 13.5px, profile footer one slim row (~52px, avatar 30px, theme btn 34px), rail flyout 212px, profile menu 236px.
+- e2e flake fixed: pager tests depended on the e2e owner's stored rows-per-page; helper `start_at_twenty_rows` in tests/e2e/test_portal_shell.py resets it. Full e2e 64/64 with the pref deliberately set to 100 first.
+
+## 2026-12-10 — products list v5 size scale
+- portal.css "Products list v5" block: phone compact cards (thumb 56, name 14.5; inputs stay 16px for iOS); desktop ≥1024 one size everywhere (text 13–13.5, thumbs 40, controls 34px). User: font must be the SAME on every screen size (no bigger fonts on big screens).
+- Note: old `.p-table td:not(...)` rule pins cell text at 12.5px; price size is set on `.p-col-price .p-price` directly.
+- e2e 64/64.
+
+## 2026-12-10 — sign in with email OR username
+- User model: optional `username` (max 30, `^[A-Za-z0-9][A-Za-z0-9._-]{2,29}$`, NULL when unset, unique on Lower(username)); migration accounts 0002 (applied on dev DB).
+- allauth: ACCOUNT_LOGIN_METHODS {"email","username"}, USERNAME_FIELD "username", ACCOUNT_FORMS login -> apps/accounts/forms.LoginForm (label "Email or username", autocomplete=username). Adapter.populate_username does nothing (never invents one).
+- services: create_owner/create_staff(username=...), set_username(), DuplicateUsernameError; create_owner --username.
+- Tests: apps/accounts/tests/test_username_login.py. Unit 775 passed, e2e 64/64.
+- Dev DB has a second owner with username `admin` (weak dev-only password chosen by the user, set directly). Never do this in prod.
+
+## 2026-12-10 — phones: scroll loading on the product list
+- `_more.html` (#p-more, class .p-loadmore — NOT .p-more, that name is the <details> on the edit page) appends the next page into #p-rows / #grid; hidden ≥768 px. Pager hidden on phones with JS.
+- Also fixed: per-page dropdown showed the native select after a swap (htmx settle resets `class`); CSS now hides `.p-combo > select`.
+- Unit 776 passed, e2e 66/66.
+
+## 2026-12-10 — product search filters while typing
+- list.html: search input has hx-get (trigger `input changed delay:350ms, search`, hx-sync replace) swapping `#p-list` (new wrapper around results/empty states); oob `#p-count,#p-export,#p-view-next`; URL pushed. catalogue.js drops empty params on htmx:configRequest.
+- Unit 777 passed, e2e 68/68.
+
+## 2026-12-10 — phones: bottom bar only, one-row products toolbar, new More sheet
+- topbar.html removed (git rm); below 1024 px `--top-h: 0`. Account (avatar, name, language, theme, password, 2FA, view site, log out) moved into the More sheet (bottom_bar.html), which now shows every menu page as icon tiles (`.p-ms-*`). Quick add uses the same tiles.
+- Products on phones (<768): [search][table|site][filter] in one row; filter button opens `.p-filters.is-pop` popover with filters + Select + Export (`#p-export-m`, also oob-updated by live search). Outside tap only closes it (capture-phase click). Header keeps only New on phones.
+- New icons: lock, shield, external, logout, globe, filter. Placeholder now "Name or SKU".
+- Unit 777 passed; e2e 69 (last full run 68/69, the one failure fixed and re-run).

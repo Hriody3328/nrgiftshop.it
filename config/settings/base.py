@@ -128,10 +128,11 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 
-# allauth: email login, no username, no public signup (plan-007 opens it).
+# allauth: sign in with the email or the (optional) username; no public signup (plan-007 opens it).
 ACCOUNT_ADAPTER = "apps.accounts.adapters.ClosedAccountAdapter"
-ACCOUNT_USER_MODEL_USERNAME_FIELD = None
-ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_USER_MODEL_USERNAME_FIELD = "username"
+ACCOUNT_LOGIN_METHODS = {"email", "username"}
+ACCOUNT_FORMS = {"login": "apps.accounts.forms.LoginForm"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "none"  # internal users are created by the owner
 ACCOUNT_LOGOUT_REDIRECT_URL = "/"

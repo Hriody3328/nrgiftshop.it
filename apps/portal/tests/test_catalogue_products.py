@@ -81,7 +81,7 @@ def test_price_column_shows_from_when_variants_differ(owner_client, owner, make_
 
     prices.set_variant_price(large, Decimal("30.00"), None, actor=owner)
     html = owner_client.get(url("product_list")).content.decode()
-    assert gt("from") in html and "10,00" in html
+    assert gt("from") in html and "€10.00" in html
 
 
 @pytest.mark.django_db
@@ -154,22 +154,122 @@ def test_filters_status_tag_category_sort(owner_client, owner, category, make_pr
 
 
 @pytest.mark.django_db
-def test_paging_load_more_returns_rows_fragment(owner_client, fast_products):
-    fast_products(51)
+def test_list_has_a_numbered_pager(owner_client, fast_products):
+    fast_products(45)
     first = owner_client.get(url("product_list")).content.decode()
-    assert first.count('name="ids"') == 50
-    assert 'id="load-more"' in first and "page=2" in first
-    fragment = owner_client.get(url("product_list"), {"page": 2}, **HX)
-    html = fragment.content.decode()
-    assert fragment.status_code == 200 and "<html" not in html
-    assert html.count('name="ids"') == 1 and 'id="load-more"' not in html
+    assert first.count('name="ids"') == 20
+    assert 'class="p-pager"' in first and "1\u201320" in first
+    assert 'aria-current="page">1<' in first and "page=2" in first and "page=3" in first
+    assert 'rel="next"' in first and 'rel="prev"' not in first
+    assert "Load more" not in first
+    last = owner_client.get(url("product_list"), {"page": 3}).content.decode()
+    assert last.count('name="ids"') == 5 and "41\u201345" in last
+    assert 'rel="prev"' in last and 'rel="next"' not in last
 
 
 @pytest.mark.django_db
-def test_site_view_load_more_fragment_has_oob_container(owner_client, fast_products):
-    fast_products(51)
-    html = owner_client.get(url("product_list"), {"page": 2, "view": "site"}, **HX).content.decode()
-    assert html.count("<li") == 1 and 'hx-swap-oob="true"' in html
+def test_phone_scroll_loader_points_at_the_next_page(owner_client, fast_products):
+    """Phones append the next page's rows (#p-more, hidden from 768 px by CSS).
+    The last page says that every product is shown."""
+    fast_products(45)
+    first = owner_client.get(url("product_list"), {"sort": "price"}).content.decode()
+    assert 'id="p-rows"' in first and 'id="p-more"' in first
+    assert 'hx-trigger="intersect once"' in first and 'hx-select-oob="#p-more"' in first
+    assert 'hx-target="#p-rows"' in first and 'hx-select="#p-rows > tr"' in first
+    assert "page=2" in first and "sort=price" in first
+    site = owner_client.get(url("product_list"), {"view": "site"}).content.decode()
+    assert 'hx-target="#grid"' in site
+    last = owner_client.get(url("product_list"), {"page": 3}).content.decode()
+    assert 'hx-trigger="intersect once"' not in last
+    assert 'class="p-loadmore is-end"' in last and "45" in last
+
+
+@pytest.mark.django_db
+def test_pager_keeps_filters_and_site_view(owner_client, fast_products):
+    fast_products(25)
+    html = owner_client.get(url("product_list"), {"view": "site", "sort": "price"}).content.decode()
+    assert html.count('<li class="p-gcell"') == 20
+    assert "sort=price" in html and "view=site" in html and "page=2" in html
+
+
+@pytest.mark.django_db
+def test_rows_per_page_is_saved_per_user(owner_client, staff_client, owner, fast_products):
+    fast_products(45)
+    html = owner_client.get(url("product_list")).content.decode()
+    assert 'name="per_page"' in html and '<option value="500">' in html
+    assert '<option value="20" selected>' in html  # default
+    back = "/portal/products/?sort=price"
+    response = owner_client.post(url("product_per_page_pref"), {"per_page": "30", "next": back})
+    assert response.status_code == 302 and response["Location"] == back  # filters kept, page 1
+    html = owner_client.get(url("product_list")).content.decode()
+    assert html.count('name="ids"') == 30 and '<option value="30" selected>' in html
+    assert "page=2" in html and "page=3" not in html
+    owner_client.post(url("product_per_page_pref"), {"per_page": "100"})
+    assert owner_client.get(url("product_list")).content.decode().count('name="ids"') == 45
+    # the other user keeps the default
+    assert staff_client.get(url("product_list")).content.decode().count('name="ids"') == 20
+    assert PortalPreference.objects.get(user=owner, key="products.per_page").value == "100"
+
+
+@pytest.mark.django_db
+def test_rows_per_page_rejects_other_values_and_off_site_next(owner_client):
+    for bad in ("25", "1000", "0", "-1", "", "abc"):
+        response = owner_client.post(url("product_per_page_pref"), {"per_page": bad})
+        assert response.status_code == 400, bad
+    response = owner_client.post(
+        url("product_per_page_pref"), {"per_page": "50", "next": "https://evil.example/x"}
+    )
+    assert response.status_code == 302 and response["Location"] == url("product_list")
+    assert owner_client.get(url("product_per_page_pref")).status_code == 405
+
+
+@pytest.mark.django_db
+def test_pager_and_sort_swap_the_list_in_place(owner_client, fast_products):
+    """Pager, page size and sort headers update #p-results by HTMX (no reload, no jump to the top);
+    they stay plain links / forms without JS."""
+    fast_products(25)
+    html = owner_client.get(url("product_list")).content.decode()
+    box = re.search(r'<div id="p-results"[^>]*>', html).group(0)
+    assert 'hx-select="#p-results"' in box and 'hx-swap="outerHTML show:none"' in box
+    assert re.search(r'<nav class="p-pager"[^>]*hx-boost="true"', html)
+    assert '<thead hx-boost="true">' in html
+    assert re.search(r'<form class="p-perpage"[^>]*hx-push-url="/portal/products/', html)
+    assert '"scrollIntoViewOnBoost":false' in html
+    # an HTMX page request still gets the whole page, so hx-select finds #p-results
+    page2 = owner_client.get(url("product_list"), {"page": 2}, **HX).content.decode()
+    assert 'id="p-results"' in page2 and page2.count('name="ids"') == 5
+
+
+@pytest.mark.django_db
+def test_data_grid_cells(owner_client, make_product):
+    make_product("Rosa", price=Decimal("8.00"), active=True)
+    html = owner_client.get(url("product_list")).content.decode()
+    assert 'class="p-table p-products p-dg"' in html
+    assert 'class="p-sku"' in html and 'class="p-cat"' in html and 'class="p-num"' in html
+    assert 'class="p-pill p-dot"' in html and "&#9998;" not in html  # svg pencil, no emoji
+    assert 'class="p-sort"' in html and 'aria-sort="ascending"' in html
+
+
+@pytest.mark.django_db
+def test_search_box_filters_while_typing(owner_client, fast_products):
+    """The search box asks for the list as you type (no Enter); the swapped part always exists, even
+    with no match, and the count / export link / view switch come along out of band."""
+    fast_products(3)
+    html = owner_client.get(url("product_list")).content.decode()
+    assert 'hx-trigger="input changed delay:350ms, search"' in html
+    assert 'hx-target="#p-list"' in html and 'hx-push-url="true"' in html
+    assert 'hx-select-oob="#p-count,#p-export,#p-export-m,#p-view-next"' in html
+    for oob_id in ("p-count", "p-export", "p-export-m", "p-view-next"):
+        assert f'id="{oob_id}"' in html
+    empty = owner_client.get(url("product_list"), {"q": "no-such-thing-xyz"}).content.decode()
+    assert 'id="p-list"' in empty and 'id="p-count">0<' in empty
+
+
+@pytest.mark.django_db
+def test_no_pager_on_a_single_page(owner_client, fast_products):
+    fast_products(3)
+    html = owner_client.get(url("product_list")).content.decode()
+    assert "1\u20133" in html and 'class="p-pages"' not in html
 
 
 # --- new / edit ---------------------------------------------------------
@@ -254,7 +354,7 @@ def test_edit_saves_texts_flags_and_logs(owner_client, owner, make_product, occa
 def test_edit_staff_post_with_prices_leaves_prices_unchanged(staff_client, make_product):
     product = make_product("Rosa", price=Decimal("10.00"))
     html = staff_client.get(url("product_edit", product_id=product.pk)).content.decode()
-    assert 'name="price"' not in html and gt("Price set by the owner") in html and "10,00" in html
+    assert 'name="price"' not in html and gt("Price set by the owner") in html and "€10.00" in html
     response = staff_client.post(
         url("product_edit", product_id=product.pk),
         form_data(product, name_it="Rosa 2", price="1,00", compare_at_price="99"),
@@ -387,7 +487,7 @@ def test_preview_renders_unsaved_values_and_writes_nothing(owner_client, categor
     )
     html = response.content.decode()
     assert response.status_code == 200 and "<html" not in html
-    assert "Nome nuovo" in html and "20,00" in html and "-33%" in html
+    assert "Nome nuovo" in html and "€20.00" in html and "-33%" in html
     new_page = owner_client.post(
         url("product_new_preview"), {"name_it": "Bozza", "category": category.pk}, **HX
     )
@@ -405,7 +505,7 @@ def test_preview_staff_price_is_ignored(staff_client, category, make_product):
         {"name_it": "Rosa", "category": category.pk, "price": "99,00"},
         **HX,
     ).content.decode()
-    assert "10,00" in html and "99,00" not in html
+    assert "€10.00" in html and "99.00" not in html and "99,00" not in html
 
 
 # --- history (T08) ------------------------------------------------------
@@ -422,7 +522,7 @@ def test_history_owner_sees_price_changes_staff_forbidden(
     target = url("product_history", product_id=product.pk)
     assert staff_client.get(target).status_code == 403
     html = owner_client.get(target).content.decode()
-    assert "€ 49,00 → € 53,90" in html or "€ 49,00 &rarr; € 53,90" in html
+    assert "€49.00 → €53.90" in html or "€49.00 &rarr; €53.90" in html
     assert gt("Product created") in html
 
 
@@ -792,11 +892,11 @@ def test_new_product_duplicate_sku_is_422_with_field_error(owner_client, categor
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("text", ["1.240", "0.500"])
-def test_price_with_one_dot_and_three_digits_asks_for_a_comma(owner_client, make_product, text):
+def test_price_with_one_mark_and_three_digits_asks_for_a_point(owner_client, make_product, text):
     product = make_product("Rosa")
     response = edit(owner_client, product, price=text)
     assert response.status_code == 422
-    assert escape(gt("Write decimals with a comma, like 1240,00.")) in response.content.decode()
+    assert escape(gt("Write decimals with a point, like 1240.00.")) in response.content.decode()
     assert product.variants.get().price == Decimal("10.00")
 
 
@@ -865,15 +965,13 @@ def test_owner_edits_slugs_staff_has_no_slug_fields(owner_client, staff_client, 
 
 
 @pytest.mark.django_db
-def test_load_more_past_the_last_page_adds_nothing(owner_client, fast_products):
-    """R11: an old "Load more" link must not repeat the last page."""
-    fast_products(51)
-    table = owner_client.get(url("product_list"), {"page": 9}, **HX)
-    assert table.status_code == 200 and table.content.decode().count('name="ids"') == 0
-    site = owner_client.get(url("product_list"), {"page": 9, "view": "site"}, **HX)
-    assert "<li" not in site.content.decode() and 'hx-swap-oob="true"' in site.content.decode()
-    junk = owner_client.get(url("product_list"), {"page": "abc"}, **HX)
-    assert junk.status_code == 200 and junk.content.decode().count('name="ids"') == 0
+def test_page_past_the_end_or_junk_shows_a_real_page(owner_client, fast_products):
+    """An old link to a page that no longer exists shows the last page; junk shows the first."""
+    fast_products(21)
+    past = owner_client.get(url("product_list"), {"page": 9}).content.decode()
+    assert past.count('name="ids"') == 1 and 'aria-current="page">2<' in past
+    junk = owner_client.get(url("product_list"), {"page": "abc"}).content.decode()
+    assert junk.count('name="ids"') == 20 and 'aria-current="page">1<' in junk
 
 
 # --- option and photo audit, owner-only relabel -------------------------------------

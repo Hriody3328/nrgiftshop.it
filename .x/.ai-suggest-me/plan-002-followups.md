@@ -7,3 +7,4 @@
 - The Playwright MCP browser (chromium-1255) is not installed on this PC; UI checks used system Chrome via Python Playwright (`--browser-channel chrome`).
 - plan-003: demo card buttons .pc-fav 36px / .pc-add 34-38px are below 44px.
 - Local dev DB holds 52 demo products with placeholder images plus an owner and a staff test user (credentials are NOT stored in the repo).
+- portal.css has layered sidebar overrides (dense desktop, v2, v3); consolidate into one sidebar.css when the portal is next touched.

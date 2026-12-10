@@ -13,23 +13,67 @@
 <div class="p-sheet" id="quick-sheet" role="dialog" aria-modal="true" aria-label="{% translate 'Quick add' %}" inert>
   <div class="p-sheet-bg" data-sheet-close></div>
   <div class="p-sheet-panel">
+    <div class="p-sheet-grab" aria-hidden="true"></div>
     <div class="p-sheet-head"><h2>{% translate "Quick add" %}</h2><button type="button" data-sheet-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button></div>
-    <div class="p-sheet-list">
-      {% for item in nav.quick_add %}<a href="{{ item.url }}">{{ item.label }}</a>{% endfor %}
+    <div class="p-ms-grid">
+      {% for item in nav.quick_add %}<a class="p-ms-tile" href="{{ item.url }}"><span class="p-ms-ic">{% include "portal/partials/icon.html" with name=item.icon_name %}</span><span class="p-ms-label">{{ item.label }}</span></a>{% endfor %}
     </div>
   </div>
 </div>
 
-<div class="p-sheet" id="more-sheet" role="dialog" aria-modal="true" aria-label="{% translate 'More' %}" inert>
+{% comment %}More (phones and tablets; there is no top bar there): the account (name, language, theme,
+password, 2FA, log out) and every menu page, grouped, as icon tiles.{% endcomment %}
+{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}
+{% with name=request.user.full_name|default:request.user.email %}
+<div class="p-sheet p-more-sheet" id="more-sheet" role="dialog" aria-modal="true" aria-label="{% translate 'More' %}" inert>
   <div class="p-sheet-bg" data-sheet-close></div>
   <div class="p-sheet-panel">
-    <div class="p-sheet-head"><h2>{% translate "More" %}</h2><button type="button" data-sheet-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button></div>
-    <div class="p-sheet-list">
-      <a href="{{ nav.home.url }}">{{ nav.home.label }}</a>
+    <div class="p-sheet-grab" aria-hidden="true"></div>
+    <div class="p-sheet-head p-ms-head">
+      <span class="p-avatar" aria-hidden="true">{{ name|slice:":1"|upper }}</span>
+      <span class="p-ms-who"><strong>{{ name }}</strong><small>{{ request.user.get_role_display }} · {{ request.user.email }}</small></span>
+      <button type="button" data-sheet-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button>
+    </div>
+
+    <div class="p-ms-prefs">
+      <div class="p-ms-pref">
+        <span class="p-ms-pref-label">{% include "portal/partials/icon.html" with name="globe" %}{% translate "Language" %}</span>
+        <form class="p-lang" action="{% url 'portal:set_language' %}" method="post" aria-label="{% translate 'Language' %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          {% for code, lname in LANGUAGES %}<button type="submit" name="language" value="{{ code }}" lang="{{ code }}" title="{{ lname }}"{% if code == LANGUAGE_CODE %} class="on" aria-current="true"{% endif %}>{{ code|upper }}</button>{% endfor %}
+        </form>
+      </div>
+      <div class="p-ms-pref">
+        <span class="p-ms-pref-label"><svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>{% translate "Theme" %}</span>
+        <div class="p-lang p-theme" role="group" aria-label="{% translate 'Theme' %}">
+          <button type="button" data-theme-set="light" aria-pressed="false" aria-label="{% translate 'Light' %}" title="{% translate 'Light' %}"><svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+          <button type="button" data-theme-set="dark" aria-pressed="false" aria-label="{% translate 'Dark' %}" title="{% translate 'Dark' %}"><svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+          <button type="button" data-theme-set="auto" aria-pressed="false" aria-label="{% translate 'Automatic' %}" title="{% translate 'Automatic' %}"><svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="p-ms-nav" aria-label="{% translate 'Main menu' %}">
+      <div class="p-ms-grid">
+        <a class="p-ms-tile p-ms-wide{% if nav.active == nav.home.key %} on{% endif %}" href="{{ nav.home.url }}"{% if nav.active == nav.home.key %} aria-current="page"{% endif %}><span class="p-ms-ic">{% include "portal/partials/icon.html" with name="home" %}</span><span class="p-ms-label">{{ nav.home.label }}</span></a>
+      </div>
       {% for group in nav.groups %}
-      <h3>{{ group.label }}</h3>
-      {% for item in group.items %}<a href="{{ item.url }}">{{ item.label }}</a>{% endfor %}
+      <section class="p-ms-group{% if nav.active_group == group.key %} has-on{% endif %}" aria-labelledby="p-ms-g-{{ group.key }}">
+        <h3 id="p-ms-g-{{ group.key }}">{% include "portal/partials/icon.html" with name=group.icon_name %}<span>{{ group.label }}</span></h3>
+        <div class="p-ms-grid">
+          {% for item in group.items %}<a class="p-ms-tile{% if nav.active == item.key %} on{% endif %}" href="{{ item.url }}"{% if nav.active == item.key %} aria-current="page"{% endif %}><span class="p-ms-ic">{% include "portal/partials/icon.html" with name=item.icon_name %}</span><span class="p-ms-label">{{ item.label }}</span></a>{% endfor %}
+        </div>
+      </section>
       {% endfor %}
+    </nav>
+
+    <div class="p-ms-account">
+      <a href="{% url 'account_change_password' %}">{% include "portal/partials/icon.html" with name="lock" %}<span>{% translate "Change password" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</a>
+      <a href="{% url 'mfa_index' %}">{% include "portal/partials/icon.html" with name="shield" %}<span>{% translate "Two-factor authentication" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</a>
+      <a href="/" target="_blank" rel="noopener">{% include "portal/partials/icon.html" with name="external" %}<span>{% translate "View site" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</a>
+      <a class="p-danger" href="{% url 'account_logout' %}">{% include "portal/partials/icon.html" with name="logout" %}<span>{% translate "Log out" %}</span></a>
     </div>
   </div>
 </div>
+{% endwith %}

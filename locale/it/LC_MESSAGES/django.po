@@ -1847,3 +1847,66 @@ msgstr "Mostra il menu"
 
 msgid "Main menu"
 msgstr "Menu principale"
+
+#: templates/portal/base.html
+msgid "No match"
+msgstr "Nessun risultato"
+
+#: templates/portal/products/_pager.html
+msgid "Previous"
+msgstr "Precedente"
+
+#: templates/portal/products/_pager.html
+msgid "Next"
+msgstr "Successiva"
+
+#: templates/portal/products/_pager.html
+#, python-format
+msgid "Page %(n)s"
+msgstr "Pagina %(n)s"
+
+#: templates/portal/products/_pager.html
+#, python-format
+msgid "%(first)s–%(last)s of %(total)s"
+msgstr "%(first)s–%(last)s di %(total)s"
+
+#: templates/portal/products/_pager.html
+msgid "Rows per page"
+msgstr "Righe per pagina"
+
+#: templates/portal/products/_pager.html
+msgid "OK"
+msgstr "OK"
+
+#: apps/catalogue/services/prices.py
+msgid "Write decimals with a point, like 1240.00."
+msgstr "Scrivi i decimali con il punto, come 1240.00."
+
+#: apps/catalogue/services/prices.py
+msgid "Enter a valid amount, like 49.90."
+msgstr "Inserisci un importo valido, come 49.90."
+
+#: apps/accounts/forms.py
+msgid "Email or username"
+msgstr "Email o nome utente"
+
+#: apps/accounts/forms.py
+msgid ""
+"3-30 letters, digits, dots, dashes or underscores; it starts with a letter "
+"or digit."
+msgstr ""
+"3-30 lettere, cifre, punti, trattini o trattini bassi; inizia con una "
+"lettera o una cifra."
+
+#: templates/portal/products/_more.html
+msgid "Loading more…"
+msgstr "Caricamento…"
+
+#: templates/portal/products/_more.html
+#, python-format
+msgid "All %(total)s products shown"
+msgstr "Tutti i %(total)s prodotti mostrati"
+
+#: templates/portal/products/list.html
+msgid "Name or SKU"
+msgstr "Nome o SKU"

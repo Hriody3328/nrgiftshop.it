@@ -17,6 +17,7 @@ from apps.accounts.models import Role
 from apps.audit.models import ActivityLog
 from apps.catalogue.models import Product, Variant
 from apps.catalogue.selectors import ProductCard
+from apps.core.money import format_eur
 
 ALL = (Role.OWNER, Role.STAFF)
 
@@ -121,7 +122,7 @@ _SIMPLE = {
 def _euro(value: Any) -> str:
     if value in (None, ""):
         return str(_("none"))
-    return "€ " + str(value).replace(".", ",")
+    return format_eur(value)
 
 
 def describe_activity(entry: ActivityLog) -> str:

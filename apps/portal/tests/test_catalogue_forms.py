@@ -59,8 +59,8 @@ def test_money_field_rejects_junk(text):
         MoneyField(required=False).clean(text)
 
 
-def test_money_field_renders_decimal_with_comma():
-    assert MoneyField().prepare_value(Decimal("5.5")) == "5,50"
+def test_money_field_renders_decimal_with_a_point():
+    assert MoneyField().prepare_value(Decimal("5.5")) == "5.50"
 
 
 # ---------- ProductForm ----------
@@ -191,7 +191,7 @@ def test_initial_for_round_trip(make_product, category):
     assert initial["returnable"] in ("0", "1")
     assert initial["variant_id"] == default.pk
     form = ProductForm(initial=initial, owner=True, editing=True)
-    assert form["price"].value() == Decimal("7.00") or form["price"].value() == "7,00"
+    assert form["price"].value() == Decimal("7.00") or form["price"].value() == "7.00"
 
 
 def test_create_kwargs_shape(category, occasion):

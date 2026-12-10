@@ -68,11 +68,26 @@ def test_parse_money_rejects_garbage(text):
         prices.parse_money(text)
 
 
-@pytest.mark.parametrize("text", ["1.240", "0.500", "49.900"])
-def test_dot_with_three_digits_and_no_comma_is_ambiguous(text):
+@pytest.mark.parametrize("text", ["1.240", "0.500", "49.900", "1,240", "12,500"])
+def test_one_mark_with_three_digits_is_ambiguous(text):
+    """1240 to one reader, 1.24 to another: refused, the message asks for a decimal point."""
     with pytest.raises(ValidationFailed) as caught:
         prices.parse_money(text)
-    assert "comma" in caught.value.errors["price"][0]
+    assert "point" in caught.value.errors["price"][0]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("1,240.50", "1240.50"),
+        ("1,240,500", "1240500.00"),
+        ("49,90", "49.90"),
+        ("€ 12", "12.00"),
+        ("1240", "1240.00"),
+    ],
+)
+def test_english_and_italian_typing_both_parse(text, expected):
+    assert prices.parse_money(text) == Decimal(expected)
 
 
 @pytest.mark.parametrize(

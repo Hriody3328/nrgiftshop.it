@@ -1,1 +1,1 @@
-{{ row.card.category }}
+{% if row.card.category %}<span class="p-cat">{{ row.card.category }}</span>{% else %}<span class="p-none">—</span>{% endif %}

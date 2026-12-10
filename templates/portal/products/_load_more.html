@@ -1,1 +1,0 @@
-{% load i18n %}<div id="load-more" class="p-load"{% if oob %} hx-swap-oob="true"{% endif %}>{% if next_url %}<a class="btn btn-line" href="{{ next_url }}" hx-get="{{ next_url }}" hx-target="#grid" hx-swap="beforeend">{% translate "Load more" %}</a>{% endif %}</div>

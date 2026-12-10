@@ -8,9 +8,18 @@ from .models import User
 class UserAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     """Read-only by default: daily user work happens in the portal."""
 
-    list_display = ("id", "email", "role", "language", "is_active", "is_staff", "date_joined")
+    list_display = (
+        "id",
+        "email",
+        "username",
+        "role",
+        "language",
+        "is_active",
+        "is_staff",
+        "date_joined",
+    )
     list_filter = ("role", "is_active")
-    search_fields = ("email", "full_name")
+    search_fields = ("email", "username", "full_name")
     ordering = ("id",)
     exclude = ("password",)
 

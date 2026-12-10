@@ -3,8 +3,12 @@ from apps.accounts.models import User
 from .models import PortalPreference
 
 # Allowed values per key, and the default used when nothing (valid) is stored.
-REGISTRY: dict[str, frozenset[str]] = {"products.view": frozenset({"table", "site"})}
-DEFAULTS: dict[str, str] = {"products.view": "table"}
+PER_PAGE_CHOICES = ("20", "30", "50", "100", "500")  # rows per page on portal lists, in menu order
+REGISTRY: dict[str, frozenset[str]] = {
+    "products.view": frozenset({"table", "site"}),
+    "products.per_page": frozenset(PER_PAGE_CHOICES),
+}
+DEFAULTS: dict[str, str] = {"products.view": "table", "products.per_page": "20"}
 
 
 def get_preference(user: User, key: str) -> str:

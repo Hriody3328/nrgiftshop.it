@@ -1,11 +1,13 @@
 {% load static i18n portal_tags %}{% get_current_language as LANGUAGE_CODE %}{% portal_nav as nav %}<!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE }}">
+<html lang="{{ LANGUAGE_CODE }}" translate="no">
 <head>
   <meta charset="utf-8">
+  {# The portal has its own IT / EN; browser auto-translate would also rewrite product names and SKUs. #}
+  <meta name="google" content="notranslate">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true,"historyCacheSize":0,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"409|422","swap":true,"error":false},{"code":"[45]..","swap":false,"error":true},{"code":"...","swap":true}]}'>
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true,"historyCacheSize":0,"scrollIntoViewOnBoost":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"409|422","swap":true,"error":false},{"code":"[45]..","swap":false,"error":true},{"code":"...","swap":true}]}'>
   <title>{% block title %}{% endblock %} · NR Gift Shop</title>
   <link rel="icon" href="{% static 'storefront/img/logo.jpg' %}">
   <link rel="preload" href="{% static 'storefront/fonts/inter-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
@@ -18,10 +20,10 @@
   <script src="{% static 'portal/htmx-setup.js' %}" defer></script>
   <script src="{% static 'portal/portal.js' %}" defer></script>
   <script src="{% static 'portal/catalogue.js' %}" defer></script>
+  <script src="{% static 'portal/combo.js' %}" defer></script>
 </head>
-<body class="portal{% if nav.show %} has-nav{% endif %}" data-label-show="{% translate 'Show password' %}" data-label-hide="{% translate 'Hide password' %}">
+<body class="portal{% if nav.show %} has-nav{% endif %}" data-label-show="{% translate 'Show password' %}" data-label-hide="{% translate 'Hide password' %}" data-label-no-match="{% translate 'No match' %}">
   {% if nav.show %}
-    {% include "portal/partials/topbar.html" %}
     {% include "portal/partials/sidebar.html" %}
   {% endif %}
   <main id="main" class="{% if nav.show %}p-main{% else %}auth{% endif %}">

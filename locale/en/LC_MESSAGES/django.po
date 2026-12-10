@@ -1812,3 +1812,66 @@ msgstr ""
 
 msgid "Main menu"
 msgstr ""
+
+#: templates/portal/base.html
+msgid "No match"
+msgstr "No match"
+
+#: templates/portal/products/_pager.html
+msgid "Previous"
+msgstr "Previous"
+
+#: templates/portal/products/_pager.html
+msgid "Next"
+msgstr "Next"
+
+#: templates/portal/products/_pager.html
+#, python-format
+msgid "Page %(n)s"
+msgstr "Page %(n)s"
+
+#: templates/portal/products/_pager.html
+#, python-format
+msgid "%(first)s–%(last)s of %(total)s"
+msgstr "%(first)s–%(last)s of %(total)s"
+
+#: templates/portal/products/_pager.html
+msgid "Rows per page"
+msgstr "Rows per page"
+
+#: templates/portal/products/_pager.html
+msgid "OK"
+msgstr "OK"
+
+#: apps/catalogue/services/prices.py
+msgid "Write decimals with a point, like 1240.00."
+msgstr "Write decimals with a point, like 1240.00."
+
+#: apps/catalogue/services/prices.py
+msgid "Enter a valid amount, like 49.90."
+msgstr "Enter a valid amount, like 49.90."
+
+#: apps/accounts/forms.py
+msgid "Email or username"
+msgstr "Email or username"
+
+#: apps/accounts/forms.py
+msgid ""
+"3-30 letters, digits, dots, dashes or underscores; it starts with a letter "
+"or digit."
+msgstr ""
+"3-30 letters, digits, dots, dashes or underscores; it starts with a letter "
+"or digit."
+
+#: templates/portal/products/_more.html
+msgid "Loading more…"
+msgstr "Loading more…"
+
+#: templates/portal/products/_more.html
+#, python-format
+msgid "All %(total)s products shown"
+msgstr "All %(total)s products shown"
+
+#: templates/portal/products/list.html
+msgid "Name or SKU"
+msgstr "Name or SKU"

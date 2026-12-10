@@ -28,9 +28,13 @@
     }
     groups.forEach(function (g) {
       g.querySelector(".p-ghead").addEventListener("click", function () {
-        setOpen(g, !g.classList.contains("is-open"));
+        var opening = !g.classList.contains("is-open");
+        setOpen(g, opening);
+        // Animate only a click-open, never the groups already open when a page loads.
+        g.classList.toggle("is-anim", opening);
         saveGroups();
       });
+      g.addEventListener("animationend", function () { g.classList.remove("is-anim"); });
     });
     saveGroups();
     try {

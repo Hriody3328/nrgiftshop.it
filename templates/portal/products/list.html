@@ -4,65 +4,85 @@
 {% block content %}
 <div data-select-root class="p-products">
   <div class="p-head">
-    <h1 class="p-h1">{% translate "Products" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
-    <a class="btn btn-primary p-new" href="{% url 'portal:product_new' %}">+ {% translate "New" %}</a>
+    <h1 class="p-h1">{% translate "Products" %} <span class="p-count" id="p-count">{{ page.paginator.count }}</span></h1>
+    <div class="p-head-acts">
+      <button type="button" class="btn btn-line p-act" data-select-toggle aria-pressed="false">{% include "portal/partials/icon.html" with name="check-square" %}<span>{% translate "Select" %}</span></button>
+      <a class="btn btn-line p-act" id="p-export" href="{% url 'portal:product_export' %}{% if query_for_export %}?{{ query_for_export }}{% endif %}">{% include "portal/partials/icon.html" with name="download" %}<span>{% translate "Export CSV" %}</span></a>
+      <a class="btn btn-primary p-new" href="{% url 'portal:product_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New" %}</span></a>
+    </div>
+  </div>
+
+  <div class="p-filterbar">
     <form class="p-toolbar" method="get" action="{{ list_url }}" role="search">
       {% if values.view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
-      <input type="search" name="q" value="{{ values.q|default:'' }}" maxlength="100" placeholder="{% translate 'Search name or SKU' %}" aria-label="{% translate 'Search name or SKU' %}" enterkeyhint="search">
-      <button class="btn btn-line" type="submit">{% translate "Search" %}</button>
-      <button type="button" class="btn btn-line p-filters-btn" data-filters-toggle aria-controls="p-filters" aria-expanded="{% if has_filters %}true{% else %}false{% endif %}">{% translate "Filters" %}</button>
+      <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ values.q|default:'' }}" maxlength="100" placeholder="{% translate 'Name or SKU' %}" aria-label="{% translate 'Search name or SKU' %}" enterkeyhint="search" autocomplete="off"
+        hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="closest form" hx-sync="this:replace"
+        hx-target="#p-list" hx-select="#p-list" hx-select-oob="#p-count,#p-export,#p-export-m,#p-view-next" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
+      <button class="btn btn-line p-search-btn" type="submit">{% translate "Search" %}</button>
+      <button type="button" class="btn btn-line p-filters-btn{% if has_filters %} is-active{% endif %}" data-filters-toggle aria-controls="p-filters" aria-expanded="{% if has_filters %}true{% else %}false{% endif %}" title="{% translate 'Filters' %}">{% include "portal/partials/icon.html" with name="sliders" %}<span>{% translate "Filters" %}</span></button>
       <div class="p-filters{% if has_filters %} open{% endif %}" id="p-filters">
         <div class="p-toolbar-row">
-          <select name="cat" aria-label="{% translate 'Category' %}">
+          <select name="cat" data-combo aria-label="{% translate 'Category' %}">
             <option value="">{% translate "All categories" %}</option>
             {% for c in categories %}<option value="{{ c.pk }}"{% if values.cat == c.pk %} selected{% endif %}>{{ c.name_it }}</option>{% endfor %}
           </select>
-          <select name="status" aria-label="{% translate 'Status' %}">
+          <select name="status" data-combo aria-label="{% translate 'Status' %}">
             {% for val, label in status_choices %}<option value="{{ val }}"{% if values.status|default:'' == val %} selected{% endif %}>{{ label }}</option>{% endfor %}
           </select>
-          <select name="tag" aria-label="{% translate 'Tag' %}">
+          <select name="tag" data-combo aria-label="{% translate 'Tag' %}">
             {% for val, label in tag_choices %}<option value="{{ val }}"{% if values.tag|default:'' == val %} selected{% endif %}>{{ label }}</option>{% endfor %}
           </select>
-          <select name="sort" aria-label="{% translate 'Sort' %}">
+          <select name="sort" data-combo aria-label="{% translate 'Sort' %}">
             {% for val, label in sort_choices %}<option value="{{ val }}"{% if values.sort == val %} selected{% endif %}>{{ label }}</option>{% endfor %}
           </select>
         </div>
+        {% comment %}Phones: Select and Export live here (the header keeps only New).{% endcomment %}
+        <div class="p-filter-more">
+          <button type="button" class="btn btn-line" data-select-toggle aria-pressed="false">{% include "portal/partials/icon.html" with name="check-square" %}<span>{% translate "Select" %}</span></button>
+          <a class="btn btn-line" id="p-export-m" href="{% url 'portal:product_export' %}{% if query_for_export %}?{{ query_for_export }}{% endif %}">{% include "portal/partials/icon.html" with name="download" %}<span>{% translate "Export CSV" %}</span></a>
+        </div>
         <div class="p-filter-actions">
           <button class="btn btn-primary p-apply" type="submit">{% translate "Apply" %}</button>
-          {% if has_filters %}<a class="btn btn-line" href="{{ list_url }}">{% translate "Clear filters" %}</a>{% endif %}
+          {% if has_filters %}<a class="btn btn-line p-clear" href="{{ list_url }}">{% translate "Clear filters" %}</a>{% endif %}
         </div>
       </div>
     </form>
-  </div>
-
-  <div class="p-bar">
     <form class="p-seg" method="post" action="{% url 'portal:product_view_pref' %}" aria-label="{% translate 'View' %}">
       {% csrf_token %}
-      <input type="hidden" name="next" value="{{ view_next }}">
-      <button type="submit" name="view" value="table"{% if view == "table" %} class="on" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{% translate "Table" %}</button>
-      <button type="submit" name="view" value="site"{% if view == "site" %} class="on" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{% translate "Site view" %}</button>
+      <input type="hidden" name="next" value="{{ view_next }}" id="p-view-next">
+      <button type="submit" name="view" value="table" title="{% translate 'Table' %}"{% if view == "table" %} class="on" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{% include "portal/partials/icon.html" with name="rows" %}<span>{% translate "Table" %}</span></button>
+      <button type="submit" name="view" value="site" title="{% translate 'Site view' %}"{% if view == "site" %} class="on" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{% include "portal/partials/icon.html" with name="grid" %}<span>{% translate "Site view" %}</span></button>
     </form>
-    <button type="button" class="btn btn-line" data-select-toggle aria-pressed="false">{% translate "Select" %}</button>
-    <a class="btn btn-line" href="{% url 'portal:product_export' %}{% if query_for_export %}?{{ query_for_export }}{% endif %}">{% translate "Export CSV" %}</a>
   </div>
 
+  {% comment %}#p-list is swapped while typing in the search box (no Enter needed; the filters and the view
+  go with it, the page goes back to 1 and the URL is updated). The count, the export link and the view
+  switch's `next` come along out of band.{% endcomment %}
+  <div id="p-list" class="p-list">
   {% if rows %}
+    {% comment %}#p-results is swapped in place (HTMX) by the pager, the rows-per-page menu and the sort
+    headers: the page does not reload and keeps its scroll position. Without JS they are plain links.
+    Phones (with JS) use scroll loading instead of the numbered pager: see _more.html.{% endcomment %}
+    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results">
     {% if view == "site" %}
     <ul class="p-grid" id="grid">{% include "portal/products/grid_items.html" %}</ul>
-    {% include "portal/products/_load_more.html" %}
     {% else %}
-    <table class="p-table p-products">
-      <thead>
+    <div class="p-dg-wrap">
+    <table class="p-table p-products p-dg">
+      <thead hx-boost="true">
         <tr>
-          <th scope="col"><label class="p-sel"><input type="checkbox" data-select-all aria-label="{% translate 'Select all' %}"></label></th>
-          {% for h in headers %}<th scope="col"{% if h.state %} aria-sort="{{ h.state }}"{% endif %}>{% if h.href %}<a href="{{ h.href }}">{{ h.column.label }}</a>{% else %}{{ h.column.label }}{% endif %}</th>{% endfor %}
-          <th scope="col"><span class="sr-only">{% translate "Edit" %}</span></th>
+          <th scope="col" class="p-cell-sel"><label class="p-sel"><input type="checkbox" data-select-all aria-label="{% translate 'Select all' %}"></label></th>
+          {% for h in headers %}<th scope="col" class="p-th-{{ h.column.key }}"{% if h.state %} aria-sort="{{ h.state }}"{% endif %}>{% if h.href %}<a class="p-sort" href="{{ h.href }}"><span>{{ h.column.label }}</span>{% include "portal/partials/icon.html" with name="sort" %}</a>{% else %}{{ h.column.label }}{% endif %}</th>{% endfor %}
+          <th scope="col" class="p-cell-act"><span class="sr-only">{% translate "Edit" %}</span></th>
         </tr>
       </thead>
       {% include "portal/products/rows.html" %}
     </table>
+    </div>
     {% endif %}
-    {% if prev_url %}<p class="p-load"><a class="btn btn-line" href="{{ prev_url }}">{% translate "Previous page" %}</a></p>{% endif %}
+    {% include "portal/products/_more.html" %}
+    {% include "portal/products/_pager.html" %}
+    </div>
 
     <form id="bulk-form" class="p-bulkbar" method="post" action="{% url 'portal:product_bulk' %}">
       {% csrf_token %}
@@ -86,5 +106,6 @@
       <a class="btn btn-primary" href="{% url 'portal:product_new' %}">+ {% translate "New product" %}</a>
     </div>
   {% endif %}
+  </div>
 </div>
 {% endblock %}

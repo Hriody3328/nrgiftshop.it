@@ -111,7 +111,7 @@ def test_telegram_item_points_to_literal_path():
 def test_portal_language_follows_user_and_switch_updates_it(client, make_user):
     user = login(client, make_user, "staff")
     assert user.language == "it"
-    assert '<html lang="it">' in client.get("/portal/").content.decode()
+    assert '<html lang="it" translate="no">' in client.get("/portal/").content.decode()
 
     response = client.post(
         reverse("portal:set_language"), {"language": "en", "next": "/portal/orders/"}
@@ -120,7 +120,7 @@ def test_portal_language_follows_user_and_switch_updates_it(client, make_user):
     assert response["Location"] == "/portal/orders/"
     user.refresh_from_db()
     assert user.language == "en"
-    assert '<html lang="en">' in client.get("/portal/").content.decode()
+    assert '<html lang="en" translate="no">' in client.get("/portal/").content.decode()
 
 
 @pytest.mark.django_db
@@ -191,7 +191,7 @@ def test_403_page_has_csp(client, make_user):
 
 def test_login_form_has_autocomplete_and_labels(client):
     html = client.get(reverse("account_login")).content.decode()
-    assert 'autocomplete="email"' in html
+    assert 'autocomplete="username"' in html  # one box: email or username
     assert 'autocomplete="current-password"' in html
     assert "<label" in html
 
@@ -221,3 +221,15 @@ def test_portal_templates_have_no_inline_script_or_style():
         assert not INLINE_SCRIPT.search(text), f
         assert not STYLE_ATTR.search(text), f
         assert "hx-on" not in text, f
+
+
+@pytest.mark.django_db
+def test_portal_pages_opt_out_of_browser_auto_translate(client, make_user) -> None:
+    """Chrome must not auto-translate the portal (IT → EN flash, rewritten product names)."""
+    owner = make_user("translate@example.it", role="owner")
+    owner.language = "en"
+    owner.save(update_fields=["language"])
+    client.force_login(owner)
+    html = client.get("/portal/").content.decode()
+    assert '<html lang="en" translate="no">' in html
+    assert '<meta name="google" content="notranslate">' in html

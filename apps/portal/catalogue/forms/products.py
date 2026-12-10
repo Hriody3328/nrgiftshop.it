@@ -28,14 +28,15 @@ from apps.catalogue.services import prices
 MAX_EXPORT_IDS = 500
 PRICE_FIELDS = ("price", "compare_at_price")
 _SPECIFIC_MONEY_ERRORS = (
-    "Write decimals with a comma, like 1240,00.",
+    "Write decimals with a point, like 1240.00.",
     "This amount is too large.",
 )
 MAX_VALUES_TEXT = 5000
 
 
 class MoneyField(forms.Field):
-    """Accepts `49,90`, `49.90` and `1.240,50`; the cleaned value is a Decimal (or None)."""
+    """Shows `49.90`. Accepts `49.90`, `1,240.50`, and the Italian `49,90` / `1.240,50` too;
+    the cleaned value is a Decimal (or None)."""
 
     widget = forms.TextInput
 
@@ -46,7 +47,7 @@ class MoneyField(forms.Field):
 
     def prepare_value(self, value: Any) -> Any:
         if isinstance(value, Decimal):
-            return f"{value:.2f}".replace(".", ",")
+            return f"{value:.2f}"  # English: 49.90
         return value
 
     def to_python(self, value: Any) -> Any:
@@ -57,9 +58,9 @@ class MoneyField(forms.Field):
             amount = prices.parse_money(text)
         except ValidationFailed as exc:
             message = next(iter(exc.errors.get("price", [])), "")
-            if message in _SPECIFIC_MONEY_ERRORS:  # asks for a comma / says "too large"
+            if message in _SPECIFIC_MONEY_ERRORS:  # asks for a point / says "too large"
                 raise forms.ValidationError(gettext(message)) from exc
-            raise forms.ValidationError(_("Enter a valid amount, like 49,90.")) from exc
+            raise forms.ValidationError(_("Enter a valid amount, like 49.90.")) from exc
         return amount
 
 

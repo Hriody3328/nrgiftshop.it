@@ -16,14 +16,26 @@ class Command(BaseCommand):
             help="download (default, placeholder per failed image), placeholder (offline), "
             "or none (products stay inactive).",
         )
+        parser.add_argument(
+            "--refresh-images",
+            action="store_true",
+            help="Download the demo photos again and replace the current ones (demo products and "
+            "demo categories / occasions only; a product keeps its photos if a download fails).",
+        )
         parser.add_argument("--remove", action="store_true", help="Delete the demo products.")
         parser.add_argument("--yes", action="store_true", help="Do not ask to confirm --remove.")
 
     def handle(self, *args: Any, **options: Any) -> None:
         if options["yes"] and not options["remove"]:
             raise CommandError("--yes only goes with --remove.")
+        if options["refresh_images"] and options["remove"]:
+            raise CommandError("--refresh-images and --remove do not go together.")
         if options["remove"]:
             self._remove(assume_yes=options["yes"])
+            return
+        if options["refresh_images"]:
+            for line in loader.refresh_demo_images().lines():
+                self.stdout.write(line)
             return
         report = loader.load(images_mode=options["images"])
         for line in report.lines():

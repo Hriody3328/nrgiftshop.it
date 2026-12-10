@@ -12,6 +12,7 @@ P = "products/<int:product_id>/"
 urlpatterns: list[URLPattern | URLResolver] = [
     path("products/", products.product_list, name="product_list"),
     path("products/view/", products.product_view_pref, name="product_view_pref"),
+    path("products/per-page/", products.product_per_page_pref, name="product_per_page_pref"),
     path("products/export.csv", products.product_export, name="product_export"),
     path("products/bulk/", bulk.product_bulk, name="product_bulk"),
     path("products/bulk/price/", bulk.product_bulk_price, name="product_bulk_price"),

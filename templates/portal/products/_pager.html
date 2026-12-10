@@ -1,0 +1,23 @@
+{% load i18n %}{% comment %}
+Numbered pager under the product list. Context: `pager` (see views.products._pager), `per_page`, `per_page_choices`, `view_next`.
+The rows-per-page menu posts to product_per_page_pref (saved per user) and goes back to page 1.
+Plain links (works without JS); the current page is not a link.
+{% endcomment %}{% if pager.total %}<nav class="p-pager" aria-label="{% translate 'Pages' %}" hx-boost="true">
+  <div class="p-pager-left">
+    <form class="p-perpage" method="post" action="{% url 'portal:product_per_page_pref' %}" hx-push-url="{{ view_next }}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ view_next }}">
+      <label for="p-perpage">{% translate "Rows per page" %}</label>
+      <select id="p-perpage" name="per_page" data-combo data-autosubmit>
+        {% for n in per_page_choices %}<option value="{{ n }}"{% if n == per_page %} selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-line p-perpage-go" type="submit">{% translate "OK" %}</button>
+    </form>
+    <p class="p-pager-info">{% blocktranslate with first=pager.first last=pager.last total=pager.total %}{{ first }}–{{ last }} of {{ total }}{% endblocktranslate %}</p>
+  </div>
+  {% if pager.show %}<ul class="p-pages">
+    <li>{% if pager.prev %}<a class="p-page-btn p-page-nav" href="{{ pager.prev }}" rel="prev">{% include "portal/partials/icon.html" with name="chev-left" %}<span>{% translate "Previous" %}</span></a>{% else %}<span class="p-page-btn p-page-nav" aria-disabled="true">{% include "portal/partials/icon.html" with name="chev-left" %}<span>{% translate "Previous" %}</span></span>{% endif %}</li>
+    {% for item in pager.items %}<li class="p-page-num">{% if not item.url %}<span class="p-page-gap" aria-hidden="true">…</span>{% elif item.current %}<span class="p-page-btn on" aria-current="page">{{ item.number }}</span>{% else %}<a class="p-page-btn" href="{{ item.url }}" aria-label="{% blocktranslate with n=item.number %}Page {{ n }}{% endblocktranslate %}">{{ item.number }}</a>{% endif %}</li>{% endfor %}
+    <li>{% if pager.next %}<a class="p-page-btn p-page-nav" href="{{ pager.next }}" rel="next"><span>{% translate "Next" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</a>{% else %}<span class="p-page-btn p-page-nav" aria-disabled="true"><span>{% translate "Next" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</span>{% endif %}</li>
+  </ul>{% endif %}
+</nav>{% endif %}

@@ -133,7 +133,7 @@ def test_preview_then_confirm_changes_prices_and_logs(owner_client, make_product
     response = preview(owner_client, [a, b], mode="pct", value="10")
     assert response.status_code == 200
     html = response.content.decode()
-    assert "11,00" in html and "33,00" in html
+    assert "€11.00" in html and "€33.00" in html
     assert price_of(a) == Decimal("10.00")  # preview changes nothing
     done = confirm(owner_client, [a, b], response, mode="pct", value="10")
     assert done.status_code == 302
@@ -147,7 +147,7 @@ def test_preview_then_confirm_changes_prices_and_logs(owner_client, make_product
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     ("mode", "value", "expected"),
-    [("set", "19,995", "20.00"), ("pct", "-50", "5.00"), ("amount", "2,5", "12.50")],
+    [("set", "19.9950", "20.00"), ("pct", "-50", "5.00"), ("amount", "2,5", "12.50")],
 )
 def test_modes_round_half_up(owner_client, make_product, mode, value, expected):
     p = make_product("A", price=Decimal("10.00"))

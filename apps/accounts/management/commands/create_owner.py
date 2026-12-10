@@ -5,7 +5,11 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 
 from apps.accounts import services
-from apps.accounts.services import DuplicateEmailError, OwnerAlreadyExistsError
+from apps.accounts.services import (
+    DuplicateEmailError,
+    DuplicateUsernameError,
+    OwnerAlreadyExistsError,
+)
 
 
 class Command(BaseCommand):
@@ -13,6 +17,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("--email", required=True)
+        parser.add_argument("--username", default="", help="Optional login name (not the email).")
         parser.add_argument("--full-name", default="")
         parser.add_argument("--language", default="it", choices=["it", "en"])
         parser.add_argument("--password", help="For tests/automation; prompted when omitted.")
@@ -31,8 +36,9 @@ class Command(BaseCommand):
                 full_name=options["full_name"],
                 language=options["language"],
                 force=options["force"],
+                username=options["username"],
             )
-        except (OwnerAlreadyExistsError, DuplicateEmailError) as exc:
+        except (OwnerAlreadyExistsError, DuplicateEmailError, DuplicateUsernameError) as exc:
             raise CommandError(str(exc)) from exc
         except ValidationError as exc:
             raise CommandError("; ".join(exc.messages)) from exc

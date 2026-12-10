@@ -1,0 +1,12 @@
+{% load i18n %}{% comment %}
+Phones only (hidden by CSS from 768 px, where the numbered pager is used): when this box scrolls into view
+it fetches the next page and appends its rows (table) or cards (site view) to the list; the response's own
+#p-more replaces this one (hx-select-oob), so the next box loads the page after. The URL does not change.
+Without JS nothing happens here and the numbered pager below is shown instead.
+{% endcomment %}{% if pager.next %}<div id="p-more" class="p-loadmore" role="status"
+  hx-get="{{ pager.next }}" hx-trigger="intersect once"
+  hx-target="{% if view == 'site' %}#grid{% else %}#p-rows{% endif %}"
+  hx-select="{% if view == 'site' %}#grid > li{% else %}#p-rows > tr{% endif %}"
+  hx-select-oob="#p-more" hx-swap="beforeend show:none" hx-push-url="false" hx-indicator="#p-more">
+  <span class="p-loadmore-spin" aria-hidden="true"></span><span>{% translate "Loading more…" %}</span>
+</div>{% elif pager.show %}<div id="p-more" class="p-loadmore is-end" role="status">{% blocktranslate with total=pager.total %}All {{ total }} products shown{% endblocktranslate %}</div>{% else %}<div id="p-more" hidden></div>{% endif %}

@@ -125,8 +125,31 @@
     if (!btn) return;
     const box = document.getElementById(btn.getAttribute("aria-controls"));
     if (!box) return;
-    const open = box.classList.toggle("open");
+    // `open` shows the panel in the page (tablet); `is-pop` shows it as a popover under the button (phone)
+    const phone = window.matchMedia("(max-width: 767px)").matches;
+    const open = !box.classList.contains(phone ? "is-pop" : "open");
+    box.classList.toggle("is-pop", open);
+    box.classList.toggle("open", open);
     btn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  // the phone popover closes on a tap outside it or on Escape
+  function closePop(focusBtn) {
+    document.querySelectorAll(".p-filters.is-pop").forEach((box) => {
+      box.classList.remove("is-pop", "open");
+      const btn = document.querySelector('[data-filters-toggle][aria-controls="' + box.id + '"]');
+      if (btn) { btn.setAttribute("aria-expanded", "false"); if (focusBtn) btn.focus(); }
+    });
+  }
+  // capture phase: the tap that closes the popover does nothing else (it must not open a row behind it)
+  document.addEventListener("click", (e) => {
+    if (!document.querySelector(".p-filters.is-pop")) return;
+    if (e.target.closest(".p-filters, [data-filters-toggle], .p-combo-list")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    closePop(false);
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !e.defaultPrevented && document.querySelector(".p-filters.is-pop")) closePop(true);
   });
   document.addEventListener("change", (e) => {
     const select = e.target.closest(".p-toolbar select");
@@ -135,7 +158,80 @@
     }
   });
 
-  document.addEventListener("htmx:afterSwap", (e) => initAll(e.target && e.target.querySelectorAll ? e.target : document));
+  /* select[data-autosubmit]: choosing a value sends its form at once (the form's own button is the no-JS path) */
+  document.addEventListener("change", (e) => {
+    const select = e.target.closest("select[data-autosubmit]");
+    if (select && select.form) select.form.requestSubmit();
+  });
+
+  /* Data grid: a click anywhere on a row opens the product (Ctrl / Cmd / middle click: new tab); in select mode
+     it ticks the row instead. Links, buttons and inputs in the row keep their own action. The real link stays
+     in the name cell for keyboard and screen reader users. */
+  function rowLink(tr) { return tr.querySelector(".p-rowlink, .p-edit-link"); }
+  function onRow(e) {
+    const tr = e.target.closest("table.p-dg tbody tr");
+    if (!tr || e.target.closest("a, button, input, label, select, textarea, summary")) return null;
+    if (window.getSelection && String(window.getSelection()).length) return null; // the user is selecting text
+    return tr;
+  }
+  document.addEventListener("click", (e) => {
+    const tr = onRow(e);
+    if (!tr) return;
+    const root = tr.closest("[data-select-root]");
+    if (root && root.classList.contains("selecting")) {
+      const box = tr.querySelector("input[data-select-item]");
+      if (box) { box.checked = !box.checked; box.dispatchEvent(new Event("change", { bubbles: true })); }
+      return;
+    }
+    const link = rowLink(tr);
+    if (!link) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey) window.open(link.href, "_blank", "noopener");
+    else link.click();
+  });
+  document.addEventListener("auxclick", (e) => {
+    const tr = e.button === 1 ? onRow(e) : null;
+    const link = tr && rowLink(tr);
+    if (link) window.open(link.href, "_blank", "noopener");
+  });
+
+  /* In-place list swap (#p-results: pager, rows per page, sort headers). The page keeps its scroll position;
+     keyboard focus goes to the matching control in the new content (the current page, or the sorted header). */
+  let swapFrom = null;
+  document.addEventListener("htmx:beforeRequest", (e) => {
+    const elt = e.detail && e.detail.elt;
+    if (!elt || !elt.closest || !elt.closest("#p-results")) return;
+    swapFrom = elt.closest(".p-pages") ? "pages" : elt.closest("thead") ? "sort" : elt.closest(".p-perpage") ? "perpage" : null;
+  });
+  document.addEventListener("htmx:afterSettle", () => {
+    const box = document.getElementById("p-results");
+    if (!box || !swapFrom) return;
+    box.classList.add("is-swapped"); // the new rows fade in once
+    const sel = { pages: ".p-pages [aria-current]", sort: "th[aria-sort=ascending] a, th[aria-sort=descending] a", perpage: ".p-perpage .p-combo-input" }[swapFrom];
+    swapFrom = null;
+    const el = box.querySelector(sel);
+    if (el) {
+      if (!el.hasAttribute("tabindex") && !el.matches("a, input, button")) el.setAttribute("tabindex", "-1");
+      el.focus({ preventScroll: true });
+    }
+  });
+
+  /* Search while typing (the search box of the product list): leave empty filters out of the request,
+     so the pushed URL stays short (?q=rose rather than ?q=rose&cat=&status=&tag=). */
+  document.addEventListener("htmx:configRequest", (e) => {
+    const elt = e.detail && e.detail.elt;
+    if (!elt || !elt.matches || !elt.matches(".p-search input[hx-get]")) return;
+    const params = e.detail.parameters;
+    const drop = [];
+    if (params instanceof FormData) {
+      params.forEach((v, k) => { if (v === "") drop.push(k); });
+      drop.forEach((k) => params.delete(k));
+    } else {
+      Object.keys(params).forEach((k) => { if (params[k] === "") delete params[k]; });
+    }
+  });
+
+  // An outerHTML swap replaces the target, so the event target may be the detached old node: init the page.
+  document.addEventListener("htmx:afterSwap", (e) => initAll(e.target && e.target.isConnected && e.target.querySelectorAll ? e.target : document));
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => initAll(document));
   else initAll(document);
 })();

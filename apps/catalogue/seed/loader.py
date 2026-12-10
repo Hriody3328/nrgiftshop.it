@@ -21,7 +21,7 @@ from PIL import Image
 
 from integrations.imagefetch.protocol import ImageFetcher, ImageFetchError
 
-from ..errors import CatalogueError, ImageRejectedError
+from ..errors import CatalogueError, ImageRejectedError, LimitError
 from ..models import Category, Occasion, Product, ProductImage, Recipient, Variant
 from ..services import images, products, taxonomy
 from ..services._common import SYSTEM
@@ -40,6 +40,8 @@ class SeedReport:
     products_activated: int = 0
     images_downloaded: int = 0
     images_placeholder: int = 0
+    products_refreshed: int = 0
+    terms_refreshed: int = 0
     problems: list[str] = field(default_factory=list)
 
     def lines(self) -> list[str]:
@@ -49,6 +51,10 @@ class SeedReport:
             f"products activated: {self.products_activated}",
             f"images: {self.images_downloaded} downloaded, {self.images_placeholder} placeholders",
         ]
+        if self.products_refreshed or self.terms_refreshed:
+            out.append(
+                f"photos replaced: {self.products_refreshed} products, {self.terms_refreshed} terms"
+            )
         return out + [f"problem: {p}" for p in self.problems]
 
 
@@ -214,6 +220,81 @@ def load(*, images_mode: ImageMode = "download", fetcher: ImageFetcher | None = 
             _add_photos(product, row, source, report, skip=have)
             if not product.active and not products.activation_problems(product):
                 _go_online(product, report)
+    return report
+
+
+class _Cache:
+    """Each URL is downloaded once per run (several demo rows share a photo)."""
+
+    def __init__(self, fetcher: ImageFetcher) -> None:
+        self.fetcher = fetcher
+        self.blobs: dict[str, bytes] = {}
+
+    def get(self, url: str) -> bytes:
+        if url not in self.blobs:
+            self.blobs[url] = self.fetcher.fetch(url)
+        return self.blobs[url]
+
+
+def refresh_demo_images(*, fetcher: ImageFetcher | None = None) -> SeedReport:
+    """Download the demo photos again and put them in place of the current ones (for example the
+    bordeaux placeholders of an offline run). Demo products and the demo categories / occasions
+    only: owner-made products are never touched. A product keeps its old photos unless all its
+    new photos downloaded and passed the image checks."""
+    report = SeedReport()
+    data = load_data()
+    cache = _Cache(fetcher or default_fetcher())
+    for kind, model in (("category", Category), ("occasion", Occasion)):
+        for row in data["categories" if kind == "category" else "occasions"]:
+            term = model.objects.filter(slug=row["slug"]).first()
+            if term is None or not row.get("image"):
+                continue
+            try:
+                blob = cache.get(row["image"])
+                taxonomy.save_term(
+                    kind,
+                    actor=SYSTEM,
+                    instance=term,
+                    name_it=term.name_it,
+                    name_en=term.name_en,
+                    image=io.BytesIO(blob),
+                )
+            except (ImageFetchError, ImageRejectedError) as exc:
+                report.problems.append(f"{kind} {row['slug']}: photo kept ({exc})")
+                continue
+            report.images_downloaded += 1
+            report.terms_refreshed += 1
+    for row in data["products"]:
+        variant = Variant.objects.select_related("product").filter(sku=row["sku"]).first()
+        if variant is None or not variant.product.is_demo or not row["images"]:
+            continue
+        product = variant.product
+        try:
+            blobs = [cache.get(item["url"]) for item in row["images"]]
+        except ImageFetchError as exc:
+            report.problems.append(f"{row['sku']}: photos kept, download failed ({exc})")
+            continue
+        old = list(ProductImage.objects.filter(product=product).order_by("sort", "pk"))
+        added: list[ProductImage] = []
+        try:
+            for blob, item in zip(blobs, row["images"], strict=True):
+                added.append(
+                    images.add_product_image(
+                        product, io.BytesIO(blob), actor=SYSTEM, alt_it=item.get("alt_it", "")
+                    )
+                )
+        except (ImageRejectedError, LimitError) as exc:
+            for image in added:  # undo: the product keeps exactly its old photos
+                images.delete_image(image, actor=SYSTEM)
+            report.problems.append(f"{row['sku']}: photos kept ({exc})")
+            continue
+        for image in old:
+            images.delete_image(image, actor=SYSTEM)
+        report.images_downloaded += len(blobs)
+        report.products_refreshed += 1
+        product.refresh_from_db()
+        if not product.active and not products.activation_problems(product):
+            _go_online(product, report)
     return report
 
 
