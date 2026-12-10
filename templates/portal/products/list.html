@@ -12,7 +12,12 @@
     </div>
   </div>
 
-  <div class="p-filterbar">
+  {% comment %}Phones: scrolled past, the bar tucks into a search button in the top corner (.p-findfab);
+  tapping it brings the bar back floating at the top, with a hide button (.p-findhide). See catalogue.js.
+  .p-findslot keeps the bar's height in the page meanwhile.{% endcomment %}
+  <button type="button" class="p-findfab{% if has_filters or values.q %} is-active{% endif %}" data-find-open aria-controls="p-filterbar" aria-expanded="false" aria-label="{% translate 'Search and filters' %}" title="{% translate 'Search and filters' %}" hidden>{% include "portal/partials/icon.html" with name="search" %}</button>
+  <div class="p-findslot">
+  <div class="p-filterbar" id="p-filterbar">
     <form class="p-toolbar" method="get" action="{{ list_url }}" role="search">
       {% if values.view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
       <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ values.q|default:'' }}" maxlength="100" placeholder="{% translate 'Name or SKU' %}" aria-label="{% translate 'Search name or SKU' %}" enterkeyhint="search" autocomplete="off"
@@ -53,6 +58,8 @@
       <button type="submit" name="view" value="table" title="{% translate 'Table' %}"{% if view == "table" %} class="on" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{% include "portal/partials/icon.html" with name="rows" %}<span>{% translate "Table" %}</span></button>
       <button type="submit" name="view" value="site" title="{% translate 'Site view' %}"{% if view == "site" %} class="on" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{% include "portal/partials/icon.html" with name="grid" %}<span>{% translate "Site view" %}</span></button>
     </form>
+    <button type="button" class="p-findhide" data-find-close aria-label="{% translate 'Hide search' %}" title="{% translate 'Hide search' %}">{% include "portal/partials/icon.html" with name="chev-down" %}</button>
+  </div>
   </div>
 
   {% comment %}#p-list is swapped while typing in the search box (no Enter needed; the filters and the view

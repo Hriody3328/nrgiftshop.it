@@ -148,6 +148,10 @@ def _pager(page: Page, list_url: str, form: ProductFilterForm) -> dict[str, Any]
         "first": page.start_index(),
         "last": page.end_index(),
         "total": page.paginator.count,
+        # phones (scroll loading, see _more.html): list URL without a page, and this page
+        "page_url": f"{list_url}?{_query(form, page=None)}",
+        "number": page.number,
+        "pages": page.paginator.num_pages,
     }
 
 

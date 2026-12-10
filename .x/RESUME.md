@@ -94,3 +94,35 @@ BRD v0.1 (docs/BRD/00–12) approved. Decisions 0001–0005 accepted. docs/ROADM
 - Products on phones (<768): [search][table|site][filter] in one row; filter button opens `.p-filters.is-pop` popover with filters + Select + Export (`#p-export-m`, also oob-updated by live search). Outside tap only closes it (capture-phase click). Header keeps only New on phones.
 - New icons: lock, shield, external, logout, globe, filter. Placeholder now "Name or SKU".
 - Unit 777 passed; e2e 69 (last full run 68/69, the one failure fixed and re-run).
+
+## 2026-12-10 — phone scroll window (not committed yet)
+- Phones: products list keeps at most ~100 items (data-keep on #p-more). Next page appended near the end;
+  whole pages far off screen (> 1 screen + 400 px) are removed; a `.p-loadless` box above the list loads
+  earlier pages when scrolling up. The visible row never moves (anchor + scrollBy, overflow-anchor:none).
+  Pages with a ticked checkbox are never removed. Fetch + DOMParser in catalogue.js (no htmx for this).
+- Context: `pager.page_url/number/pages` in views/products.py `_pager`. New msgid "Loading previous products…".
+- Checks: ruff, mypy, unit 777 passed, e2e mobile 69 passed. `.x/.tmp/windowjump.py` measured 0 px jumps.
+
+## 2026-12-10 — More sheet head + phone search corner button (not committed yet)
+- Bottom sheets: head (grab handle drawn as ::before) sticks at the very top, full width; no gap above it.
+- Products list, phones: scrolled past the filter bar, `.p-findfab` (search icon) shows top-right; tap ->
+  bar floats at the top (`.p-filterbar.is-float`, search focused, Filters popover as before) with
+  `.p-findhide` (chevron up) to tuck it away; back at the top the bar returns to its place.
+  `.p-findslot` keeps the bar height (no jump). JS: catalogue.js `initFind`. New msgids: Search and filters,
+  Hide search. Search box is 112 px wide at 360 (placeholder cut) — acceptable, user not asked.
+- Checks: ruff, mypy, unit 777 passed; e2e mobile 69 + new 2 passed (full run 71: 69 + 2 fixed and re-run).
+- v2 (same day): floating bar is joined to the top edge (top: var(--vv-top), full width, round bottom
+  corners); --vv-top follows visualViewport.offsetTop (browser bar / iOS keyboard). A search from the
+  floating bar scrolls to the top, so the bar docks in place with text + caret kept. e2e mobile 71 passed.
+- Note: Playwright screenshots leave empty style="" attributes; a later htmx settle then logs a CSP
+  error. Only in scripts that take screenshots mid-flow; not in real use (checked without screenshots).
+- v3: floating bar hides the view switch (.p-seg); search box takes the room (~230 px at 360).
+
+## Handoff 2026-12-10 (continue on another PC)
+- All work above is committed and pushed to origin/main.
+- On a new PC: README "Start on a new PC" (own .env, own PostgreSQL, migrate, seed). The dev user
+  `admin` and the e2e owner live only in this PC's database: create them again there
+  (`create_owner --username ...`) and keep the e2e password in `.x/.tmp/e2e_pw.txt` (not tracked).
+- Not in git on purpose: `docs/user pass.txt` (untracked, may hold passwords).
+- Open: CSV export decimal format question; first GitHub Actions run; plan-003 Storefront (write, build
+  only on the user's go); makemessages/compilemessages on a PC with gettext; `.mcp.json` question.

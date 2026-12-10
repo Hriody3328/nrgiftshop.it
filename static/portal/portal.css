@@ -1357,8 +1357,12 @@ table.p-dg .p-pill { line-height: 1; }
 .p-loadmore-spin { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--red-t); border-radius: 50%; animation: p-spin .7s linear infinite; }
 @keyframes p-spin { to { transform: rotate(360deg); } }
 html:not(.js) .p-loadmore { display: none; }
+.p-loadmore[hidden] { display: none; }
+.p-loadless { margin: 0 0 8px; }
 @media (max-width: 767px) {
   html.js .p-results .p-pager { display: none; }
+  /* catalogue.js balances inserts and removals above the screen itself; the browser must not do it too */
+  html.js .p-results { overflow-anchor: none; }
 }
 @media (min-width: 768px) {
   .p-loadmore { display: none; } /* hidden: IntersectionObserver never fires, so nothing loads by itself */
@@ -1464,3 +1468,36 @@ html[data-theme=dark] .p-ms-pref .p-lang:not(.p-theme) button:not(.on) { color: 
 }
 .p-ms-pref { padding: 8px; }
 .p-ms-pref .p-lang { padding: 2px; }
+
+/* ======== bottom sheets: the head (with the grab handle drawn in it) sticks to the very top, full width,
+   so nothing that scrolls under it shows above or beside it ======== */
+.p-sheet-panel { padding-top: 0; }
+.p-sheet-grab { display: none; }
+.p-sheet-head { top: 0; margin: 0 -16px; padding: 20px 16px 10px; border-radius: 24px 24px 0 0; background: var(--card); }
+.p-sheet-head::before { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--line); }
+.p-sheet-head.p-ms-head { padding: 20px 16px 14px; }
+
+/* ======== phones: the products search bar tucks into a corner button while scrolling (catalogue.js) ======== */
+.p-findfab, .p-findhide { display: none; }
+.p-findslot { display: flow-root; }
+@media (max-width: 767px) {
+  html.js .p-findfab:not([hidden]) { display: grid; place-items: center; position: fixed; z-index: 36; top: calc(var(--safe-t) + 12px); right: 12px; width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 90%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px); color: var(--ink); box-shadow: 0 10px 24px -10px rgba(28, 27, 26, .45); animation: p-fab-in .2s ease-out; cursor: pointer; }
+  .p-findfab .pi { width: 20px; height: 20px; }
+  .p-findfab.is-active::after { content: ""; position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--red-t); box-shadow: 0 0 0 2px var(--card); }
+  html.js .p-filterbar.is-float { position: fixed; z-index: 36; top: calc(var(--safe-t) + 8px); left: 10px; right: 10px; margin: 0; padding: 8px; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 16px 36px -14px rgba(28, 27, 26, .5); animation: p-float-in .2s ease-out; }
+  html.js .p-filterbar.is-float .p-findhide { display: grid; place-items: center; order: 5; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--hover); color: var(--ink); cursor: pointer; }
+  .p-findhide .pi { width: 20px; height: 20px; transform: rotate(180deg); }
+  html.js .p-filterbar.is-float .p-filters.is-pop::before { right: 69px; }
+}
+@keyframes p-fab-in { from { opacity: 0; transform: scale(.6); } }
+@keyframes p-float-in { from { opacity: 0; transform: translateY(-12px); } }
+/* v2: the floating bar is joined to the top edge, right under the browser bar, full width */
+@media (max-width: 767px) {
+  html.js .p-findfab:not([hidden]) { top: calc(var(--vv-top, 0px) + var(--safe-t) + 12px); }
+  html.js .p-filterbar.is-float { top: var(--vv-top, 0px); left: 0; right: 0; padding: calc(var(--safe-t) + 8px) 10px 10px; border-width: 0 0 1px; border-radius: 0 0 20px 20px; box-shadow: 0 14px 30px -16px rgba(28, 27, 26, .5); animation-name: p-drop-in; }
+  html.js .p-filterbar.is-float .p-filters.is-pop { left: 10px; right: 10px; }
+  html.js .p-filterbar.is-float .p-seg { display: none; } /* the view switch stays in the page; search gets the room */
+  html.js .p-filterbar.is-float .p-filters.is-pop::before { right: 70px; }
+}
+@keyframes p-drop-in { from { transform: translateY(-100%); } }
+@media (prefers-reduced-motion: reduce) { .p-findfab, .p-filterbar.is-float { animation: none !important; } }

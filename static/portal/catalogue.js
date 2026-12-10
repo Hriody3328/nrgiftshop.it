@@ -116,6 +116,8 @@
   function initAll(scope) {
     initTabs(scope);
     roots().forEach(syncSelection);
+    initScrollWindow();
+    initFind();
   }
 
   /* ---- products list: "Filters" button on phones; on a wide screen the filters sit in the row and
@@ -149,7 +151,7 @@
     closePop(false);
   }, true);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !e.defaultPrevented && document.querySelector(".p-filters.is-pop")) closePop(true);
+    if (e.key === "Escape" && !e.defaultPrevented && document.querySelector(".p-filters.is-pop")) { e.preventDefault(); closePop(true); }
   });
   document.addEventListener("change", (e) => {
     const select = e.target.closest(".p-toolbar select");
@@ -229,6 +231,225 @@
       Object.keys(params).forEach((k) => { if (params[k] === "") delete params[k]; });
     }
   });
+
+  /* ---- phones: the search bar of the products list tucks into a corner button (markup: products/list.html) ----
+     Scrolled past the bar, a search button shows in the top corner; tapping it brings the whole bar
+     back, floating at the top (search, view switch, Filters popover as before) with a hide button that
+     tucks it away again. Back at the top of the page the bar sits in its place again. */
+  const PHONE = window.matchMedia("(max-width: 767px)");
+
+  function initFind() {
+    const slot = document.querySelector(".p-findslot");
+    const fab = document.querySelector("[data-find-open]");
+    if (!slot || !fab || slot.dataset.ready || !("IntersectionObserver" in window)) return;
+    slot.dataset.ready = "1";
+    const bar = slot.querySelector(".p-filterbar");
+    const f = { slot, fab, bar, away: false, open: false };
+
+    function render() {
+      const floating = PHONE.matches && f.away && f.open;
+      if (floating && !bar.classList.contains("is-float")) slot.style.minHeight = slot.offsetHeight + "px";
+      if (!floating) { slot.style.minHeight = ""; if (bar.classList.contains("is-float")) closePop(false); }
+      bar.classList.toggle("is-float", floating);
+      fab.hidden = !(PHONE.matches && f.away && !f.open);
+      fab.setAttribute("aria-expanded", String(floating));
+      const q = bar.querySelector(".p-search input");
+      const btn = bar.querySelector("[data-filters-toggle]");
+      fab.classList.toggle("is-active", Boolean((q && q.value) || (btn && btn.classList.contains("is-active"))));
+    }
+    f.show = () => {
+      f.open = true;
+      render();
+      const q = bar.querySelector(".p-search input");
+      if (q) q.focus({ preventScroll: true });
+    };
+    f.hide = () => {
+      f.open = false;
+      render();
+      fab.focus({ preventScroll: true });
+    };
+    new IntersectionObserver(([e]) => {
+      f.away = !e.isIntersecting && e.boundingClientRect.top < 0;
+      if (!f.away) f.open = false; // back at the top: the bar is in its place
+      render();
+    }).observe(slot);
+    PHONE.addEventListener("change", render);
+    // the floating bar hangs from the top of what is visible: on phones the browser bar (and on iOS the
+    // keyboard) move the visible area inside the page, so its offset is followed (--vv-top in portal.css)
+    const vv = window.visualViewport;
+    if (vv) {
+      const follow = () => document.documentElement.style.setProperty("--vv-top", Math.max(0, vv.offsetTop) + "px");
+      vv.addEventListener("resize", follow);
+      vv.addEventListener("scroll", follow);
+      follow();
+    }
+    find = f;
+  }
+  let find = null;
+
+  // searching from the floating bar: the new results start at the top of the list, so go there; the bar
+  // then sits in its place again with the text and the caret kept (no scrolling up by hand)
+  document.addEventListener("htmx:afterSwap", (e) => {
+    const target = e.detail && e.detail.target;
+    if (!find || !find.open || !find.away || !target || target.id !== "p-list") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, left: 0, behavior: reduce ? "instant" : "smooth" });
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!find) return;
+    if (e.target.closest("[data-find-open]")) find.show();
+    else if (e.target.closest("[data-find-close]")) find.hide();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !e.defaultPrevented && find && find.open && find.away && !document.querySelector(".p-filters.is-pop")) find.hide();
+  });
+
+  /* ---- phones: scroll window of the products list (markup: products/_more.html) ----
+     Scrolling near the end loads the next page; with more than data-keep products in the list, whole
+     pages far above the screen are taken out, and a box above the list loads them again when the person
+     scrolls back up (then pages far below are taken out). The rows on screen never move: every insert or
+     removal is balanced by scrolling the same height. Nothing happens from 768 px (the boxes are hidden). */
+  const NEAR = 400; // px: load when a box is this close to the screen
+  let win = null;
+
+  function initScrollWindow() {
+    const more = document.querySelector("#p-more[data-scroll-window]");
+    if (win && win.more === more) return;
+    if (win) { win.io.disconnect(); win.less.remove(); }
+    win = null;
+    const list = more && document.querySelector(more.dataset.items);
+    if (!list || !("IntersectionObserver" in window)) return;
+    const page = Number(more.dataset.page) || 1;
+    Array.from(list.children).forEach((el) => { el.dataset.chunk = String(page); });
+    const less = document.createElement("div");
+    less.className = "p-loadmore p-loadless";
+    less.setAttribute("role", "status");
+    less.hidden = true;
+    less.innerHTML = '<span class="p-loadmore-spin" aria-hidden="true"></span><span class="p-loadmore-text"></span>';
+    less.lastChild.textContent = more.dataset.labelBefore || "";
+    const box = list.closest(".p-dg-wrap") || list;
+    box.parentNode.insertBefore(less, box);
+    const w = { more, less, list, top: page, bottom: page, pages: Number(more.dataset.pages) || page, busy: false };
+    w.io = new IntersectionObserver(() => checkWindow(w), { rootMargin: NEAR + "px 0px" });
+    w.io.observe(more);
+    w.io.observe(less);
+    win = w;
+    renderWindow(w);
+  }
+
+  function renderWindow(w) {
+    w.less.hidden = w.top <= 1;
+    const end = w.bottom >= w.pages;
+    if (w.more.dataset.state === String(end)) return;
+    w.more.dataset.state = String(end);
+    w.more.classList.toggle("is-end", end);
+    w.more.textContent = "";
+    if (!end) {
+      const spin = document.createElement("span");
+      spin.className = "p-loadmore-spin";
+      spin.setAttribute("aria-hidden", "true");
+      w.more.appendChild(spin);
+    }
+    const text = document.createElement("span");
+    text.className = "p-loadmore-text";
+    text.textContent = end ? w.more.dataset.labelEnd : w.more.dataset.labelLoading;
+    w.more.appendChild(text);
+  }
+
+  function isNear(el) {
+    if (el.hidden) return false;
+    const r = el.getBoundingClientRect();
+    return r.height > 0 && r.top < window.innerHeight + NEAR && r.bottom > -NEAR;
+  }
+
+  function checkWindow(w) {
+    if (w !== win || w.busy || !w.list.isConnected) return;
+    if (w.bottom < w.pages && isNear(w.more)) loadPage(w, w.bottom + 1, true);
+    else if (w.top > 1 && isNear(w.less)) loadPage(w, w.top - 1, false);
+  }
+
+  // the first item on screen and where it is, so a change above it can be balanced by scrolling
+  function anchorOf(w) {
+    for (const el of w.list.children) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom > 0) return { el, top: r.top };
+    }
+    return null;
+  }
+  function keepAnchor(a) {
+    if (!a || !a.el.isConnected) return;
+    const delta = a.el.getBoundingClientRect().top - a.top;
+    if (delta) window.scrollBy({ top: delta, left: 0, behavior: "instant" });
+  }
+
+  function chunk(w, n) { return w.list.querySelectorAll(':scope > [data-chunk="' + n + '"]'); }
+
+  // take out whole pages far off screen (on the side away from where the person is going) while the
+  // list holds more than data-keep items; a page with a ticked checkbox stays
+  function trimWindow(w, fromTop) {
+    const keep = Number(w.more.dataset.keep) || 100;
+    const far = window.innerHeight + NEAR;
+    while (w.list.children.length > keep && w.top < w.bottom) {
+      const n = fromTop ? w.top : w.bottom;
+      const els = chunk(w, n);
+      if (els.length) {
+        const offscreen = fromTop
+          ? els[els.length - 1].getBoundingClientRect().bottom < -far
+          : els[0].getBoundingClientRect().top > window.innerHeight + far;
+        if (!offscreen || Array.from(els).some((el) => el.querySelector("input[data-select-item]:checked"))) return;
+        const a = anchorOf(w);
+        els.forEach((el) => el.remove());
+        keepAnchor(a);
+      }
+      if (fromTop) w.top += 1;
+      else w.bottom -= 1;
+    }
+  }
+
+  function loadPage(w, n, after) {
+    w.busy = true;
+    const base = w.more.dataset.url || "?";
+    const url = base + (base.endsWith("?") ? "" : "&") + "page=" + n;
+    let retryIn = 0;
+    fetch(url, { credentials: "same-origin", headers: { Accept: "text/html" } })
+      .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+      .then((html) => {
+        if (w !== win || !w.list.isConnected) return;
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const got = doc.querySelector("#p-more[data-scroll-window]");
+        const src = doc.querySelector(w.more.dataset.items);
+        if (got) w.pages = Number(got.dataset.pages) || w.pages;
+        if (!got || !src || Number(got.dataset.page) !== n) { // the list got shorter meanwhile
+          if (after) w.pages = Math.min(w.pages, w.bottom);
+          renderWindow(w);
+          return;
+        }
+        const seen = new Set(Array.from(w.list.querySelectorAll("input[data-select-item]"), (i) => i.value));
+        const frag = document.createDocumentFragment();
+        const added = [];
+        Array.from(src.children).forEach((el) => {
+          const id = el.querySelector("input[data-select-item]");
+          if (id && seen.has(id.value)) return; // products moved between pages since the first load
+          const node = document.adoptNode(el);
+          node.dataset.chunk = String(n);
+          added.push(node);
+          frag.appendChild(node);
+        });
+        const a = anchorOf(w);
+        if (after) { w.list.appendChild(frag); w.bottom = n; }
+        else { w.list.insertBefore(frag, w.list.firstChild); w.top = n; }
+        keepAnchor(a);
+        if (window.htmx) added.forEach((node) => window.htmx.process(node));
+        trimWindow(w, after);
+        renderWindow(w);
+        roots().forEach(syncSelection);
+      })
+      .catch(() => { retryIn = 4000; }) // offline or a server error: try again a little later
+      .finally(() => {
+        setTimeout(() => { w.busy = false; checkWindow(w); }, retryIn || 50);
+      });
+  }
 
   // An outerHTML swap replaces the target, so the event target may be the detached old node: init the page.
   document.addEventListener("htmx:afterSwap", (e) => initAll(e.target && e.target.isConnected && e.target.querySelectorAll ? e.target : document));

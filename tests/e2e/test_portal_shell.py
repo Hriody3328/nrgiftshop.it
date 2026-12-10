@@ -166,6 +166,61 @@ def test_phone_has_only_the_bottom_bar_and_more_holds_the_account(
     assert not errors, errors
 
 
+@pytest.mark.parametrize("width", [360, 390])
+def test_phone_search_bar_tucks_into_a_corner_button(make_page, e2e_base_url, width) -> None:
+    """Phones: scrolled past the search bar, a search button shows in the top corner; it brings the
+    bar back floating at the top (search focused and wide, no view switch, Filters popover works);
+    the hide button tucks it away again, and at the top of the page the bar is back in its place."""
+    page = make_page(width, 800)
+    errors = _watch_console(page)
+    page.goto(f"{e2e_base_url}/portal/products/", wait_until="networkidle")
+    fab = page.locator("[data-find-open]")
+    bar = page.locator("#p-filterbar")
+    assert fab.is_hidden()
+    page.evaluate("window.scrollTo(0, 900)")
+    fab.wait_for(state="visible")
+    page.wait_for_timeout(300)  # the button grows in (.2 s)
+    box = fab.bounding_box()
+    assert box and box["y"] < 40 and box["x"] + box["width"] > width - 30 and box["width"] >= 44
+    y = page.evaluate("scrollY")
+    fab.click()
+    page.wait_for_function("document.getElementById('p-filterbar').classList.contains('is-float')")
+    assert fab.is_hidden() and page.evaluate("scrollY") == y  # nothing under it moved
+    page.wait_for_timeout(300)  # the bar slides in (.2 s)
+    top = bar.bounding_box()
+    assert top and top["y"] == 0 and top["x"] == 0 and top["width"] == width  # on the top edge
+    assert page.evaluate("document.activeElement.type") == "search"
+    assert bar.locator(".p-seg").is_hidden()  # no view switch here: the search box takes the room
+    assert (bar.locator(".p-search").bounding_box() or {"width": 0})["width"] > width / 2
+    for sel in ("[data-filters-toggle]", "[data-find-close]"):
+        for b in bar.locator(sel).all():
+            r = b.bounding_box()
+            assert r and r["width"] >= 44 and r["height"] >= 44, sel
+    bar.locator("[data-filters-toggle]").click()
+    assert page.locator("#p-filters.is-pop").is_visible()
+    page.keyboard.press("Escape")
+    assert page.locator("#p-filters.is-pop").count() == 0
+    assert "is-float" in (bar.get_attribute("class") or "")  # Escape closed only the popover
+    bar.locator("[data-find-close]").click()
+    fab.wait_for(state="visible")
+    assert "is-float" not in (bar.get_attribute("class") or "")
+    page.evaluate("window.scrollTo(0, 0)")
+    fab.wait_for(state="hidden")
+    # a search from the floating bar goes to the top: bar in its place, text and caret kept
+    page.evaluate("window.scrollTo(0, 900)")
+    fab.wait_for(state="visible")
+    fab.click()
+    box = bar.locator(".p-search input")
+    with page.expect_response(lambda r: "q=zzqx" in r.url):
+        box.press_sequentially("zzqx", delay=40)
+    page.wait_for_function("scrollY === 0")
+    page.wait_for_function("!document.getElementById('p-filterbar').classList.contains('is-float')")
+    assert fab.is_hidden() and box.input_value() == "zzqx"
+    assert page.evaluate("document.activeElement.name") == "q"
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    assert not errors, errors
+
+
 def test_phone_products_toolbar_is_one_row_with_a_filter_popover(make_page, e2e_base_url) -> None:
     """Phone: search, Table | Site view and the filter button share one row; the filter button
     opens a popover (filters, Select, Export); a tap outside only closes it."""
@@ -314,30 +369,46 @@ def test_product_list_has_numbered_pages(make_page, e2e_base_url) -> None:
 
 @pytest.mark.parametrize("view", ["table", "site"])
 def test_phone_list_loads_more_while_scrolling(make_page, e2e_base_url, view) -> None:
-    """Phones: no numbered pager; the next page's rows are appended when the end comes into view,
-    each product once, the URL stays, and the end says how many were shown."""
+    """Phones: no numbered pager; the next page is appended when the end comes near, the URL stays
+    and the end says how many were shown. Past data-keep items the pages far above are taken out
+    and come back when scrolling up. (data-keep is 100; one page here, so demo data is enough.)"""
     page = make_page(390, 844)
     errors = _watch_console(page)
     page.goto(f"{e2e_base_url}/portal/products/?view={view}", wait_until="networkidle")
     total = int(page.locator(".p-count").inner_text())
-    if total <= 20:
-        pytest.skip("needs more than 20 products (run seed_demo)")
-    url = page.url
     items = "#p-rows > tr" if view == "table" else "#grid > li"
-    first = page.locator(items).count()
-    assert first < total
+    per = page.locator(items).count()
+    if total <= 2 * per:
+        pytest.skip("needs more than two pages of products (run seed_demo)")
+    url = page.url
     assert not page.locator(".p-pager").is_visible()
-    for _ in range(30):
-        if page.locator(items).count() >= total:
+    page.evaluate(f"document.getElementById('p-more').dataset.keep = '{per}'")
+    ids_js = "els => els.map(e => e.value)"
+    first_ids = page.locator(f"{items} input[data-select-item]").evaluate_all(ids_js)
+    seen: list[str] = []
+    most = 0
+    for _ in range(200):
+        shown = page.locator(f"{items} input[data-select-item]").evaluate_all(ids_js)
+        seen += [i for i in shown if i not in seen]
+        most = max(most, len(shown))
+        if "is-end" in (page.locator("#p-more").get_attribute("class") or ""):
             break
-        page.locator("#p-more").scroll_into_view_if_needed()
-        page.wait_for_timeout(300)
-    ids = page.locator(f"{items} input[data-select-item]").evaluate_all(
-        "els => els.map(e => e.value)"
-    )
-    assert len(ids) == total and len(set(ids)) == total
-    assert page.url == url
+        page.evaluate("window.scrollBy(0, 500)")
+        page.wait_for_timeout(120)
+    assert len(seen) == total  # every product came by, once
     assert str(total) in page.locator("#p-more").inner_text()
+    assert most < total  # pages far above were taken out on the way down
+    assert page.locator(".p-loadless").count() == 1
+    # back to the top: the first page comes back, nothing is shown twice
+    for _ in range(200):
+        if page.evaluate("window.scrollY") == 0 and page.locator(".p-loadless").is_hidden():
+            break
+        page.evaluate("window.scrollBy(0, -500)")
+        page.wait_for_timeout(120)
+    shown = page.locator(f"{items} input[data-select-item]").evaluate_all(ids_js)
+    assert shown[: len(first_ids)] == first_ids
+    assert len(shown) == len(set(shown))
+    assert page.url == url
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert not errors, errors
 

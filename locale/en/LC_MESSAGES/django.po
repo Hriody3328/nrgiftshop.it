@@ -1875,3 +1875,15 @@ msgstr "All %(total)s products shown"
 #: templates/portal/products/list.html
 msgid "Name or SKU"
 msgstr "Name or SKU"
+
+#: templates/portal/products/_more.html
+msgid "Loading previous products…"
+msgstr "Loading previous products…"
+
+#: templates/portal/products/list.html
+msgid "Search and filters"
+msgstr "Search and filters"
+
+#: templates/portal/products/list.html
+msgid "Hide search"
+msgstr "Hide search"

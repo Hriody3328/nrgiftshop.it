@@ -169,19 +169,20 @@ def test_list_has_a_numbered_pager(owner_client, fast_products):
 
 @pytest.mark.django_db
 def test_phone_scroll_loader_points_at_the_next_page(owner_client, fast_products):
-    """Phones append the next page's rows (#p-more, hidden from 768 px by CSS).
+    """Phones load pages while scrolling (#p-more, hidden from 768 px by CSS; catalogue.js reads its
+    data-*): the list URL without a page, this page, the page count, and the window size of 100.
     The last page says that every product is shown."""
     fast_products(45)
     first = owner_client.get(url("product_list"), {"sort": "price"}).content.decode()
-    assert 'id="p-rows"' in first and 'id="p-more"' in first
-    assert 'hx-trigger="intersect once"' in first and 'hx-select-oob="#p-more"' in first
-    assert 'hx-target="#p-rows"' in first and 'hx-select="#p-rows > tr"' in first
-    assert "page=2" in first and "sort=price" in first
+    assert 'id="p-rows"' in first and 'id="p-more"' in first and "data-scroll-window" in first
+    assert 'data-items="#p-rows"' in first and 'data-keep="100"' in first
+    assert 'data-page="1" data-pages="3"' in first
+    assert 'data-url="/portal/products/?sort=price"' in first
     site = owner_client.get(url("product_list"), {"view": "site"}).content.decode()
-    assert 'hx-target="#grid"' in site
+    assert 'data-items="#grid"' in site
     last = owner_client.get(url("product_list"), {"page": 3}).content.decode()
-    assert 'hx-trigger="intersect once"' not in last
-    assert 'class="p-loadmore is-end"' in last and "45" in last
+    assert 'class="p-loadmore is-end"' in last and 'data-page="3"' in last
+    assert "Tutti i 45 prodotti mostrati" in last  # Italian is the default language
 
 
 @pytest.mark.django_db
