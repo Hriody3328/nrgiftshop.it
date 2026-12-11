@@ -65,6 +65,7 @@ SORT_CHOICES = [
     ("-created", _lazy("Newest first")),
 ]
 VIEW_KEY = "products.view"
+EDIT_LAYOUT_KEY = "products.edit_layout"  # "page" (looks like the shop page) or "form"
 PER_PAGE_KEY = "products.per_page"  # rows per page (20 / 30 / 50 / 100 / 500), saved per user
 LIST_URL_NAME = "portal:product_list"
 
@@ -190,6 +191,18 @@ def product_view_pref(request: HttpRequest, **kwargs: int | str) -> HttpResponse
 
 
 @require_role(Role.OWNER, Role.STAFF)
+@require_POST
+def product_edit_layout_pref(request: HttpRequest, **kwargs: int | str) -> HttpResponse:
+    try:
+        portal_services.set_preference(
+            current_user(request), EDIT_LAYOUT_KEY, request.POST.get("layout", "")
+        )
+    except InvalidPreferenceError:
+        return HttpResponseBadRequest("Unknown layout.")
+    return redirect(safe_next(request, reverse(LIST_URL_NAME)))
+
+
+@require_role(Role.OWNER, Role.STAFF)
 @require_GET
 def product_export(request: HttpRequest, **kwargs: int | str) -> HttpResponse:
     form = ProductFilterForm(request.GET)
@@ -236,6 +249,7 @@ def _form_page(
         "stale": stale and product is not None,
         "single": form.single_variant,
         "has_price": "price" in form.fields,
+        "layout": portal_services.get_preference(current_user(request), EDIT_LAYOUT_KEY),
     }
     if product is not None:
         only = selectors.single_variant(product)

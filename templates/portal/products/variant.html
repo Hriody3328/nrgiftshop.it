@@ -14,7 +14,9 @@
   {% csrf_token %}
   <section class="p-section">
     {% for name in form.option_fields %}{% for field in form %}{% if field.name == name %}{% include "portal/products/_field.html" with field=field %}{% endif %}{% endfor %}{% endfor %}
+    <div class="p-pair">
     {% include "portal/products/_field.html" with field=form.sku %}
+    {% include "portal/products/_field.html" with field=form.weight_g %}
     {% if form.price %}
     {% include "portal/products/_field.html" with field=form.price %}
     {% include "portal/products/_field.html" with field=form.compare_at_price %}
@@ -23,7 +25,7 @@
       <p class="p-readonly">{% translate "Price set by the owner" %}{% if variant and variant.price %}: <strong>{{ variant.price|money:LANGUAGE_CODE }}</strong>{% endif %}</p>
     </div>
     {% endif %}
-    {% include "portal/products/_field.html" with field=form.weight_g %}
+    </div>
     {% include "portal/products/_field.html" with field=form.low_stock_threshold %}
   </section>
 

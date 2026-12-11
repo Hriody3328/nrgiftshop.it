@@ -40,6 +40,7 @@ P = ("product_id",)
 ROUTES = [
     ("product_list", "get", False, ()),
     ("product_view_pref", "post", False, ()),
+    ("product_edit_layout_pref", "post", False, ()),
     ("product_per_page_pref", "post", False, ()),
     ("product_export", "get", False, ()),
     ("product_bulk", "post", False, ()),

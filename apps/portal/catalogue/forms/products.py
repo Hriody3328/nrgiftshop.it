@@ -196,6 +196,9 @@ class ProductForm(OwnerPriceMixin, forms.Form):
                     required=False,
                     help_text=help_text,
                 )
+        # The fields sit in several page columns, outside the <form> element: bind them to it.
+        for field in self.fields.values():
+            field.widget.attrs["form"] = "product-form"
 
     @staticmethod
     def initial_for(product: Product, default: Variant | None, *, single_variant: bool) -> dict:

@@ -125,8 +125,8 @@ def test_en_missing_pill_and_counts(owner_client, owner):
     products.create_product(actor=owner, category=cat, name_it="Rosa", price=Decimal("5.00"))
     html = owner_client.get(LIST).content.decode()
     assert html.count(gt("EN missing")) == 1
-    assert re.search(r"<span>\s*1 prodotto\s*</span>", html)
-    assert re.search(r"<span>\s*0 prodotti\s*</span>", html)
+    assert re.search(r"<span[^>]*>\s*1 prodotto\s*</span>", html)
+    assert re.search(r"<span[^>]*>\s*0 prodotti\s*</span>", html)
 
 
 # T26

@@ -1887,3 +1887,53 @@ msgstr "Search and filters"
 #: templates/portal/products/list.html
 msgid "Hide search"
 msgstr "Hide search"
+
+msgid "Add photo"
+msgstr ""
+
+msgid "Camera or gallery"
+msgstr ""
+
+msgid "values"
+msgstr ""
+
+msgid "Product page, as customers see it. Fill it in right here."
+msgstr ""
+
+msgid "Badges"
+msgstr ""
+
+msgid "Settings (not shown on the page)"
+msgstr ""
+
+msgid "Screen layout"
+msgstr ""
+
+msgid "Page"
+msgstr ""
+
+msgid "Form"
+msgstr ""
+
+msgid "Looks like the shop page. Unsaved changes are lost."
+msgstr ""
+
+msgid "Plain form, one card per topic. Unsaved changes are lost."
+msgstr ""
+
+msgid ""
+"The order here is the order in the shop. Use the arrows to move one up or "
+"down."
+msgstr ""
+
+msgid "Names"
+msgstr ""
+
+msgid "Change photo"
+msgstr ""
+
+msgid "Visible"
+msgstr ""
+
+msgid "Order"
+msgstr ""

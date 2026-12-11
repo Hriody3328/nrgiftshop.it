@@ -1,5 +1,5 @@
 # Resume
-_Last updated: 2026-12-10 (portal shell redesign committed and pushed)_
+_Last updated: 2026-12-11 (product edit page, category screens; e2e not re-run)_
 
 ## Current goal
 Build NR Gift Shop: dynamic Django shop (IT/EN, PayPal, offers, coupons, reviews, returns) + mobile-first staff portal (orders, payment ledger, FIFO stock, profit reports), matching web-demo-templates/.
@@ -126,3 +126,17 @@ BRD v0.1 (docs/BRD/00–12) approved. Decisions 0001–0005 accepted. docs/ROADM
 - Not in git on purpose: `docs/user pass.txt` (untracked, may hold passwords).
 - Open: CSV export decimal format question; first GitHub Actions run; plan-003 Storefront (write, build
   only on the user's go); makemessages/compilemessages on a PC with gettext; `.mcp.json` question.
+
+## 2026-12-11 — product edit page v3, category screens, slim top bar
+- Product edit (`templates/portal/products/edit.html`) has two layouts, chosen per user with the **Page | Form** switch in the top bar (preference `products.edit_layout`, POST `portal:product_edit_layout_pref`, default `page`):
+  - `page`: looks like the shop product page (gallery with a big first photo + add-photo tile, "Shop › category" select, New/Bestseller ticks, big name, short text, price box, options & variants panel, SKU/weight, then description/contents/origin). One IT|EN switch for all texts. Settings (status, classification, shop card) sit in a row below.
+  - `form`: the earlier two-column card layout (kept on purpose, the user asked).
+  - Fields carry `form="product-form"` (set in `ProductForm.__init__`) so they can sit anywhere on the page; the single Save is `button[type=submit][form=product-form]`.
+  - Switching layout reloads the page: unsaved edits are lost (said in the tooltip).
+- Photos: the add-photo tile is part of the grid and uploads on change (no Upload click). Options & variants panel and variant page restyled. `.p-c-variants` is a container (`container-type: inline-size`), its inline grids react to its own width.
+- Categories / occasions / recipients: list = cards (photo, IT name + EN name, count, ↑↓), 2 columns ≥1024; form = Names card + Image card (preview via FileReader/`data:` because CSP has no `blob:`; `[data-imgbox]` in catalogue.js) + Shop card; **Save, Cancel and Delete are in the top bar** (`button[form=term-form]`). The Delete confirm page is unchanged.
+- Sticky top bar `.p-edithead` is slim (desktop fine pointer 41 px, touch keeps 44 px taps), title is one line with ellipsis.
+- Product page design is built from BRD 01 §2; match it with the real shop page when plan-003 is built.
+- Checks: ruff clean; `apps/portal` unit tests 450+ passed. `test_bulk_activate_reports_skipped_with_reason` fails only in a full run (passes alone): cause not investigated.
+- **e2e NOT run after these changes** (the 8001 server needs the throwaway-DB URL; the agent must not read `.env`). Run: start `manage.py runserver 8001 --noreload` with `DATABASE_URL` pointing at `nrgift_e2e`, then `E2E_BASE_URL=http://localhost:8001 pytest tests/e2e -m mobile --browser-channel chrome`. Tests touched: `tests/e2e/test_catalogue_forms_ui.py` (photo upload without a click, category Save selector).
+- Not done: reviewer / security-auditor on sidebar v2 + edit page v2 (photo upload, image delete, layout pref); independent architect review of plan-002 price/delete rules; Lighthouse; Delete confirm page restyle.

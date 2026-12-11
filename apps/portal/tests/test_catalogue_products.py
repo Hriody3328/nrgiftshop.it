@@ -1085,3 +1085,15 @@ def test_bulk_preview_problem_is_translated(owner_client, make_product):
         html = response.content.decode()
         assert gt("The new price must be above zero.") in html or "sopra zero" in html
         assert "The new price must be above zero." not in html
+
+
+@pytest.mark.django_db
+def test_edit_layout_choice_is_saved_and_changes_the_screen(owner_client, make_product):
+    product = make_product("Rosa")
+    edit = url("product_edit", product_id=product.pk)
+    assert 'class="p-pdp"' in owner_client.get(edit).content.decode()  # default: shop-page look
+    response = owner_client.post(url("product_edit_layout_pref"), {"layout": "form", "next": edit})
+    assert response.status_code == 302 and response["Location"] == edit
+    html = owner_client.get(edit).content.decode()
+    assert 'class="p-pdp"' not in html and "p-c-texts" in html
+    assert owner_client.post(url("product_edit_layout_pref"), {"layout": "x"}).status_code == 400

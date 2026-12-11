@@ -1,11 +1,11 @@
 {% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}{% with options=product.options.all variants=product.variants.all %}
 <section class="p-section" id="panel-variants">
-  <h2 class="p-h2">{% translate "Options & variants" %}</h2>
+  <h2 class="p-h2">{% translate "Options & variants" %} <span class="p-count">{{ variants|length }}</span></h2>
   {% include "portal/products/_banner.html" %}
 
   {% for opt in options %}
   <div class="p-option">
-    <p class="p-optionhead"><strong>{{ opt.name_it }}</strong>{% if opt.name_en %} <span class="help">EN: {{ opt.name_en }}</span>{% endif %}</p>
+    <p class="p-optionhead"><strong>{{ opt.name_it }}</strong>{% if opt.name_en %}<span class="p-en">EN · {{ opt.name_en }}</span>{% endif %}<span class="p-en">{{ opt.values.all|length }} {% translate "values" %}</span></p>
     <ul class="p-valuechips">
       {% for v in opt.values.all %}
       <li class="p-vchip"><span>{{ v.value_it }}{% if v.value_en %} <small>/ {{ v.value_en }}</small>{% endif %}</span>
@@ -13,8 +13,8 @@
       </li>
       {% endfor %}
     </ul>
-    <details class="p-more">
-      <summary>{% translate "Edit this option" %}</summary>
+    <details class="p-more p-optedit">
+      <summary class="p-editbtn">{% translate "Edit this option" %}</summary>
       <form class="p-inline" method="post" action="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-post="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-target="#panel-variants" hx-swap="outerHTML">
         {% csrf_token %}<input type="hidden" name="op" value="rename">
         <div class="fld"><label for="on-it-{{ opt.pk }}">{% translate "Name (IT)" %}</label><input id="on-it-{{ opt.pk }}" type="text" name="name_it" value="{{ opt.name_it }}" maxlength="60" required></div>
@@ -71,14 +71,14 @@
 
   <div class="p-actions">
     {% if options %}
-    <a class="btn btn-line" href="{% url 'portal:product_variant_new' product.pk %}">+ {% translate "Add variant" %}</a>
+    <a class="btn btn-line p-addvar" href="{% url 'portal:product_variant_new' product.pk %}">+ {% translate "Add variant" %}</a>
     <form method="post" action="{% url 'portal:product_variants_generate' product.pk %}" hx-post="{% url 'portal:product_variants_generate' product.pk %}" hx-target="#panel-variants" hx-swap="outerHTML">{% csrf_token %}<button class="btn btn-line" type="submit">{% translate "Generate missing variants" %}</button></form>
     {% endif %}
   </div>
 
   {% if options|length < 2 %}
   <details class="p-more">
-    <summary>+ {% translate "Add an option" %}</summary>
+    <summary class="p-addbtn">+ {% translate "Add an option" %}</summary>
     <form class="p-inline" method="post" action="{% url 'portal:product_option_add' product.pk %}" hx-post="{% url 'portal:product_option_add' product.pk %}" hx-target="#panel-variants" hx-swap="outerHTML">
       {% csrf_token %}
       <div class="fld"><label for="no-it">{% translate "Option name (IT)" %}</label><input id="no-it" type="text" name="name_it" maxlength="60" required placeholder="Taglia"></div>

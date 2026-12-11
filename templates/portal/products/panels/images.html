@@ -2,7 +2,6 @@
 <section class="p-section" id="panel-images">
   <h2 class="p-h2">{% translate "Photos" %} <span class="p-count">{{ images|length }} / {{ max_images }}</span></h2>
   {% include "portal/products/_banner.html" %}
-  {% if images %}
   <ul class="p-thumbs">
     {% for img in images %}
     <li class="p-thumbcell">
@@ -23,16 +22,22 @@
       </details>
     </li>
     {% endfor %}
+    {% if images|length < max_images %}
+    <li class="p-thumbcell p-addtile">
+      <form class="p-upload" method="post" enctype="multipart/form-data" action="{% url 'portal:product_image_add' product.pk %}" hx-post="{% url 'portal:product_image_add' product.pk %}" hx-encoding="multipart/form-data" hx-trigger="change, submit" hx-target="#panel-images" hx-swap="outerHTML">
+        {% csrf_token %}
+        <label class="p-addbox" for="image-file">
+          <svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <strong>{% translate "Add photo" %}</strong>
+          <small>{% translate "Camera or gallery" %}</small>
+        </label>
+        <input id="image-file" class="p-file sr-only" type="file" name="image" accept="image/*" required>
+        <button class="btn btn-line p-upbtn" type="submit">{% translate "Upload" %}</button>
+      </form>
+    </li>
+    {% endif %}
   </ul>
-  {% else %}<p class="help">{% translate "No photos yet. An online product needs at least one." %}</p>{% endif %}
-
-  {% if images|length < max_images %}
-  <form class="p-upload" method="post" enctype="multipart/form-data" action="{% url 'portal:product_image_add' product.pk %}" hx-post="{% url 'portal:product_image_add' product.pk %}" hx-encoding="multipart/form-data" hx-trigger="change, submit" hx-target="#panel-images" hx-swap="outerHTML">
-    {% csrf_token %}
-    <label class="lbl" for="image-file">{% translate "Add a photo (camera or gallery)" %}</label>
-    <input id="image-file" class="p-file" type="file" name="image" accept="image/*" required>
-    <button class="btn btn-line" type="submit">{% translate "Upload" %}</button>
-  </form>
-  {% else %}<p class="help">{% translate "Photo limit reached. Remove one to add another." %}</p>{% endif %}
+  {% if not images %}<p class="help">{% translate "No photos yet. An online product needs at least one." %}</p>{% endif %}
+  {% if images|length >= max_images %}<p class="help">{% translate "Photo limit reached. Remove one to add another." %}</p>{% endif %}
 </section>
 {% endwith %}

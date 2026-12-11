@@ -1922,3 +1922,57 @@ msgstr "Cerca e filtri"
 #: templates/portal/products/list.html
 msgid "Hide search"
 msgstr "Nascondi ricerca"
+
+msgid "Add photo"
+msgstr "Aggiungi foto"
+
+msgid "Camera or gallery"
+msgstr "Fotocamera o galleria"
+
+msgid "values"
+msgstr "valori"
+
+msgid "Product page, as customers see it. Fill it in right here."
+msgstr "Pagina prodotto, come la vedono i clienti. Compilala qui."
+
+msgid "Badges"
+msgstr "Etichette"
+
+msgid "Settings (not shown on the page)"
+msgstr "Impostazioni (non visibili nella pagina)"
+
+msgid "Screen layout"
+msgstr "Layout della schermata"
+
+msgid "Page"
+msgstr "Pagina"
+
+msgid "Form"
+msgstr "Modulo"
+
+msgid "Looks like the shop page. Unsaved changes are lost."
+msgstr "Come la pagina del negozio. Le modifiche non salvate vanno perse."
+
+msgid "Plain form, one card per topic. Unsaved changes are lost."
+msgstr ""
+"Modulo semplice, una scheda per argomento. Le modifiche non salvate vanno "
+"perse."
+
+msgid ""
+"The order here is the order in the shop. Use the arrows to move one up or "
+"down."
+msgstr ""
+"L'ordine qui è l'ordine nel negozio. Usa le frecce per spostare in su o in "
+"giù."
+
+msgid "Names"
+msgstr "Nomi"
+
+msgid "Change photo"
+msgstr "Cambia foto"
+
+msgid "Visible"
+msgstr "Visibile"
+
+msgid "Order"
+msgstr "Ordine"

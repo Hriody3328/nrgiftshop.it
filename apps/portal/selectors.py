@@ -7,8 +7,15 @@ PER_PAGE_CHOICES = ("20", "30", "50", "100", "500")  # rows per page on portal l
 REGISTRY: dict[str, frozenset[str]] = {
     "products.view": frozenset({"table", "site"}),
     "products.per_page": frozenset(PER_PAGE_CHOICES),
+    "products.edit_layout": frozenset(
+        {"page", "form"}
+    ),  # edit screen: shop-page look or plain form
 }
-DEFAULTS: dict[str, str] = {"products.view": "table", "products.per_page": "20"}
+DEFAULTS: dict[str, str] = {
+    "products.view": "table",
+    "products.per_page": "20",
+    "products.edit_layout": "page",
+}
 
 
 def get_preference(user: User, key: str) -> str:

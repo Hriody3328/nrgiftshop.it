@@ -36,6 +36,11 @@
 - [ ] plan-006 WP7 Reconcile job & alerts
 - [ ] plan-006 WP8 Security test suite T01–T36
 
+- [ ] Run the full e2e on the throwaway DB after the 2026-12-11 UI changes (see RESUME)
+- [ ] reviewer + security-auditor on sidebar v2 and product edit page v3
+- [ ] Investigate flaky `test_bulk_activate_reports_skipped_with_reason` (fails only in a full run)
+- [ ] Restyle the category Delete confirm page
+
 ## Done
 - [x] Analyse demo templates
 - [x] /x-init workspace

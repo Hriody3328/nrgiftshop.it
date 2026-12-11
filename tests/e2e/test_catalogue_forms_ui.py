@@ -185,8 +185,7 @@ def test_product_create_edit_options_image_and_delete(
         page.set_input_files(
             "#image-file", {"name": "e2e.png", "mimeType": "image/png", "buffer": png_bytes()}
         )
-        page.get_by_role("button", name=re.compile("Upload|Carica")).click()
-        page.wait_for_selector("#panel-images img")
+        page.wait_for_selector("#panel-images img")  # the add-photo box uploads by itself
         assert page.locator("#panel-images img").count() >= 1
 
         # a file that is not an image is refused and not stored
@@ -194,7 +193,6 @@ def test_product_create_edit_options_image_and_delete(
         page.set_input_files(
             "#image-file", {"name": "bad.png", "mimeType": "image/png", "buffer": b"not an image"}
         )
-        page.get_by_role("button", name=re.compile("Upload|Carica")).click()
         page.wait_for_load_state("networkidle")
         assert page.locator("#panel-images img").count() == count_before
 
@@ -254,7 +252,7 @@ def test_category_create_edit_validate_and_delete(
     new_url = f"{e2e_base_url}/portal/categories/category/new/"
     page.goto(new_url, wait_until="networkidle")
     no_browser_validation(page, "form.p-form")
-    page.locator("form.p-form button[type='submit']").click()  # empty name
+    page.locator("button[type='submit'][form='term-form']").click()  # empty name
     page.wait_for_load_state("networkidle")
     assert page.locator(".err").count() >= 1
 
@@ -264,7 +262,7 @@ def test_category_create_edit_validate_and_delete(
         "#id_image", {"name": "c.png", "mimeType": "image/png", "buffer": png_bytes()}
     )
     with page.expect_navigation():
-        page.locator("form.p-form button[type='submit']").click()
+        page.locator("button[type='submit'][form='term-form']").click()
     page.goto(f"{e2e_base_url}/portal/categories/", wait_until="networkidle")
     assert page.get_by_text(unique).count() >= 1
     link = page.locator(f"a:has-text('{unique}')").first
@@ -277,7 +275,7 @@ def test_category_create_edit_validate_and_delete(
     page.fill("#id_name_it", f"{unique} bis")
     page.fill("#id_slug", unique.lower())
     with page.expect_navigation():
-        page.locator("form.p-form button[type='submit']").click()
+        page.locator("button[type='submit'][form='term-form']").click()
     page.goto(f"{e2e_base_url}/portal/categories/", wait_until="networkidle")
     assert page.locator(f"a:has-text('{unique}')").count() == 2
 

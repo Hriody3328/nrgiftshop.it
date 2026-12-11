@@ -453,6 +453,19 @@
 
   // An outerHTML swap replaces the target, so the event target may be the detached old node: init the page.
   document.addEventListener("htmx:afterSwap", (e) => initAll(e.target && e.target.isConnected && e.target.querySelectorAll ? e.target : document));
+  /* ---- image box: show the chosen picture before saving ---- */
+  document.addEventListener("change", (e) => {
+    const input = e.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== "file") return;
+    const box = input.closest("[data-imgbox]");
+    const img = box && box.querySelector("[data-imgprev]");
+    const file = input.files && input.files[0];
+    if (!img || !file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();  /* data: URL, because the CSP allows data: but not blob: images */
+    reader.onload = () => { img.src = String(reader.result); img.hidden = false; };
+    reader.readAsDataURL(file);
+  });
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => initAll(document));
   else initAll(document);
 })();
