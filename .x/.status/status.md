@@ -9,4 +9,4 @@
 | plan-006 PayPal integration | planned | 2026-12-09 | v2.1 (aligned with plan-005 v2); build after plan-005 |
 | plan-002 Catalogue | built, pushed (19e01b3) | 2026-12-10 | WP0–WP7 built; review + security fixes applied; 673 pytest passed; Chrome e2e 21/21; Lighthouse and Caddy/CI unverified |
 | Portal shell redesign + sidebar v2 | built, pushed (889c6dc, a5207f5) | 2026-12-10 | not yet reviewed by reviewer / security-auditor |
-| Portal products/categories UI (2026-12-10..11) | built, committed | 2026-12-11 | list v5, phone scroll window, edit page Page/Form layouts, category screens; e2e not re-run after 2026-12-11 changes; not reviewed by reviewer / security-auditor |
+| Portal products/categories UI (2026-12-10..11) | built, committed | 2026-12-11 | list v5, phone scroll window, edit page Page/Form layouts, category screens; e2e 71 passed on 2026-12-11; not reviewed by reviewer / security-auditor |

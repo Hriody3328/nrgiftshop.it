@@ -273,6 +273,7 @@ def test_category_create_edit_validate_and_delete(
     # the same slug again is made unique by the app (slug-2), never a crash or a clash
     page.goto(new_url, wait_until="networkidle")
     page.fill("#id_name_it", f"{unique} bis")
+    page.locator("details.p-more summary").click()  # the slug sits under "Advanced"
     page.fill("#id_slug", unique.lower())
     with page.expect_navigation():
         page.locator("button[type='submit'][form='term-form']").click()
