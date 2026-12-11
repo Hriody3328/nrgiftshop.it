@@ -26,6 +26,8 @@ ICONS: dict[str, str] = {
     "reports-profit": "trend", "reports-rate-change": "swap",
     "settings-payments": "card", "settings-shipping": "pin", "settings-shop": "store",
     "users": "user-shield", "telegram": "send", "ai-chat": "chat", "activity-log": "history",
+    "new-purchase": "cart", "record-payment": "cash", "new-offer": "percent",
+    "new-coupon": "ticket", "new-product": "gift", "counter-sale-new": "receipt",
 }  # fmt: skip
 
 

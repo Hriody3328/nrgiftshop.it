@@ -453,6 +453,28 @@
 
   // An outerHTML swap replaces the target, so the event target may be the detached old node: init the page.
   document.addEventListener("htmx:afterSwap", (e) => initAll(e.target && e.target.isConnected && e.target.querySelectorAll ? e.target : document));
+  /* ---- a required field inside a hidden tab: open that tab, so the browser can show its message ---- */
+  document.addEventListener("invalid", (e) => {
+    const field = e.target;
+    const panel = field instanceof Element ? field.closest("[data-tab-panel]") : null;
+    if (!panel || !panel.hidden) return;
+    const group = panel.closest("[data-tabs]");
+    if (!group) return;
+    selectTab(group, panel.dataset.tabPanel);
+    setTimeout(() => { try { field.focus(); if (field.reportValidity) field.reportValidity(); } catch (_) { /* not focusable */ } }, 0);
+  }, true);
+
+  /* ---- layout switch on the product page: typed changes are lost, so ask first ---- */
+  let editDirty = false;
+  document.addEventListener("input", (e) => {
+    if (e.target instanceof Element && e.target.closest(".p-edit-cols")) editDirty = true;
+  });
+  document.addEventListener("click", (e) => {
+    const btn = e.target instanceof Element ? e.target.closest(".p-layoutseg button") : null;
+    if (!btn || !editDirty) return;
+    if (!window.confirm(btn.dataset.confirm || "Unsaved changes will be lost. Continue?")) e.preventDefault();
+  });
+
   /* ---- image box: show the chosen picture before saving ---- */
   document.addEventListener("change", (e) => {
     const input = e.target;

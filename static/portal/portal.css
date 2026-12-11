@@ -1603,9 +1603,9 @@ html[data-theme=dark] .p-tabs-pill button[aria-selected=true] { background: var(
 .p-c-variants .p-valuechips { margin: 0 0 6px; gap: 6px; }
 .p-c-variants .p-vchip { min-height: 36px; padding-left: 12px; gap: 0; background: var(--card); font-size: 13.5px; font-weight: 500; border-color: var(--bd); }
 .p-c-variants .p-vchip small { color: var(--muted); font-weight: 400; }
-.p-c-variants .p-vchip button { width: 36px; height: 36px; color: var(--muted); }
+.p-c-variants .p-vchip button { width: 44px; height: 44px; color: var(--muted); }
 .p-c-variants .p-vchip button:hover { color: var(--danger); background: var(--tint); }
-.p-more > .p-editbtn, .p-more > .p-addbtn, .p-editbtn, .p-addbtn { display: inline-flex; width: auto; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--bd); border-radius: 999px; background: var(--card); color: var(--ink) !important; font-size: 13.5px !important; font-weight: 600 !important; cursor: pointer; list-style: none; transition: border-color .15s, background .15s; }
+.p-more > .p-editbtn, .p-more > .p-addbtn, .p-editbtn, .p-addbtn { display: inline-flex; width: auto; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--bd); border-radius: 999px; background: var(--card); color: var(--ink) !important; font-size: 13.5px !important; font-weight: 600 !important; cursor: pointer; list-style: none; transition: border-color .15s, background .15s; }
 .p-editbtn::-webkit-details-marker, .p-addbtn::-webkit-details-marker { display: none; }
 .p-editbtn:hover, .p-addbtn:hover { border-color: var(--red-t); background: var(--tint); }
 .p-editbtn::before { content: "\270E"; font-size: 14px; color: var(--red-t); }
@@ -1651,7 +1651,8 @@ html.js .p-upbtn { display: none; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .p-c-variants .p-vchip { min-height: 28px; font-size: 12.5px; }
   .p-c-variants .p-vchip button { width: 28px; height: 28px; }
-  .p-editbtn, .p-addbtn { min-height: 30px; font-size: 12.5px !important; }
+  .p-editbtn, .p-addbtn, .p-more > .p-editbtn, .p-more > .p-addbtn { min-height: 30px; font-size: 12.5px !important; }
+  .p-pdp-cat select { min-height: 34px; font-size: 13px; }
   .p-c-variants .p-inline .btn { min-height: 34px; }
   .p-c-variants .p-variant-tools .btn { min-height: 28px; font-size: 12px; }
   .p-c-variants .p-variant-tools .btn.p-danger { width: 28px; }
@@ -1688,7 +1689,7 @@ html.js .p-upbtn { display: none; }
 .p-pdp-cat { flex: 1 1 auto; min-width: 0; max-width: 280px; }
 .p-pdp-cat .fld { margin: 0; }
 .p-pdp-cat label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.p-pdp-cat select { min-height: 40px; font-size: 14px; }
+.p-pdp-cat select { min-height: 44px; font-size: 16px; }
 .p-pdp-badges { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 4px; }
 .p-pdp-badges .fld { margin: 0; }
 .p-pdp-badges .chk span { font-size: 13px; }
@@ -1828,3 +1829,29 @@ html.js .p-upbtn { display: none; }
   .p-edithead { margin-bottom: 10px; }
   .p-edithead .p-h1 { font-size: 20px; }
 }
+
+/* delete confirmation pages (product, category, occasion, recipient) */
+.p-confirm { max-width: 540px; margin: 8px auto 0; padding: 22px; border-radius: 16px; }
+.p-confirm .p-h1 { margin: 0 0 8px; font-size: 21px; overflow-wrap: anywhere; }
+.p-confirm .p-text, .p-confirm p { margin: 0 0 10px; }
+.p-confirm .p-alert { margin: 12px 0; }
+.p-confirm-ico { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 12px; border-radius: 50%; background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+.p-confirm-ico.is-warn { background: var(--tint); color: var(--red-t); }
+.p-confirm-ico .pi { width: 26px; height: 26px; }
+.p-confirm .p-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.p-confirm .p-actions form { margin: 0; }
+.p-confirm .p-actions .btn { min-height: 48px; }
+@media (max-width: 479px) { .p-confirm .p-actions .btn, .p-confirm .p-actions form { flex: 1 1 100%; } }
+
+/* touch screens (tablets, touch laptops) at desktop widths keep 44 px taps (D0009, review finding) */
+@media (min-width: 1024px) and (pointer: coarse) {
+  .p-side-toggle, .p-themebtn { width: 44px; height: 44px; flex-basis: 44px; }
+  .p-side-nav > .p-link, .p-ghead, .p-kids .p-link, .p-side-foot .p-profile-btn,
+  .p-side-foot .p-profile-menu > a, .p-profile-row { min-height: 44px; }
+  .p-side-foot .p-lang button { min-width: 44px; height: 44px; }
+  html[data-side=collapsed] .p-side-nav > .p-link, html[data-side=collapsed] .p-ghead { width: 48px; min-height: 48px; }
+  html[data-side=collapsed] .p-kids .p-link { min-height: 44px; }
+}
+
+/* without JS the group buttons do nothing: keep every group open */
+html:not(.js) .p-kids { display: block; }

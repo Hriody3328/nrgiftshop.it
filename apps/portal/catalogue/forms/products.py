@@ -345,6 +345,20 @@ class VariantForm(OwnerPriceMixin, forms.Form):
     )
     image = forms.ModelChoiceField(ProductImage.objects.none(), required=False)
     active = forms.BooleanField(label=_("Active"), required=False)
+    # When the page was loaded: a variant saved since then must not be overwritten by this form.
+    loaded_at = forms.CharField(widget=forms.HiddenInput, required=False)
+
+    def clean_loaded_at(self) -> datetime | None:
+        raw = self.cleaned_data.get("loaded_at", "")
+        if not raw:
+            return None
+        try:
+            value = datetime.fromisoformat(raw)
+        except ValueError as exc:
+            raise forms.ValidationError(_("Reload the page and try again.")) from exc
+        if value.tzinfo is None:
+            raise forms.ValidationError(_("Reload the page and try again."))
+        return value
 
     def __init__(self, *args: Any, product: Product, owner: bool, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -372,6 +386,7 @@ class VariantForm(OwnerPriceMixin, forms.Form):
             "low_stock_threshold": variant.low_stock_threshold,
             "image": variant.image_id,
             "active": variant.active,
+            "loaded_at": variant.updated_at.isoformat(),
             "price": variant.price,
             "compare_at_price": variant.compare_at_price,
         }

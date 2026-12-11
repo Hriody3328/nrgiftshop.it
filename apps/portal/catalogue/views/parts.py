@@ -296,8 +296,14 @@ def product_variant_edit(
         return _variant_page(request, form, product_id, variant, status=422)
     changes = form.variant_kwargs()
     changes["active"] = bool(form.cleaned_data.get("active"))
+    loaded_at = form.cleaned_data.get("loaded_at")
+    if loaded_at is None:  # an edit form always carries it
+        form.add_error("loaded_at", _("Reload the page and try again."))
+        return _variant_page(request, form, product_id, variant, status=422)
     try:
-        variants.update_variant(variant, actor=current_user(request), **changes)
+        variants.update_variant(
+            variant, actor=current_user(request), expected_updated_at=loaded_at, **changes
+        )
     except ValidationFailed as exc:
         add_service_errors(form, exc.errors, error_lines(exc))
         return _variant_page(request, form, product_id, variant, status=422)

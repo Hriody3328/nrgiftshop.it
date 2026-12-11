@@ -106,3 +106,29 @@ def test_oversize_amounts_are_a_validation_error_not_a_500(text):
 
 def test_largest_storable_amount_is_accepted():
     assert prices.parse_money("99999999,99") == Decimal("99999999.99")
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["99999999.995", "100000000", "1" + "0" * 40, "+1,240", "-1.240", "1.2,3", "12,34.56", "1e3"],
+)
+def test_parse_money_refuses_overflow_signed_ambiguity_and_bad_groups(text):
+    """Review finding M2: nothing that would overflow numeric(10,2) or be read two ways."""
+    with pytest.raises(ValidationFailed):
+        prices.parse_money(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("99999999.99", "99999999.99"), ("+49,90", "49.90"), ("-5", "-5.00"), ("1,240.50", "1240.50")],
+)
+def test_parse_money_keeps_valid_amounts_and_signs(text, expected):
+    assert prices.parse_money(text) == Decimal(expected)
+
+
+@pytest.mark.parametrize("bad", [Decimal("123456789"), Decimal("NaN"), Decimal("Infinity")])
+def test_service_refuses_amounts_that_do_not_fit(owner, make_product, bad):
+    variant = make_product().variants.get()
+    with pytest.raises(ValidationFailed):
+        prices.set_variant_price(variant, bad, None, actor=owner)
+    assert Variant.objects.get(pk=variant.pk).price == Decimal("10.00")

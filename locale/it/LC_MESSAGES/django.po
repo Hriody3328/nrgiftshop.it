@@ -1976,3 +1976,11 @@ msgstr "Visibile"
 
 msgid "Order"
 msgstr "Ordine"
+
+msgid "%(counter)s value"
+msgid_plural "%(counter)s values"
+msgstr[0] "%(counter)s valore"
+msgstr[1] "%(counter)s valori"
+
+msgid "Unsaved changes will be lost. Continue?"
+msgstr "Le modifiche non salvate andranno perse. Continuare?"

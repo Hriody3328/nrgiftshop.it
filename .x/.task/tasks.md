@@ -37,9 +37,10 @@
 - [ ] plan-006 WP8 Security test suite T01–T36
 
 - [x] Full e2e after the 2026-12-11 UI changes: 71 passed
-- [ ] reviewer + security-auditor on sidebar v2 and product edit page v3
-- [ ] Investigate flaky `test_bulk_activate_reports_skipped_with_reason` (fails only in a full run)
-- [ ] Restyle the category Delete confirm page
+- [x] reviewer + security-auditor on sidebar v2 and product edit page v3 (2026-12-11, fixes applied)
+- [x] Independent architect review of plan-002 price/delete rules (2026-12-11); owner questions in .ai-suggest-me/plan-002-review-2026-12-11.md
+- [x] flaky `test_bulk_activate_reports_skipped_with_reason` fixed (language leak)
+- [x] Restyle the delete confirm pages
 
 ## Done
 - [x] Analyse demo templates

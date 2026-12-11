@@ -114,7 +114,8 @@ def respond_panel(
     if is_htmx(request):
         context = {**panel_context(request, product_id), **(extra or {})}
         context["error_lines"] = error_lines(exc) if exc else []
-        context["oob"] = True
+        # Refresh the page's `loaded_at` only if the page was current before this action.
+        context["oob"] = getattr(request, "page_in_sync", True)
         status = status_for(exc) if exc else 200
         return render(request, f"portal/products/panels/{panel}.html", context, status=status)
     if exc is not None:

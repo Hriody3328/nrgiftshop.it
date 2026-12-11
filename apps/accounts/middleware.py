@@ -17,6 +17,9 @@ class PortalLanguageMiddleware:
         if request.path.startswith(PORTAL_PREFIXES) and user.is_authenticated:
             language = getattr(user, "language", None)
             if language:
-                translation.activate(language)
                 request.LANGUAGE_CODE = language
+                # `override` puts the previous language back, so it cannot leak to the next request
+                # (or, in tests, to the next test that runs on the same thread).
+                with translation.override(language):
+                    return self.get_response(request)
         return self.get_response(request)

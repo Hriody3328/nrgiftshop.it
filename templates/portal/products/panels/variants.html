@@ -5,7 +5,7 @@
 
   {% for opt in options %}
   <div class="p-option">
-    <p class="p-optionhead"><strong>{{ opt.name_it }}</strong>{% if opt.name_en %}<span class="p-en">EN · {{ opt.name_en }}</span>{% endif %}<span class="p-en">{{ opt.values.all|length }} {% translate "values" %}</span></p>
+    <p class="p-optionhead"><strong>{{ opt.name_it }}</strong>{% if opt.name_en %}<span class="p-en">EN · {{ opt.name_en }}</span>{% endif %}<span class="p-en">{% with n=opt.values.all|length %}{% blocktranslate count counter=n %}{{ counter }} value{% plural %}{{ counter }} values{% endblocktranslate %}{% endwith %}</span></p>
     <ul class="p-valuechips">
       {% for v in opt.values.all %}
       <li class="p-vchip"><span>{{ v.value_it }}{% if v.value_en %} <small>/ {{ v.value_en }}</small>{% endif %}</span>

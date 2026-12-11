@@ -12,6 +12,7 @@
 
 <form class="p-edit-page p-narrow" method="post" action="">
   {% csrf_token %}
+  {% if variant %}{{ form.loaded_at }}{% endif %}
   <section class="p-section">
     {% for name in form.option_fields %}{% for field in form %}{% if field.name == name %}{% include "portal/products/_field.html" with field=field %}{% endif %}{% endfor %}{% endfor %}
     <div class="p-pair">

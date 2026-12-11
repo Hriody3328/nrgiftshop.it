@@ -12,8 +12,8 @@
     <form class="p-seg p-layoutseg" method="post" action="{% url 'portal:product_edit_layout_pref' %}" aria-label="{% translate 'Screen layout' %}">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <button type="submit" name="layout" value="page" title="{% translate 'Looks like the shop page. Unsaved changes are lost.' %}"{% if layout == "page" %} class="on" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}><span>{% translate "Page" %}</span></button>
-      <button type="submit" name="layout" value="form" title="{% translate 'Plain form, one card per topic. Unsaved changes are lost.' %}"{% if layout != "page" %} class="on" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}><span>{% translate "Form" %}</span></button>
+      <button type="submit" name="layout" value="page" data-confirm="{% translate 'Unsaved changes will be lost. Continue?' %}" title="{% translate 'Looks like the shop page. Unsaved changes are lost.' %}"{% if layout == "page" %} class="on" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}><span>{% translate "Page" %}</span></button>
+      <button type="submit" name="layout" value="form" data-confirm="{% translate 'Unsaved changes will be lost. Continue?' %}" title="{% translate 'Plain form, one card per topic. Unsaved changes are lost.' %}"{% if layout != "page" %} class="on" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}><span>{% translate "Form" %}</span></button>
     </form>
     {% if product %}
     <details class="p-menu">
@@ -33,13 +33,12 @@
 
 {% if stale %}<div class="p-alert" role="alert"><p>{% translate "This product was changed by someone else after you opened it. Nothing was saved." %}{% if product %} <a href="{% url 'portal:product_edit' product.pk %}">{% translate "Reload the latest version" %}</a>{% endif %}</p></div>{% endif %}
 {% include "portal/products/_banner.html" %}
-{% if form.errors %}<div class="p-alert" role="alert"><p>{% translate "Please check the fields marked in red." %}</p>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+{% if form.errors %}<div class="p-alert" role="alert"><p>{% translate "Please check the fields marked in red." %}</p>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for e in form.loaded_at.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
 
 <div class="p-edit-cols{% if layout != "page" %} is-form{% endif %}">
   <form id="product-form" class="p-form-shell" method="post" action="{% if product %}{% url 'portal:product_edit' product.pk %}{% else %}{% url 'portal:product_new' %}{% endif %}">
     {% csrf_token %}
     {{ form.loaded_at }}
-    {% for e in form.loaded_at.errors %}<p class="err">{{ e }}</p>{% endfor %}
     {% if single and product %}{{ form.variant_id }}{{ form.variant_loaded_at }}{% endif %}
   </form>
 

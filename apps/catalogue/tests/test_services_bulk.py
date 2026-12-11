@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import pytest
 from django.core import signing
+from django.utils import translation
 
 from apps.audit.models import ActivityLog
 from apps.catalogue.errors import (
@@ -26,7 +27,9 @@ def _price(product) -> Decimal | None:
 def test_bulk_activate_reports_skipped_with_reason(owner, make_product, photo):
     ready, no_photo = make_product("A"), make_product("B")
     photo(ready)
-    result = bulk.bulk_set_active([ready.pk, no_photo.pk, 99999], True, actor=owner)
+    # The reasons are translated: pin Italian, so a leaked language cannot change them.
+    with translation.override("it"):
+        result = bulk.bulk_set_active([ready.pk, no_photo.pk, 99999], True, actor=owner)
     assert result.done == [ready.pk]
     reasons = dict(result.skipped)
     assert "foto" in reasons[no_photo.pk] and reasons[99999] == "Non trovato."

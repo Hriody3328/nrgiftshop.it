@@ -11,6 +11,9 @@
 
   document.addEventListener("htmx:configRequest", (event) => {
     event.detail.headers["X-CSRFToken"] = csrfToken();
+    // The product edit page tells the server which version it was loaded from (see PageStateMiddleware).
+    const loaded = document.getElementById("id_loaded_at");
+    if (loaded && loaded.value) event.detail.headers["X-Loaded-At"] = loaded.value;
   });
 
   // While a request is in flight the triggering button is disabled (no double submit).

@@ -3,6 +3,7 @@
 {% block title %}{% translate "Delete product" %}{% endblock %}
 {% block content %}
 <div class="p-confirm">
+  <span class="p-confirm-ico{% if blockers %} is-warn{% endif %}" aria-hidden="true"><svg class="pi" viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.5M10.3 4.5 2.8 17.5a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.5a2 2 0 0 0-3.4 0z"/></svg></span>
   <h1 class="p-h1">{% translate "Delete this product?" %}</h1>
   <p class="p-text"><strong>{{ product.name_it }}</strong></p>
   {% if blockers %}

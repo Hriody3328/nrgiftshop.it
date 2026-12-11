@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 from django.db import transaction
 from django.db.models import Max, ProtectedError, Q, RestrictedError
+from django.utils import timezone
 from django.utils.translation import gettext, gettext_noop
 
 from ..errors import (
@@ -87,7 +88,7 @@ def add_option(
         for i, (it, en) in enumerate(vals)
     ]
     field = f"value{option.position}"
-    Variant.objects.filter(product=locked).update(**{field: created[0]})
+    Variant.objects.filter(product=locked).update(**{field: created[0]}, updated_at=timezone.now())
     log(actor, "catalogue.option_added", object_id=locked.pk, data={"option_id": option.pk})  # type: ignore[arg-type]
     return option
 
@@ -136,7 +137,7 @@ def remove_option(option: ProductOption, *, actor: Actor | None) -> None:
             gettext_noop("Variants would become identical."),
             reasons=[gettext_noop("Delete the extra variants first.")],
         )
-    variants.update(**{f"value{option.position}": None})
+    variants.update(**{f"value{option.position}": None}, updated_at=timezone.now())
     option.delete()
     log(actor, "catalogue.option_removed", object_id=option.product_id, data={"position": highest})  # type: ignore[arg-type]
 

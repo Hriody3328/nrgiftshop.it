@@ -1937,3 +1937,11 @@ msgstr ""
 
 msgid "Order"
 msgstr ""
+
+msgid "%(counter)s value"
+msgid_plural "%(counter)s values"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Unsaved changes will be lost. Continue?"
+msgstr ""

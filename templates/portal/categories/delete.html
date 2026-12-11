@@ -2,8 +2,9 @@
 {% load i18n %}
 {% block title %}{% translate "Delete" %} {{ term.name_it }}{% endblock %}
 {% block content %}
-<div class="p-head"><h1 class="p-h1">{% translate "Delete" %} &quot;{{ term.name_it }}&quot;?</h1></div>
-<div class="p-section">
+<div class="p-confirm">
+  <span class="p-confirm-ico{% if blocked %} is-warn{% endif %}" aria-hidden="true"><svg class="pi" viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.5M10.3 4.5 2.8 17.5a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.5a2 2 0 0 0-3.4 0z"/></svg></span>
+  <h1 class="p-h1">{% translate "Delete" %} &quot;{{ term.name_it }}&quot;?</h1>
   {% if blocked %}
   <div class="p-alert" role="alert">
     {% blocktranslate count n=count %}This category has {{ n }} product. Move or deactivate it first.{% plural %}This category has {{ n }} products. Move or deactivate them first.{% endblocktranslate %}

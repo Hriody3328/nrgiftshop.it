@@ -14,7 +14,7 @@ from django.utils.translation import gettext as gt
 from apps.audit.models import ActivityLog
 from apps.catalogue import hooks
 from apps.catalogue.models import Product, ProductImage, Variant
-from apps.catalogue.services import images, options, products
+from apps.catalogue.services import images, options, prices, products
 from apps.portal.models import PortalPreference
 
 from .catalogue_fixtures import *  # noqa: F403
@@ -621,6 +621,7 @@ def test_options_values_generate_and_variant_pages(owner_client, staff_client, m
     saved = owner_client.post(
         url("product_variant_edit", product_id=product.pk, variant_id=variant.pk),
         {
+            "loaded_at": variant.updated_at.isoformat(),
             "value1": variant.value1_id,
             "sku": "BOX-2",
             "price": "12,00",
@@ -790,7 +791,13 @@ def test_stale_variant_sku_and_weight_are_not_reverted_by_staff(
     variant = product.variants.get()
     owner_client.post(
         url("product_variant_edit", product_id=product.pk, variant_id=variant.pk),
-        {"sku": "ROSA-9", "weight_g": "250", "low_stock_threshold": "3", "price": "10,00"},
+        {
+            "loaded_at": variant.updated_at.isoformat(),
+            "sku": "ROSA-9",
+            "weight_g": "250",
+            "low_stock_threshold": "3",
+            "price": "10,00",
+        },
     )
     response = staff_client.post(url("product_edit", product_id=product.pk), old_form)
     assert response.status_code == 409
@@ -1097,3 +1104,81 @@ def test_edit_layout_choice_is_saved_and_changes_the_screen(owner_client, make_p
     html = owner_client.get(edit).content.decode()
     assert 'class="p-pdp"' not in html and "p-c-texts" in html
     assert owner_client.post(url("product_edit_layout_pref"), {"layout": "x"}).status_code == 400
+
+
+@pytest.mark.django_db
+def test_panel_action_keeps_stale_loaded_at_so_save_is_refused(
+    owner_client, make_product, make_upload, owner
+):
+    """If someone else saved after this page loaded, a panel action must not refresh the page's
+    `loaded_at`: the next Save then gets a 409 instead of overwriting their changes."""
+    product = make_product("Rosa")
+    images.add_product_image(product, make_upload(), actor=owner)
+    target = url("product_active", product_id=product.pk)
+    page_loaded_at = Product.objects.get(pk=product.pk).updated_at.isoformat()
+    # a current page: the refresh is sent
+    ok = owner_client.post(target, {"active": "1"}, HTTP_X_LOADED_AT=page_loaded_at, **HX)
+    assert 'hx-swap-oob="true"' in ok.content.decode()
+    # now the page is stale (someone else changed the product after it was loaded)
+    stale_value = page_loaded_at
+    Product.objects.filter(pk=product.pk).update(name_it="Changed by B")
+    Product.objects.get(pk=product.pk).save()  # bumps updated_at
+    stale = owner_client.post(target, {"active": "0"}, HTTP_X_LOADED_AT=stale_value, **HX)
+    assert stale.status_code == 200
+    assert 'hx-swap-oob="true"' not in stale.content.decode()
+    # without the header (plain posts, older pages) nothing changes
+    plain = owner_client.post(target, {"active": "1"}, **HX)
+    assert 'hx-swap-oob="true"' in plain.content.decode()
+
+
+@pytest.mark.django_db
+def test_old_variant_form_cannot_undo_a_newer_price(owner_client, owner, make_product):
+    """Review finding H1: a variant form loaded before a price change (bulk or another tab) is
+    refused with 409 and the newer price stays."""
+    product = make_product("Rosa", price=Decimal("20.00"))
+    variant = product.variants.get()
+    target = url("product_variant_edit", product_id=product.pk, variant_id=variant.pk)
+    html = owner_client.get(target).content.decode()
+    old_loaded_at = variant.updated_at.isoformat()
+    assert f'value="{old_loaded_at}"' in html
+    prices.set_variant_price(variant, "22.00", None, actor=owner)
+    stale = owner_client.post(
+        target,
+        {
+            "loaded_at": old_loaded_at,
+            "weight_g": "5",
+            "low_stock_threshold": "3",
+            "price": "20.00",
+            "active": "on",
+        },
+    )
+    assert stale.status_code == 409
+    variant.refresh_from_db()
+    assert variant.price == Decimal("22.00")
+    missing = owner_client.post(
+        target, {"weight_g": "5", "low_stock_threshold": "3", "price": "20.00", "active": "on"}
+    )
+    assert missing.status_code == 422
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("layout", ["page", "form"])
+def test_each_product_field_is_rendered_once_and_bound_to_the_form(
+    owner_client, owner, make_product, layout
+):
+    """Review test gap: fields sit outside the <form>, so each must carry form="product-form"
+    in both layouts (a dropped checkbox would quietly save False)."""
+    product = make_product("Rosa")
+    assert owner_client.post(url("product_edit_layout_pref"), {"layout": layout}).status_code == 302
+    html = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    for name in (
+        "name_it", "name_en", "short_it", "description_it", "contents_it", "origin_it",
+        "category", "is_new", "is_bestseller_pin", "price", "sku", "weight_g", "loaded_at",
+    ):  # fmt: skip
+        tags = re.findall(rf'<(?:input|select|textarea)[^>]*\bname="{name}"[^>]*>', html)
+        if name == "loaded_at":  # the hidden stamp sits inside the form itself
+            assert len(tags) == 1, (layout, name)
+            continue
+        # other panels have their own forms with fields of the same name (e.g. "no-it" option form)
+        bound = [t for t in tags if 'form="product-form"' in t]
+        assert len(bound) == 1, (layout, name, len(bound))

@@ -9,6 +9,7 @@ from typing import Any
 
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError, RestrictedError
+from django.utils import timezone
 from django.utils.translation import gettext, gettext_noop
 
 from apps.core.money import quantize_money
@@ -291,10 +292,11 @@ def set_default_variant(variant: Variant, *, actor: Actor | None) -> Variant:
     lock_product(variant.product_id)
     fresh = _reload(variant)  # the copy loaded before the lock may be stale
     if not fresh.is_default:
+        # `update()` skips auto_now: bump updated_at by hand so an open edit form goes stale
         Variant.objects.filter(product_id=variant.product_id, is_default=True).update(
-            is_default=False
+            is_default=False, updated_at=timezone.now()
         )
-        Variant.objects.filter(pk=variant.pk).update(is_default=True)
+        Variant.objects.filter(pk=variant.pk).update(is_default=True, updated_at=timezone.now())
         variant.is_default = True
         log(
             actor,  # type: ignore[arg-type]
@@ -337,7 +339,7 @@ def delete_variant(variant: Variant, *, actor: Actor | None) -> None:
     if was_default:
         first = siblings.order_by("id").first()
         if first is not None:
-            Variant.objects.filter(pk=first.pk).update(is_default=True)
+            Variant.objects.filter(pk=first.pk).update(is_default=True, updated_at=timezone.now())
     log(actor, "catalogue.variant_deleted", object_id=product.pk, data=data)  # type: ignore[arg-type]
 
 

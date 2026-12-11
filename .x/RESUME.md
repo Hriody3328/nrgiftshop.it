@@ -141,3 +141,17 @@ BRD v0.1 (docs/BRD/00–12) approved. Decisions 0001–0005 accepted. docs/ROADM
 - e2e after these changes: `-m mobile --browser-channel chrome` **71 passed** (2026-12-11, fresh DB `nrgift_e2e_run`, port 8001). One test (`test_variant_form_adds_a_variant_for_the_option_values`) failed once in a partial run and passed alone and in the full rerun: timing flake. Category e2e test now opens "Advanced" before filling the slug.
 - How the e2e server ran without reading `.env`: `.x/.tmp/e2e_settings.py` (git-ignored) = dev settings with `DATABASES['default']['NAME']='nrgift_e2e_run'`; created with `CREATE DATABASE` through Django as role nrgift, then `migrate`, `createcachetable`, `create_owner --email e2e-owner@example.it --password E2e-Owner-Pass-12345`, `seed_demo_catalogue --images=placeholder`; run `PYTHONPATH=.x/.tmp DJANGO_SETTINGS_MODULE=e2e_settings manage.py runserver 8001 --noreload`.
 - Not done: reviewer / security-auditor on sidebar v2 + edit page v2 (photo upload, image delete, layout pref); independent architect review of plan-002 price/delete rules; Lighthouse; Delete confirm page restyle.
+
+## 2026-12-11 (later) — plan-002 step 1 finished: reviews and fixes
+- Delete confirm pages (product, category/occasion/recipient) share one look (`.p-confirm`).
+- Flaky `test_bulk_activate_reports_skipped_with_reason`: cause was `PortalLanguageMiddleware` leaving the
+  language active after a request; now `translation.override` (and the test pins Italian).
+- reviewer + security-auditor + architect (independent) ran on the portal diff and the catalogue rules.
+  Fixed: variant edit page stale check (`loaded_at`; `update()` paths bump `updated_at`), HTMX panel
+  actions no longer refresh the page's `loaded_at` when someone else saved (`apps/portal/middleware.py`
+  `PageStateMiddleware`, header `X-Loaded-At` from htmx-setup.js), `parse_money` (round first, sign,
+  groups, exponent, size) and `check_price_pair` limits, 44 px taps on touch, Save with a required field
+  in a hidden IT/EN tab opens that tab, layout switch asks before dropping edits, quick-add icons.
+- Open items and owner questions (H2 label/price rule, 30-day lowest price, hooks for later plans):
+  `.x/.ai-suggest-me/plan-002-review-2026-12-11.md`. No independent architect re-review after the fixes.
+- Checks: `apps` unit 802 passed + 1 skipped, ruff, mypy, lint-imports clean; e2e `-m mobile` 71 passed.

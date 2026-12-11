@@ -19,6 +19,8 @@ PRICE_CHANGED = "catalogue.price_changed"
 _AMBIGUOUS = re.compile(r"\d{1,3}[.,]\d{3}")
 _COMMA_THOUSANDS = re.compile(r"\d{1,3}(,\d{3}){2,}")  # 1,240,500
 MAX_DIGITS_BEFORE_POINT = 8  # numeric(10, 2)
+MAX_AMOUNT = Decimal(10) ** MAX_DIGITS_BEFORE_POINT  # 100000000: the first amount that does not fit
+_DIGITS_AND_MARKS = re.compile(r"[0-9.,]+")
 
 
 def parse_money(text: str) -> Decimal:
@@ -33,9 +35,20 @@ def parse_money(text: str) -> Decimal:
     Raises ValidationFailed.
     """
     cleaned = text.strip().replace("€", "").replace(" ", "").replace("\u00a0", "")
+    sign = ""
+    if cleaned[:1] in ("+", "-"):  # the sign never changes how the digits are read
+        sign, cleaned = cleaned[0], cleaned[1:]
+    invalid = ValidationFailed(errors={"price": [gettext_noop("Enter a valid amount.")]})
+    if not _DIGITS_AND_MARKS.fullmatch(cleaned):  # also refuses exponents like 1e3
+        raise invalid
     if "," in cleaned and "." in cleaned:
         decimal_mark = "." if cleaned.rfind(".") > cleaned.rfind(",") else ","
         thousands = "," if decimal_mark == "." else "."
+        grouped = re.compile(
+            rf"\d{{1,3}}(?:{re.escape(thousands)}\d{{3}})+{re.escape(decimal_mark)}\d+"
+        )
+        if not grouped.fullmatch(cleaned):  # 1.2,3 and 12,34.56 are typing mistakes
+            raise invalid
         cleaned = cleaned.replace(thousands, "").replace(decimal_mark, ".")
     elif _AMBIGUOUS.fullmatch(cleaned):
         raise ValidationFailed(
@@ -45,20 +58,33 @@ def parse_money(text: str) -> Decimal:
         cleaned = cleaned.replace(",", "")
     elif "," in cleaned:
         cleaned = cleaned.replace(",", ".")
-    invalid = ValidationFailed(errors={"price": [gettext_noop("Enter a valid amount.")]})
     try:
-        value = Decimal(cleaned)
-        if not value.is_finite():
-            raise invalid
-        if value.adjusted() >= MAX_DIGITS_BEFORE_POINT:
-            raise ValidationFailed(errors={"price": [gettext_noop("This amount is too large.")]})
-        return quantize_money(value)
+        value = Decimal(sign + cleaned)
     except InvalidOperation as exc:
         raise invalid from exc
+    if not value.is_finite():
+        raise invalid
+    try:
+        value = quantize_money(value)  # round first: 99999999.995 becomes 100000000.00
+    except InvalidOperation as exc:  # too many digits to even round
+        raise ValidationFailed(
+            errors={"price": [gettext_noop("This amount is too large.")]}
+        ) from exc
+    if abs(value) >= MAX_AMOUNT:
+        raise ValidationFailed(errors={"price": [gettext_noop("This amount is too large.")]})
+    return value
 
 
 def _money_or_none(value: Decimal | int | str | None) -> Decimal | None:
-    return None if value is None else quantize_money(value)
+    if value is None:
+        return None
+    try:
+        return quantize_money(value)
+    except InvalidOperation as exc:  # NaN, infinity, or too many digits to round
+        raise ValidationFailed(
+            gettext_noop("Invalid price."),
+            errors={"price": [gettext_noop("Enter a valid amount.")]},
+        ) from exc
 
 
 def _text(value: Decimal | None) -> str | None:
@@ -67,6 +93,13 @@ def _text(value: Decimal | None) -> str | None:
 
 def check_price_pair(price: Decimal | None, compare_at: Decimal | None, *, active: bool) -> None:
     errors: dict[str, list[str]] = {}
+    # Every caller is covered here, not only the portal form: no NaN / infinity, nothing that
+    # would overflow numeric(10, 2) and surface as a database error.
+    for field, amount in (("price", price), ("compare_at_price", compare_at)):
+        if amount is not None and (not amount.is_finite() or abs(amount) >= MAX_AMOUNT):
+            errors[field] = [gettext_noop("This amount is too large.")]
+    if errors:
+        raise ValidationFailed(gettext_noop("Invalid price."), errors=errors)
     if price is not None and price <= 0:
         errors["price"] = [gettext_noop("The price must be greater than zero.")]
     if active and price is None:
