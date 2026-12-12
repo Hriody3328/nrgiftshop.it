@@ -1,0 +1,17 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao{% if user.full_name %} {{ user.full_name }}{% endif %},
+
+sei stato aggiunto al team di NR Gift Shop. Scegli la tua password da questo link (monouso):
+
+{{ password_reset_url }}
+
+Poi accedi con questo indirizzo email{% if username %} oppure con il nome utente: {{ username }}{% endif %}.
+
+Messaggio automatico di NR Gift Shop.{% if SITE_URL %} {{ SITE_URL }}{% endif %}{% else %}Hello{% if user.full_name %} {{ user.full_name }}{% endif %},
+
+you have been added to the NR Gift Shop team. Choose your password with this single-use link:
+
+{{ password_reset_url }}
+
+Then sign in with this email address{% if username %} or with your username: {{ username }}{% endif %}.
+
+Automatic message from NR Gift Shop.{% if SITE_URL %} {{ SITE_URL }}{% endif %}{% endif %}{% endautoescape %}

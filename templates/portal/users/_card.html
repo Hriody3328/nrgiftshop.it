@@ -1,0 +1,17 @@
+{% load i18n %}{% comment %}One user card. Context: `c` (user, initials, is_you).{% endcomment %}
+<li class="p-usercard{% if not c.user.is_active %} is-off{% endif %}">
+  <a class="p-userlink" href="{% url 'portal:user_edit' user_id=c.user.pk %}">
+    <span class="p-avatar" aria-hidden="true">{{ c.initials }}</span>
+    <span class="p-usertext">
+      <strong class="p-username">{{ c.user.full_name|default:c.user.email }}</strong>
+      <span class="p-useremail">{{ c.user.email }}</span>
+      {% if c.user.username %}<span class="p-userlogin">@{{ c.user.username }}</span>{% endif %}
+      <span class="p-userlast">{% translate "Last sign-in" %}: {% if c.user.last_login %}{{ c.user.last_login|date:"d/m/Y" }}{% else %}{% translate "never" %}{% endif %}</span>
+    </span>
+    <span class="p-userpills">
+      <span class="p-pill{% if c.user.role != 'owner' %} warn{% endif %}">{% if c.user.role == 'owner' %}{% translate "Owner" %}{% else %}{% translate "Staff" %}{% endif %}</span>
+      {% if c.is_you %}<span class="p-pill p-you">{% translate "You" %}</span>{% endif %}
+      <span class="p-pill{% if not c.user.is_active %} off{% endif %}">{% if c.user.is_active %}{% translate "Active" %}{% else %}{% translate "Inactive" %}{% endif %}</span>
+    </span>
+  </a>
+</li>

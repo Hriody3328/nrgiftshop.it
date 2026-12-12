@@ -21,7 +21,7 @@ _Links: [D0003 FIFO](../decisions/0003-inventory-costing-fifo.md) · [D0004 ledg
 | `core` | 001 | JobRun, WatchdogIncident (+ tick registry, healthz, watchdog, money helper, private media) |
 | `catalogue` | 002 | Category, Occasion, Recipient, Product, ProductImage, ProductOption, OptionValue, Variant |
 | `stock` | 004 (005 WP6 contract) | Supplier, SupplierCredit, Purchase, PurchaseLine, StockLot, VariantStock, StockReservation, StockMovement, OrderLineLot, DamagedLot |
-| `shop` | 005 | ShopSettings, ShippingMethod, CapZone |
+| `shop` | 017 (tables, shop info, shipping, payments), 005 (remaining fields) | ShopSettings, ShippingMethod, CapZone |
 | `cart` | 005 | Cart, CartItem |
 | `orders` | 005 | Order, OrderLine, **OrderLineCost** (owner-only), OrderEvent |
 | `payments` | 005 (base), 006 (PayPal) | Payment, OrderCredit, PaymentAttempt, RefundAttempt, PayPalWebhookEvent |
@@ -77,12 +77,13 @@ Analytics (Umami / Plausible) runs in its **own database** on the VPS. It holds 
 | **DamagedLot** | variant, lot (origin), qty_in, qty_left, unit_cost, source `return\|adjustment`, return_line (null) | Never sold. Write-off or repair moves it out. |
 | **StockMovement** | variant, kind, qty (signed), lot (null), damaged_lot (null), order_line (null), return_line (null), purchase_line (null), reason, user, at | Append-only. Kinds: `purchase_in, sale_out, return_in, damaged_in, write_off, repair_in, adjust_in, adjust_out, supplier_return`. Reservations are **not** movements. |
 
-## 5. Shop settings and jobs (`shop`, plan-005)
+## 5. Shop settings and jobs (`shop`, plan-017 + plan-005)
+plan-017 builds the three tables and the owner screens. plan-005 later adds its own fields with additive migrations (marked *plan-005* below).
 | Table | Key fields |
 |---|---|
-| **ShopSettings** (singleton) | free_shipping_threshold (60), deposit_pct (30), deposit_min (10), deposit_full_below, auto_confirm_on_deposit (true), pay_later_limit (150), ab_expiry_minutes (30), c_expiry_hours (48), options_enabled, max_open_unpaid (3), refused_deposit_default `keep\|refund`, **purchase_rates_include_vat** (true), return_window_days (30), return_shipping_payer, review_requires_purchase (true), review_pre_approval (false), review_request_days (5), staff_can_hide_reviews (false), low_stock_digest_hour (8), shop info (name, P.IVA, address, phone, hours: Q8) |
-| **ShippingMethod** | code `standard\|express\|pickup`, name_it/en, fee (5.90 / 9.90 / 0), cost_to_shop, cutoff_time, carrier `sendcloud\|own_staff\|none`, active |
-| **CapZone** | kind `express\|cod`, cap |
+| **ShopSettings** (singleton, `id = 1`, CHECK `id = 1`) | *plan-017:* free_shipping_threshold (60; empty = never free), deposit_pct (30), deposit_min (10; CHECK ≥ 1.00 when option B is on), deposit_full_below (0 = off), auto_confirm_on_deposit (true), pay_later_limit (150), **option_a_enabled / option_b_enabled / option_c_enabled** (replace `options_enabled`; A cannot be off in v1), **purchase_rates_include_vat** (true), shop info (shop_name, legal_name, vat_number, address_street / cap / city / province, phone, email, opening_hours_it/en, logo), **one stamp per settings page: shop_info_updated_at, shipping_updated_at, payments_updated_at** (stale-edit check, a save of one page never blocks another). *plan-005:* ab_expiry_minutes (30), c_expiry_hours (48), max_open_unpaid (3), refused_deposit_default `keep\|refund`, return_window_days (30), return_shipping_payer, review_requires_purchase (true), review_pre_approval (false), review_request_days (5), staff_can_hide_reviews (false), low_stock_digest_hour (8) |
+| **ShippingMethod** | code `standard\|express\|pickup` (3 fixed rows, unique), name_it/en, fee (5.90 / 9.90 / 0), cutoff_time, active, sort, updated_at (plan-017); cost_to_shop, carrier `sendcloud\|own_staff\|none` (plan-005) |
+| **CapZone** | kind `express\|cod`, cap (5 digits); UNIQUE (kind, cap). An empty list is fail-closed. |
 | **JobRun** (`core`, plan-001) | task (registry name), started_at, finished_at, ok, detail | One row per task run; each registry task has its own `max_age` (default 10 min; PayPal reconcile 30 min). Pruned after 14 days. `shop_tick` holds a PostgreSQL advisory lock so runs never overlap. |
 | **WatchdogIncident** (`core`, plan-001) | task, opened_at, alerted_at, closed_at | Partial unique: one open incident per task. The **watchdog container** alerts the owner by calling the mail and Telegram adapters **directly** (not the outbox, which needs the tick). `/healthz` returns 503 for an outside uptime monitor. |
 

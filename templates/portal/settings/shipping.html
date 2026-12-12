@@ -1,0 +1,29 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Shipping" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/settings.css' %}">{% endblock %}
+{% block content %}
+{% translate "Shipping" as title %}
+{% include "portal/settings/_head.html" %}
+<form id="settings-form" method="post" action="{{ form_action }}" class="p-form p-sform" novalidate>
+  {% csrf_token %}
+  {{ form.loaded_at }}
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Free shipping" %}</h2>
+    {% include "portal/products/_field.html" with field=form.free_shipping_threshold %}
+  </section>
+  {% for card in form.cards %}
+  <section class="p-section">
+    <h2 class="p-h2">{{ card.title }}</h2>
+    <div class="p-pair">
+      {% include "portal/products/_field.html" with field=card.f.name_it %}
+      {% include "portal/products/_field.html" with field=card.f.name_en %}
+    </div>
+    {% include "portal/products/_field.html" with field=card.f.fee %}
+    {% if card.f.cutoff_time %}{% include "portal/products/_field.html" with field=card.f.cutoff_time %}{% endif %}
+    {% include "portal/products/_field.html" with field=card.f.active %}
+    {% if card.code == "express" %}{% include "portal/settings/_caps.html" with field=form.express_caps saved=form.initial.express_caps %}{% endif %}
+  </section>
+  {% endfor %}
+</form>
+{% endblock %}

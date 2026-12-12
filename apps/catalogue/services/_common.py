@@ -6,44 +6,29 @@ from typing import Any
 from django.db import transaction
 from django.db.models.fields.files import FieldFile
 
-from apps.accounts.models import Role, User
+from apps.accounts.actors import SYSTEM, Actor, is_owner, is_portal_user
 from apps.audit.services import log_activity
 
 from ..errors import PermissionDeniedError
 from ..models import Product
 
-
-class _System:
-    """Marker for code running without a person (seed, jobs). May do owner-only things."""
-
-    def __repr__(self) -> str:
-        return "SYSTEM"
-
-
-SYSTEM = _System()
-Actor = User | _System
+__all__ = [
+    "SYSTEM",
+    "Actor",
+    "delete_files_on_commit",
+    "is_owner",
+    "is_portal_user",
+    "lock_product",
+    "log",
+    "require_actor",
+    "require_owner",
+]
 
 
 def require_actor(actor: object) -> None:
     """Refuse None, customers and inactive users. Owner, staff and SYSTEM pass."""
-    if actor is SYSTEM:
-        return
-    if (
-        not isinstance(actor, User)
-        or not actor.is_active
-        or actor.role
-        not in (
-            Role.OWNER,
-            Role.STAFF,
-        )
-    ):
+    if not is_portal_user(actor):
         raise PermissionDeniedError("A staff or owner actor is required.")
-
-
-def is_owner(actor: object) -> bool:
-    return actor is SYSTEM or (
-        isinstance(actor, User) and actor.is_active and actor.role == Role.OWNER
-    )
 
 
 def require_owner(actor: object, what: str = "This action") -> None:

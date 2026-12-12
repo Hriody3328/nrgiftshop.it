@@ -1,0 +1,4 @@
+{% load i18n %}{% comment %}Settings chips + History link. Context: `tabs` (label, url, on), `history_url`.{% endcomment %}
+<nav class="p-chips p-settabs" aria-label="{% translate 'Settings' %}">
+  {% for t in tabs %}<a href="{{ t.url }}"{% if t.on %} class="on" aria-current="page"{% endif %}>{{ t.label }}</a>{% endfor %}
+</nav>

@@ -8,13 +8,23 @@ from .base import SENTRY_DSN, SITE_URL, env
 
 DEBUG = False
 
-_REQUIRED = ("SECRET_KEY", "DATABASE_URL", "ALLOWED_HOSTS", "IP_HASH_SALT", "OWNER_ALERT_EMAIL")
+_REQUIRED = (
+    "SECRET_KEY",
+    "DATABASE_URL",
+    "ALLOWED_HOSTS",
+    "IP_HASH_SALT",
+    "OWNER_ALERT_EMAIL",
+    "SITE_URL",
+)
 _missing = [key for key in _REQUIRED if not env.str(key, default="").strip()]
 if _missing:
     raise ImproperlyConfigured(f"Missing required environment variables: {', '.join(_missing)}")
 
 if env.str("IP_HASH_SALT") == "dev-only-salt":
     raise ImproperlyConfigured("IP_HASH_SALT must not be the development default.")
+
+if not SITE_URL.startswith("https://"):
+    raise ImproperlyConfigured("SITE_URL must start with https:// in production.")
 
 SECRET_KEY = env.str("SECRET_KEY")
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS")

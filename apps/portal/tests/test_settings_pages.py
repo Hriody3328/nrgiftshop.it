@@ -1,0 +1,570 @@
+"""Shop info, Shipping, Payments and History pages (plan-017 V1-V11, A14, A17)."""
+
+import io
+import re
+import time
+from decimal import Decimal
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import translation
+from PIL import Image
+
+from apps.audit.models import ActivityLog
+from apps.portal import menu
+from apps.portal.shopsettings import texts
+from apps.shop.models import CapKind, CapZone, ShippingMethod, ShopSettings
+from apps.shop.services import settings as settings_service
+
+SHOP, SHIPPING, PAYMENTS = (
+    "/portal/settings-shop/",
+    "/portal/settings-shipping/",
+    "/portal/settings-payments/",
+)
+PAGES = [SHOP, SHIPPING, PAYMENTS]
+HISTORY = [f"/portal/settings-{s}/history/" for s in ("shop", "shipping", "payments")]
+PASSWORD = "pw-Str0ng!pass"
+INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)(?![^>]*type=\"application/json\")[^>]*>", re.I)
+STYLE_ATTR = re.compile(r"<[a-z][^>]*\sstyle=", re.I)
+LOADED_AT = re.compile(r'name="loaded_at"[^>]*value="([^"]*)"')
+
+
+@pytest.fixture(autouse=True)
+def public_media(settings, tmp_path):
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+            "OPTIONS": {"location": str(tmp_path / "public"), "base_url": "/media/"},
+        },
+    }
+
+
+@pytest.fixture(autouse=True)
+def seeded(db):
+    """The seeded rows (a transactional test elsewhere may have flushed them)."""
+    ShopSettings.objects.get_or_create(pk=1)
+    for code, fee, sort in (("standard", "5.90", 0), ("express", "9.90", 1), ("pickup", "0.00", 2)):
+        ShippingMethod.objects.get_or_create(
+            code=code,
+            defaults={"name_it": code.title(), "name_en": code.title(), "fee": fee, "sort": sort},
+        )
+
+
+@pytest.fixture
+def owner(make_user):
+    user = make_user("owner@example.test", "owner")
+    user.language = "en"
+    user.save(update_fields=["language"])
+    return user
+
+
+@pytest.fixture
+def owner_client(client, owner):
+    client.force_login(owner)
+    return client
+
+
+def reauth(client) -> None:
+    """Pretend the owner typed the password a moment ago."""
+    session = client.session
+    session["account_authentication_methods_user"] = session["_auth_user_id"]
+    session["account_authentication_methods"] = [
+        {"method": "password", "at": time.time(), "reauthenticated": True}
+    ]
+    session.save()
+
+
+def loaded_at(client, url: str) -> str:
+    html = client.get(url).content.decode()
+    match = LOADED_AT.search(html) or re.search(r'value="([^"]*)"[^>]*name="loaded_at"', html)
+    assert match, "no hidden loaded_at"
+    return match.group(1)
+
+
+def payments_data(stamp: str, **over) -> dict:
+    data = {
+        "loaded_at": stamp,
+        "option_b_enabled": "on",
+        "option_c_enabled": "on",
+        "deposit_pct": "30",
+        "deposit_min": "10.00",
+        "deposit_full_below": "0.00",
+        "auto_confirm_on_deposit": "on",
+        "pay_later_limit": "150.00",
+        "purchase_rates_include_vat": "on",
+        "cod_caps": "",
+    }
+    data.update(over)
+    return {k: v for k, v in data.items() if v is not None}
+
+
+def shipping_data(stamp: str, **over) -> dict:
+    data = {"loaded_at": stamp, "free_shipping_threshold": "60.00", "express_caps": ""}
+    for m in ShippingMethod.objects.all():
+        data[f"{m.code}-name_it"] = m.name_it
+        data[f"{m.code}-name_en"] = m.name_en
+        data[f"{m.code}-fee"] = f"{m.fee:.2f}"
+        data[f"{m.code}-active"] = "on"
+    data.update(over)
+    return {k: v for k, v in data.items() if v is not None}
+
+
+def shop_data(stamp: str, **over) -> dict:
+    data = {
+        "loaded_at": stamp,
+        "shop_name": "NR Gift Shop",
+        "legal_name": "",
+        "vat_number": "",
+        "address_street": "Via Roma 1",
+        "address_cap": "50100",
+        "address_city": "Firenze",
+        "address_province": "fi",
+        "phone": "+39 055 123456",
+        "email": "Info@Example.test",
+        "opening_hours_it": "Lun-Sab 9-19",
+        "opening_hours_en": "Mon-Sat 9-7",
+    }
+    data.update(over)
+    return data
+
+
+def png(side: int = 60) -> SimpleUploadedFile:
+    buf = io.BytesIO()
+    Image.new("RGB", (side, side), (200, 30, 30)).save(buf, format="PNG")
+    return SimpleUploadedFile("logo.png", buf.getvalue(), content_type="image/png")
+
+
+# V1 role matrix
+@pytest.mark.parametrize("url", PAGES + HISTORY)
+def test_anonymous_goes_to_login(client, url):
+    response = client.get(url)
+    assert response.status_code == 302
+    assert response["Location"].startswith("/accounts/login/")
+
+
+@pytest.mark.parametrize("url", PAGES + HISTORY)
+@pytest.mark.parametrize("role", ["customer", "staff"])
+def test_customer_and_staff_get_403(client, make_user, url, role):
+    client.force_login(make_user(f"{role}@example.test", role))
+    assert client.get(url).status_code == 403
+
+
+@pytest.mark.parametrize("url", PAGES + HISTORY)
+def test_owner_gets_200(owner_client, url):
+    assert owner_client.get(url).status_code == 200
+
+
+@pytest.mark.parametrize("url", [SHOP, SHIPPING, PAYMENTS])
+@pytest.mark.parametrize("role", ["customer", "staff"])
+def test_post_is_403_for_others(client, make_user, url, role):
+    client.force_login(make_user(f"{role}@example.test", role))
+    assert client.post(url, {}).status_code == 403
+    assert ShopSettings.objects.get(pk=1).deposit_pct == 30
+
+
+def test_unknown_history_section_is_404(owner_client):
+    assert owner_client.get("/portal/settings-nope/history/").status_code == 404
+
+
+# V2 loaded_at
+@pytest.mark.parametrize(
+    ("url", "stamp"),
+    [
+        (SHOP, "shop_info_updated_at"),
+        (SHIPPING, "shipping_updated_at"),
+        (PAYMENTS, "payments_updated_at"),
+    ],
+)
+def test_loaded_at_is_full_precision(owner_client, url, stamp):
+    assert (
+        loaded_at(owner_client, url) == getattr(ShopSettings.objects.get(pk=1), stamp).isoformat()
+    )
+
+
+# V3 valid POST saves
+def test_payments_save(owner_client):
+    reauth(owner_client)
+    response = owner_client.post(
+        PAYMENTS,
+        payments_data(
+            loaded_at(owner_client, PAYMENTS), deposit_pct="35%", cod_caps="50100, 50122\n50100"
+        ),
+    )
+    assert response.status_code == 302
+    row = ShopSettings.objects.get(pk=1)
+    assert row.deposit_pct == 35
+    assert list(
+        CapZone.objects.filter(kind=CapKind.COD).values_list("cap", flat=True).order_by("cap")
+    ) == [
+        "50100",
+        "50122",
+    ]
+    page = owner_client.get(PAYMENTS)
+    assert "Saved." in page.content.decode()
+    assert "50100\n50122" in page.content.decode()
+
+
+def test_second_identical_save_says_nothing_changed(owner_client):
+    reauth(owner_client)
+    owner_client.post(PAYMENTS, payments_data(loaded_at(owner_client, PAYMENTS), deposit_pct="35"))
+    owner_client.get(PAYMENTS)  # consume the flash
+    owner_client.post(PAYMENTS, payments_data(loaded_at(owner_client, PAYMENTS), deposit_pct="35"))
+    assert "Nothing changed." in owner_client.get(PAYMENTS).content.decode()
+    assert ActivityLog.objects.filter(action="shop.settings_changed").count() == 1
+
+
+def test_shipping_save_with_italian_money(owner_client):
+    reauth(owner_client)
+    response = owner_client.post(
+        SHIPPING,
+        shipping_data(
+            loaded_at(owner_client, SHIPPING),
+            **{
+                "express-fee": "10,90",
+                "express_caps": "50100 50101",
+                "express-cutoff_time": "16:30",
+            },
+        ),
+    )
+    assert response.status_code == 302
+    express = ShippingMethod.objects.get(code="express")
+    assert express.fee == Decimal("10.90")
+    assert express.cutoff_time.strftime("%H:%M") == "16:30"
+    assert CapZone.objects.filter(kind=CapKind.EXPRESS).count() == 2
+    assert 'value="10.90"' in owner_client.get(SHIPPING).content.decode()
+
+
+def test_shop_info_save_normalises(owner_client):
+    response = owner_client.post(SHOP, shop_data(loaded_at(owner_client, SHOP)))
+    assert response.status_code == 302
+    row = ShopSettings.objects.get(pk=1)
+    assert (row.address_province, row.email, row.phone) == (
+        "FI",
+        "info@example.test",
+        "+39055123456",
+    )
+
+
+# V4 ambiguous money
+def test_ambiguous_money_is_422_next_to_the_field(owner_client):
+    reauth(owner_client)
+    response = owner_client.post(
+        PAYMENTS, payments_data(loaded_at(owner_client, PAYMENTS), deposit_min="1,240")
+    )
+    assert response.status_code == 422
+    html = response.content.decode()
+    assert 'class="err"' in html
+    assert "Write decimals with a point" in html
+    assert ShopSettings.objects.get(pk=1).deposit_min == Decimal("10.00")
+
+
+def test_service_error_shows_under_the_field(owner_client):
+    reauth(owner_client)
+    response = owner_client.post(
+        PAYMENTS, payments_data(loaded_at(owner_client, PAYMENTS), deposit_min="0", deposit_pct="0")
+    )
+    assert response.status_code == 422
+    assert "minimum deposit is at least 1.00" in response.content.decode()
+
+
+def test_shipping_field_error_maps_to_method_field(owner_client):
+    reauth(owner_client)
+    response = owner_client.post(
+        SHIPPING, shipping_data(loaded_at(owner_client, SHIPPING), **{"standard-name_it": ""})
+    )
+    assert response.status_code == 422
+    assert response.content.decode().count('class="err"') >= 1
+
+
+def test_bad_cap_list_is_422(owner_client):
+    reauth(owner_client)
+    response = owner_client.post(
+        SHIPPING, shipping_data(loaded_at(owner_client, SHIPPING), express_caps="50100 abc")
+    )
+    assert response.status_code == 422
+    assert "abc" in response.content.decode()
+    assert not CapZone.objects.exists()
+
+
+def test_percent_over_100_is_422(owner_client):
+    reauth(owner_client)
+    response = owner_client.post(
+        PAYMENTS, payments_data(loaded_at(owner_client, PAYMENTS), deposit_pct="101")
+    )
+    assert response.status_code == 422
+
+
+def test_service_error_without_a_field_is_shown(owner_client):
+    reauth(owner_client)
+    data = shipping_data(loaded_at(owner_client, SHIPPING))
+    for code in ("standard", "express", "pickup"):
+        data.pop(f"{code}-active")
+    response = owner_client.post(SHIPPING, data)
+    assert response.status_code == 422
+    html = response.content.decode()
+    assert "Turn on at least one shipping method." in html
+    assert 'role="alert"' in html
+    assert ShippingMethod.objects.filter(active=False).count() == 0
+
+
+# V5 stale
+def test_stale_save_is_409_and_keeps_typed_values(owner_client, owner):
+    reauth(owner_client)
+    stamp = loaded_at(owner_client, PAYMENTS)
+    from apps.shop.services.settings import PaymentsInput
+
+    row = ShopSettings.objects.get(pk=1)
+    settings_service.update_payments(
+        actor=owner,
+        loaded_at=row.payments_updated_at,
+        data=PaymentsInput(
+            option_b_enabled=True,
+            option_c_enabled=True,
+            deposit_pct=40,
+            deposit_min=Decimal("10"),
+            deposit_full_below=Decimal("0"),
+            auto_confirm_on_deposit=True,
+            pay_later_limit=Decimal("150"),
+            purchase_rates_include_vat=True,
+            cod_caps="",
+        ),
+    )
+    response = owner_client.post(PAYMENTS, payments_data(stamp, deposit_pct="55"))
+    assert response.status_code == 409
+    html = response.content.decode()
+    assert "changed by someone else" in html
+    assert 'value="55"' in html
+    assert ShopSettings.objects.get(pk=1).deposit_pct == 40
+
+
+def test_saving_shipping_does_not_make_payments_stale(owner_client):
+    reauth(owner_client)
+    pay_stamp = loaded_at(owner_client, PAYMENTS)
+    owner_client.post(
+        SHIPPING, shipping_data(loaded_at(owner_client, SHIPPING), free_shipping_threshold="70")
+    )
+    assert (
+        owner_client.post(PAYMENTS, payments_data(pay_stamp, deposit_pct="31")).status_code == 302
+    )
+
+
+# V6 missing loaded_at
+@pytest.mark.parametrize("stamp", [None, "", "garbage", "2026-12-11T10:00:00"])
+def test_bad_loaded_at_is_422(owner_client, stamp):
+    reauth(owner_client)
+    data = payments_data("x", loaded_at=stamp)
+    response = owner_client.post(PAYMENTS, data)
+    assert response.status_code == 422
+    assert "Reload the page and try again." in response.content.decode()
+    assert ShopSettings.objects.get(pk=1).deposit_pct == 30
+
+
+# V7 logo
+def test_logo_upload_and_remove(owner_client):
+    data = shop_data(loaded_at(owner_client, SHOP), logo=png())
+    assert owner_client.post(SHOP, data).status_code == 302
+    row = ShopSettings.objects.get(pk=1)
+    assert row.logo.name.startswith("shop/logo/")
+    assert row.logo.name.endswith(".webp")
+    assert 'class="p-imgprev" src="/media/shop/logo/' in owner_client.get(SHOP).content.decode()
+    data = shop_data(loaded_at(owner_client, SHOP), clear_logo="on")
+    assert owner_client.post(SHOP, data).status_code == 302
+    assert not ShopSettings.objects.get(pk=1).logo
+
+
+def test_svg_logo_is_refused(owner_client):
+    svg = SimpleUploadedFile(
+        "x.svg", b"<svg xmlns='http://www.w3.org/2000/svg'/>", content_type="image/svg+xml"
+    )
+    response = owner_client.post(SHOP, shop_data(loaded_at(owner_client, SHOP), logo=svg))
+    assert response.status_code == 422
+    assert "Only JPEG, PNG, GIF and WebP" in response.content.decode()
+    assert not ShopSettings.objects.get(pk=1).logo
+
+
+def test_bad_vat_number_is_422(owner_client):
+    response = owner_client.post(
+        SHOP, shop_data(loaded_at(owner_client, SHOP), vat_number="12345678901")
+    )
+    assert response.status_code == 422
+    assert "check digit" in response.content.decode()
+
+
+# V8 menu
+def test_menu_links_are_real_and_hidden_from_staff(client, make_user):
+    for key in ("settings-shop", "settings-shipping", "settings-payments"):
+        item = next(i for i in menu.all_items() if i.key == key)
+        assert item.path == f"/portal/{key}/"
+    client.force_login(make_user("o@example.test", "owner"))
+    html = client.get("/portal/").content.decode()
+    for url in PAGES:
+        assert f'href="{url}"' in html
+    client.force_login(make_user("s@example.test", "staff"))
+    html = client.get("/portal/").content.decode()
+    for url in PAGES:
+        assert f'href="{url}"' not in html
+
+
+def test_tabs_link_users_through_the_menu_item(owner_client):
+    html = owner_client.get(SHOP).content.decode()
+    assert 'class="p-chips p-settabs"' in html
+    assert 'href="/portal/users/"' in html
+    for url in PAGES:
+        assert f'href="{url}"' in html
+
+
+# V9 CSP
+@pytest.mark.parametrize("url", PAGES + HISTORY)
+def test_no_inline_code(owner_client, url):
+    html = owner_client.get(url).content.decode()
+    assert not INLINE_SCRIPT.search(html)
+    assert not STYLE_ATTR.search(html)
+    assert "hx-on" not in html
+    assert "onclick=" not in html
+
+
+# keyboards and form wiring
+def test_field_attributes_follow_the_keyboard_rules(owner_client):
+    pay = owner_client.get(PAYMENTS).content.decode()
+    assert re.search(r'name="deposit_min"[^>]*inputmode="decimal"', pay) or re.search(
+        r'inputmode="decimal"[^>]*name="deposit_min"', pay
+    )
+    assert re.search(r'<textarea[^>]*name="cod_caps"[^>]*>', pay)
+    textarea = re.search(r"<textarea[^>]*name=\"cod_caps\"[^>]*>", pay).group(0)
+    assert "inputmode" not in textarea
+    assert 'autocapitalize="off"' in textarea
+    assert "one per line or comma-separated" in pay.lower()
+    assert 'action="/portal/settings-payments/"' in pay
+    assert 'form="settings-form"' in pay
+    ship = owner_client.get(SHIPPING).content.decode()
+    assert 'type="time"' in ship
+    info = owner_client.get(SHOP).content.decode()
+    assert 'type="tel"' in info
+    assert 'type="email"' in info
+    assert 'enctype="multipart/form-data"' in info
+
+
+def test_warnings_are_shown(owner_client):
+    html = owner_client.get(PAYMENTS).content.decode()
+    assert "Example: €60.00 order" in html
+    html = owner_client.get(SHIPPING).content.decode()
+    assert "Express is on but has no CAPs" in html
+
+
+def test_warnings_are_translated():
+    with translation.override("it"):
+        assert texts.translate(
+            "Express is on but has no CAPs: it is offered to nobody."
+        ).startswith("Express è attivo")
+        out = texts.translate("Example: €60.00 order -> deposit €18.00 - on delivery €42.00")
+        assert out == "Esempio: ordine da €60.00 -> acconto €18.00 - alla consegna €42.00"
+        assert texts.translate("At most 80 characters.") == "Al massimo 80 caratteri."
+    assert texts.translate("Something else") == "Something else"
+
+
+# V10 queries
+QUERY_CAPS = {SHOP: 9, SHIPPING: 10, PAYMENTS: 10, **dict.fromkeys(HISTORY, 6)}
+
+
+@pytest.mark.parametrize("url", PAGES + HISTORY)
+def test_get_query_counts_are_fixed(owner_client, django_assert_max_num_queries, url):
+    owner_client.get(url)  # warm caches (content types, session)
+    with django_assert_max_num_queries(QUERY_CAPS[url]):
+        owner_client.get(url)
+
+
+@pytest.mark.parametrize(("url", "cap"), [(PAYMENTS, 5), (SHIPPING, 6)])
+def test_domain_queries_of_the_form_pages(owner_client, url, cap):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    owner_client.get(url)
+    with CaptureQueriesContext(connection) as ctx:
+        owner_client.get(url)
+    domain = [q for q in ctx if "shop_" in q["sql"]]
+    assert len(domain) <= cap, [q["sql"][:80] for q in domain]
+
+
+def test_history_queries_do_not_grow(owner_client, owner, django_assert_max_num_queries):
+    for i in range(6):
+        stamp = ShopSettings.objects.get(pk=1).shop_info_updated_at
+        settings_service.update_shop_info(actor=owner, loaded_at=stamp, shop_name=f"Shop {i}")
+    owner_client.get(HISTORY[0])
+    with django_assert_max_num_queries(8):
+        response = owner_client.get(HISTORY[0])
+    assert response.content.decode().count("p-histitem") >= 6
+
+
+# V11 history
+def test_history_shows_old_and_new(owner_client):
+    reauth(owner_client)
+    owner_client.post(
+        PAYMENTS,
+        payments_data(loaded_at(owner_client, PAYMENTS), deposit_pct="35", cod_caps="50100"),
+    )
+    html = owner_client.get(HISTORY[2]).content.decode()
+    assert "30 → 35" in html
+    assert "Deposit (%)" in html
+    assert "added 50100" in html
+    assert "Owner" in html or "owner" in html
+    assert "30 → 35" not in owner_client.get(HISTORY[1]).content.decode()
+
+
+def test_history_empty_state(owner_client):
+    assert "No changes yet." in owner_client.get(HISTORY[1]).content.decode()
+
+
+# A14 / A17 re-authentication
+def test_payments_post_without_recent_reauth_redirects_and_replays(owner_client):
+    stamp = loaded_at(owner_client, PAYMENTS)
+    response = owner_client.post(PAYMENTS, payments_data(stamp, deposit_pct="35"))
+    assert response.status_code == 302
+    assert response["Location"].startswith("/accounts/reauthenticate/")
+    assert "next=/portal/settings-payments/" in response["Location"].replace("%2F", "/")
+    assert ShopSettings.objects.get(pk=1).deposit_pct == 30
+    done = owner_client.post(response["Location"], {"password": PASSWORD})
+    assert done.status_code == 302
+    assert ShopSettings.objects.get(pk=1).deposit_pct == 35
+    assert ActivityLog.objects.filter(action="shop.settings_changed").count() == 1
+
+
+def test_abandoned_reauth_does_not_replay_after_the_page_was_opened(owner_client):
+    stamp = loaded_at(owner_client, PAYMENTS)
+    response = owner_client.post(PAYMENTS, payments_data(stamp, deposit_pct="35"))
+    assert response["Location"].startswith("/accounts/reauthenticate/")
+    assert owner_client.get(PAYMENTS).status_code == 200  # the owner walked away and came back
+    done = owner_client.post(response["Location"], {"password": PASSWORD})
+    assert done.status_code == 302
+    assert ShopSettings.objects.get(pk=1).deposit_pct == 30
+    assert not ActivityLog.objects.filter(action="shop.settings_changed").exists()
+
+
+def test_shipping_post_without_recent_reauth_redirects(owner_client):
+    response = owner_client.post(
+        SHIPPING, shipping_data(loaded_at(owner_client, SHIPPING), free_shipping_threshold="75")
+    )
+    assert response.status_code == 302
+    assert response["Location"].startswith("/accounts/reauthenticate/")
+    assert ShopSettings.objects.get(pk=1).free_shipping_threshold == Decimal("60.00")
+
+
+def test_get_pages_need_no_reauth(owner_client):
+    assert owner_client.get(PAYMENTS).status_code == 200
+    assert owner_client.get(SHIPPING).status_code == 200
+
+
+def test_shop_info_post_needs_no_reauth(owner_client):
+    response = owner_client.post(SHOP, shop_data(loaded_at(owner_client, SHOP)))
+    assert response.status_code == 302
+    assert response["Location"] == SHOP
+
+
+def test_pages_render_in_italian(client, make_user):
+    user = make_user("it-owner@example.test", "owner")  # language defaults to Italian
+    client.force_login(user)
+    html = client.get(PAYMENTS).content.decode()
+    assert "Acconto" in html
+    assert "Esempio: ordine da €60.00" in html
+    assert "Le modifiche valgono solo per i nuovi ordini." in html
+    assert "Express è attivo ma non ha CAP" in client.get(SHIPPING).content.decode()

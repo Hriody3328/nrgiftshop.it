@@ -21,7 +21,7 @@ Status: planned · **final** (v2, after adversarial review; owner decisions P1�
 | F10 | **Expiry:** unpaid New A/B orders expire after 30 min. **Unconfirmed New C orders expire after 48 h** (setting). Both release stock, offer qty and coupon uses. Orders with a PayPal attempt in progress are skipped. |
 | F11 | **Tracking page** via the email link (guests too): timeline, lines, ledger summary, balance, the pickup PIN (for pickup orders), and the "Pay balance" slot (plan-006). |
 | F12 | **Emails IT/EN:** placed, confirmed, payment received, shipped / ready, delivered, cancelled, expired, rejected, delivery refused. The shop gets an alert on each new order. |
-| F13 | **Shop settings** (owner only, UI in plan-008): shipping fees, free-shipping threshold, Express cut-off and CAPs, COD CAPs, deposit % / min / small-order rule, auto-confirm on deposit, pay-later limit, A/B expiry minutes, C expiry hours, enabled options, open-order limits, deposit default on refused delivery. |
+| F13 | **Shop settings** (owner only; **UI built in [plan-017](../plan-017/plan.md)**): shipping fees, free-shipping threshold, Express cut-off and CAPs, COD CAPs, deposit % / min / small-order rule, auto-confirm on deposit, pay-later limit, A/B expiry minutes, C expiry hours, enabled options (`option_a/b/c_enabled`), open-order limits, deposit default on refused delivery. |
 
 ### Transition table (the only way an order changes status)
 | From → To | Actor | Guard |
@@ -80,7 +80,7 @@ Status: planned · **final** (v2, after adversarial review; owner decisions P1�
 ## Work packages (non-overlapping files)
 | WP | Owner files | Content |
 |---|---|---|
-| **WP1 Settings & shipping** | `shop/models.py`, `shop/services/settings.py`, `shop/migrations/*` | `ShopSettings` (singleton), `ShippingMethod`, `CapZone` (express / cod) |
+| **WP1 Settings & shipping** | `shop/models.py`, `shop/services/settings.py`, `shop/migrations/*` | **Tables are built by plan-017** (`ShopSettings`, `ShippingMethod`, `CapZone`, screens, services). plan-005 only adds the remaining fields with additive migrations (`ab_expiry_minutes`, `c_expiry_hours`, `max_open_unpaid`, `refused_deposit_default`, `ShippingMethod.cost_to_shop`, `carrier`) and reads settings through `apps.shop.selectors`. |
 | **WP2 Pricing engine** | `orders/pricing.py`, `orders/pricing_providers.py`, `orders/fingerprint.py` | `quote()`, provider interface (quote + reserve / release / consume), base / shipping / deposit providers, signed fingerprint |
 | **WP3 Cart** | `cart/*`, `static/js/cart.js`, `templates/cart/*` | Server cart, stock cap, merge on login, drawer partials |
 | **WP4 Models** | `orders/models.py`, `payments/models.py` (base), migrations, read-only admins | `Order`, `OrderLine`, `OrderEvent`, `Payment` (base), `OrderCredit`. Postgres sequence for order numbers. |
@@ -95,7 +95,7 @@ Status: planned · **final** (v2, after adversarial review; owner decisions P1�
 ```text
 ShopSettings (singleton): free_shipping_threshold, deposit_pct, deposit_min, deposit_full_below,
   auto_confirm_on_deposit (true), pay_later_limit (150), ab_expiry_minutes (30), c_expiry_hours (48),
-  options_enabled, max_open_unpaid (3), refused_deposit_default (keep|refund)
+  option_a_enabled / option_b_enabled / option_c_enabled (plan-017), max_open_unpaid (3), refused_deposit_default (keep|refund)
 ShippingMethod(code standard|express|pickup, fee, cost_to_shop, cutoff_time, active) · CapZone(kind express|cod, cap)
 
 ProductStock (one per product, lock row): on_hand, reserved, damaged        ← contract with plan-004
@@ -187,6 +187,12 @@ OrderCredit: order, amount > 0, reason, created_by, created_at  (service guard: 
 | P2 | How long may a C order wait for confirmation? | **Approved: 48 hours**, then it expires |
 | P3 | Counter sale (BRD 02 §8) | **Approved:** in scope for plan-008. It must use `collect_and_deliver` rules: exact amount, non-PayPal, logged. |
 | P4 | Customer "Request cancellation" | **Approved:** button in plan-007 (My orders), approval in plan-008 (→ `start_cancel`) |
+
+## Hand-off notes from plan-017 (settings; they override earlier wording)
+- **A4 Deposit formula:** `deposit = min(total, max(round_half_up(total × deposit_pct / 100), deposit_min))`; if `total ≤ deposit_full_below` then `deposit = total`; a deposit is never 0 (option B needs `deposit_min ≥ 1.00`).
+- **A5 Freeze at placement:** copy `auto_confirm_on_deposit` onto the Order when it is placed, and make `on_payment_recorded` read the order's copy, so "changes apply to new orders only" is true.
+- **A5 Never re-check for existing orders:** plan-005 and plan-006 never re-check `option_*_enabled`, the CAP lists or `pay_later_limit` for an order that already exists.
+- **A6 Option B / C allowed** only if the delivery is Pickup, or Express and the CAP is in `express_caps ∩ cod_caps` (decision D1). Empty lists mean not allowed.
 
 ## Change log
 - v2 (2026-12-09), after the adversarial architect review:

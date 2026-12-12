@@ -92,7 +92,10 @@
     if (!(form instanceof HTMLFormElement) || e.defaultPrevented) return;
     // Deferred: the browser has already read the clicked button's name/value.
     setTimeout(() => {
-      form.querySelectorAll("button[type=submit], button:not([type]), input[type=submit]").forEach((b) => {
+      const buttons = Array.from(form.querySelectorAll("button[type=submit], button:not([type]), input[type=submit]"));
+      // Save buttons that sit outside the form (top bar) point at it with form="<id>".
+      if (form.id) buttons.push(...document.querySelectorAll('button[form="' + CSS.escape(form.id) + '"]'));
+      buttons.forEach((b) => {
         b.disabled = true;
         b.setAttribute("aria-busy", "true");
       });

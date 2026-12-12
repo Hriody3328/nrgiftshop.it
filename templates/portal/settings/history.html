@@ -1,0 +1,29 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "History" %} · {{ title }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/settings.css' %}">{% endblock %}
+{% block content %}
+<div class="p-head">
+  <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+  <h1 class="p-h1">{{ title }} · {% translate "History" %}</h1>
+</div>
+{% include "portal/settings/_tabs.html" %}
+{% if entries %}
+<ul class="p-histlist">
+  {% for e in entries %}
+  <li class="p-section p-histitem">
+    <p class="p-histmeta"><time datetime="{{ e.at|date:'c' }}">{{ e.at|date:"d/m/Y H:i" }}</time> · {{ e.who }}</p>
+    <ul>{% for line in e.lines %}<li>{{ line }}</li>{% endfor %}</ul>
+  </li>
+  {% endfor %}
+</ul>
+{% if page.has_other_pages %}
+<p class="p-load">
+  {% if page.has_previous %}<a class="btn btn-line" href="?page={{ page.previous_page_number }}">{% translate "Newer" %}</a>{% endif %}
+  {% if page.has_next %}<a class="btn btn-line" href="?page={{ page.next_page_number }}">{% translate "Older" %}</a>{% endif %}
+</p>
+{% endif %}
+{% else %}
+<div class="p-empty"><h2 class="p-h2">{% translate "No changes yet." %}</h2></div>
+{% endif %}
+{% endblock %}

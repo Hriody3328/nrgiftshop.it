@@ -1,0 +1,17 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao{% if user.full_name %} {{ user.full_name }}{% endif %},
+
+il tuo account NR Gift Shop e stato riattivato. Per accedere devi impostare una nuova password da questo link (monouso):
+
+{{ password_reset_url }}{% if username %}
+
+Il tuo nome utente e: {{ username }}{% endif %}
+
+Messaggio automatico di NR Gift Shop.{% if SITE_URL %} {{ SITE_URL }}{% endif %}{% else %}Hello{% if user.full_name %} {{ user.full_name }}{% endif %},
+
+your NR Gift Shop account was reactivated. To sign in you must set a new password with this single-use link:
+
+{{ password_reset_url }}{% if username %}
+
+Your username is: {{ username }}{% endif %}
+
+Automatic message from NR Gift Shop.{% if SITE_URL %} {{ SITE_URL }}{% endif %}{% endif %}{% endautoescape %}

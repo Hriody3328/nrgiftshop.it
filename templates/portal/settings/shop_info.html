@@ -1,0 +1,52 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Shop info" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/settings.css' %}">{% endblock %}
+{% block content %}
+{% translate "Shop info" as title %}
+{% include "portal/settings/_head.html" %}
+<form id="settings-form" method="post" action="{{ form_action }}" enctype="multipart/form-data" class="p-form p-sform" novalidate>
+  {% csrf_token %}
+  {{ form.loaded_at }}
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Shop" %}</h2>
+    {% include "portal/products/_field.html" with field=form.shop_name %}
+    {% include "portal/products/_field.html" with field=form.legal_name %}
+    {% include "portal/products/_field.html" with field=form.vat_number %}
+  </section>
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Address" %}</h2>
+    {% include "portal/products/_field.html" with field=form.address_street %}
+    <div class="p-pair">
+      {% include "portal/products/_field.html" with field=form.address_cap %}
+      {% include "portal/products/_field.html" with field=form.address_city %}
+    </div>
+    {% include "portal/products/_field.html" with field=form.address_province %}
+  </section>
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Contact" %}</h2>
+    {% include "portal/products/_field.html" with field=form.phone %}
+    {% include "portal/products/_field.html" with field=form.email %}
+  </section>
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Opening hours" %}</h2>
+    <p class="help">{% translate "One line per day or period, up to 10 lines." %}</p>
+    {% include "portal/products/_field.html" with field=form.opening_hours_it %}
+    {% include "portal/products/_field.html" with field=form.opening_hours_en %}
+  </section>
+  <section class="p-section p-termimg{% if form.logo.errors %} has-error{% endif %}">
+    <h2 class="p-h2">{{ form.logo.label }}</h2>
+    <div class="p-imgbox" data-imgbox>
+      {% if form.row.logo %}<img class="p-imgprev" src="{{ form.row.logo.url }}" alt="" width="240" height="240" data-imgprev>{% else %}<img class="p-imgprev" src="" alt="" width="240" height="240" data-imgprev hidden>{% endif %}
+      <label class="p-addbox" for="{{ form.logo.id_for_label }}">
+        <svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <strong>{% if form.row.logo %}{% translate "Change logo" %}{% else %}{% translate "Add logo" %}{% endif %}</strong>
+        <small>{% translate "Camera or gallery" %}</small>
+      </label>
+      {{ form.logo }}
+    </div>
+    {% for e in form.logo.errors %}<p class="err">{{ e }}</p>{% endfor %}
+    {% if form.row.logo %}<label class="chk p-clearimg" for="{{ form.clear_logo.id_for_label }}">{{ form.clear_logo }}<span>{{ form.clear_logo.label }}</span></label>{% endif %}
+  </section>
+</form>
+{% endblock %}

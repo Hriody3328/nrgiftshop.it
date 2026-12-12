@@ -1,0 +1,277 @@
+"""Forms of the settings screens. They check shape and parse input; `apps.shop` services own
+the rules (bounds, CAP lists, stale stamps, the last say on every value)."""
+
+import re
+from datetime import datetime
+from typing import Any
+
+from django import forms
+from django.utils.translation import gettext_lazy as _
+
+from apps.portal.catalogue.forms.products import MoneyField
+from apps.shop import selectors
+from apps.shop.models import CapKind, ShippingCode, ShippingMethod, ShopSettings
+
+METHOD_TITLES = {
+    ShippingCode.STANDARD: _("Standard delivery"),
+    ShippingCode.EXPRESS: _("Express delivery"),
+    ShippingCode.PICKUP: _("Pickup in the shop"),
+}
+_PERCENT = re.compile(r"^[0-9]{1,3}$")
+CAP_HELP = _("One per line or comma-separated.")
+
+
+class PercentField(forms.Field):
+    """A whole number from 0 to 100; `30` and `30%` both work."""
+
+    widget = forms.TextInput
+
+    def widget_attrs(self, widget: forms.Widget) -> dict[str, str]:
+        attrs = super().widget_attrs(widget)
+        attrs.update({"inputmode": "numeric", "autocomplete": "off", "maxlength": "4"})
+        return attrs
+
+    def to_python(self, value: Any) -> int | None:
+        text = str(value).strip() if value not in self.empty_values else ""
+        text = text.removesuffix("%").strip()
+        if not text:
+            return None
+        if not _PERCENT.match(text) or int(text) > 100:
+            raise forms.ValidationError(_("Enter a whole number from 0 to 100."))
+        return int(text)
+
+
+def _caps_widget() -> forms.Textarea:
+    """No `inputmode`: the iOS number pad has no separator key (A7)."""
+    return forms.Textarea(
+        attrs={"rows": 4, "autocapitalize": "off", "autocomplete": "off", "spellcheck": "false"}
+    )
+
+
+class StampedForm(forms.Form):
+    """Carries the page stamp (`loaded_at`) the service compares under a lock."""
+
+    stamp_field = ""
+    loaded_at = forms.CharField(widget=forms.HiddenInput, required=False)
+
+    def __init__(self, *args: Any, row: ShopSettings, **kwargs: Any) -> None:
+        self.row = row
+        extra = kwargs.pop("initial", {})
+        initial = {
+            **self.initial_from(row),
+            "loaded_at": getattr(row, self.stamp_field).isoformat(),
+            **extra,
+        }
+        super().__init__(*args, initial=initial, **kwargs)
+
+    def initial_from(self, row: ShopSettings) -> dict[str, Any]:
+        return {}
+
+    def clean_loaded_at(self) -> datetime:
+        raw = self.cleaned_data.get("loaded_at", "")
+        try:
+            value = datetime.fromisoformat(raw)
+        except ValueError:
+            value = None  # type: ignore[assignment]
+        if value is None or value.tzinfo is None:
+            raise forms.ValidationError(_("Reload the page and try again."))
+        return value
+
+
+class ShopInfoForm(StampedForm):
+    stamp_field = "shop_info_updated_at"
+
+    shop_name = forms.CharField(label=_("Shop name"), max_length=80)
+    legal_name = forms.CharField(label=_("Legal name"), max_length=120, required=False)
+    vat_number = forms.CharField(
+        label=_("VAT number (P.IVA)"),
+        max_length=20,
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "autocapitalize": "characters"}),
+    )
+    address_street = forms.CharField(
+        label=_("Street and number"),
+        max_length=150,
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "street-address"}),
+    )
+    address_cap = forms.CharField(
+        label=_("CAP"),
+        max_length=5,
+        required=False,
+        widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "postal-code"}),
+    )
+    address_city = forms.CharField(label=_("City"), max_length=80, required=False)
+    address_province = forms.CharField(
+        label=_("Province"),
+        max_length=2,
+        required=False,
+        widget=forms.TextInput(attrs={"autocapitalize": "characters", "autocomplete": "off"}),
+    )
+    phone = forms.CharField(
+        label=_("Phone"),
+        max_length=30,
+        required=False,
+        widget=forms.TextInput(attrs={"type": "tel", "inputmode": "tel", "autocomplete": "tel"}),
+    )
+    email = forms.CharField(
+        label=_("Email"),
+        max_length=254,
+        required=False,
+        widget=forms.EmailInput(attrs={"inputmode": "email", "autocapitalize": "off"}),
+    )
+    opening_hours_it = forms.CharField(
+        label=_("Opening hours (Italian)"),
+        max_length=2000,
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 4}),
+    )
+    opening_hours_en = forms.CharField(
+        label=_("Opening hours (English)"),
+        max_length=2000,
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 4}),
+    )
+    logo = forms.FileField(
+        label=_("Logo"),
+        required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": "image/*"}),
+    )
+    clear_logo = forms.BooleanField(label=_("Remove the current logo"), required=False)
+
+    FIELDS = [
+        "shop_name",
+        "legal_name",
+        "vat_number",
+        "address_street",
+        "address_cap",
+        "address_city",
+        "address_province",
+        "phone",
+        "email",
+        "opening_hours_it",
+        "opening_hours_en",
+    ]
+
+    def initial_from(self, row: ShopSettings) -> dict[str, Any]:
+        return {name: getattr(row, name) for name in self.FIELDS}
+
+    def service_kwargs(self) -> dict[str, Any]:
+        data = self.cleaned_data
+        return {
+            **{name: data[name] for name in self.FIELDS},
+            "logo": data.get("logo") or None,
+            "clear_logo": bool(data.get("clear_logo")),
+        }
+
+
+class PaymentsForm(StampedForm):
+    stamp_field = "payments_updated_at"
+
+    option_b_enabled = forms.BooleanField(label=_("Deposit + cash on delivery"), required=False)
+    option_c_enabled = forms.BooleanField(label=_("Pay later"), required=False)
+    deposit_pct = PercentField(label=_("Deposit (%)"))
+    deposit_min = MoneyField(label=_("Minimum deposit (€)"))
+    deposit_full_below = MoneyField(
+        label=_("Full payment when the total is up to (€)"),
+        help_text=_("Orders up to this total are paid in full. 0 turns this off."),
+    )
+    auto_confirm_on_deposit = forms.BooleanField(
+        label=_("Confirm the order when the deposit is paid"), required=False
+    )
+    pay_later_limit = MoneyField(label=_("Pay-later limit (€)"))
+    cod_caps = forms.CharField(
+        label=_("CAPs where cash on delivery works"),
+        required=False,
+        max_length=20000,
+        widget=_caps_widget(),
+        help_text=CAP_HELP,
+    )
+    purchase_rates_include_vat = forms.BooleanField(
+        label=_("Purchase prices include IVA"), required=False
+    )
+
+    FIELDS = [
+        "option_b_enabled",
+        "option_c_enabled",
+        "deposit_pct",
+        "deposit_min",
+        "deposit_full_below",
+        "auto_confirm_on_deposit",
+        "pay_later_limit",
+        "purchase_rates_include_vat",
+    ]
+
+    def initial_from(self, row: ShopSettings) -> dict[str, Any]:
+        return {
+            **{name: getattr(row, name) for name in self.FIELDS},
+            "cod_caps": "\n".join(selectors.cap_list(CapKind.COD)),
+        }
+
+
+class ShippingForm(StampedForm):
+    stamp_field = "shipping_updated_at"
+
+    free_shipping_threshold = MoneyField(
+        label=_("Free shipping from (€)"),
+        required=False,
+        help_text=_("Leave empty to never offer free shipping."),
+    )
+    express_caps = forms.CharField(
+        label=_("CAPs where Express is offered"),
+        required=False,
+        max_length=20000,
+        widget=_caps_widget(),
+        help_text=CAP_HELP,
+    )
+
+    def __init__(
+        self, *args: Any, row: ShopSettings, methods: list[ShippingMethod], **kwargs: Any
+    ) -> None:
+        self.methods = methods
+        super().__init__(*args, row=row, **kwargs)
+        for m in methods:
+            self._add_method_fields(m)
+
+    def _add_method_fields(self, m: ShippingMethod) -> None:
+        code = m.code
+        self.fields[f"{code}-name_it"] = forms.CharField(label=_("Name (Italian)"), max_length=60)
+        self.fields[f"{code}-name_en"] = forms.CharField(
+            label=_("Name (English)"), max_length=60, required=False
+        )
+        self.fields[f"{code}-fee"] = MoneyField(label=_("Fee (€)"))
+        self.fields[f"{code}-active"] = forms.BooleanField(
+            label=_("Offer this method"), required=False
+        )
+        initial = {
+            f"{code}-name_it": m.name_it,
+            f"{code}-name_en": m.name_en,
+            f"{code}-fee": m.fee,
+            f"{code}-active": m.active,
+        }
+        if code == ShippingCode.EXPRESS:
+            self.fields[f"{code}-cutoff_time"] = forms.TimeField(
+                label=_("Order before (cut-off time)"),
+                required=False,
+                input_formats=["%H:%M", "%H:%M:%S"],
+                widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+                help_text=_("Leave empty for no cut-off."),
+            )
+            initial[f"{code}-cutoff_time"] = m.cutoff_time
+        for name, value in initial.items():
+            self.initial.setdefault(name, value)
+
+    def initial_from(self, row: ShopSettings) -> dict[str, Any]:
+        return {
+            "free_shipping_threshold": row.free_shipping_threshold,
+            "express_caps": "\n".join(selectors.cap_list(CapKind.EXPRESS)),
+        }
+
+    def cards(self) -> list[dict[str, Any]]:
+        """One entry per method with its bound fields, in the template's order."""
+        out = []
+        for m in self.methods:
+            names = ["name_it", "name_en", "fee", "cutoff_time", "active"]
+            fields = {n: self[f"{m.code}-{n}"] for n in names if f"{m.code}-{n}" in self.fields}
+            out.append({"code": m.code, "title": METHOD_TITLES[m.code], "f": fields})
+        return out

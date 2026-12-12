@@ -11,6 +11,8 @@ urlpatterns = [
     path("i18n/", include("django.conf.urls.i18n")),  # POST /i18n/setlang/
     # Signup stays closed until plan-007: answer 404 before allauth's own route.
     path("accounts/signup/", signup_closed),
+    # No self-service email change (plan-017 A1): the owner edits staff emails. Same 404 view.
+    path("accounts/email/", signup_closed),
     path("accounts/", include("allauth.urls")),
     path("portal/telegram/", include("apps.notify.urls")),
     path("portal/media/<path:path>", private_media, name="private_media"),

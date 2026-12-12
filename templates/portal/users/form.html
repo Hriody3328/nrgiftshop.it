@@ -1,0 +1,68 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% if is_new %}{% translate "New staff" %}{% else %}{{ target.full_name|default:target.email }}{% endif %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/settings.css' %}"><link rel="stylesheet" href="{% static 'portal/users.css' %}">{% endblock %}
+{% block content %}
+<header class="p-edithead p-sethead">
+  <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+  <div class="p-edithead-title"><h1 class="p-h1">{% if is_new %}{% translate "New staff" %}{% else %}{{ target.full_name|default:target.email }}{% endif %}</h1></div>
+  <div class="p-edithead-acts">
+    <button type="submit" class="btn btn-primary p-save" form="user-form">{% if is_new %}{% translate "Add" %}{% else %}{% translate "Save" %}{% endif %}</button>
+  </div>
+</header>
+{% include "portal/settings/_tabs.html" %}
+{% if stale %}<div class="p-alert" role="alert"><p>{% translate "This user was changed by someone else after you opened the page. Nothing was saved." %} <a class="btn btn-line" href="{{ form_action }}">{% translate "Reload the latest version" %}</a></p></div>{% endif %}
+{% if form.errors or error_lines %}{% if not stale %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}{% endif %}
+<div class="p-userpage">
+  <form id="user-form" method="post" action="{{ form_action }}" class="p-form p-sform" novalidate>
+    {% csrf_token %}
+    {% if not is_new %}{{ form.token }}{% endif %}
+    <section class="p-section">
+      <h2 class="p-h2">{% if is_new %}{% translate "Staff member" %}{% else %}{% translate "Profile" %}{% endif %}</h2>
+      {% if is_new %}<p class="help">{% translate "No password is typed here. An invite link is emailed, and the new user chooses their own password." %}</p>{% endif %}
+      {% include "portal/products/_field.html" with field=form.full_name %}
+      {% if is_new or form.email_editable %}
+      {% include "portal/products/_field.html" with field=form.email %}
+      {% else %}
+      <div class="fld"><label>{% translate "Email" %}</label><p class="p-readonly">{{ target.email }}</p><p class="help">{% translate "An owner's email cannot be changed here." %}</p></div>
+      {% endif %}
+      {% include "portal/products/_field.html" with field=form.username %}
+      {% include "portal/products/_field.html" with field=form.language %}
+    </section>
+  </form>
+  {% if not is_new %}
+  <section class="p-section p-access">
+    <h2 class="p-h2">{% translate "Access" %}</h2>
+    <p class="p-userpills">
+      <span class="p-pill{% if target.role != 'owner' %} warn{% endif %}">{% if target.role == 'owner' %}{% translate "Owner" %}{% else %}{% translate "Staff" %}{% endif %}</span>
+      {% if is_self %}<span class="p-pill p-you">{% translate "You" %}</span>{% endif %}
+      <span class="p-pill{% if not target.is_active %} off{% endif %}">{% if target.is_active %}{% translate "Active" %}{% else %}{% translate "Inactive" %}{% endif %}</span>
+    </p>
+    <div class="p-accessbtns">
+      {% if target.is_active %}
+      <form method="post" action="{% url 'portal:user_reset' user_id=target.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-line">{% translate "Send password reset link" %}</button>
+      </form>
+      {% else %}
+      <p class="help">{% translate "Reactivating emails a link to set a new password." %}</p>
+      {% endif %}
+      {% if block_reason %}
+      <p class="p-reason" role="note">{{ block_reason }}</p>
+      {% else %}
+      <a class="btn btn-line" href="{% url 'portal:user_role' user_id=target.pk %}">{% if target.role == 'owner' %}{% translate "Make staff" %}{% else %}{% translate "Make owner" %}{% endif %}</a>
+      <a class="btn {% if target.is_active %}btn-line p-dangerline{% else %}btn-primary{% endif %}" href="{% url 'portal:user_active' user_id=target.pk %}">{% if target.is_active %}{% translate "Deactivate" %}{% else %}{% translate "Reactivate" %}{% endif %}</a>
+      {% endif %}
+    </div>
+  </section>
+  <section class="p-section p-recent">
+    <h2 class="p-h2">{% translate "Recent changes" %}</h2>
+    {% if history %}
+    <ul class="p-histlist">
+      {% for h in history %}<li><time datetime="{{ h.at|date:'c' }}">{{ h.at|date:"d/m/Y H:i" }}</time> · {% for line in h.lines %}{{ line }}{% endfor %}</li>{% endfor %}
+    </ul>
+    {% else %}<p class="help">{% translate "No changes yet." %}</p>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

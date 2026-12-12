@@ -233,3 +233,10 @@ def test_portal_pages_opt_out_of_browser_auto_translate(client, make_user) -> No
     html = client.get("/portal/").content.decode()
     assert '<html lang="en" translate="no">' in html
     assert '<meta name="google" content="notranslate">' in html
+
+
+def test_settings_items_have_literal_paths():
+    items = {i.key: i for i in menu.all_items()}
+    for key in ("settings-shop", "settings-shipping", "settings-payments", "users"):
+        assert items[key].path == f"/portal/{key}/"
+        assert menu.find_item(key) is None  # never served by the catch-all

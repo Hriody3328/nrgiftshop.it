@@ -1,0 +1,13 @@
+{% load i18n %}{% comment %}Sticky slim top bar + chips + notes. Context: title, form_action, tabs, history_url, form, stale, error_lines, warnings.{% endcomment %}
+<header class="p-edithead p-sethead">
+  <a class="btn btn-line p-back" href="{% url 'portal:home' %}" aria-label="{% translate 'Back' %}">&larr;</a>
+  <div class="p-edithead-title"><h1 class="p-h1">{{ title }}</h1></div>
+  <div class="p-edithead-acts">
+    <button type="submit" class="btn btn-primary p-save" form="settings-form">{% translate "Save" %}</button>
+  </div>
+</header>
+{% include "portal/settings/_tabs.html" %}
+<p class="p-sethist"><a href="{{ history_url }}">{% translate "History" %}</a></p>
+{% if stale %}{% include "portal/settings/_stale.html" %}{% endif %}
+{% if form.errors or error_lines %}{% if not stale %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for e in form.loaded_at.errors %}<p>{{ e }}</p>{% endfor %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}{% endif %}
+{% if warnings %}<ul class="p-setwarn" role="status">{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}

@@ -1,0 +1,52 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% if kind == "role" %}{% if promote %}{% translate "Make owner" %}{% else %}{% translate "Make staff" %}{% endif %}{% elif deactivate %}{% translate "Deactivate" %}{% else %}{% translate "Reactivate" %}{% endif %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/settings.css' %}"><link rel="stylesheet" href="{% static 'portal/users.css' %}">{% endblock %}
+{% block content %}
+<div class="p-confirm p-userconfirm">
+  <span class="p-confirm-ico{% if kind == 'active' and deactivate or kind == 'role' and promote %} is-warn{% endif %}" aria-hidden="true"><svg class="pi" viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.5M10.3 4.5 2.8 17.5a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.5a2 2 0 0 0-3.4 0z"/></svg></span>
+  {% if kind == "role" %}
+  <h1 class="p-h1">{% if promote %}{% blocktranslate with name=target.full_name|default:target.email %}Make {{ name }} an owner?{% endblocktranslate %}{% else %}{% blocktranslate with name=target.full_name|default:target.email %}Make {{ name }} a staff member?{% endblocktranslate %}{% endif %}</h1>
+  {% elif deactivate %}
+  <h1 class="p-h1">{% blocktranslate with name=target.full_name|default:target.email %}Deactivate {{ name }}?{% endblocktranslate %}</h1>
+  {% else %}
+  <h1 class="p-h1">{% blocktranslate with name=target.full_name|default:target.email %}Reactivate {{ name }}?{% endblocktranslate %}</h1>
+  {% endif %}
+  {% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  {% if kind == "role" %}
+    {% if promote %}
+    <p>{% translate "An owner sees cost and profit, can refund and reverse payments, and also gets Django admin access." %}</p>
+    {% else %}
+    <p>{% translate "A staff member no longer sees cost and profit, cannot refund or reverse payments, and loses Django admin access." %}</p>
+    {% endif %}
+  {% elif deactivate %}
+    <ul class="p-consq">
+      <li>{% translate "They are signed out at once and cannot sign in." %}</li>
+      <li>{% translate "Their Telegram alerts stop." %}</li>
+      <li>{% translate "When reactivated they must set a new password." %}</li>
+    </ul>
+  {% else %}
+    <p>{% translate "A link to set a new password is emailed. They cannot sign in until they use it." %}</p>
+  {% endif %}
+  {% if block_reason %}
+  <div class="p-alert" role="note"><p>{{ block_reason }}</p></div>
+  <div class="p-actions"><a class="btn btn-line" href="{{ back_url }}">{% translate "Back" %}</a></div>
+  {% else %}
+  <form method="post" action="{{ form_action }}" class="p-form">
+    {% csrf_token %}
+    {% if kind == "role" %}
+    <input type="hidden" name="role" value="{{ to_role }}">
+    {% if promote %}
+    <div class="fld"><label class="chk p-tick" for="confirm"><input type="checkbox" id="confirm" name="confirm" value="1"><span>{% translate "I understand" %}</span></label></div>
+    {% endif %}
+    {% else %}
+    <input type="hidden" name="active" value="{% if deactivate %}0{% else %}1{% endif %}">
+    {% endif %}
+    <div class="p-actions">
+      <button type="submit" class="btn {% if kind == 'active' and deactivate %}btn-danger{% else %}btn-primary{% endif %}">{% if kind == "role" %}{% if promote %}{% translate "Make owner" %}{% else %}{% translate "Make staff" %}{% endif %}{% elif deactivate %}{% translate "Deactivate" %}{% else %}{% translate "Reactivate" %}{% endif %}</button>
+      <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

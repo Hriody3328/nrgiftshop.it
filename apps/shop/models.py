@@ -1,0 +1,182 @@
+"""Shop settings data and DB constraints only. Rules live in services/ (writes) and selectors."""
+
+import uuid
+from decimal import Decimal
+
+from django.db import models
+from django.db.models import Q
+from django.utils import timezone
+
+CAP_REGEX = r"^[0-9]{5}$"
+VAT_REGEX = r"^[0-9]{11}$"
+MIN_DEPOSIT_WHEN_B = Decimal("1.00")  # owner question 9 (default): PayPal cannot charge EUR 0
+
+
+def logo_path(instance: models.Model, filename: str) -> str:
+    return f"shop/logo/{uuid.uuid4()}.webp"
+
+
+class ShopSettings(models.Model):
+    """The one settings row (id = 1, enforced by a CHECK). Each settings page has its own stamp,
+    so saving Shipping never makes an open Payments form stale."""
+
+    id = models.SmallIntegerField(primary_key=True, default=1)
+
+    # Shop info
+    shop_name = models.CharField(max_length=80, default="NR Gift Shop")
+    legal_name = models.CharField(max_length=120, blank=True)
+    vat_number = models.CharField(max_length=11, blank=True)
+    address_street = models.CharField(max_length=150, blank=True)
+    address_cap = models.CharField(max_length=5, blank=True)
+    address_city = models.CharField(max_length=80, blank=True)
+    address_province = models.CharField(max_length=2, blank=True)
+    phone = models.CharField(max_length=20, blank=True)
+    email = models.EmailField(blank=True)
+    opening_hours_it = models.CharField(max_length=500, blank=True)
+    opening_hours_en = models.CharField(max_length=500, blank=True)
+    logo = models.ImageField(upload_to=logo_path, max_length=200, null=True, blank=True)
+    shop_info_updated_at = models.DateTimeField(default=timezone.now)
+
+    # Shipping
+    free_shipping_threshold = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True, default=Decimal("60.00")
+    )
+    shipping_updated_at = models.DateTimeField(default=timezone.now)
+
+    # Payments
+    option_a_enabled = models.BooleanField(default=True)
+    option_b_enabled = models.BooleanField(default=True)
+    option_c_enabled = models.BooleanField(default=True)
+    deposit_pct = models.PositiveSmallIntegerField(default=30)
+    deposit_min = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("10.00"))
+    deposit_full_below = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal("0.00")
+    )
+    auto_confirm_on_deposit = models.BooleanField(default=True)
+    pay_later_limit = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal("150.00")
+    )
+    purchase_rates_include_vat = models.BooleanField(default=True)
+    payments_updated_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name_plural = "shop settings"
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1), name="shop_settings_singleton"),
+            models.CheckConstraint(
+                condition=Q(shop_name__regex=r"\S"), name="shop_settings_name_not_blank"
+            ),
+            models.CheckConstraint(
+                condition=Q(vat_number="") | Q(vat_number__regex=VAT_REGEX),
+                name="shop_settings_vat_format",
+            ),
+            models.CheckConstraint(
+                condition=Q(address_cap="") | Q(address_cap__regex=CAP_REGEX),
+                name="shop_settings_cap_format",
+            ),
+            models.CheckConstraint(
+                condition=Q(address_province="") | Q(address_province__regex=r"^[A-Z]{2}$"),
+                name="shop_settings_province_format",
+            ),
+            models.CheckConstraint(
+                condition=Q(free_shipping_threshold__isnull=True)
+                | Q(free_shipping_threshold__gt=0),
+                name="shop_settings_free_threshold_positive",
+            ),
+            models.CheckConstraint(
+                condition=Q(option_a_enabled=True)
+                | Q(option_b_enabled=True)
+                | Q(option_c_enabled=True),
+                name="shop_settings_one_option_on",
+            ),
+            models.CheckConstraint(
+                condition=Q(deposit_pct__gte=0, deposit_pct__lte=100),
+                name="shop_settings_deposit_pct_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(deposit_min__gte=0, deposit_min__lt=10**8),
+                name="shop_settings_deposit_min_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(deposit_full_below__gte=0, deposit_full_below__lt=10**8),
+                name="shop_settings_full_below_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(free_shipping_threshold__isnull=True)
+                | Q(free_shipping_threshold__lt=10**8),
+                name="shop_settings_free_threshold_max",
+            ),
+            models.CheckConstraint(
+                condition=Q(pay_later_limit__gt=0, pay_later_limit__lt=10**8),
+                name="shop_settings_pay_later_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(option_b_enabled=False) | Q(deposit_min__gte=MIN_DEPOSIT_WHEN_B),
+                name="shop_settings_b_needs_deposit",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return "Shop settings"
+
+
+class ShippingCode(models.TextChoices):
+    STANDARD = "standard", "Standard"
+    EXPRESS = "express", "Express"
+    PICKUP = "pickup", "Pickup"
+
+
+class ShippingMethod(models.Model):
+    """The three fixed methods (rows are seeded; the owner edits fee, names, active, cut-off)."""
+
+    code = models.CharField(max_length=10, choices=ShippingCode.choices, unique=True)
+    name_it = models.CharField(max_length=60)
+    name_en = models.CharField(max_length=60, blank=True)
+    fee = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
+    cutoff_time = models.TimeField(null=True, blank=True)
+    active = models.BooleanField(default=True)
+    sort = models.PositiveSmallIntegerField(default=0)
+    updated_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["sort", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(fee__gte=0, fee__lt=10**8), name="shop_method_fee_range"
+            ),
+            models.CheckConstraint(
+                condition=Q(name_it__regex=r"\S"), name="shop_method_name_not_blank"
+            ),
+            models.CheckConstraint(
+                condition=Q(cutoff_time__isnull=True) | Q(code="express"),
+                name="shop_method_cutoff_express_only",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.code
+
+
+class CapKind(models.TextChoices):
+    EXPRESS = "express", "Express"
+    COD = "cod", "Cash on delivery"
+
+
+class CapZone(models.Model):
+    """One postcode in the Express list or the cash-on-delivery list."""
+
+    kind = models.CharField(max_length=10, choices=CapKind.choices)
+    cap = models.CharField(max_length=5)
+
+    class Meta:
+        ordering = ["kind", "cap"]
+        constraints = [
+            models.UniqueConstraint(fields=["kind", "cap"], name="shop_capzone_unique"),
+            models.CheckConstraint(condition=Q(cap__regex=CAP_REGEX), name="shop_capzone_format"),
+            models.CheckConstraint(
+                condition=Q(kind__in=["express", "cod"]), name="shop_capzone_kind"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.kind}:{self.cap}"

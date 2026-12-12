@@ -1945,3 +1945,569 @@ msgstr[1] ""
 
 msgid "Unsaved changes will be lost. Continue?"
 msgstr ""
+
+msgid "Standard delivery"
+msgstr ""
+
+msgid "Express delivery"
+msgstr ""
+
+msgid "Pickup in the shop"
+msgstr ""
+
+msgid "Shop name"
+msgstr ""
+
+msgid "Legal name"
+msgstr ""
+
+msgid "VAT number (P.IVA)"
+msgstr ""
+
+msgid "Street and number"
+msgstr ""
+
+msgid "CAP"
+msgstr ""
+
+msgid "City"
+msgstr ""
+
+msgid "Province"
+msgstr ""
+
+msgid "Phone"
+msgstr ""
+
+msgid "Email"
+msgstr ""
+
+msgid "Opening hours (Italian)"
+msgstr ""
+
+msgid "Opening hours (English)"
+msgstr ""
+
+msgid "Logo"
+msgstr ""
+
+msgid "Remove the current logo"
+msgstr ""
+
+msgid "Change logo"
+msgstr ""
+
+msgid "Add logo"
+msgstr ""
+
+msgid "Address"
+msgstr ""
+
+msgid "Opening hours"
+msgstr ""
+
+msgid "One line per day or period, up to 10 lines."
+msgstr ""
+
+msgid "Deposit + cash on delivery"
+msgstr ""
+
+msgid "Pay later"
+msgstr ""
+
+msgid "Deposit (%)"
+msgstr ""
+
+msgid "Minimum deposit (€)"
+msgstr ""
+
+msgid "Full payment when the total is up to (€)"
+msgstr ""
+
+msgid "Orders up to this total are paid in full. 0 turns this off."
+msgstr ""
+
+msgid "Confirm the order when the deposit is paid"
+msgstr ""
+
+msgid "Pay-later limit (€)"
+msgstr ""
+
+msgid "CAPs where cash on delivery works"
+msgstr ""
+
+msgid "One per line or comma-separated."
+msgstr ""
+
+msgid "Purchase prices include IVA"
+msgstr ""
+
+msgid "Free shipping from (€)"
+msgstr ""
+
+msgid "Leave empty to never offer free shipping."
+msgstr ""
+
+msgid "CAPs where Express is offered"
+msgstr ""
+
+msgid "Fee (€)"
+msgstr ""
+
+msgid "Offer this method"
+msgstr ""
+
+msgid "Order before (cut-off time)"
+msgstr ""
+
+msgid "Leave empty for no cut-off."
+msgstr ""
+
+msgid "Free shipping"
+msgstr ""
+
+msgid "Changes apply to new orders only."
+msgstr ""
+
+msgid "Payment options"
+msgstr ""
+
+msgid "Pay in full (PayPal)"
+msgstr ""
+
+msgid "Always on"
+msgstr ""
+
+msgid "Deposit"
+msgstr ""
+
+msgid "Cash on delivery area"
+msgstr ""
+
+msgid "Accounting"
+msgstr ""
+
+msgid ""
+"These settings were changed by someone else after you opened them. Nothing "
+"was saved."
+msgstr ""
+
+msgid "No changes yet."
+msgstr ""
+
+msgid "Nothing changed."
+msgstr ""
+
+msgid "Logo: replaced"
+msgstr ""
+
+msgid "Logo: added"
+msgstr ""
+
+msgid "Logo: removed"
+msgstr ""
+
+msgid "added %(caps)s"
+msgstr ""
+
+msgid "removed %(caps)s"
+msgstr ""
+
+msgid "Express"
+msgstr ""
+
+msgid "Pickup"
+msgstr ""
+
+msgid "Cut-off time"
+msgstr ""
+
+msgid "Express CAPs"
+msgstr ""
+
+msgid "Cash on delivery CAPs"
+msgstr ""
+
+msgid "An amount is required."
+msgstr ""
+
+msgid "The amount must be more than zero."
+msgstr ""
+
+msgid "The amount cannot be negative."
+msgstr ""
+
+msgid "The amount is too large."
+msgstr ""
+
+msgid "This field is required."
+msgstr ""
+
+msgid "Use a single line."
+msgstr ""
+
+msgid "The CAP is 5 digits."
+msgstr ""
+
+msgid "The province is 2 letters (for example FI)."
+msgstr ""
+
+msgid "Enter a valid email address."
+msgstr ""
+
+msgid "The email address is too long."
+msgstr ""
+
+msgid "Pay in full (PayPal) stays on."
+msgstr ""
+
+msgid "Enter a whole number from 0 to 100."
+msgstr ""
+
+msgid ""
+"With deposit + cash on delivery on, the minimum deposit is at least 1.00 "
+"(PayPal cannot charge 0)."
+msgstr ""
+
+msgid "The VAT number (P.IVA) must be 11 digits."
+msgstr ""
+
+msgid "The VAT number (P.IVA) is not valid (check digit)."
+msgstr ""
+
+msgid "Enter a phone number of 6 to 15 digits (a leading + is allowed)."
+msgstr ""
+
+msgid "Only Express has a cut-off time."
+msgstr ""
+
+msgid "Turn on at least one shipping method."
+msgstr ""
+
+msgid "Express is the only method on: add at least one CAP."
+msgstr ""
+
+msgid "These settings were changed after this form was opened."
+msgstr ""
+
+msgid "File is empty or too large."
+msgstr ""
+
+msgid "Express is on but has no CAPs: it is offered to nobody."
+msgstr ""
+
+msgid ""
+"The cash-on-delivery CAP list is empty: options B and C work only with "
+"Pickup."
+msgstr ""
+
+msgid "At most %(n)s characters."
+msgstr ""
+
+msgid "At most %(n)s lines."
+msgstr ""
+
+msgid "Not a valid CAP (5 digits): %(bad)s"
+msgstr ""
+
+msgid "At most %(n)s CAPs are allowed."
+msgstr ""
+
+msgid "Unknown shipping method: %(code)s"
+msgstr ""
+
+msgid "Missing shipping method: %(code)s"
+msgstr ""
+
+msgid ""
+"%(n)s COD CAPs are not in the Express list (payment options B and C are "
+"impossible there, D1)."
+msgstr ""
+
+msgid "Example: %(total)s order -> deposit %(deposit)s - on delivery %(rest)s"
+msgstr ""
+
+msgid ""
+"The deposit on a %(total)s order is under %(limit)s: risky for cash on "
+"delivery."
+msgstr ""
+
+msgid "The pay-later limit is above %(limit)s."
+msgstr ""
+
+msgid "%(n)s CAP saved."
+msgid_plural "%(n)s CAPs saved."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "on"
+msgstr ""
+
+msgid "off"
+msgstr ""
+
+msgid "%(shop)s: payment settings changed"
+msgstr ""
+
+msgid ""
+"Options B and C cannot be used: Pickup is off and no Express CAP is also a "
+"cash-on-delivery CAP (D1)."
+msgstr ""
+
+msgid ""
+"1 COD CAP is not in the Express list (payment options B and C are impossible"
+" there, D1)."
+msgstr ""
+
+msgid "Owner"
+msgstr ""
+
+msgid "Staff"
+msgstr ""
+
+msgid "Customer"
+msgstr ""
+
+msgid "Full name"
+msgstr ""
+
+msgid "Username (optional)"
+msgstr ""
+
+msgid "An invite link is emailed to this address."
+msgstr ""
+
+msgid "This is you: you cannot change your own role or deactivate yourself."
+msgstr ""
+
+msgid "The only active owner: make someone else an owner first."
+msgstr ""
+
+msgid ""
+"The staff user was added, but the invite email could not be sent. Open the "
+"user and use “Send password reset link” to try again."
+msgstr ""
+
+msgid "Staff user added. An invite link was emailed."
+msgstr ""
+
+msgid "The link could not be sent. Check the email address and try again."
+msgstr ""
+
+msgid "Password link sent."
+msgstr ""
+
+msgid "Tick the box to confirm."
+msgstr ""
+
+msgid "Now an owner."
+msgstr ""
+
+msgid "Now a staff member."
+msgstr ""
+
+msgid "Unknown action."
+msgstr ""
+
+msgid ""
+"Reactivated, but the email with the link could not be sent. Use “Send "
+"password reset link” to try again."
+msgstr ""
+
+msgid "Reactivated. A link to set a new password was emailed."
+msgstr ""
+
+msgid "Deactivated."
+msgstr ""
+
+msgid "Only the owner can manage users."
+msgstr ""
+
+msgid "Customers are not managed here."
+msgstr ""
+
+msgid "No such user."
+msgstr ""
+
+msgid "The shop must keep at least one active owner."
+msgstr ""
+
+msgid "You cannot change your own role."
+msgstr ""
+
+msgid "You cannot deactivate yourself."
+msgstr ""
+
+msgid "This user was changed by someone else."
+msgstr ""
+
+msgid "A link was sent less than a minute ago."
+msgstr ""
+
+msgid "The user is deactivated."
+msgstr ""
+
+msgid "The email could not be sent."
+msgstr ""
+
+msgid "Invalid input."
+msgstr ""
+
+msgid "Only a staff user's email can be changed here."
+msgstr ""
+
+msgid "Enter a name (up to 150 characters)."
+msgstr ""
+
+msgid "Unknown language."
+msgstr ""
+
+msgid "Unknown role."
+msgstr ""
+
+msgid "A user with this email already exists."
+msgstr ""
+
+msgid "A user with this username already exists."
+msgstr ""
+
+msgid "Already in use."
+msgstr ""
+
+msgid "Added as staff; an invite link was emailed"
+msgstr ""
+
+msgid "Role: %(old)s → %(new)s"
+msgstr ""
+
+msgid "Deactivated"
+msgstr ""
+
+msgid "Reactivated"
+msgstr ""
+
+msgid "Profile changed: %(fields)s"
+msgstr ""
+
+msgid "name"
+msgstr ""
+
+msgid "email"
+msgstr ""
+
+msgid "username"
+msgstr ""
+
+msgid "language"
+msgstr ""
+
+msgid "Password link sent"
+msgstr ""
+
+msgid "Password link could not be sent"
+msgstr ""
+
+msgid "New staff"
+msgstr ""
+
+msgid "You are the only user."
+msgstr ""
+
+msgid ""
+"Add a staff member so they can take orders and manage stock. They get an "
+"email with a link to choose their own password."
+msgstr ""
+
+msgid "You"
+msgstr ""
+
+msgid "Add"
+msgstr ""
+
+msgid "Staff member"
+msgstr ""
+
+msgid "Profile"
+msgstr ""
+
+msgid ""
+"No password is typed here. An invite link is emailed, and the new user "
+"chooses their own password."
+msgstr ""
+
+msgid "An owner's email cannot be changed here."
+msgstr ""
+
+msgid ""
+"This user was changed by someone else after you opened the page. Nothing was"
+" saved."
+msgstr ""
+
+msgid "Access"
+msgstr ""
+
+msgid "Send password reset link"
+msgstr ""
+
+msgid "Reactivating emails a link to set a new password."
+msgstr ""
+
+msgid "Make staff"
+msgstr ""
+
+msgid "Make owner"
+msgstr ""
+
+msgid "Reactivate"
+msgstr ""
+
+msgid "Recent changes"
+msgstr ""
+
+msgid "Make %(name)s an owner?"
+msgstr ""
+
+msgid "Make %(name)s a staff member?"
+msgstr ""
+
+msgid "Deactivate %(name)s?"
+msgstr ""
+
+msgid "Reactivate %(name)s?"
+msgstr ""
+
+msgid ""
+"An owner sees cost and profit, can refund and reverse payments, and also "
+"gets Django admin access."
+msgstr ""
+
+msgid ""
+"A staff member no longer sees cost and profit, cannot refund or reverse "
+"payments, and loses Django admin access."
+msgstr ""
+
+msgid "They are signed out at once and cannot sign in."
+msgstr ""
+
+msgid "Their Telegram alerts stop."
+msgstr ""
+
+msgid "When reactivated they must set a new password."
+msgstr ""
+
+msgid ""
+"A link to set a new password is emailed. They cannot sign in until they use "
+"it."
+msgstr ""
+
+msgid "I understand"
+msgstr ""
+
+msgid "Forgot password?"
+msgstr ""
+
+msgid "Last sign-in"
+msgstr ""
+
+msgid "never"
+msgstr ""

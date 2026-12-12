@@ -1984,3 +1984,604 @@ msgstr[1] "%(counter)s valori"
 
 msgid "Unsaved changes will be lost. Continue?"
 msgstr "Le modifiche non salvate andranno perse. Continuare?"
+
+msgid "Standard delivery"
+msgstr "Consegna standard"
+
+msgid "Express delivery"
+msgstr "Consegna express"
+
+msgid "Pickup in the shop"
+msgstr "Ritiro in negozio"
+
+msgid "Shop name"
+msgstr "Nome del negozio"
+
+msgid "Legal name"
+msgstr "Ragione sociale"
+
+msgid "VAT number (P.IVA)"
+msgstr "Partita IVA"
+
+msgid "Street and number"
+msgstr "Via e numero civico"
+
+msgid "CAP"
+msgstr "CAP"
+
+msgid "City"
+msgstr "Città"
+
+msgid "Province"
+msgstr "Provincia"
+
+msgid "Phone"
+msgstr "Telefono"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Opening hours (Italian)"
+msgstr "Orari di apertura (italiano)"
+
+msgid "Opening hours (English)"
+msgstr "Orari di apertura (inglese)"
+
+msgid "Logo"
+msgstr "Logo"
+
+msgid "Remove the current logo"
+msgstr "Rimuovi il logo attuale"
+
+msgid "Change logo"
+msgstr "Cambia logo"
+
+msgid "Add logo"
+msgstr "Aggiungi logo"
+
+msgid "Address"
+msgstr "Indirizzo"
+
+msgid "Opening hours"
+msgstr "Orari di apertura"
+
+msgid "One line per day or period, up to 10 lines."
+msgstr "Una riga per giorno o periodo, fino a 10 righe."
+
+msgid "Deposit + cash on delivery"
+msgstr "Acconto + contrassegno"
+
+msgid "Pay later"
+msgstr "Paga dopo"
+
+msgid "Deposit (%)"
+msgstr "Acconto (%)"
+
+msgid "Minimum deposit (€)"
+msgstr "Acconto minimo (€)"
+
+msgid "Full payment when the total is up to (€)"
+msgstr "Pagamento completo se il totale è fino a (€)"
+
+msgid "Orders up to this total are paid in full. 0 turns this off."
+msgstr ""
+"Gli ordini fino a questo totale si pagano per intero. 0 disattiva l'opzione."
+
+msgid "Confirm the order when the deposit is paid"
+msgstr "Conferma l'ordine quando l'acconto è pagato"
+
+msgid "Pay-later limit (€)"
+msgstr "Limite paga dopo (€)"
+
+msgid "CAPs where cash on delivery works"
+msgstr "CAP dove funziona il contrassegno"
+
+msgid "One per line or comma-separated."
+msgstr "Uno per riga o separati da virgola."
+
+msgid "Purchase prices include IVA"
+msgstr "I prezzi di acquisto includono l'IVA"
+
+msgid "Free shipping from (€)"
+msgstr "Spedizione gratuita da (€)"
+
+msgid "Leave empty to never offer free shipping."
+msgstr "Lascia vuoto per non offrire mai la spedizione gratuita."
+
+msgid "CAPs where Express is offered"
+msgstr "CAP dove è offerta la consegna express"
+
+msgid "Fee (€)"
+msgstr "Costo (€)"
+
+msgid "Offer this method"
+msgstr "Offri questo metodo"
+
+msgid "Order before (cut-off time)"
+msgstr "Ordina entro (orario limite)"
+
+msgid "Leave empty for no cut-off."
+msgstr "Lascia vuoto per nessun orario limite."
+
+msgid "Free shipping"
+msgstr "Spedizione gratuita"
+
+msgid "Changes apply to new orders only."
+msgstr "Le modifiche valgono solo per i nuovi ordini."
+
+msgid "Payment options"
+msgstr "Opzioni di pagamento"
+
+msgid "Pay in full (PayPal)"
+msgstr "Pagamento completo (PayPal)"
+
+msgid "Always on"
+msgstr "Sempre attivo"
+
+msgid "Deposit"
+msgstr "Acconto"
+
+msgid "Cash on delivery area"
+msgstr "Zona contrassegno"
+
+msgid "Accounting"
+msgstr "Contabilità"
+
+msgid ""
+"These settings were changed by someone else after you opened them. Nothing "
+"was saved."
+msgstr ""
+"Queste impostazioni sono state modificate da qualcun altro dopo che le hai "
+"aperte. Non è stato salvato nulla."
+
+msgid "No changes yet."
+msgstr "Nessuna modifica finora."
+
+msgid "Nothing changed."
+msgstr "Nessuna modifica."
+
+msgid "Logo: replaced"
+msgstr "Logo: sostituito"
+
+msgid "Logo: added"
+msgstr "Logo: aggiunto"
+
+msgid "Logo: removed"
+msgstr "Logo: rimosso"
+
+msgid "added %(caps)s"
+msgstr "aggiunti %(caps)s"
+
+msgid "removed %(caps)s"
+msgstr "rimossi %(caps)s"
+
+msgid "Express"
+msgstr "Express"
+
+msgid "Pickup"
+msgstr "Ritiro"
+
+msgid "Cut-off time"
+msgstr "Orario limite"
+
+msgid "Express CAPs"
+msgstr "CAP Express"
+
+msgid "Cash on delivery CAPs"
+msgstr "CAP contrassegno"
+
+msgid "An amount is required."
+msgstr "Inserisci un importo."
+
+msgid "The amount must be more than zero."
+msgstr "L'importo deve essere maggiore di zero."
+
+msgid "The amount cannot be negative."
+msgstr "L'importo non può essere negativo."
+
+msgid "The amount is too large."
+msgstr "L'importo è troppo grande."
+
+msgid "This field is required."
+msgstr "Questo campo è obbligatorio."
+
+msgid "Use a single line."
+msgstr "Usa una sola riga."
+
+msgid "The CAP is 5 digits."
+msgstr "Il CAP è di 5 cifre."
+
+msgid "The province is 2 letters (for example FI)."
+msgstr "La provincia è di 2 lettere (ad esempio FI)."
+
+msgid "Enter a valid email address."
+msgstr "Inserisci un indirizzo email valido."
+
+msgid "The email address is too long."
+msgstr "L'indirizzo email è troppo lungo."
+
+msgid "Pay in full (PayPal) stays on."
+msgstr "Il pagamento completo (PayPal) resta sempre attivo."
+
+msgid "Enter a whole number from 0 to 100."
+msgstr "Inserisci un numero intero da 0 a 100."
+
+msgid ""
+"With deposit + cash on delivery on, the minimum deposit is at least 1.00 "
+"(PayPal cannot charge 0)."
+msgstr ""
+"Con acconto + contrassegno attivo, l'acconto minimo è almeno 1,00 (PayPal "
+"non può addebitare 0)."
+
+msgid "The VAT number (P.IVA) must be 11 digits."
+msgstr "La partita IVA deve avere 11 cifre."
+
+msgid "The VAT number (P.IVA) is not valid (check digit)."
+msgstr "La partita IVA non è valida (cifra di controllo)."
+
+msgid "Enter a phone number of 6 to 15 digits (a leading + is allowed)."
+msgstr ""
+"Inserisci un numero di telefono da 6 a 15 cifre (è ammesso un + iniziale)."
+
+msgid "Only Express has a cut-off time."
+msgstr "Solo Express ha un orario limite."
+
+msgid "Turn on at least one shipping method."
+msgstr "Attiva almeno un metodo di spedizione."
+
+msgid "Express is the only method on: add at least one CAP."
+msgstr "Express è l'unico metodo attivo: aggiungi almeno un CAP."
+
+msgid "These settings were changed after this form was opened."
+msgstr "Queste impostazioni sono state modificate dopo l'apertura del modulo."
+
+msgid "File is empty or too large."
+msgstr "Il file è vuoto o troppo grande."
+
+msgid "Express is on but has no CAPs: it is offered to nobody."
+msgstr "Express è attivo ma non ha CAP: non viene offerto a nessuno."
+
+msgid ""
+"The cash-on-delivery CAP list is empty: options B and C work only with "
+"Pickup."
+msgstr ""
+"L'elenco CAP del contrassegno è vuoto: le opzioni B e C funzionano solo con "
+"il ritiro."
+
+msgid "At most %(n)s characters."
+msgstr "Al massimo %(n)s caratteri."
+
+msgid "At most %(n)s lines."
+msgstr "Al massimo %(n)s righe."
+
+msgid "Not a valid CAP (5 digits): %(bad)s"
+msgstr "CAP non valido (5 cifre): %(bad)s"
+
+msgid "At most %(n)s CAPs are allowed."
+msgstr "Sono ammessi al massimo %(n)s CAP."
+
+msgid "Unknown shipping method: %(code)s"
+msgstr "Metodo di spedizione sconosciuto: %(code)s"
+
+msgid "Missing shipping method: %(code)s"
+msgstr "Metodo di spedizione mancante: %(code)s"
+
+msgid ""
+"%(n)s COD CAPs are not in the Express list (payment options B and C are "
+"impossible there, D1)."
+msgstr ""
+"%(n)s CAP del contrassegno non sono nell'elenco Express (lì le opzioni di "
+"pagamento B e C sono impossibili, D1)."
+
+msgid "Example: %(total)s order -> deposit %(deposit)s - on delivery %(rest)s"
+msgstr ""
+"Esempio: ordine da %(total)s -> acconto %(deposit)s - alla consegna %(rest)s"
+
+msgid ""
+"The deposit on a %(total)s order is under %(limit)s: risky for cash on "
+"delivery."
+msgstr ""
+"L'acconto su un ordine da %(total)s è inferiore a %(limit)s: rischioso per "
+"il contrassegno."
+
+msgid "The pay-later limit is above %(limit)s."
+msgstr "Il limite paga dopo è superiore a %(limit)s."
+
+msgid "%(n)s CAP saved."
+msgid_plural "%(n)s CAPs saved."
+msgstr[0] "%(n)s CAP salvato."
+msgstr[1] "%(n)s CAP salvati."
+
+msgid "on"
+msgstr "attivo"
+
+msgid "off"
+msgstr "disattivo"
+
+msgid "%(shop)s: payment settings changed"
+msgstr "%(shop)s: impostazioni di pagamento modificate"
+
+msgid ""
+"Options B and C cannot be used: Pickup is off and no Express CAP is also a "
+"cash-on-delivery CAP (D1)."
+msgstr ""
+"Le opzioni B e C non sono utilizzabili: il ritiro è disattivato e nessun CAP"
+" Express è anche un CAP del contrassegno (D1)."
+
+msgid ""
+"1 COD CAP is not in the Express list (payment options B and C are impossible"
+" there, D1)."
+msgstr ""
+"1 CAP del contrassegno non è nell'elenco Express (lì le opzioni di pagamento"
+" B e C sono impossibili, D1)."
+
+msgid "Owner"
+msgstr "Titolare"
+
+msgid "Staff"
+msgstr "Personale"
+
+msgid "Customer"
+msgstr "Cliente"
+
+msgid "Full name"
+msgstr "Nome e cognome"
+
+msgid "Username (optional)"
+msgstr "Nome utente (facoltativo)"
+
+msgid "An invite link is emailed to this address."
+msgstr "A questo indirizzo viene inviato un link di invito."
+
+msgid "This is you: you cannot change your own role or deactivate yourself."
+msgstr "Sei tu: non puoi cambiare il tuo ruolo né disattivarti."
+
+msgid "The only active owner: make someone else an owner first."
+msgstr "L'unico titolare attivo: nomina prima un altro titolare."
+
+msgid ""
+"The staff user was added, but the invite email could not be sent. Open the "
+"user and use “Send password reset link” to try again."
+msgstr ""
+"Il membro del personale è stato aggiunto, ma l'email di invito non è "
+"partita. Apri l'utente e usa “Invia link per reimpostare la password” per "
+"riprovare."
+
+msgid "Staff user added. An invite link was emailed."
+msgstr "Membro del personale aggiunto. Gli è stato inviato un link di invito."
+
+msgid "The link could not be sent. Check the email address and try again."
+msgstr "Impossibile inviare il link. Controlla l'indirizzo email e riprova."
+
+msgid "Password link sent."
+msgstr "Link per la password inviato."
+
+msgid "Tick the box to confirm."
+msgstr "Spunta la casella per confermare."
+
+msgid "Now an owner."
+msgstr "Ora è titolare."
+
+msgid "Now a staff member."
+msgstr "Ora è del personale."
+
+msgid "Unknown action."
+msgstr "Azione sconosciuta."
+
+msgid ""
+"Reactivated, but the email with the link could not be sent. Use “Send "
+"password reset link” to try again."
+msgstr ""
+"Riattivato, ma l'email con il link non è partita. Usa “Invia link per "
+"reimpostare la password” per riprovare."
+
+msgid "Reactivated. A link to set a new password was emailed."
+msgstr ""
+"Riattivato. Gli è stato inviato un link per scegliere una nuova password."
+
+msgid "Deactivated."
+msgstr "Disattivato."
+
+msgid "Only the owner can manage users."
+msgstr "Solo il titolare può gestire gli utenti."
+
+msgid "Customers are not managed here."
+msgstr "I clienti non si gestiscono qui."
+
+msgid "No such user."
+msgstr "Utente inesistente."
+
+msgid "The shop must keep at least one active owner."
+msgstr "Il negozio deve avere almeno un titolare attivo."
+
+msgid "You cannot change your own role."
+msgstr "Non puoi cambiare il tuo ruolo."
+
+msgid "You cannot deactivate yourself."
+msgstr "Non puoi disattivare te stesso."
+
+msgid "This user was changed by someone else."
+msgstr "Questo utente è stato modificato da qualcun altro."
+
+msgid "A link was sent less than a minute ago."
+msgstr "Un link è stato inviato meno di un minuto fa."
+
+msgid "The user is deactivated."
+msgstr "L'utente è disattivato."
+
+msgid "The email could not be sent."
+msgstr "Impossibile inviare l'email."
+
+msgid "Invalid input."
+msgstr "Dati non validi."
+
+msgid "Only a staff user's email can be changed here."
+msgstr "Qui si può cambiare solo l'email del personale."
+
+msgid "Enter a name (up to 150 characters)."
+msgstr "Inserisci un nome (massimo 150 caratteri)."
+
+msgid "Unknown language."
+msgstr "Lingua sconosciuta."
+
+msgid "Unknown role."
+msgstr "Ruolo sconosciuto."
+
+msgid "A user with this email already exists."
+msgstr "Esiste già un utente con questa email."
+
+msgid "A user with this username already exists."
+msgstr "Esiste già un utente con questo nome utente."
+
+msgid "Already in use."
+msgstr "Già in uso."
+
+msgid "Added as staff; an invite link was emailed"
+msgstr "Aggiunto come personale; è stato inviato un link di invito"
+
+msgid "Role: %(old)s → %(new)s"
+msgstr "Ruolo: %(old)s → %(new)s"
+
+msgid "Deactivated"
+msgstr "Disattivato"
+
+msgid "Reactivated"
+msgstr "Riattivato"
+
+msgid "Profile changed: %(fields)s"
+msgstr "Profilo modificato: %(fields)s"
+
+msgid "name"
+msgstr "nome"
+
+msgid "email"
+msgstr "email"
+
+msgid "username"
+msgstr "nome utente"
+
+msgid "language"
+msgstr "lingua"
+
+msgid "Password link sent"
+msgstr "Link per la password inviato"
+
+msgid "Password link could not be sent"
+msgstr "Impossibile inviare il link per la password"
+
+msgid "New staff"
+msgstr "Nuovo membro"
+
+msgid "You are the only user."
+msgstr "Sei l'unico utente."
+
+msgid ""
+"Add a staff member so they can take orders and manage stock. They get an "
+"email with a link to choose their own password."
+msgstr ""
+"Aggiungi un membro del personale per gestire ordini e magazzino. Riceve "
+"un'email con un link per scegliere la propria password."
+
+msgid "You"
+msgstr "Tu"
+
+msgid "Add"
+msgstr "Aggiungi"
+
+msgid "Staff member"
+msgstr "Membro del personale"
+
+msgid "Profile"
+msgstr "Profilo"
+
+msgid ""
+"No password is typed here. An invite link is emailed, and the new user "
+"chooses their own password."
+msgstr ""
+"Qui non si digita nessuna password. Viene inviato un link di invito e il "
+"nuovo utente sceglie la propria password."
+
+msgid "An owner's email cannot be changed here."
+msgstr "L'email di un titolare non si cambia qui."
+
+msgid ""
+"This user was changed by someone else after you opened the page. Nothing was"
+" saved."
+msgstr ""
+"Questo utente è stato modificato da qualcun altro dopo l'apertura della "
+"pagina. Non è stato salvato nulla."
+
+msgid "Access"
+msgstr "Accesso"
+
+msgid "Send password reset link"
+msgstr "Invia link per reimpostare la password"
+
+msgid "Reactivating emails a link to set a new password."
+msgstr "La riattivazione invia un link per impostare una nuova password."
+
+msgid "Make staff"
+msgstr "Rendi personale"
+
+msgid "Make owner"
+msgstr "Rendi titolare"
+
+msgid "Reactivate"
+msgstr "Riattiva"
+
+msgid "Recent changes"
+msgstr "Modifiche recenti"
+
+msgid "Make %(name)s an owner?"
+msgstr "Rendere %(name)s titolare?"
+
+msgid "Make %(name)s a staff member?"
+msgstr "Rendere %(name)s un membro del personale?"
+
+msgid "Deactivate %(name)s?"
+msgstr "Disattivare %(name)s?"
+
+msgid "Reactivate %(name)s?"
+msgstr "Riattivare %(name)s?"
+
+msgid ""
+"An owner sees cost and profit, can refund and reverse payments, and also "
+"gets Django admin access."
+msgstr ""
+"Un titolare vede costi e utili, può rimborsare e annullare i pagamenti e "
+"ottiene anche l'accesso all'amministrazione Django."
+
+msgid ""
+"A staff member no longer sees cost and profit, cannot refund or reverse "
+"payments, and loses Django admin access."
+msgstr ""
+"Un membro del personale non vede più costi e utili, non può rimborsare né "
+"annullare pagamenti e perde l'accesso all'amministrazione Django."
+
+msgid "They are signed out at once and cannot sign in."
+msgstr "Viene disconnesso subito e non può più accedere."
+
+msgid "Their Telegram alerts stop."
+msgstr "Gli avvisi Telegram si fermano."
+
+msgid "When reactivated they must set a new password."
+msgstr "Alla riattivazione deve impostare una nuova password."
+
+msgid ""
+"A link to set a new password is emailed. They cannot sign in until they use "
+"it."
+msgstr ""
+"Viene inviato un link per impostare una nuova password. Non può accedere "
+"finché non lo usa."
+
+msgid "I understand"
+msgstr "Capisco"
+
+msgid "Forgot password?"
+msgstr "Password dimenticata?"
+
+msgid "Last sign-in"
+msgstr "Ultimo accesso"
+
+msgid "never"
+msgstr "mai"

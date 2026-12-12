@@ -20,11 +20,12 @@ INSTALLED_APPS = [
     "allauth",
     "allauth.account",
     "allauth.mfa",
-    # Project apps. Layers: core, audit, accounts, notify, catalogue, then portal / storefront.
+    # Project apps. Layers: core, audit, accounts, shop, notify, catalogue, portal.
     "apps.core",
     "apps.audit",
     "apps.accounts",
     "apps.notify",
+    "apps.shop",
     "apps.catalogue",
     "apps.portal",
     "apps.storefront",
@@ -133,10 +134,17 @@ CSRF_COOKIE_SAMESITE = "Lax"
 ACCOUNT_ADAPTER = "apps.accounts.adapters.ClosedAccountAdapter"
 ACCOUNT_USER_MODEL_USERNAME_FIELD = "username"
 ACCOUNT_LOGIN_METHODS = {"email", "username"}
-ACCOUNT_FORMS = {"login": "apps.accounts.forms.LoginForm"}
+ACCOUNT_FORMS = {
+    "login": "apps.accounts.forms.LoginForm",
+    "reset_password": "apps.accounts.forms.ResetPasswordForm",
+}
+ACCOUNT_PASSWORD_RESET_TOKEN_GENERATOR = "apps.accounts.tokens.ResetTokenGenerator"  # noqa: S105 (a class path)
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "none"  # internal users are created by the owner
+ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False  # password reset sends no mail to unknown addresses
 ACCOUNT_LOGOUT_REDIRECT_URL = "/"
+ACCOUNT_REAUTHENTICATION_TIMEOUT = 300  # money and user pages ask for the password every 5 min
+ACCOUNT_REAUTHENTICATION_METHODS = ("password", "mfa")
 ACCOUNT_RATE_LIMITS = {
     "login": "30/m/ip",
     "login_failed": "10/m/ip,5/5m/key",

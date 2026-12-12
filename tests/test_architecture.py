@@ -1,4 +1,4 @@
-"""T23: import contracts hold and keep the catalogue between portal/storefront and notify."""
+"""T23: import contracts hold; catalogue sits above notify, shop sits below notify."""
 
 import configparser
 import subprocess
@@ -22,6 +22,15 @@ def test_layer_contract_places_catalogue_below_portal_and_above_notify():
     layers = [line for line in layers if line]
     assert layers.index("apps.catalogue") > layers.index("apps.portal | apps.storefront")
     assert layers.index("apps.catalogue") < layers.index("apps.notify")
+
+
+def test_shop_sits_between_notify_and_accounts():
+    layers = [
+        line.strip()
+        for line in _contracts()["importlinter:contract:app-layers"]["layers"].splitlines()
+    ]
+    layers = [line for line in layers if line]
+    assert layers.index("apps.notify") < layers.index("apps.shop") < layers.index("apps.accounts")
 
 
 def test_sdk_imports_are_forbidden_outside_integrations():

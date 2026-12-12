@@ -1,0 +1,3 @@
+{% load i18n %}{% comment %}A CAP list textarea. Context: `field` (BoundField), `saved` (the saved CAP list text).{% endcomment %}
+{% include "portal/products/_field.html" with field=field %}
+<p class="help p-capcount">{% blocktranslate count n=saved.splitlines|length %}{{ n }} CAP saved.{% plural %}{{ n }} CAPs saved.{% endblocktranslate %}</p>

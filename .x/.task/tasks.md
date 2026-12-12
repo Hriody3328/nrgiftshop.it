@@ -4,6 +4,10 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [x] plan-017 approved + adversarial review done; Build A (money screens) built and verified, not committed
+- [x] plan-017 Build B built and verified (Users screens, identity hardening), not committed
+- [ ] plan-017: Lighthouse mobile on Payments (gate Perf>=85, A11y>=90); security Low notes: reset-page timing oracle (A16), Shop info has no re-auth/alert
+- [ ] plan-017 WPs: WP1 shop domain, WP2 accounts actors + owner user actions, WP3 settings screens, WP4 users screen, WP5 e2e + IT translations, WP6 docs (plan-005 F13/WP1, data-model, ROADMAP row)
 - [x] plan-001 built (v1.3): WP0–WP10, review fixes applied, local checks green
 - [ ] plan-001: verify Docker build/compose/Caddy/backup-restore and GitHub Actions on first push
 - [ ] plan-001: run makemessages/compilemessages on a PC with gettext

@@ -34,13 +34,17 @@ def notify(
     context: dict[str, Any] | None = None,
     language: str | None = None,
     dedupe_key: str | None = None,
-) -> NotificationOutbox:
+) -> NotificationOutbox | None:
     """Queue one message inside the caller's transaction (rolled back = never sent).
 
     Telegram needs a user (ValueError otherwise); a user without a linked chat falls back to
     email at once (the user's address). With a
     `dedupe_key`, a second call returns the existing row instead of queuing a duplicate.
+    A deactivated user gets nothing: no row, returns None (info log).
     """
+    if user is not None and not user.is_active:
+        logger.info("notify skipped: user#%s is inactive (template=%s)", user.pk, template)
+        return None
     if channel == Channel.TELEGRAM:
         if user is None:
             raise ValueError("notify(channel=telegram) needs a user (a chat id is never passed in)")
@@ -132,6 +136,9 @@ def _mark_failed_attempt(row: NotificationOutbox, error: Exception) -> None:
 
 def _queue_email_fallback(row: NotificationOutbox) -> None:
     """One email row (dedupe key makes it exactly one) to the user, else to the owner."""
+    if _recipient_inactive(row):
+        logger.info("outbox %s: no fallback, the user is deactivated", row.pk)
+        return
     address = row.to_user.email if row.to_user else settings.OWNER_ALERT_EMAIL
     if not address:
         logger.warning("outbox %s: no email address for the fallback", row.pk)
@@ -153,7 +160,18 @@ def _queue_email_fallback(row: NotificationOutbox) -> None:
         pass  # already queued
 
 
+def _recipient_inactive(row: NotificationOutbox) -> bool:
+    """True when the row targets a user that is deactivated now (fresh read, not row.to_user)."""
+    return bool(row.to_user_id and User.objects.filter(pk=row.to_user_id, is_active=False).exists())
+
+
 def send_one(row: NotificationOutbox) -> bool:
+    if _recipient_inactive(row):  # claimed before the deactivation: drop it, send nothing
+        row.status = Status.FAILED
+        row.last_error = "UserDeactivated"
+        row.locked_at = None
+        row.save(update_fields=["status", "last_error", "locked_at"])
+        return False
     try:
         _deliver(row)
     except (MailError, TelegramError) as exc:
@@ -223,9 +241,22 @@ def complete_link(code: str, chat_id: int) -> TelegramLink | None:
 
 
 def unlink(user: User) -> None:
-    TelegramLink.objects.filter(user=user).update(
+    unlink_user_id(user.pk)
+
+
+def unlink_user_id(user_id: int) -> None:
+    TelegramLink.objects.filter(user_id=user_id).update(
         chat_id=None, active=False, link_code_hash="", link_code_expires_at=None, linked_at=None
     )
+
+
+def on_user_deactivated(user_id: int) -> None:
+    """The `accounts.hooks` user-deactivated hook: remove the Telegram link and cancel the
+    user's queued messages (marked failed, reason `UserDeactivated`)."""
+    NotificationOutbox.objects.filter(
+        to_user_id=user_id, status__in=[Status.PENDING, Status.SENDING]
+    ).update(status=Status.FAILED, last_error="UserDeactivated", locked_at=None)
+    unlink_user_id(user_id)
 
 
 def _handle_update(update: Update) -> bool:

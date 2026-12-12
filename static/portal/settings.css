@@ -1,0 +1,27 @@
+/* Settings screens (plan-017): Shop info, Shipping, Payments, History. Mobile first. */
+.p-sform { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); padding-bottom: 64px; max-width: 1100px; }
+.p-sform .p-section { margin: 0; min-width: 0; }
+.p-sform textarea { resize: vertical; }
+.p-sform .p-capcount { margin-top: 0; }
+.p-sethead .p-edithead-title { flex: 1 1 auto; }
+.p-sethead .p-save { min-height: 44px; min-width: 88px; }
+.p-settabs { margin-bottom: 4px; }
+.p-sethist { margin: 0 0 12px; }
+.p-sethist a { display: inline-flex; align-items: center; min-height: 44px; color: var(--red-t); font-weight: 500; text-decoration: underline; }
+.p-setnote { margin: 0 0 12px; }
+.p-setwarn { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.p-setwarn li { background: #fdf3dc; border: 1px solid #ecd9a3; color: #6b4e10; border-radius: 12px; padding: 10px 14px; font-size: 14px; overflow-wrap: anywhere; }
+.p-fixed { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; }
+.p-sform .p-termimg .p-imgbox { max-width: 240px; }
+.p-histlist { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.p-histitem { gap: 6px; }
+.p-histmeta { margin: 0; color: var(--muted); font-size: 13px; }
+.p-histitem ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+@media (min-width: 640px) { .p-sform .p-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) {
+  .p-sform { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .p-sethead .p-save { min-height: 36px; }
+}
+html[data-theme=dark] .p-setwarn li { background: #3d3418; border-color: #5e4e1e; color: #f1d98a; }

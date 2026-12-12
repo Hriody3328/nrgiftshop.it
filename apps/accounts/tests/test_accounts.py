@@ -74,7 +74,14 @@ def _run_prod(env_extra: dict[str, str]) -> subprocess.CompletedProcess[str]:
         k: v
         for k, v in os.environ.items()
         if k
-        not in {"SECRET_KEY", "DATABASE_URL", "ALLOWED_HOSTS", "IP_HASH_SALT", "OWNER_ALERT_EMAIL"}
+        not in {
+            "SECRET_KEY",
+            "DATABASE_URL",
+            "ALLOWED_HOSTS",
+            "IP_HASH_SALT",
+            "OWNER_ALERT_EMAIL",
+            "SITE_URL",
+        }
     }
     env.update({"DJANGO_READ_DOTENV": "0", "DJANGO_SETTINGS_MODULE": "config.settings.prod"})
     env.update(env_extra)
@@ -94,6 +101,7 @@ PROD_ENV = {
     "ALLOWED_HOSTS": "example.com",
     "IP_HASH_SALT": "prod-salt-0123456789",
     "OWNER_ALERT_EMAIL": "owner@example.it",
+    "SITE_URL": "https://shop.example.it",
 }
 
 
@@ -111,6 +119,12 @@ def test_prod_refuses_dev_salt():
     result = _run_prod({**PROD_ENV, "IP_HASH_SALT": "dev-only-salt"})
     assert result.returncode != 0
     assert "IP_HASH_SALT" in result.stderr
+
+
+def test_prod_refuses_a_non_https_site_url():
+    result = _run_prod({**PROD_ENV, "SITE_URL": "http://shop.example.it"})
+    assert result.returncode != 0
+    assert "SITE_URL" in result.stderr and "https" in result.stderr
 
 
 def test_prod_starts_with_all_keys():
@@ -189,6 +203,7 @@ def test_create_superuser_delegates_to_create_owner():
 
 @pytest.mark.django_db
 def test_set_role_keeps_is_staff_owner_only(make_user):
+    make_user("boss@example.it", "owner")  # the shop keeps one owner while `user` is demoted
     user = make_user("s@example.it", "staff")
     services.set_role(user, "owner", force=True)
     assert user.is_staff is True

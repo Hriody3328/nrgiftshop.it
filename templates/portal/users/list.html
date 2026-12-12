@@ -1,0 +1,23 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Users" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/settings.css' %}"><link rel="stylesheet" href="{% static 'portal/users.css' %}">{% endblock %}
+{% block content %}
+<div class="p-head p-userhead">
+  <h1 class="p-h1">{% translate "Users" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
+  <a class="btn btn-primary p-newuser" href="{% url 'portal:user_new' %}">+ {% translate "New staff" %}</a>
+</div>
+{% include "portal/settings/_tabs.html" %}
+{% if only_owner %}
+<div class="p-empty p-userhint"><h2 class="p-h2">{% translate "You are the only user." %}</h2><p>{% translate "Add a staff member so they can take orders and manage stock. They get an email with a link to choose their own password." %}</p></div>
+{% endif %}
+<ul class="p-usergrid">
+  {% for c in cards %}{% include "portal/users/_card.html" %}{% endfor %}
+</ul>
+{% if page.has_other_pages %}
+<p class="p-load">
+  {% if page.has_previous %}<a class="btn btn-line" href="?page={{ page.previous_page_number }}">{% translate "Previous" %}</a>{% endif %}
+  {% if page.has_next %}<a class="btn btn-line" href="?page={{ page.next_page_number }}">{% translate "Next" %}</a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}

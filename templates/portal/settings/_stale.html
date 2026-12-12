@@ -1,0 +1,2 @@
+{% load i18n %}{% comment %}409: someone saved this page after it was opened. Typed values stay in the form.{% endcomment %}
+<div class="p-alert" role="alert"><p>{% translate "These settings were changed by someone else after you opened them. Nothing was saved." %} <a href="{{ form_action }}">{% translate "Reload the latest version" %}</a></p></div>

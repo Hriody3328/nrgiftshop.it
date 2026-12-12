@@ -1,0 +1,1 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% if LANGUAGE_CODE == "it" %}L'email del tuo account NR Gift Shop e stata cambiata{% else %}Your NR Gift Shop account email was changed{% endif %}

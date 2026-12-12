@@ -10,3 +10,15 @@ class NotifyConfig(AppConfig):
         from .tasks import register_tasks
 
         register_tasks()
+
+        from apps.shop import hooks
+
+        from .shop_alerts import alert_owners_on_payments_change
+
+        hooks.register_settings_changed(alert_owners_on_payments_change)
+
+        from apps.accounts import hooks as account_hooks
+
+        from .services import on_user_deactivated
+
+        account_hooks.register_user_deactivated(on_user_deactivated)

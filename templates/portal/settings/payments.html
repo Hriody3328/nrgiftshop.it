@@ -1,0 +1,38 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Payments" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/settings.css' %}">{% endblock %}
+{% block content %}
+{% translate "Payments" as title %}
+{% include "portal/settings/_head.html" %}
+<p class="help p-setnote">{% translate "Changes apply to new orders only." %}</p>
+<form id="settings-form" method="post" action="{{ form_action }}" class="p-form p-sform" novalidate>
+  {% csrf_token %}
+  {{ form.loaded_at }}
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Payment options" %}</h2>
+    <div class="fld"><p class="chk p-fixed"><span>{% translate "Pay in full (PayPal)" %}</span> <span class="p-pill">{% translate "Always on" %}</span></p></div>
+    {% include "portal/products/_field.html" with field=form.option_b_enabled %}
+    {% include "portal/products/_field.html" with field=form.option_c_enabled %}
+  </section>
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Deposit" %}</h2>
+    {% include "portal/products/_field.html" with field=form.deposit_pct %}
+    {% include "portal/products/_field.html" with field=form.deposit_min %}
+    {% include "portal/products/_field.html" with field=form.deposit_full_below %}
+    {% include "portal/products/_field.html" with field=form.auto_confirm_on_deposit %}
+  </section>
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Pay later" %}</h2>
+    {% include "portal/products/_field.html" with field=form.pay_later_limit %}
+  </section>
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Cash on delivery area" %}</h2>
+    {% include "portal/settings/_caps.html" with field=form.cod_caps saved=form.initial.cod_caps %}
+  </section>
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Accounting" %}</h2>
+    {% include "portal/products/_field.html" with field=form.purchase_rates_include_vat %}
+  </section>
+</form>
+{% endblock %}

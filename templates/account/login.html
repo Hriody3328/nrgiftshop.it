@@ -15,4 +15,5 @@
             {% element button type="submit" tags="prominent,login" %}{% trans "Sign in" %}{% endelement %}
         {% endslot %}
     {% endelement %}
+    <p class="p-forgot"><a class="btn btn-link" href="{% url 'account_reset_password' %}">{% trans "Forgot password?" %}</a></p>
 {% endblock content %}

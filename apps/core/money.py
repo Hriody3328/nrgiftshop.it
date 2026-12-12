@@ -1,6 +1,7 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 _TWO_PLACES = Decimal("0.01")
+MAX_AMOUNT = Decimal(10**8)  # exclusive upper bound for any amount a form or service accepts
 
 
 def quantize_money(value: Decimal | int | str) -> Decimal:
