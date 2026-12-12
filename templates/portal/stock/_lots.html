@@ -1,0 +1,14 @@
+{% load i18n shop_format %}{% comment %}Lots of a variant, newest first. Context: `lots`, `is_owner`. Costs exist only in the owner's rows.{% endcomment %}
+<ul class="s-lots">
+{% for lot in lots %}
+  <li class="s-lot{% if lot.voided_at %} is-voided{% endif %}">
+    <span class="s-lot-d">{{ lot.received_on|date:"d/m/Y" }}</span>
+    <span class="s-lot-s">{% if lot.source == "purchase" %}{% if lot.purchase_id %}<a href="{% url 'portal:purchase_detail' purchase_id=lot.purchase_id %}">{{ lot.supplier_name|default:_("Purchase") }}</a>{% else %}{% translate "Purchase" %}{% endif %}{% else %}{% translate "Adjustment" %}{% endif %}</span>
+    <span class="s-lot-q">{% blocktranslate with left=lot.qty_left total=lot.qty_in %}{{ left }} of {{ total }} left{% endblocktranslate %}</span>
+    {% if lot.voided_at %}<span class="p-pill off">{% translate "voided" %}</span>{% endif %}
+    {% if is_owner %}<span class="s-lot-c">{{ lot.unit_cost|money }} <small>{% if lot.cost_includes_vat %}{% translate "incl. IVA" %}{% else %}{% translate "excl. IVA" %}{% endif %}</small></span>{% endif %}
+  </li>
+{% empty %}
+  <li class="s-lot s-lot-empty">{% translate "No purchases yet." %} <a href="{% url 'portal:purchase_new' %}">+ {% translate "New purchase" %}</a></li>
+{% endfor %}
+</ul>

@@ -121,10 +121,8 @@ flowchart LR
   A["Order New B<br/>deposit frozen: 30 %, min € 10"] --> B[PayPal deposit attempt<br/>same gate as §3]
   B --> V{"verified PayPal ≥ deposit<br/>and no review flag?"}
   V -->|no| NR["needs_review → owner"]
-  V -->|yes| C{auto-confirm on?}
-  C -->|yes| D[Confirmed by system]
-  C -->|no| E[Staff confirms<br/>guard: verified deposit]
-  D & E --> F[Ready / out for delivery<br/>own staff · or pickup]
+  V -->|yes| E[Partly paid, still New<br/>staff confirms<br/>guard: verified deposit]
+  E --> F[Ready / out for delivery<br/>own staff · or pickup]
   F --> G{balance due?}
   G -->|yes| H["Collect € X and deliver<br/>cash / card terminal + ref<br/>or customer pays by QR via PayPal"]
   G -->|no| I[Deliver]
@@ -195,6 +193,19 @@ flowchart LR
   G -->|yes| H[Rate-jump flag for owner<br/>old vs new margin, suggested price]
 ```
 
+**Edit and void (plan-004).** An edit is an in-place correction, not void + re-enter. Who: the owner at any time; the author within 24 h (`STOCK_PURCHASE_EDIT_HOURS`), re-checked under the purchase row lock. Order of locks: Purchase, then `lock_stock` for all variants (old and new), then the purchase lines and lots; only then "used" (`qty_in - qty_left`) is computed.
+
+| Change | Rule |
+|---|---|
+| Header (supplier, invoice, note) | Always (within the permission rule) |
+| Date | Only while no lot of the purchase is used |
+| Line qty | New qty >= used qty. A decrease also needs `available >= decrease`. Writes a `purchase_fix` movement. |
+| Line unit cost | Allowed on any non-voided lot. Changes future FIFO cost only; damaged lots and sold lots keep the cost copied earlier. |
+| Remove a line / void the purchase | Only when the lots are unused **and** `available >= Σ qty_left` of the removed lots (units reserved by open orders block it). Soft: `voided_at`, `qty_left = 0`, `purchase_fix` movement. |
+| Variant of a line | Never changed: remove the line and add a new one. |
+
+Stale forms get 409 (`loaded_at`). Every edit writes one `ActivityLog` row (old to new); a no-op edit writes none.
+
 ## 9. Return
 ```mermaid
 flowchart TB
@@ -205,7 +216,7 @@ flowchart TB
   C -->|yes| D[Approved]
   D --> E[Received & checked, per line]
   E -->|default| F[Back to stock: same FIFO lots<br/>StockMovement return_in]
-  E --> G[Damaged: DamagedLot<br/>cost booked as loss]
+  E --> G[Damaged: DamagedLot<br/>at risk until write-off (D5)]
   F & G --> H["Refund = price paid after offer + coupon share<br/>Payment refund + OrderCredit same amount"]
   H --> I[Order: Partially returned / Returned<br/>Verified kept]
 ```
@@ -303,10 +314,10 @@ Runs every minute from a loop container, under a PostgreSQL advisory lock. Each 
 | Reconcile PayPal | Re-fetches open attempts; records captures through the gate; voids stale ones |
 | Process webhooks | Queued verified events not yet processed |
 | End offers / coupons | Nothing to write (status is computed), only cache refresh |
-| Low-stock digest | Once a day at the set hour, to the owner on Telegram |
+| Low-stock digest | Every 5 min (`max_age` 30 min); returns early before `STOCK_DIGEST_HOUR` (08:00 Rome); then one Telegram message per active portal user (owner and staff) per day, dedupe key `low-stock:<date>:<user_id>`; nothing when nothing is low; never backfills a missed day (plan-004) |
 | Review request emails | N days after delivery |
 | Purge | Chat sessions > 30 days, webhook raw bodies after `purge_after`, expired guest tokens |
-| Stock check | Nightly: `on_hand = Σ lot.qty_left`, `reserved = Σ active StockReservation`, offer `reserved_qty / sold_qty = Σ OfferUse` per variant; any drift → owner alert |
+| Stock check | Hourly (`max_age` 3 h): counters vs Σ lots, Σ damaged lots and Σ movement deltas per variant; per-lot `qty_left` vs movements; purchase lots vs their lines (plan-004). plan-005 adds `reserved = Σ active StockReservation` and offer `reserved_qty / sold_qty = Σ OfferUse` through `register_check`. Any drift → one alert per day to the active owners |
 
 ## 17. Counter sale
 ```mermaid

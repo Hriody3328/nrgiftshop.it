@@ -1,0 +1,12 @@
+{% load i18n %}{% comment %}
+Phones only (hidden by CSS from 768 px, where the numbered pager is used): the scroll window of
+catalogue.js. `data-items` names the list whose children are appended; each child carries a hidden
+`input[data-select-item]` whose value is the dedupe key (the row id), so a row that moved between
+pages is not shown twice. Context: `pager`, `rows_id` (default "s-rows").
+{% endcomment %}{% if pager.show %}<div id="p-more" class="p-loadmore{% if not pager.next %} is-end{% endif %}" role="status"
+  data-scroll-window data-url="{{ pager.page_url }}" data-page="{{ pager.number }}" data-pages="{{ pager.pages }}" data-keep="100"
+  data-items="#{{ rows_id|default:'s-rows' }}"
+  data-label-loading="{% translate 'Loading more…' %}" data-label-before="{% translate 'Loading previous rows…' %}"
+  data-label-end="{% blocktranslate with total=pager.total %}All {{ total }} shown{% endblocktranslate %}">
+  {% if pager.next %}<span class="p-loadmore-spin" aria-hidden="true"></span><span class="p-loadmore-text">{% translate "Loading more…" %}</span>{% else %}<span class="p-loadmore-text">{% blocktranslate with total=pager.total %}All {{ total }} shown{% endblocktranslate %}</span>{% endif %}
+</div>{% else %}<div id="p-more" hidden></div>{% endif %}

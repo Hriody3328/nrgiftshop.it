@@ -121,7 +121,7 @@ def set_variant_price(
 ) -> Variant:
     """Set price and compare-at price (None clears). Owner or SYSTEM only; logs old -> new."""
     require_owner(actor, "Changing a price")
-    locked = Variant.objects.select_for_update().get(pk=variant.pk)
+    locked = Variant.objects.select_for_update(no_key=True).get(pk=variant.pk)
     new_price, new_compare = _money_or_none(price), _money_or_none(compare_at)
     check_price_pair(new_price, new_compare, active=locked.active)
     old = (locked.price, locked.compare_at_price)

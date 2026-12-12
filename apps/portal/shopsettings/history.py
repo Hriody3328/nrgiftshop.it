@@ -26,7 +26,6 @@ FIELD_LABELS = {
     "deposit_pct": gettext_lazy("Deposit (%)"),
     "deposit_min": gettext_lazy("Minimum deposit (€)"),
     "deposit_full_below": gettext_lazy("Full payment when the total is up to (€)"),
-    "auto_confirm_on_deposit": gettext_lazy("Confirm the order when the deposit is paid"),
     "pay_later_limit": gettext_lazy("Pay-later limit (€)"),
     "purchase_rates_include_vat": gettext_lazy("Purchase prices include IVA"),
 }

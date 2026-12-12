@@ -2511,3 +2511,488 @@ msgstr ""
 
 msgid "never"
 msgstr ""
+
+msgid "%(left)s of %(total)s left"
+msgstr ""
+
+msgid "%(n)d are already used: the quantity cannot be lower."
+msgstr ""
+
+msgid "%(n)d units are reserved by open orders."
+msgstr ""
+
+msgid "%(n)s lines · %(q)s pcs"
+msgstr ""
+
+msgid "%(n)s used: minimum %(n)s"
+msgstr ""
+
+msgid "%(q)s pcs"
+msgstr ""
+
+msgid ""
+"A deactivated supplier cannot be chosen on new purchases. Old purchases keep"
+" it."
+msgstr ""
+
+msgid "A deactivated supplier has this name."
+msgstr ""
+
+msgid "A line's product cannot be changed."
+msgstr ""
+
+msgid "A person must void a purchase."
+msgstr ""
+
+msgid "A staff or owner actor is required."
+msgstr ""
+
+msgid "A supplier with this name already exists."
+msgstr ""
+
+msgid "Add a product, then record your first purchase."
+msgstr ""
+
+msgid "Add from 1 to %(n)d products."
+msgstr ""
+
+msgid "Add product"
+msgstr ""
+
+msgid "Add supplier"
+msgstr ""
+
+msgid "Add the people you buy from."
+msgstr ""
+
+msgid "Adjustment"
+msgstr ""
+
+msgid "Adjustment (in)"
+msgstr ""
+
+msgid "Adjustment (out)"
+msgstr ""
+
+msgid "All"
+msgstr ""
+
+msgid "All %(total)s shown"
+msgstr ""
+
+msgid "All movements"
+msgstr ""
+
+msgid "All suppliers"
+msgstr ""
+
+msgid "Already saved."
+msgstr ""
+
+msgid "Available"
+msgstr ""
+
+msgid "Changed"
+msgstr ""
+
+msgid "Changed: %(fields)s"
+msgstr ""
+
+msgid "Choose a product."
+msgstr ""
+
+msgid "Choose an active supplier or leave it empty."
+msgstr ""
+
+msgid "Created with %(n)d lines"
+msgstr ""
+
+msgid "Damaged"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Deactivate supplier"
+msgstr ""
+
+msgid "Edit purchase"
+msgstr ""
+
+msgid "Enter a quantity from 1 to 99,999."
+msgstr ""
+
+msgid "Enter the rate."
+msgstr ""
+
+msgid "Entered by"
+msgstr ""
+
+msgid "Filter"
+msgstr ""
+
+msgid "Including inactive"
+msgstr ""
+
+msgid "Invoice no."
+msgstr ""
+
+msgid "Invoice no. & note"
+msgstr ""
+
+msgid "Last rate %(c)s on %(d)s"
+msgstr ""
+
+msgid "Less"
+msgstr ""
+
+msgid "Lines added: %(n)d"
+msgstr ""
+
+msgid "Lines changed: %(n)d"
+msgstr ""
+
+msgid "Lines removed: %(n)d"
+msgstr ""
+
+msgid "Loading previous rows…"
+msgstr ""
+
+msgid "Lots"
+msgstr ""
+
+msgid "Low"
+msgstr ""
+
+msgid "Marked damaged"
+msgstr ""
+
+msgid "Mine"
+msgstr ""
+
+msgid "Movements"
+msgstr ""
+
+msgid "Name or phone"
+msgstr ""
+
+msgid "Never stocked"
+msgstr ""
+
+msgid "New purchase (same supplier)"
+msgstr ""
+
+msgid "New supplier"
+msgstr ""
+
+msgid "No history yet."
+msgstr ""
+
+msgid "No lines left: use Void instead."
+msgstr ""
+
+msgid "No movements yet."
+msgstr ""
+
+msgid "No product found."
+msgstr ""
+
+msgid "No purchases yet"
+msgstr ""
+
+msgid "No purchases yet."
+msgstr ""
+
+msgid "No supplier"
+msgstr ""
+
+msgid "No suppliers yet"
+msgstr ""
+
+msgid "Note"
+msgstr ""
+
+msgid "Notes"
+msgstr ""
+
+msgid "Nothing matches"
+msgstr ""
+
+msgid "Nothing was saved."
+msgstr ""
+
+msgid "On hand"
+msgstr ""
+
+msgid "Purchase"
+msgstr ""
+
+msgid "Purchase correction"
+msgstr ""
+
+msgid "Purchase voided."
+msgstr ""
+
+msgid "Qty"
+msgstr ""
+
+msgid "Quantity"
+msgstr ""
+
+msgid "Rate €"
+msgstr ""
+
+msgid "Rates"
+msgstr ""
+
+msgid "Reactivate supplier"
+msgstr ""
+
+msgid "Reason"
+msgstr ""
+
+msgid "Recent"
+msgstr ""
+
+msgid "Recent purchases"
+msgstr ""
+
+msgid "Record what you buy, and the stock follows."
+msgstr ""
+
+msgid "Reorder level %(n)s"
+msgstr ""
+
+msgid "Repaired"
+msgstr ""
+
+msgid "Reserved"
+msgstr ""
+
+msgid "Returned to supplier"
+msgstr ""
+
+msgid "Search product"
+msgstr ""
+
+msgid "Search purchases"
+msgstr ""
+
+msgid "Search suppliers"
+msgstr ""
+
+msgid "Sold out"
+msgstr ""
+
+msgid "Some of this stock was already used."
+msgstr ""
+
+msgid "Stock from a line was already used: it stays."
+msgstr ""
+
+msgid "Stock value"
+msgstr ""
+
+msgid "Stock value at cost %(v)s"
+msgstr ""
+
+msgid "Supplier"
+msgstr ""
+
+msgid "Supplier & date"
+msgstr ""
+
+msgid "Supplier added."
+msgstr ""
+
+msgid "Supplier deactivated."
+msgstr ""
+
+msgid "Supplier name"
+msgstr ""
+
+msgid "Supplier reactivated."
+msgstr ""
+
+msgid "Supplier, invoice, product or SKU"
+msgstr ""
+
+msgid "The 24-hour edit window has closed."
+msgstr ""
+
+msgid "The IVA setting changed. Check the rates."
+msgstr ""
+
+msgid "The date cannot be in the future."
+msgstr ""
+
+msgid "The date cannot change: some stock was already used."
+msgstr ""
+
+msgid "The date is too far in the past (365 days at most)."
+msgstr ""
+
+msgid "The form is incomplete. Reload the page and try again."
+msgstr ""
+
+msgid "This entry was already used."
+msgstr ""
+
+msgid "This product is already in the list."
+msgstr ""
+
+msgid "This purchase was changed by someone else."
+msgstr ""
+
+msgid "This purchase was voided."
+msgstr ""
+
+msgid "This stock goes back out of your counts:"
+msgstr ""
+
+msgid "This supplier was changed by someone else."
+msgstr ""
+
+msgid "Too many products in this purchase."
+msgstr ""
+
+msgid "Total"
+msgstr ""
+
+msgid "Type 2 or more letters to find a product."
+msgstr ""
+
+msgid "Type 2 or more letters."
+msgstr ""
+
+msgid "Type rates excl. IVA"
+msgstr ""
+
+msgid "Type rates incl. IVA"
+msgstr ""
+
+msgid "Unit rate in euro"
+msgstr ""
+
+msgid "Use at most 500 characters."
+msgstr ""
+
+msgid "Use at most 60 characters on one line."
+msgstr ""
+
+msgid "VAT no."
+msgstr ""
+
+msgid "Void"
+msgstr ""
+
+msgid "Void purchase"
+msgstr ""
+
+msgid "Void the purchase of %(d)s?"
+msgstr ""
+
+msgid "Voided"
+msgstr ""
+
+msgid "Voided by %(who)s: "
+msgstr ""
+
+msgid "Voided: %(n)d lines, %(q)d pcs"
+msgstr ""
+
+msgid "Write a reason of 3 to 300 characters."
+msgstr ""
+
+msgid "Written off"
+msgstr ""
+
+msgid "You can edit this until %(t)s."
+msgstr ""
+
+msgid "You can only change your own purchases."
+msgstr ""
+
+msgid "damaged"
+msgstr ""
+
+msgid "date"
+msgstr ""
+
+msgid "excl. IVA"
+msgstr ""
+
+msgid "incl. IVA"
+msgstr ""
+
+msgid "invoice no."
+msgstr ""
+
+msgid "last %(d)s"
+msgstr ""
+
+msgid "mixed IVA"
+msgstr ""
+
+msgid "note"
+msgstr ""
+
+msgid "offline"
+msgstr ""
+
+msgid "on hand %(oh)s · reserved %(rs)s · damaged %(dm)s"
+msgstr ""
+
+msgid "stock value at cost · %(n)s units"
+msgstr ""
+
+msgid "supplier"
+msgstr ""
+
+msgid "value %(v)s"
+msgstr ""
+
+msgid "voided"
+msgstr ""
+
+msgid "%(n)s line · %(q)s pcs"
+msgid_plural "%(n)s lines · %(q)s pcs"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%(n)s purchase"
+msgid_plural "%(n)s purchases"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Saved: %(n)d line, %(q)d pcs"
+msgid_plural "Saved: %(n)d lines, %(q)d pcs"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%(what)s is for the owner only."
+msgstr ""
+
+msgid "A deactivated supplier is for the owner only."
+msgstr ""
+
+msgid "Do not type amounts or prices here."
+msgstr ""
+
+msgid "Enter a quantity from %(min)d to %(max)d."
+msgstr ""
+
+msgid "Enter a valid amount with at most 2 decimals."
+msgstr ""
+
+msgid "This amount is out of range."
+msgstr ""
+
+msgid "This purchase has too many lines. Start a new purchase."
+msgstr ""
+
+msgid "Use at most %(n)d characters on one line."
+msgstr ""
+
+msgid "Use at most 2 decimals."
+msgstr ""

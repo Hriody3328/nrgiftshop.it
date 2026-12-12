@@ -1,0 +1,14 @@
+{% load i18n %}{% comment %}Movements of a variant. Context: `moves` (+ label), `is_owner`. Notes exist only in the owner's rows.{% endcomment %}
+<ul class="s-moves">
+{% for m in moves %}
+  <li class="s-move">
+    <span class="s-move-d">{{ m.at|date:"d/m/Y H:i" }}</span>
+    <span class="s-move-k">{% if m.purchase_id %}<a href="{% url 'portal:purchase_detail' purchase_id=m.purchase_id %}">{{ m.label }}</a>{% else %}{{ m.label }}{% endif %}</span>
+    <span class="s-move-q">{% if m.on_hand_delta %}{{ m.on_hand_delta|stringformat:"+d" }}{% else %}{{ m.damaged_delta|stringformat:"+d" }} <small>{% translate "damaged" %}</small>{% endif %}</span>
+    <span class="s-move-u">{{ m.user_name|default:_("System") }}</span>
+    {% if is_owner and m.note %}<span class="s-move-n">{{ m.note }}</span>{% endif %}
+  </li>
+{% empty %}
+  <li class="s-move s-lot-empty">{% translate "No movements yet." %}</li>
+{% endfor %}
+</ul>

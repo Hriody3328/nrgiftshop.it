@@ -1,0 +1,24 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Void purchase" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+<div class="p-confirm s-void">
+  <h1 class="p-h1">{% blocktranslate with d=p.date|date:"d/m/Y" %}Void the purchase of {{ d }}?{% endblocktranslate %}</h1>
+  {% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  <p>{% translate "This stock goes back out of your counts:" %}</p>
+  <ul class="s-consq">
+  {% for ln in lines %}<li>{{ ln.name }}{% if ln.label %} ({{ ln.label }}){% endif %}: {% blocktranslate with q=ln.qty %}{{ q }} pcs{% endblocktranslate %}</li>{% endfor %}
+  </ul>
+  <form method="post" action="{{ action }}" class="p-form" novalidate>
+    {% csrf_token %}
+    {{ form.loaded_at }}
+    {% for e in form.loaded_at.errors %}<p class="err">{{ e }}</p>{% endfor %}
+    {% include "portal/products/_field.html" with field=form.reason %}
+    <div class="p-actions">
+      <button type="submit" class="btn btn-danger">{% translate "Void purchase" %}</button>
+      <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

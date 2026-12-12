@@ -1,0 +1,20 @@
+{% load i18n shop_format %}{% comment %}
+One card per variant (rows from 768 px). Context: `rows` (selector rows + name, label, thumb_url,
+state), `is_owner`. The owner's `value` exists only in the owner's rows. The hidden input is the
+scroll window's dedupe key.
+{% endcomment %}{% for r in rows %}
+<li class="s-row is-{{ r.state }}{% if not r.active %} is-off{% endif %}">
+  <input type="hidden" data-select-item value="{{ r.variant_id }}">
+  <a class="s-link" href="{% url 'portal:stock_card' variant_id=r.variant_id %}">
+    {% if r.thumb_url %}<img class="s-thumb" src="{{ r.thumb_url }}" alt="" width="48" height="48" loading="lazy">{% else %}<span class="s-thumb s-thumb-empty" aria-hidden="true">{% include "portal/partials/icon.html" with name="gift" %}</span>{% endif %}
+    <span class="s-text">
+      <strong class="s-name">{{ r.name }}</strong>
+      {% if r.label %}<span class="s-label">{{ r.label }}</span>{% endif %}
+      <small class="s-sku">{{ r.sku }}</small>
+    </span>
+    <span class="s-avail"><span class="s-big">{{ r.available }}</span>{% if r.state == "out" %}<span class="p-pill bad">{% translate "Sold out" %}</span>{% elif r.state == "low" %}<span class="p-pill warn">{% translate "Low" %}</span>{% elif r.state == "never" %}<span class="p-pill off">{% translate "Never stocked" %}</span>{% endif %}</span>
+    <span class="s-meta">{% blocktranslate with oh=r.on_hand rs=r.reserved dm=r.damaged %}on hand {{ oh }} · reserved {{ rs }} · damaged {{ dm }}{% endblocktranslate %}</span>
+    {% if is_owner %}<span class="s-value">{% blocktranslate with v=r.value|money %}value {{ v }}{% endblocktranslate %}</span>{% endif %}
+  </a>
+</li>
+{% endfor %}

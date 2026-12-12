@@ -1,0 +1,8 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Not allowed" %}{% endblock %}
+{% block content %}
+<h1 class="p-h1">{% translate "Not allowed" %}</h1>
+<p class="p-text">{{ message }}</p>
+<p><a class="btn btn-line" href="{{ back_url }}">{% translate "Back" %}</a></p>
+{% endblock %}

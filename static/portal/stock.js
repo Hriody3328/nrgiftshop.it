@@ -1,0 +1,200 @@
+/* Purchase form behaviour (plan-004): find sheet, quantity steppers, add / remove lines, Enter key flow,
+   quick-supplier sheet, and the display-only totals (owner only: the form has data-totals).
+   No inline JS, no eval; HTMX loads the line and find fragments. Markup: templates/portal/purchases/. */
+(function () {
+  "use strict";
+
+  const form = document.querySelector("[data-purchase-form]");
+  const sheet = document.getElementById("pfind");
+  // the quick-add reply swaps this element out of band, so it is looked up each time
+  const quickSheet = () => document.getElementById("supplier-quick");
+  const lines = document.getElementById("pl-lines");
+  if (!form || !lines) return;
+
+  const MAX_QTY = 99999;
+  let opener = null;
+
+  function lockScroll() {
+    const q = quickSheet();
+    document.body.classList.toggle("s-noscroll", Boolean((sheet && !sheet.hidden) || (q && !q.hidden)));
+  }
+
+  function setOpen(box, open, focusSel) {
+    if (!box) return;
+    box.hidden = !open;
+    lockScroll();
+    if (open) {
+      const el = focusSel && box.querySelector(focusSel);
+      if (el) el.focus();
+    } else if (opener && document.contains(opener)) {
+      opener.focus({ preventScroll: true });
+    }
+  }
+
+  /* ---- find sheet ---- */
+  function openFind(trigger) {
+    opener = trigger || null;
+    setOpen(sheet, true, "[data-pfind-input]");
+  }
+  function closeFind() { setOpen(sheet, false); }
+
+  function activeLines() {
+    return Array.from(lines.querySelectorAll("[data-line]")).filter((li) => !li.classList.contains("is-removed"));
+  }
+
+  /* ---- money display (owner only), integer cents, never floats for the sum ---- */
+  function parseCents(text) {
+    let t = String(text || "").trim().replace(/\s/g, "");
+    if (!t) return null;
+    if (/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+    else if (/^\d+,\d{1,2}$/.test(t)) t = t.replace(",", ".");
+    // "1,240" alone is ambiguous (1240 or 1.24): the server refuses it, so no preview either
+    else if (/^\d{1,3}(,\d{3}){2,}$/.test(t) || /^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(t)) t = t.replace(/,/g, "");
+    if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+    const [whole, frac = ""] = t.split(".");
+    return Number(whole) * 100 + Number((frac + "00").slice(0, 2));
+  }
+  function eur(cents) {
+    const neg = cents < 0 ? "-" : "";
+    const abs = Math.abs(cents);
+    const whole = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return neg + "€" + whole + "." + String(abs % 100).padStart(2, "0");
+  }
+  function refreshTotals() {
+    if (!form.hasAttribute("data-totals")) return;
+    let sum = 0;
+    lines.querySelectorAll("[data-line]").forEach((li) => {
+      const out = li.querySelector("[data-line-total]");
+      const qty = Number(li.querySelector("[data-qty]").value);
+      const cents = parseCents(li.querySelector("[data-rate]").value);
+      const ok = Number.isInteger(qty) && qty > 0 && cents !== null;
+      if (out) out.textContent = ok ? "≈ " + eur(qty * cents) : "";
+      if (ok && !li.classList.contains("is-removed")) sum += qty * cents;
+    });
+    const total = form.querySelector("[data-grand-total]");
+    if (total) total.textContent = eur(sum);
+  }
+
+  /* ---- focus trap: Tab stays inside an open sheet (aria-modal) ---- */
+  function openSheet() {
+    const q = quickSheet();
+    if (q && !q.hidden) return q;
+    return sheet && !sheet.hidden ? sheet : null;
+  }
+  function trapTab(e) {
+    const box = openSheet();
+    if (!box || e.key !== "Tab") return;
+    const items = Array.from(
+      box.querySelectorAll("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])")
+    ).filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+    if (!items.length) { e.preventDefault(); return; }
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!box.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+
+  /* ---- clicks ---- */
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    const open = t.closest("[data-pfind-open]");
+    if (open) { openFind(open); return; }
+    if (t.closest("[data-pfind-close]")) { closeFind(); return; }
+    const qopen = t.closest("[data-quick-open]");
+    if (qopen) { opener = qopen; setOpen(quickSheet(), true, "input[name=name]"); return; }
+    if (t.closest("[data-quick-close]")) { setOpen(quickSheet(), false); return; }
+    const step = t.closest("[data-step]");
+    if (step && lines.contains(step)) {
+      const input = step.closest("[data-line]").querySelector("[data-qty]");
+      const now = /^\d{1,5}$/.test(input.value) ? Number(input.value) : 0;
+      input.value = String(Math.min(MAX_QTY, Math.max(1, now + Number(step.dataset.step))));
+      refreshTotals();
+      return;
+    }
+    const rm = t.closest("[data-line-remove]");
+    if (rm && lines.contains(rm)) {
+      const li = rm.closest("[data-line]");
+      const flag = li.querySelector("[data-remove-flag]");
+      if (li.hasAttribute("data-existing") && flag) {
+        const on = flag.value !== "1";
+        flag.value = on ? "1" : "0";
+        li.classList.toggle("is-removed", on);
+      } else {
+        li.remove();
+      }
+      refreshTotals();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    trapTab(e);
+    if (e.key === "Escape") {
+      const q = quickSheet();
+      // preventDefault: a search box would otherwise also clear its text, and the stale results stay
+      if (q && !q.hidden) { e.preventDefault(); setOpen(q, false); }
+      else if (sheet && !sheet.hidden) { e.preventDefault(); closeFind(); }
+      return;
+    }
+    if (e.key !== "Enter") return;
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || !form.contains(el)) return;
+    if (el.matches("[data-qty]")) {
+      e.preventDefault();
+      el.closest("[data-line]").querySelector("[data-rate]").focus();
+    } else if (el.matches("[data-rate]")) {
+      e.preventDefault(); // never submits: it opens the sheet for the next product
+      openFind(el);
+    }
+  });
+
+  form.addEventListener("input", (e) => {
+    if (e.target instanceof Element && e.target.matches("[data-qty], [data-rate]")) refreshTotals();
+  });
+
+  /* ---- a picked product: no second line for the same variant ---- */
+  document.addEventListener("htmx:beforeRequest", (e) => {
+    const elt = e.detail && e.detail.elt;
+    if (!elt || !elt.matches || !elt.matches("[data-pfind-pick]")) return;
+    const same = activeLines().find((li) => li.dataset.variant === elt.dataset.variant);
+    if (!same) return;
+    e.preventDefault();
+    elt.disabled = false;
+    closeFind();
+    same.querySelector("[data-qty]").focus();
+  });
+
+  document.addEventListener("htmx:afterSwap", (e) => {
+    const target = e.detail && e.detail.target;
+    if (target && target.id === "pl-lines") {
+      closeFind();
+      const added = lines.lastElementChild;
+      const qty = added && added.querySelector("[data-qty]");
+      if (qty) { qty.focus(); qty.select(); }
+      refreshTotals();
+    }
+  });
+
+  /* ---- the quick-supplier reply replaces #supplier-field; close the sheet unless it came back open ---- */
+  let quickPending = false;
+  document.addEventListener("htmx:beforeRequest", (e) => {
+    const elt = e.detail && e.detail.elt;
+    if (elt && elt.closest && elt.closest("#supplier-quick")) quickPending = true;
+  });
+  document.addEventListener("htmx:afterSettle", () => {
+    lockScroll();
+    const q = quickSheet();
+    if (q && !q.hidden) {
+      const input = q.querySelector("input[name=name]");
+      if (input && q.querySelector(".err")) input.focus();
+    } else if (quickPending) {
+      // the supplier was added: the reply replaced the select, so focus the new one
+      const select = document.getElementById("supplier-select");
+      if (select) select.focus({ preventScroll: true });
+    }
+    quickPending = false;
+  });
+
+  refreshTotals();
+})();

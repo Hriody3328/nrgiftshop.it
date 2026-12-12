@@ -39,7 +39,19 @@ def delete_blockers(variant_ids: Sequence[int]) -> list[str]:
     return reasons
 
 
-def clear_hooks() -> None:
+def registered_hooks() -> tuple[list[VariantCreatedHook], list[DeleteBlocker]]:
+    """For tests: snapshot (copies) of both registries."""
+    return list(_variant_created), list(_delete_blockers)
+
+
+def restore_hooks(saved: tuple[list[VariantCreatedHook], list[DeleteBlocker]]) -> None:
     """For tests."""
+    _variant_created[:] = saved[0]
+    _delete_blockers[:] = saved[1]
+
+
+def clear_hooks() -> None:
+    """For tests: pair it with `registered_hooks()` / `restore_hooks()`, or stock's own hooks
+    (registered in its `ready()`) stay gone for later tests."""
     _variant_created.clear()
     _delete_blockers.clear()

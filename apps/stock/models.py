@@ -1,0 +1,358 @@
+"""Stock data and DB constraints only. Rules live in services/ (writes), selectors/ (reads) and
+rules.py (pure). The invariant triggers are in migration 0002_db_guards."""
+
+from django.conf import settings
+from django.db import models
+from django.db.models import F, Q
+from django.db.models.functions import Lower
+from django.utils import timezone
+
+MAX_QTY = 99_999
+MAX_UNIT_COST = 100_000  # exclusive: numeric(10, 2) rates stay below 100,000.00
+MAX_CREDIT = 10**8  # exclusive
+
+
+def _user_fk() -> models.ForeignKey:
+    """Author columns: PROTECT, null = SYSTEM."""
+    return models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+
+
+class Supplier(models.Model):
+    name = models.CharField(max_length=120)
+    phone = models.CharField(max_length=20, blank=True)
+    email = models.EmailField(blank=True)
+    vat_no = models.CharField(max_length=20, blank=True)
+    notes = models.CharField(max_length=500, blank=True)
+    active = models.BooleanField(default=True)
+    created_by = _user_fk()
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)  # the stale-form stamp
+
+    class Meta:
+        ordering = ["name", "id"]
+        constraints = [
+            models.CheckConstraint(condition=Q(name__regex=r"\S"), name="stk_supplier_name_filled"),
+            models.UniqueConstraint(Lower("name"), name="stk_supplier_name_ci"),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Purchase(models.Model):
+    supplier = models.ForeignKey(
+        Supplier, null=True, blank=True, on_delete=models.PROTECT, related_name="purchases"
+    )
+    date = models.DateField()
+    invoice_ref = models.CharField(max_length=60, blank=True)
+    note = models.CharField(max_length=500, blank=True)
+    # Copied from ShopSettings at entry (Q23); never converted and never edited.
+    rates_include_vat = models.BooleanField()
+    entry_key = models.UUIDField(unique=True)
+    created_by = _user_fk()
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+    voided_at = models.DateTimeField(null=True, blank=True)
+    voided_by = _user_fk()
+    void_reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-date", "-id"]
+        indexes = [
+            models.Index(F("date").desc(), F("id").desc(), name="stk_purchase_date"),
+            models.Index(F("created_by").asc(), F("created_at").desc(), name="stk_purchase_author"),
+            models.Index(F("supplier").asc(), F("date").desc(), name="stk_purchase_supplier"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(voided_at__isnull=True, voided_by__isnull=True)
+                | Q(voided_at__isnull=False, voided_by__isnull=False),
+                name="stk_purchase_void_pair",
+            ),
+            models.CheckConstraint(
+                condition=Q(voided_at__isnull=True) | Q(void_reason__regex=r"\S"),
+                name="stk_purchase_void_reason",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Purchase #{self.pk} {self.date}"
+
+
+class PurchaseLine(models.Model):
+    purchase = models.ForeignKey(Purchase, on_delete=models.PROTECT, related_name="lines")
+    variant = models.ForeignKey(
+        "catalogue.Variant", on_delete=models.PROTECT, related_name="purchase_lines"
+    )
+    position = models.PositiveSmallIntegerField(default=0)
+    qty = models.PositiveIntegerField()
+    unit_cost = models.DecimalField(max_digits=10, decimal_places=2)
+    voided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["purchase_id", "position", "id"]
+        indexes = [models.Index(fields=["variant"], name="stk_pline_variant")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(qty__gte=1, qty__lte=MAX_QTY), name="stk_pline_qty_range"
+            ),
+            models.CheckConstraint(
+                condition=Q(unit_cost__gte=0, unit_cost__lt=MAX_UNIT_COST),
+                name="stk_pline_cost_range",
+            ),
+            models.UniqueConstraint(
+                fields=["purchase", "variant"],
+                condition=Q(voided_at__isnull=True),
+                name="stk_pline_one_variant",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Line #{self.pk}: {self.qty} x variant {self.variant_id}"
+
+
+class LotSource(models.TextChoices):
+    PURCHASE = "purchase"
+    ADJUSTMENT = "adjustment"
+
+
+class StockLot(models.Model):
+    variant = models.ForeignKey(
+        "catalogue.Variant", on_delete=models.PROTECT, related_name="stock_lots"
+    )
+    purchase_line = models.OneToOneField(
+        PurchaseLine, null=True, blank=True, on_delete=models.PROTECT, related_name="lot"
+    )
+    source = models.CharField(max_length=12, choices=LotSource.choices)
+    received_on = models.DateField()  # FIFO age: the purchase date
+    qty_in = models.PositiveIntegerField()
+    qty_left = models.IntegerField()
+    unit_cost = models.DecimalField(max_digits=10, decimal_places=2)
+    cost_includes_vat = models.BooleanField()
+    voided_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["received_on", "id"]
+        indexes = [
+            models.Index(
+                "variant",
+                "received_on",
+                "id",
+                condition=Q(qty_left__gt=0),
+                name="stk_lot_fifo",
+            ),
+            models.Index(
+                F("variant").asc(),
+                F("source").asc(),
+                F("received_on").desc(),
+                F("id").desc(),
+                name="stk_lot_hist",
+            ),
+        ]
+        constraints = [
+            models.CheckConstraint(condition=Q(qty_in__gt=0), name="stk_lot_qty_in_pos"),
+            models.CheckConstraint(
+                condition=Q(qty_left__gte=0, qty_left__lte=F("qty_in")), name="stk_lot_qty_left"
+            ),
+            models.CheckConstraint(
+                condition=Q(unit_cost__gte=0, unit_cost__lt=MAX_UNIT_COST),
+                name="stk_lot_cost_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(source="purchase", purchase_line__isnull=False)
+                | (~Q(source="purchase") & Q(purchase_line__isnull=True)),
+                name="stk_lot_source_line",
+            ),
+            models.CheckConstraint(
+                condition=Q(voided_at__isnull=True) | Q(qty_left=0), name="stk_lot_void_empty"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Lot #{self.pk}: {self.qty_left}/{self.qty_in} of variant {self.variant_id}"
+
+
+class VariantStock(models.Model):
+    """The one lock row per variant. Counters change only through the stock services."""
+
+    variant = models.OneToOneField(
+        "catalogue.Variant", primary_key=True, on_delete=models.CASCADE, related_name="stock"
+    )
+    on_hand = models.IntegerField(default=0)
+    reserved = models.IntegerField(default=0)  # stays 0 until plan-005
+    damaged = models.IntegerField(default=0)
+    updated_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(on_hand__gte=0), name="stk_vs_on_hand_nonneg"),
+            models.CheckConstraint(condition=Q(reserved__gte=0), name="stk_vs_reserved_nonneg"),
+            models.CheckConstraint(condition=Q(damaged__gte=0), name="stk_vs_damaged_nonneg"),
+            models.CheckConstraint(
+                condition=Q(reserved__lte=F("on_hand")), name="stk_vs_reserved_le_on_hand"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Stock of variant {self.variant_id}"
+
+
+class DamagedSource(models.TextChoices):
+    STOCK = "stock"
+    RETURN = "return"
+
+
+class DamagedLot(models.Model):
+    variant = models.ForeignKey(
+        "catalogue.Variant", on_delete=models.PROTECT, related_name="damaged_lots"
+    )
+    lot = models.ForeignKey(StockLot, on_delete=models.PROTECT, related_name="damaged_lots")
+    source = models.CharField(max_length=8, choices=DamagedSource.choices)
+    qty_in = models.PositiveIntegerField()
+    qty_left = models.IntegerField()
+    unit_cost = models.DecimalField(max_digits=10, decimal_places=2)  # copied from the lot
+    cost_includes_vat = models.BooleanField()  # copied from the lot
+    note = models.CharField(max_length=300, blank=True)
+    created_by = _user_fk()
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index("variant", condition=Q(qty_left__gt=0), name="stk_dlot_open"),
+            models.Index(F("created_at").desc(), name="stk_dlot_created"),
+        ]
+        constraints = [
+            models.CheckConstraint(condition=Q(qty_in__gt=0), name="stk_dlot_qty_in_pos"),
+            models.CheckConstraint(
+                condition=Q(qty_left__gte=0, qty_left__lte=F("qty_in")), name="stk_dlot_qty_left"
+            ),
+            models.CheckConstraint(
+                condition=Q(unit_cost__gte=0, unit_cost__lt=MAX_UNIT_COST),
+                name="stk_dlot_cost_range",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Damaged lot #{self.pk}: {self.qty_left}/{self.qty_in}"
+
+
+class SupplierCredit(models.Model):
+    """A note of what a supplier owes back. Not a ledger entry (D0006)."""
+
+    supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT, related_name="credits")
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    note = models.CharField(max_length=300, blank=True)
+    created_by = _user_fk()
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(amount__gte=0, amount__lt=MAX_CREDIT), name="stk_credit_amount_range"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"Credit #{self.pk} {self.amount}"
+
+
+class MovementKind(models.TextChoices):
+    PURCHASE_IN = "purchase_in"
+    PURCHASE_FIX = "purchase_fix"
+    ADJUST_IN = "adjust_in"
+    ADJUST_OUT = "adjust_out"
+    DAMAGED_IN = "damaged_in"
+    WRITE_OFF = "write_off"
+    REPAIR_IN = "repair_in"
+    SUPPLIER_RETURN = "supplier_return"
+
+
+def _shape(kind: str, condition: Q) -> Q:
+    return Q(kind=kind) & condition
+
+
+_LOT = Q(lot__isnull=False)
+_LINE = Q(purchase_line__isnull=False)
+_DLOT = Q(damaged_lot__isnull=False)
+
+
+class StockMovement(models.Model):
+    """Append-only (DB trigger). Two signed deltas, so both buckets reconcile per variant."""
+
+    variant = models.ForeignKey(
+        "catalogue.Variant", on_delete=models.PROTECT, related_name="stock_movements"
+    )
+    kind = models.CharField(max_length=16, choices=MovementKind.choices)
+    on_hand_delta = models.IntegerField()
+    damaged_delta = models.IntegerField()
+    lot = models.ForeignKey(
+        StockLot, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    damaged_lot = models.ForeignKey(
+        DamagedLot, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    purchase_line = models.ForeignKey(
+        PurchaseLine, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    supplier_credit = models.ForeignKey(
+        SupplierCredit, null=True, blank=True, on_delete=models.PROTECT, related_name="movements"
+    )
+    batch = models.UUIDField()
+    reason = models.CharField(max_length=20, blank=True)
+    note = models.CharField(max_length=300, blank=True)
+    user = _user_fk()  # null = SYSTEM
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-at", "-id"]
+        indexes = [
+            models.Index(F("variant").asc(), F("at").desc(), name="stk_move_variant_at"),
+            models.Index(F("kind").asc(), F("at").desc(), name="stk_move_kind_at"),
+            models.Index("batch", name="stk_move_batch"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                name="stk_move_shape",
+                condition=(
+                    _shape(
+                        "purchase_in",
+                        Q(on_hand_delta__gt=0, damaged_delta=0) & _LOT & _LINE,
+                    )
+                    | _shape(
+                        "purchase_fix",
+                        ~Q(on_hand_delta=0) & Q(damaged_delta=0) & _LOT & _LINE,
+                    )
+                    | _shape("adjust_in", Q(on_hand_delta__gt=0, damaged_delta=0) & _LOT)
+                    | _shape("adjust_out", Q(on_hand_delta__lt=0, damaged_delta=0) & _LOT)
+                    | _shape(
+                        "damaged_in",
+                        Q(on_hand_delta__lt=0, damaged_delta=-F("on_hand_delta")) & _LOT & _DLOT,
+                    )
+                    | _shape("write_off", Q(on_hand_delta=0, damaged_delta__lt=0) & _DLOT)
+                    | _shape(
+                        "repair_in",
+                        Q(damaged_delta__lt=0, on_hand_delta=-F("damaged_delta")) & _LOT & _DLOT,
+                    )
+                    | _shape(
+                        "supplier_return",
+                        Q(supplier_credit__isnull=False)
+                        & (
+                            Q(on_hand_delta__lt=0, damaged_delta=0) & _LOT
+                            | Q(on_hand_delta=0, damaged_delta__lt=0) & _DLOT
+                        ),
+                    )
+                ),
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.kind} {self.on_hand_delta:+d} variant {self.variant_id}"

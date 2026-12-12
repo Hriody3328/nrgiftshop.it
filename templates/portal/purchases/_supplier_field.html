@@ -1,0 +1,14 @@
+{% load i18n %}{% comment %}
+The supplier combo of the purchase form (replaced as a whole by the quick-add reply). Context: `suppliers`
+(id, name), `supplier_id`, optional `form` (field errors), `oob` (the quick-add reply also refreshes the sheet).
+{% endcomment %}<div class="fld s-supplier" id="supplier-field">
+  <label for="supplier-select">{% translate "Supplier" %}</label>
+  <div class="s-supplier-row">
+    <select id="supplier-select" name="supplier" aria-label="{% translate 'Supplier' %}">
+      <option value="">{% translate "No supplier" %}</option>
+      {% for s in suppliers %}<option value="{{ s.id }}"{% if supplier_id == s.id %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+    <button type="button" class="btn btn-line s-newsup" data-quick-open aria-haspopup="dialog" aria-controls="supplier-quick">+ {% translate "New" %}</button>
+  </div>
+  {% for error in form.supplier.errors %}<p class="err">{{ error }}</p>{% endfor %}
+</div>{% if oob %}{% include "portal/suppliers/_quick.html" %}{% endif %}

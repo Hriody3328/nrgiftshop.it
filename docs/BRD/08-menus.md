@@ -59,6 +59,6 @@ I miei ordini · Profilo · Indirizzi · Preferiti · Le mie recensioni · Impos
 | Marketing | **Offers** · **Coupons** | owner |
 | Stock | **Stock** · **Purchases** · Suppliers · Adjustments · Damaged stock | all (adjustments, write-off: owner) |
 | Reports | Sales · Dues · Cash collection · Stock · Purchases · Profit 🔒 · Rate change 🔒 | see [05](05-reports.md) |
-| Settings 🔒 | Payments (options, deposit, auto-confirm) · Shipping (fees, Sendcloud) · Shop info · Users · **Telegram alerts** · **AI chat bot** · Activity log | owner |
+| Settings 🔒 | Payments (options, deposit) · Shipping (fees, Sendcloud) · Shop info · Users · **Telegram alerts** · **AI chat bot** · Activity log | owner |
 
 Top bar in the portal: search (order no., customer, product) · language · user menu (profile, change password, log out) · "View site" link.

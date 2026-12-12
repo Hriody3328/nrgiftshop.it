@@ -20,13 +20,14 @@ INSTALLED_APPS = [
     "allauth",
     "allauth.account",
     "allauth.mfa",
-    # Project apps. Layers: core, audit, accounts, shop, notify, catalogue, portal.
+    # Project apps. Layers: core, audit, accounts, shop, notify, catalogue, stock, portal.
     "apps.core",
     "apps.audit",
     "apps.accounts",
     "apps.notify",
     "apps.shop",
     "apps.catalogue",
+    "apps.stock",
     "apps.portal",
     "apps.storefront",
 ]
@@ -214,3 +215,11 @@ IMAGE_MAX_PIXELS = 40_000_000
 PRODUCT_IMAGES_MAX = 6
 IMAGE_FETCH_CLIENT = "integrations.imagefetch.client.RequestsImageFetcher"
 IMAGE_FETCH_ALLOWED_HOSTS = ["images.unsplash.com"]
+
+# Stock & purchases (plan-004).
+STOCK_PURCHASE_EDIT_HOURS = 24
+STOCK_RATE_JUMP_PCT = 10
+STOCK_DIGEST_HOUR = 8
+STOCK_DIGEST_MAX_LINES = 30
+STOCK_PURCHASE_MAX_LINES = 100
+STOCK_PURCHASE_MAX_AGE_DAYS = 365

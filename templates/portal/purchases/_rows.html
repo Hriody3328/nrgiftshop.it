@@ -1,0 +1,17 @@
+{% load i18n shop_format %}{% comment %}
+One card per purchase. Context: `rows` (selector rows + total, show_total). `total` is filled only for rows
+the viewer may see money for (owner, or author inside the 24 h window). The hidden input is the
+scroll window's dedupe key.
+{% endcomment %}{% for p in rows %}
+<li class="s-row s-prow{% if p.voided_at %} is-off{% endif %}">
+  <input type="hidden" data-select-item value="{{ p.id }}">
+  <a class="s-link s-plink" href="{% url 'portal:purchase_detail' purchase_id=p.id %}">
+    <span class="s-text">
+      <strong class="s-name">{{ p.date|date:"d/m/Y" }}{% if p.supplier_name %} · {{ p.supplier_name }}{% endif %}</strong>
+      <span class="s-label">{% blocktranslate with q=p.units count n=p.line_count %}{{ n }} line · {{ q }} pcs{% plural %}{{ n }} lines · {{ q }} pcs{% endblocktranslate %}{% if p.invoice_ref %} · {{ p.invoice_ref }}{% endif %}</span>
+      <small class="s-sku">{{ p.author|default:_("System") }}</small>
+    </span>
+    <span class="s-avail">{% if p.show_total and p.total is not None %}<span class="s-big s-money">{{ p.total|money }}</span>{% endif %}{% if p.voided_at %}<span class="p-pill off">{% translate "Voided" %}</span>{% endif %}</span>
+  </a>
+</li>
+{% endfor %}

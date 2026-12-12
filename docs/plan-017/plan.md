@@ -99,7 +99,7 @@ def update_shop_info(*, actor, loaded_at, shop_name, legal_name, vat_number, add
     address_cap, address_city, address_province, phone, email, opening_hours_it,
     opening_hours_en, logo=None, clear_logo=False) -> ShopSettings
 def update_payments(*, actor, loaded_at, option_b_enabled, option_c_enabled, deposit_pct,
-    deposit_min, deposit_full_below, auto_confirm_on_deposit, pay_later_limit,
+    deposit_min, deposit_full_below, pay_later_limit,
     purchase_rates_include_vat, cod_caps, option_a_enabled=True) -> ShopSettings
 # apps/shop/services/shipping.py
 def update_shipping(*, actor, loaded_at, free_shipping_threshold, methods: Mapping[str, MethodInput],
@@ -124,7 +124,7 @@ send_password_reset_link(user, *, actor, request)   # allauth ResetPasswordForm 
 |---|---|---|---|
 | GET/POST | `/portal/settings-shop/` (`settings_shop`) | multipart F2 fields + `logo`, `clear_logo`, `loaded_at` | 200 · 302 "Saved."/"Nothing changed." · 422 · 409 stale banner |
 | GET/POST | `/portal/settings-shipping/` (`settings_shipping`) | `free_shipping_threshold`, `<code>-name_it/-name_en/-fee/-active`, `express-cutoff_time`, `express_caps`, `loaded_at` | same |
-| GET/POST | `/portal/settings-payments/` (`settings_payments`) | `option_b_enabled`, `option_c_enabled`, `deposit_pct`, `deposit_min`, `deposit_full_below`, `auto_confirm_on_deposit`, `pay_later_limit`, `cod_caps`, `purchase_rates_include_vat`, `loaded_at` | same |
+| GET/POST | `/portal/settings-payments/` (`settings_payments`) | `option_b_enabled`, `option_c_enabled`, `deposit_pct`, `deposit_min`, `deposit_full_below`, `pay_later_limit`, `cod_caps`, `purchase_rates_include_vat`, `loaded_at` | same |
 | GET | `/portal/settings-{shop\|shipping\|payments}/history/?page=N` | — | 200 (50 per page) |
 | GET | `/portal/users/?page=N` (`users`) | — | 200 |
 | GET/POST | `/portal/users/new/` (`user_new`) | `full_name`, `email`, `username`, `language`, `password1/2` | 302 → edit · 422 · re-auth redirect |
@@ -163,7 +163,7 @@ shop.ShopSettings (one row, id=1; CHECK id=1)
              shop_info_updated_at
   shipping:  free_shipping_threshold numeric(10,2) null default 60.00 (null or > 0), shipping_updated_at
   payments:  option_a/b/c_enabled (CHECK a or b or c), deposit_pct smallint 30 (0..100),
-             deposit_min 10.00 (>=0), deposit_full_below 0.00 (>=0), auto_confirm_on_deposit true,
+             deposit_min 10.00 (>=0), deposit_full_below 0.00 (>=0) true,
              pay_later_limit 150.00 (>0), purchase_rates_include_vat true,
              CHECK not option_b or deposit_pct > 0 or deposit_min > 0, payments_updated_at
 shop.ShippingMethod: code UNIQUE (standard|express|pickup), name_it, name_en, fee (>=0),
@@ -275,3 +275,7 @@ E2E_BASE_URL=http://localhost:8001 .venv/Scripts/python.exe -m pytest tests/e2e 
 9. Lowest allowed minimum deposit when option B is on? (Default €1.00.)
 10. Re-ask for the password on Payments and Shipping saves? (Default yes.)
 11. First-password option for new staff? (Default removed; invite link only.)
+
+
+## Amendment 2026-12-12: no deposit auto-confirm
+The owner decided that only a verified **full** PayPal payment auto-confirms an order. `ShopSettings.auto_confirm_on_deposit` was removed (migration `shop.0003`), together with its Payments-page toggle and A5. Deposit (B) and pay-later (C) orders are always confirmed by staff.

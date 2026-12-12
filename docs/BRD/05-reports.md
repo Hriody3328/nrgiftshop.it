@@ -14,7 +14,7 @@ Every report has: date range (Today · 7 days · This month · Custom), filters 
 | R5 | 🔒 **Profit by product / variant / category** | What actually makes money? | Qty sold, revenue, FIFO cost, gross profit, margin % |
 | R6 | 🔒 **Rate change impact** | What did the new purchase rate do to profit? | Per product: old vs new lot cost, margin at each, profit earned from each lot, suggested price |
 | R7 | **Stock status** | What do we have? | Per variant: on hand, reserved, available, low stock, sold out. 🔒 value at cost |
-| R8 | **Purchase register** | What did we buy, when, at what rate? | Purchases by date, supplier and product, qty, rate, total |
+| R8 | **Purchase register** | What did we buy, when, at what rate? | Purchases by date, supplier and product, qty, rate, total. Rates and totals follow D3: owner sees all; staff see only their own purchases for 24 h after creation (rule locked in the plan-014 hand-off; use `purchases.totals_with_cost` only for rows the viewer may see). |
 
 ## Phase 2 reports
 | # | Report | Purpose |

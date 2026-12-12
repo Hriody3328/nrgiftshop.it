@@ -1,0 +1,32 @@
+{% load i18n shop_format %}{% comment %}
+One purchase line. Context: `line` (variant_id, line_id, name, label, sku, thumb_url, qty, unit_cost, remove,
+errors, used_qty, locked), `edit`, `is_owner`, optional `hint` (owner: last rate of the variant).
+Every line posts variant[], qty[], unit_cost[] (+ line_id[] and remove[] on the edit page).
+{% endcomment %}<li class="s-line{% if line.remove %} is-removed{% endif %}{% if line.errors %} has-error{% endif %}" data-line data-variant="{{ line.variant_id }}"{% if line.line_id %} data-existing{% endif %}>
+  <input type="hidden" name="variant[]" value="{{ line.variant_id }}">
+  {% if edit %}<input type="hidden" name="line_id[]" value="{{ line.line_id|default_if_none:'' }}">
+  <input type="hidden" name="remove[]" value="{% if line.remove %}1{% else %}0{% endif %}" data-remove-flag>{% endif %}
+  <div class="s-line-head">
+    <span class="s-line-name"><strong>{{ line.name }}</strong>{% if line.label %} <span class="s-label">{{ line.label }}</span>{% endif %}<small class="s-sku">{{ line.sku }}</small></span>
+    <button type="button" class="s-x" data-line-remove aria-label="{% blocktranslate with name=line.name %}Remove {{ name }}{% endblocktranslate %}"{% if line.locked %} disabled{% endif %}>✕</button>
+  </div>
+  {% if line.locked %}<p class="s-used">{% blocktranslate with n=line.used_qty %}{{ n }} used: minimum {{ n }}{% endblocktranslate %}</p>{% endif %}
+  <div class="s-line-row">
+    <div class="s-qty">
+      <span class="s-lbl">{% translate "Qty" %}</span>
+      <div class="s-stepper">
+        <button type="button" class="s-step" data-step="-1" aria-label="{% translate 'Less' %}">−</button>
+        <input type="text" name="qty[]" value="{{ line.qty }}" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" maxlength="5" aria-label="{% translate 'Quantity' %}" data-qty>
+        <button type="button" class="s-step" data-step="1" aria-label="{% translate 'More' %}">+</button>
+      </div>
+    </div>
+    <label class="s-rate"><span class="s-lbl">{% translate "Rate €" %}</span>
+      <input type="text" name="unit_cost[]" value="{{ line.unit_cost }}" inputmode="decimal" enterkeyhint="next" autocomplete="off" maxlength="14" placeholder="0.00" aria-label="{% translate 'Unit rate in euro' %}" data-rate>
+    </label>
+  </div>
+  {% if is_owner %}<p class="s-sub"><span data-line-total></span></p>{% endif %}
+  {% if hint %}<p class="s-hint-rate">{% blocktranslate with c=hint.unit_cost|money d=hint.received_on|date:"d/m/Y" %}Last rate {{ c }} on {{ d }}{% endblocktranslate %} · {% if hint.cost_includes_vat %}{% translate "incl. IVA" %}{% else %}{% translate "excl. IVA" %}{% endif %}</p>{% endif %}
+  {% for e in line.errors.variant %}<p class="err" role="alert">{{ e }}</p>{% endfor %}
+  {% for e in line.errors.qty %}<p class="err" role="alert">{{ e }}</p>{% endfor %}
+  {% for e in line.errors.unit_cost %}<p class="err" role="alert">{{ e }}</p>{% endfor %}
+</li>

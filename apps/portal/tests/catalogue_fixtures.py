@@ -28,9 +28,11 @@ def public_media(settings, tmp_path):
 
 @pytest.fixture(autouse=True)
 def clean_hooks():
+    """Snapshot, clear, restore: stock's hooks (registered in ready()) survive the test."""
+    saved = hooks.registered_hooks()
     hooks.clear_hooks()
     yield
-    hooks.clear_hooks()
+    hooks.restore_hooks(saved)
 
 
 @pytest.fixture

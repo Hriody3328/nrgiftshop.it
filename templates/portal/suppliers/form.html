@@ -1,0 +1,58 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% if is_new %}{% translate "New supplier" %}{% else %}{{ s.name }}{% endif %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+<div class="s-page">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% if is_new %}{% translate "New supplier" %}{% else %}{{ s.name }}{% endif %}</h1>{% if not is_new and not s.active %} <span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</div>
+    <div class="p-edithead-acts"><button type="submit" class="btn btn-primary s-save" form="supplier-form">{% translate "Save" %}</button></div>
+  </header>
+  {% if stale %}<div class="p-alert" role="alert"><p>{% for line in error_lines %}{{ line }} {% endfor %}{% translate "Nothing was saved." %} <a href="{{ action }}">{% translate "Reload the latest version" %}</a></p></div>
+  {% elif form.errors or error_lines %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for e in form.loaded_at.errors %}<p>{{ e }}</p>{% endfor %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  <form id="supplier-form" class="p-form s-form" method="post" action="{{ action }}" novalidate>
+    {% csrf_token %}
+    {% if not is_new %}{{ form.loaded_at }}{% endif %}
+    <section class="p-section">
+      <h2 class="p-h2">{% translate "Supplier" %}</h2>
+      {% include "portal/products/_field.html" with field=form.name %}
+      {% include "portal/products/_field.html" with field=form.phone %}
+      {% include "portal/products/_field.html" with field=form.email %}
+      {% include "portal/products/_field.html" with field=form.vat_no %}
+      {% include "portal/products/_field.html" with field=form.notes %}
+    </section>
+  </form>
+  {% if not is_new %}
+  {% if is_owner %}
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Status" %}</h2>
+    <form method="post" action="{% url 'portal:supplier_active' supplier_id=s.id %}">
+      {% csrf_token %}
+      {% if s.active %}
+      <input type="hidden" name="active" value="0">
+      <p class="help">{% translate "A deactivated supplier cannot be chosen on new purchases. Old purchases keep it." %}</p>
+      <button type="submit" class="btn btn-line s-danger">{% translate "Deactivate supplier" %}</button>
+      {% else %}
+      <input type="hidden" name="active" value="1">
+      <button type="submit" class="btn btn-primary">{% translate "Reactivate supplier" %}</button>
+      {% endif %}
+    </form>
+  </section>
+  {% endif %}
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Recent purchases" %}</h2>
+    <ul class="s-lots">
+    {% for r in s.recent %}
+      <li class="s-lot{% if r.voided_at %} is-voided{% endif %}">
+        <a class="s-lot-s" href="{% url 'portal:purchase_detail' purchase_id=r.id %}">{{ r.date|date:"d/m/Y" }}</a>
+        <span class="s-lot-q">{% blocktranslate with n=r.line_count q=r.units %}{{ n }} lines · {{ q }} pcs{% endblocktranslate %}</span>
+        {% if r.total is not None %}<span class="s-lot-c">{{ r.total|money }}</span>{% endif %}
+        {% if r.voided_at %}<span class="p-pill off">{% translate "Voided" %}</span>{% endif %}
+      </li>
+    {% empty %}<li class="s-lot s-lot-empty">{% translate "No purchases yet." %}</li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

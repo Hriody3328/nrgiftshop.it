@@ -1,0 +1,16 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Movements" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+<div class="s-page">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{{ card_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% translate "Movements" %}: {{ card.name }}</h1></div>
+  </header>
+  <section class="p-section">
+    {% include "portal/stock/_moves.html" %}
+  </section>
+  {% include "portal/stock/_pager.html" %}
+</div>
+{% endblock %}

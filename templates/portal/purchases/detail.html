@@ -1,0 +1,53 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "Purchase" %} {{ p.date|date:"d/m/Y" }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+<div class="s-page">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{% url 'portal:purchase_list' %}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% translate "Purchase" %} {{ p.date|date:"d/m/Y" }}</h1>{% if p.voided_at %} <span class="p-pill off">{% translate "Voided" %}</span>{% endif %}</div>
+  </header>
+  <section class="p-section s-info">
+    <dl class="s-dl">
+      <div><dt>{% translate "Date" %}</dt><dd>{{ p.date|date:"d/m/Y" }}</dd></div>
+      <div><dt>{% translate "Supplier" %}</dt><dd>{% if p.supplier_name %}{{ p.supplier_name }}{% if p.supplier_phone %} · <a class="s-tel" href="tel:{{ p.supplier_phone }}">{{ p.supplier_phone }}</a>{% endif %}{% else %}—{% endif %}</dd></div>
+      {% if p.invoice_ref %}<div><dt>{% translate "Invoice no." %}</dt><dd>{{ p.invoice_ref }}</dd></div>{% endif %}
+      <div><dt>{% translate "Entered by" %}</dt><dd>{{ p.author|default:_("System") }}</dd></div>
+      {% if show_money %}<div><dt>{% translate "Rates" %}</dt><dd>{% if p.rates_include_vat %}{% translate "incl. IVA" %}{% else %}{% translate "excl. IVA" %}{% endif %}</dd></div>{% endif %}
+      {% if p.note and show_money %}<div><dt>{% translate "Note" %}</dt><dd>{{ p.note }}</dd></div>{% endif %}
+    </dl>
+    {% if p.voided_at %}<p class="p-alert" role="note">{% blocktranslate with who=p.voided_by_name|default:_("System") %}Voided by {{ who }}: {% endblocktranslate %}{% if show_money %}{{ p.void_reason }}{% endif %}</p>{% endif %}
+  </section>
+  <section class="p-section">
+    <h2 class="p-h2">{% blocktranslate with n=lines|length q=pcs %}{{ n }} lines · {{ q }} pcs{% endblocktranslate %}</h2>
+    <ul class="s-lots s-dlines">
+    {% for ln in lines %}
+      <li class="s-lot{% if ln.voided_at %} is-voided{% endif %}">
+        <span class="s-lot-s"><strong>{{ ln.name }}</strong>{% if ln.label %} <span class="s-label">{{ ln.label }}</span>{% endif %} <small class="s-sku">{{ ln.sku }}</small></span>
+        <span class="s-lot-q">{% blocktranslate with q=ln.qty %}{{ q }} pcs{% endblocktranslate %}</span>
+        {% if show_money %}<span class="s-lot-c">{{ ln.unit_cost|money }} <small>× {{ ln.qty }} = {{ ln.line_total|money }}</small></span>{% endif %}
+      </li>
+    {% endfor %}
+    </ul>
+    {% if show_money %}<p class="s-total">{% translate "Total" %} <strong>{{ total|money }}</strong></p>{% endif %}
+  </section>
+  <div class="s-actions">
+    {% if can_change %}
+    <a class="btn btn-line" href="{% url 'portal:purchase_edit' purchase_id=p.id %}">{% translate "Edit" %}</a>
+    <a class="btn btn-line s-danger" href="{% url 'portal:purchase_void' purchase_id=p.id %}">{% translate "Void" %}</a>
+    {% endif %}
+    <a class="btn btn-primary" href="{% url 'portal:purchase_new' %}{% if p.supplier_id %}?supplier={{ p.supplier_id }}{% endif %}">{% translate "New purchase (same supplier)" %}</a>
+  </div>
+  {% if can_change and edit_until %}<p class="help">{% blocktranslate with t=edit_until|time:"H:i" %}You can edit this until {{ t }}.{% endblocktranslate %}</p>{% endif %}
+  {% if is_owner %}
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "History" %}</h2>
+    <ul class="p-histlist">
+    {% for h in history %}<li class="p-histitem"><p class="p-histmeta">{{ h.at|date:"d/m/Y H:i" }} · {{ h.who|default:_("System") }}</p><ul>{% for line in h.lines %}<li>{{ line }}</li>{% endfor %}</ul></li>
+    {% empty %}<li>{% translate "No history yet." %}</li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

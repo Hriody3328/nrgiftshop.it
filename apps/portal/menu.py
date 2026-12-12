@@ -114,9 +114,9 @@ GROUPS: tuple[MenuGroup, ...] = (
         "stock",
         _("Stock"),
         (
-            MenuItem("stock", _("Stock"), plan="plan-004", icon="stock"),
-            MenuItem("purchases", _("Purchases"), plan="plan-004"),
-            MenuItem("suppliers", _("Suppliers"), plan="plan-004"),
+            MenuItem("stock", _("Stock"), plan="plan-004", icon="stock", path="/portal/stock/"),
+            MenuItem("purchases", _("Purchases"), plan="plan-004", path="/portal/purchases/"),
+            MenuItem("suppliers", _("Suppliers"), plan="plan-004", path="/portal/suppliers/"),
             MenuItem("adjustments", _("Adjustments"), OWNER_ONLY, plan="plan-004"),
             MenuItem("damaged", _("Damaged stock"), plan="plan-004"),
         ),
@@ -173,7 +173,7 @@ BOTTOM_BAR_KEYS = ("home", "orders", "stock")
 
 # "+" sheet (BRD 08 section 6). `key` is also the empty-page slug until the real page exists.
 QUICK_ADD: tuple[MenuItem, ...] = (
-    MenuItem("new-purchase", _("New purchase"), plan="plan-004"),
+    MenuItem("new-purchase", _("New purchase"), plan="plan-004", path="/portal/purchases/new/"),
     MenuItem("record-payment", _("Record payment"), plan="plan-008"),
     MenuItem("new-offer", _("New offer"), OWNER_ONLY, plan="plan-010"),
     MenuItem("new-coupon", _("New coupon"), OWNER_ONLY, plan="plan-011"),

@@ -48,7 +48,6 @@ class PaymentsInput:
     deposit_pct: int
     deposit_min: Decimal | int | str
     deposit_full_below: Decimal | int | str
-    auto_confirm_on_deposit: bool
     pay_later_limit: Decimal | int | str
     purchase_rates_include_vat: bool
     cod_caps: str | list[str]
@@ -202,7 +201,6 @@ def _clean_payments(data: PaymentsInput) -> tuple[dict[str, Any], list[str]]:
         "deposit_pct": pct,
         "deposit_min": dmin,
         "deposit_full_below": full_below,
-        "auto_confirm_on_deposit": bool(data.auto_confirm_on_deposit),
         "pay_later_limit": limit,
         "purchase_rates_include_vat": bool(data.purchase_rates_include_vat),
     }

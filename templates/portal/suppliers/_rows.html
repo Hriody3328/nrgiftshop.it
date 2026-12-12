@@ -1,0 +1,13 @@
+{% load i18n %}{% comment %}One card per supplier. Context: `rows`. The hidden input is the scroll window's dedupe key.{% endcomment %}{% for s in rows %}
+<li class="s-row s-srow{% if not s.active %} is-off{% endif %}">
+  <input type="hidden" data-select-item value="{{ s.id }}">
+  <a class="s-link s-plink" href="{% url 'portal:supplier_edit' supplier_id=s.id %}">
+    <span class="s-text">
+      <strong class="s-name">{{ s.name }}</strong>
+      <span class="s-label">{% blocktranslate count n=s.purchase_count %}{{ n }} purchase{% plural %}{{ n }} purchases{% endblocktranslate %}{% if s.last_purchase %} · {% blocktranslate with d=s.last_purchase|date:"d/m/Y" %}last {{ d }}{% endblocktranslate %}{% endif %}</span>
+      {% if s.phone %}<small class="s-sku">{{ s.phone }}</small>{% endif %}
+    </span>
+    <span class="s-avail">{% if not s.active %}<span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</span>
+  </a>
+</li>
+{% endfor %}

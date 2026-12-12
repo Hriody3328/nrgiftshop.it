@@ -33,6 +33,19 @@ def test_shop_sits_between_notify_and_accounts():
     assert layers.index("apps.notify") < layers.index("apps.shop") < layers.index("apps.accounts")
 
 
+def test_stock_sits_between_the_ui_apps_and_catalogue():
+    layers = [
+        line.strip()
+        for line in _contracts()["importlinter:contract:app-layers"]["layers"].splitlines()
+    ]
+    layers = [line for line in layers if line]
+    assert (
+        layers.index("apps.portal | apps.storefront")
+        < layers.index("apps.stock")
+        < layers.index("apps.catalogue")
+    )
+
+
 def test_sdk_imports_are_forbidden_outside_integrations():
     section = _contracts()["importlinter:contract:no-sdk-outside-integrations"]
     assert "requests" in section["forbidden_modules"].split()

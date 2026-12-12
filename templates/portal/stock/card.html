@@ -1,0 +1,33 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{{ card.name }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+<div class="s-page">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{% url 'portal:stock_list' %}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{{ card.name }}</h1></div>
+    <div class="p-edithead-acts"><a class="btn btn-primary" href="{% url 'portal:purchase_new' %}">{% translate "New purchase" %}</a></div>
+  </header>
+  <p class="s-sub">{% if card.label %}<span>{{ card.label }}</span> · {% endif %}<small class="s-sku">{{ card.sku }}</small>
+    {% if card.state == "out" %}<span class="p-pill bad">{% translate "Sold out" %}</span>{% elif card.state == "low" %}<span class="p-pill warn">{% translate "Low" %}</span>{% elif card.state == "never" %}<span class="p-pill off">{% translate "Never stocked" %}</span>{% endif %}
+    {% if not card.active %}<span class="p-pill off">{% translate "Offline" %}</span>{% endif %}</p>
+  {% if card.siblings|length > 1 %}
+  <nav class="p-chips s-chips" aria-label="{% translate 'Variants' %}">
+    {% for s in card.siblings %}<a href="{% url 'portal:stock_card' variant_id=s.variant_id %}"{% if s.current %} class="on" aria-current="page"{% endif %}>{{ s.label }} <small>{{ s.available }}</small></a>{% endfor %}
+  </nav>
+  {% endif %}
+  {% include "portal/stock/_numbers.html" %}
+  <p class="s-reorder">{% blocktranslate with n=card.threshold %}Reorder level {{ n }}{% endblocktranslate %} · <a href="{{ product_url }}">{% translate "Edit" %}</a></p>
+  {% if is_owner %}<p class="s-owner-value">{% blocktranslate with v=value|money %}Stock value at cost {{ v }}{% endblocktranslate %}</p>{% endif %}
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Lots" %}</h2>
+    {% include "portal/stock/_lots.html" %}
+  </section>
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Movements" %}</h2>
+    {% include "portal/stock/_moves.html" %}
+    <p><a class="btn btn-line" href="{{ moves_url }}">{% translate "All movements" %}</a></p>
+  </section>
+</div>
+{% endblock %}

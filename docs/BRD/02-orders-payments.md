@@ -8,7 +8,7 @@ The customer picks one. The owner can switch each option on or off in the portal
 | Option | What the customer does | Result |
 |---|---|---|
 | **A. Pay in full (PayPal)** | Pays the whole total with PayPal (account, card, or "Paga in 3 rate") | Order **auto-confirmed**. Balance 0. |
-| **B. Deposit + cash on delivery** | Pays a deposit with PayPal (set by the owner, see §1.1). Pays the rest at delivery. | Order auto-confirmed after the deposit (owner setting, **on** by default). Balance = rest. |
+| **B. Deposit + cash on delivery** | Pays a deposit with PayPal (set by the owner, see §1.1). Pays the rest at delivery. | Order is **not** auto-confirmed. After the verified deposit it is *Partly paid* and **waits for staff confirmation**. Balance = rest. |
 | **C. Order now, pay later** | Places the order without paying | Order **waits for staff confirmation** (call or WhatsApp check). Balance = full total. |
 
 ### 1.1 Deposit settings (owner, in the portal)
@@ -40,8 +40,8 @@ New ──► Confirmed ──► Ready / Shipped ──► Delivered
 ```
 | Status | Meaning | Who moves it |
 |---|---|---|
-| New | Placed, waiting for confirmation (option C, or B before the deposit arrives) | System |
-| Confirmed | Shop accepted the order. Stock stays reserved. | System (A, B) or staff |
+| New | Placed, waiting for confirmation (option C; or option B, which stays New even after the deposit until staff confirm it) | System |
+| Confirmed | Shop accepted the order. Stock stays reserved. | System (A only: verified full PayPal payment) or staff |
 | Ready / Shipped | Packed and handed to the courier or rider, or ready for pickup | Staff |
 | Delivered | Customer has it. Balance is 0. Stock is consumed and profit is booked. | Staff |
 | Rejected | Staff declined an unconfirmed pay-later (C) order. Everything is released. | Staff |
@@ -82,7 +82,7 @@ Customer: **email** in the customer's language (IT/EN). Shop: **Telegram bot** t
 | Delivered | ✔ thank you | — |
 | Cancelled / refunded | ✔ | ✔ |
 | Needs review (late / odd PayPal money), webhook failure | — | ✔ owner |
-| Low stock (daily digest) | — | ✔ owner |
+| Low stock (daily digest) | ✔ | ✔ |
 
 ## 8. Counter sale (if Q5 = yes)
 A quick in-store sale from the portal: pick products, enter the payment, done. It goes straight to Delivered and Paid, uses the same stock and appears in reports as channel "Store".

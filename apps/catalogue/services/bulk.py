@@ -204,7 +204,9 @@ def apply_price_change(token: str, *, actor: Actor | None) -> int:
     require_owner(actor, "Changing prices")
     data = _load_token(token)
     wanted = {int(vid): (_d(p), _d(c)) for vid, p, c in data["v"]}
-    locked = list(Variant.objects.select_for_update().filter(pk__in=wanted).order_by("pk"))
+    locked = list(
+        Variant.objects.select_for_update(no_key=True).filter(pk__in=wanted).order_by("pk")
+    )
     if len(locked) != len(wanted) or any(
         (v.price, v.compare_at_price) != wanted[v.pk] for v in locked
     ):

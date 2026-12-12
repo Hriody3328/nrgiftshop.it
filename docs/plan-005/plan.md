@@ -21,14 +21,14 @@ Status: planned · **final** (v2, after adversarial review; owner decisions P1�
 | F10 | **Expiry:** unpaid New A/B orders expire after 30 min. **Unconfirmed New C orders expire after 48 h** (setting). Both release stock, offer qty and coupon uses. Orders with a PayPal attempt in progress are skipped. |
 | F11 | **Tracking page** via the email link (guests too): timeline, lines, ledger summary, balance, the pickup PIN (for pickup orders), and the "Pay balance" slot (plan-006). |
 | F12 | **Emails IT/EN:** placed, confirmed, payment received, shipped / ready, delivered, cancelled, expired, rejected, delivery refused. The shop gets an alert on each new order. |
-| F13 | **Shop settings** (owner only; **UI built in [plan-017](../plan-017/plan.md)**): shipping fees, free-shipping threshold, Express cut-off and CAPs, COD CAPs, deposit % / min / small-order rule, auto-confirm on deposit, pay-later limit, A/B expiry minutes, C expiry hours, enabled options (`option_a/b/c_enabled`), open-order limits, deposit default on refused delivery. |
+| F13 | **Shop settings** (owner only; **UI built in [plan-017](../plan-017/plan.md)**): shipping fees, free-shipping threshold, Express cut-off and CAPs, COD CAPs, deposit % / min / small-order rule, pay-later limit, A/B expiry minutes, C expiry hours, enabled options (`option_a/b/c_enabled`), open-order limits, deposit default on refused delivery. |
 
 ### Transition table (the only way an order changes status)
 | From → To | Actor | Guard |
 |---|---|---|
 | — → **New** | customer (`place_order`) | all the F5 checks |
-| New → **Confirmed** (A/B) | system `on_payment_recorded` | **verified PayPal money ≥ frozen required** (A: `total`, B: `deposit_amount`, both > 0). Credits and staff money never count. The B auto-confirm setting must be on (otherwise it waits for staff). No review flag. |
-| New → **Confirmed** (B, auto-confirm off) | staff | the same verified-PayPal guard |
+| New → **Confirmed** (A only) | system `on_payment_recorded` | **verified PayPal money ≥ the frozen order `total`** (> 0), i.e. a full payment. Credits and staff money never count. A deposit (B), a partial payment or pay-later (C) never auto-confirms (decided 2026-12-12). No review flag. |
+| New → **Confirmed** (B, C) | staff | the same verified-PayPal guard |
 | New → **Confirmed** (C) | staff | no money needed. Order not expired. |
 | New → **Rejected** (C) | staff | reason required. Releases everything. |
 | New → **Expired** | system job | A/B after the expiry minutes with no in-flight attempt · C after the expiry hours |
@@ -48,7 +48,7 @@ Status: planned · **final** (v2, after adversarial review; owner decisions P1�
 |---|---|
 | O1 | **Server prices only.** The browser sends ids, qty, gift options, delivery, address, payment option, form fields, `checkout_key` and the signed `quote_fingerprint` (used only for comparison, never as a price). Price fields are ignored in the HTMX forms and rejected with 400 in the JSON API. |
 | O2 | **Frozen order.** Line snapshots, prices, `offer_line_id`, `coupon_share`, the totals and the deposit are frozen at placement. **No total edits by anyone.** A correction = an owner credit (logged). Σ credits ≤ total. |
-| O3 | **No overselling.** One lockable `ProductStock` row per product (`on_hand`, `reserved`, `damaged`) + `StockReservation` rows per order line (`active` → `released` / `consumed`). Reserve checks `on_hand − reserved ≥ qty` under `select_for_update` (product-id order). Release and consume are **idempotent** (the status changes once). `consume_fifo` fails atomically when the lots are short. plan-004 adjustments take the same lock. |
+| O3 | **No overselling.** One lockable `VariantStock` row per variant (`on_hand`, `reserved`, `damaged`; built by [plan-004](../plan-004/plan.md)) + `StockReservation` rows per order line (`active` → `released` / `consumed`). Reserve checks `on_hand − reserved ≥ qty` after `lock_stock(variant_ids)` (one call, ascending variant id). Release and consume are **idempotent** (the status changes once). `consume_fifo` fails atomically when the lots are short. plan-004 adjustments take the same lock. |
 | O4 | **Offer qty and coupon uses are reserved too.** Providers have a pure `quote()` and a locked `reserve(order)` / `release(order)` / `consume(order)`, re-checked under `select_for_update` on the offer line and coupon rows inside `place_order`. A quote may split one product into an offer line + a normal line. |
 | O5 | **No hoarding.** Limits are counted per **session, account and IP**: max 3 open unpaid orders. Email is only a soft signal, so an attacker cannot lock out a victim's email. A/B expire after 30 min, C after 48 h, and C needs Verified. Placement is rate-limited. |
 | O6 | **Option gating is server-side.** The CAP comes from the chosen delivery address. A saved address must belong to the user (IDOR check). A forged option → 400, nothing created. |
@@ -85,7 +85,7 @@ Status: planned · **final** (v2, after adversarial review; owner decisions P1�
 | **WP3 Cart** | `cart/*`, `static/js/cart.js`, `templates/cart/*` | Server cart, stock cap, merge on login, drawer partials |
 | **WP4 Models** | `orders/models.py`, `payments/models.py` (base), migrations, read-only admins | `Order`, `OrderLine`, `OrderEvent`, `Payment` (base), `OrderCredit`. Postgres sequence for order numbers. |
 | **WP5 Transitions & services** | `orders/transitions.py`, `orders/services.py`, `orders/rules.py`, `orders/hooks.py`, `payments/services/ledger.py` | The transition table as data + guards, `place_order`, `confirm`, `reject`, `ship`, `ready`, `deliver`, `collect_and_deliver`, `refuse_delivery`, `start_cancel`, `finish_cancel`, `abort_cancel`, `expire_due`, `balance()`, `record_staff_payment`, `record_credit`, `reverse_staff_payment`, the hook registry |
-| **WP6 Stock reservation contract** | `stock/reservations.py` (interface + `ProductStock` / `StockReservation` models if plan-004 is not built yet; plan-004 then owns them) | `reserve`, `release`, `consume_fifo` (idempotent) |
+| **WP6 Stock reservation (on plan-004's primitives)** | `stock/models_reservations.py` or the plan-004 `models.py` (per plan-004: `StockReservation`, `OrderLineLot`, new nullable `StockMovement.order_line` FK, the `sale_out` kind by replacing CHECK `stk_move_shape`), `stock/services/reservations.py`, a stock migration that depends on `orders.0001` (string FKs to `orders.OrderLine`, no Python import of orders) | `reserve`, `release`, `consume_fifo` (idempotent), built on plan-004's `lock_stock`, `take_fifo` and `movements.record`. `reserve` raises `reserved` under the `VariantStock` lock. `consume_fifo` calls `take_fifo(stock, qty, from_reserved=qty)` so `reserved` and `on_hand` fall in one statement, then writes one `OrderLineLot` per lot with `unit_cost` copied. It registers a reservation check with `stock.checks.register_check` and a delete blocker for variants on open orders (`catalogue.hooks`). **plan-004 owns `VariantStock`, the lots and the primitives; plan-005 does not redefine them.** |
 | **WP7 Checkout UI** | `orders/views/checkout.py`, `orders/forms.py`, `templates/checkout/*`, `static/js/checkout.js` | Page, options with reasons, re-price notice, consent, waiting / thank-you pages. **No fake pay button.** |
 | **WP8 Tracking & emails** | `orders/views/tracking.py`, `orders/tokens.py`, `orders/emails.py`, `templates/emails/orders/*`, `templates/orders/tracking.html` | Token link → grant, resend with rotation, PIN, emails on commit |
 | **WP9 Job** | `shop/management/commands/shop_tick.py`, `shop/tick_registry.py` | `shop_tick` + heartbeat. Expiry is registered. |
@@ -94,12 +94,13 @@ Status: planned · **final** (v2, after adversarial review; owner decisions P1�
 ## Data / migrations
 ```text
 ShopSettings (singleton): free_shipping_threshold, deposit_pct, deposit_min, deposit_full_below,
-  auto_confirm_on_deposit (true), pay_later_limit (150), ab_expiry_minutes (30), c_expiry_hours (48),
+  pay_later_limit (150), ab_expiry_minutes (30), c_expiry_hours (48),
   option_a_enabled / option_b_enabled / option_c_enabled (plan-017), max_open_unpaid (3), refused_deposit_default (keep|refund)
 ShippingMethod(code standard|express|pickup, fee, cost_to_shop, cutoff_time, active) · CapZone(kind express|cod, cap)
 
-ProductStock (one per product, lock row): on_hand, reserved, damaged        ← contract with plan-004
-StockReservation: order_line, product, qty, status active|released|consumed, changed_at
+VariantStock (one per variant, lock row; owned by plan-004): on_hand, reserved, damaged
+StockReservation (plan-005): order_line, variant, qty, status active|released|consumed, changed_at
+OrderLineLot (plan-005): order_line, lot, qty, unit_cost (copied at consumption), returned_qty
 
 Cart / CartItem (product, qty, gift_note ≤ 200, gift_wrap)
 Order: number (Postgres sequence → "NR-2026-000123"), user (null), email, name, phone, language,
@@ -136,10 +137,10 @@ OrderCredit: order, amount > 0, reason, created_by, created_at  (service guard: 
 ## Risks
 | Risk | Mitigation |
 |---|---|
-| Deadlocks | Lock order: order → stock rows by product id → provider rows by id. Short transactions. |
+| Deadlocks | Global lock order (from plan-004): order → `VariantStock` rows by variant id (one `lock_stock` call) → lots (inside `take_fifo` / `put_back`) → damaged lots → provider rows by id. Short transactions. |
 | Bots hoarding stock | O5 limits per session / account / IP, rate limit, short expiry. Captcha later if needed. |
 | Rounding drift | One engine, frozen quote, PayPal uses the stored amount |
-| plan-004 not built yet | WP6 defines and tests the reservation contract. plan-004 takes the models over. |
+| plan-004 not built yet | plan-004 Build A (stock core and primitives) must exist before WP6. Build B must be live before plan-005 goes live. |
 | Dishonest staff with fake cash | Accepted residual risk. Reference required, owner daily per-user report, owner-only reversals, audit log. |
 | Email failures | On-commit send, logged retries, never block the order |
 
@@ -190,9 +191,18 @@ OrderCredit: order, amount > 0, reason, created_by, created_at  (service guard: 
 
 ## Hand-off notes from plan-017 (settings; they override earlier wording)
 - **A4 Deposit formula:** `deposit = min(total, max(round_half_up(total × deposit_pct / 100), deposit_min))`; if `total ≤ deposit_full_below` then `deposit = total`; a deposit is never 0 (option B needs `deposit_min ≥ 1.00`).
-- **A5 Freeze at placement:** copy `auto_confirm_on_deposit` onto the Order when it is placed, and make `on_payment_recorded` read the order's copy, so "changes apply to new orders only" is true.
+- **A5 (superseded 2026-12-12):** `auto_confirm_on_deposit` no longer exists. Auto-confirm is a fixed rule: a verified full PayPal payment only.
 - **A5 Never re-check for existing orders:** plan-005 and plan-006 never re-check `option_*_enabled`, the CAP lists or `pay_later_limit` for an order that already exists.
 - **A6 Option B / C allowed** only if the delivery is Pickup, or Express and the CAP is in `express_caps ∩ cod_caps` (decision D1). Empty lists mean not allowed.
+
+## Hand-off notes from plan-004 (stock; they override earlier wording)
+- **Naming:** `ProductStock` is now `VariantStock`; stock is locked by **variant id**, not product id. `StockReservation` and `OrderLineLot` use `variant` / `order_line`. Cart, `OrderLine` and the other plan-005 tables follow the v2.1 product → variant rename (data-model §13).
+- **WP6 is built on plan-004's primitives.** `lock_stock(variant_ids)` is called once per transaction with the full id set (a later call asking for a lower, unheld id raises `LockOrderError`). `take_fifo(stock, qty, *, supplier_id=None, from_reserved=0)` is the only way to take lots; consume passes `from_reserved=qty`. Counters are changed only through these primitives (F() updates), never by `save()` of a separately fetched row.
+- **What plan-005 adds to the stock app:** `StockReservation`, `OrderLineLot` (+ `returned_qty`), `StockMovement.order_line` (nullable FK) and the `sale_out` kind (replace the `stk_move_shape` CHECK), and `reserve / release / consume_fifo` in `apps/stock/services/reservations.py`. The stock migration depends on `orders.0001`.
+- **Checks and blockers:** register a reservation check (`reserved = Σ active StockReservation`) with `stock.checks.register_check`, and a variant-delete blocker for variants on open orders.
+- **Counter sale** (plan-008) consumes through `consume_fifo`.
+- **L9 migration rule:** a migration must not write stock rows and ALTER stock tables in the same transaction (PostgreSQL refuses ALTER TABLE with pending trigger events from the deferred constraint trigger). Use separate migrations.
+- **Order of builds:** plan-004 Build B (adjustments, damaged stock, alerts) must be live before plan-005 goes live.
 
 ## Change log
 - v2 (2026-12-09), after the adversarial architect review:

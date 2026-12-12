@@ -36,7 +36,7 @@ For each order line: `profit = selling price after offer and coupon share − FI
 For each order: the line profit minus the discounts, plus shipping charged minus shipping cost (optional), minus PayPal fees (taken from the capture).
 
 ## 5. Rate change analysis (old vs new rate)
-When a new lot comes in at a different rate, the product page in the portal shows:
+When a new lot comes in at a different rate, the variant's **stock card** shows the table below ([plan-004](../plan-004/plan.md)). The product page in the portal links to the stock card of each variant ("Stock and rates"). Rates are compared only between lots of the same IVA mode:
 
 | | Old lot | New lot |
 |---|---|---|
@@ -52,5 +52,5 @@ It also shows:
 - The "Purchase rate history" report shows the trend across all lots. See [05-reports.md](05-reports.md).
 
 ## 6. Alerts
-- **Low stock:** available ≤ reorder level (set **per variant**, default 3). Shown on the portal dashboard, and sent to the owner as **one Telegram digest each morning**.
+- **Low stock:** available ≤ reorder level (set **per variant**, default 3). Shown on the portal dashboard, and sent to **all active portal users (owner and staff)** as **one Telegram digest each morning**.
 - **Rate jump:** a new lot ≥ 10 % above the previous one is flagged on the dashboard (owner).

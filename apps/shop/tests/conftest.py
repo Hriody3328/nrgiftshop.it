@@ -78,7 +78,6 @@ def payments_input() -> Callable[..., PaymentsInput]:
             "deposit_pct": 30,
             "deposit_min": Decimal("10.00"),
             "deposit_full_below": Decimal("0.00"),
-            "auto_confirm_on_deposit": True,
             "pay_later_limit": Decimal("150.00"),
             "purchase_rates_include_vat": True,
             "cod_caps": "",

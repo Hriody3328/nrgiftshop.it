@@ -2585,3 +2585,490 @@ msgstr "Ultimo accesso"
 
 msgid "never"
 msgstr "mai"
+
+msgid "%(left)s of %(total)s left"
+msgstr "%(left)s su %(total)s rimasti"
+
+msgid "%(n)d are already used: the quantity cannot be lower."
+msgstr "%(n)d sono già stati usati: la quantità non può essere inferiore."
+
+msgid "%(n)d units are reserved by open orders."
+msgstr "%(n)d unità sono riservate da ordini aperti."
+
+msgid "%(n)s lines · %(q)s pcs"
+msgstr "%(n)s righe · %(q)s pz"
+
+msgid "%(n)s used: minimum %(n)s"
+msgstr "%(n)s già usati: minimo %(n)s"
+
+msgid "%(q)s pcs"
+msgstr "%(q)s pz"
+
+msgid ""
+"A deactivated supplier cannot be chosen on new purchases. Old purchases keep"
+" it."
+msgstr ""
+"Un fornitore disattivato non può essere scelto nei nuovi acquisti. I vecchi "
+"acquisti lo mantengono."
+
+msgid "A deactivated supplier has this name."
+msgstr "Esiste un fornitore disattivato con questo nome."
+
+msgid "A line's product cannot be changed."
+msgstr "Il prodotto di una riga non può essere cambiato."
+
+msgid "A person must void a purchase."
+msgstr "Un acquisto deve essere annullato da una persona."
+
+msgid "A staff or owner actor is required."
+msgstr "Serve un utente del personale o il titolare."
+
+msgid "A supplier with this name already exists."
+msgstr "Esiste già un fornitore con questo nome."
+
+msgid "Add a product, then record your first purchase."
+msgstr "Aggiungi un prodotto, poi registra il tuo primo acquisto."
+
+msgid "Add from 1 to %(n)d products."
+msgstr "Aggiungi da 1 a %(n)d prodotti."
+
+msgid "Add product"
+msgstr "Aggiungi prodotto"
+
+msgid "Add supplier"
+msgstr "Aggiungi fornitore"
+
+msgid "Add the people you buy from."
+msgstr "Aggiungi le persone da cui acquisti."
+
+msgid "Adjustment"
+msgstr "Rettifica"
+
+msgid "Adjustment (in)"
+msgstr "Rettifica (carico)"
+
+msgid "Adjustment (out)"
+msgstr "Rettifica (scarico)"
+
+msgid "All"
+msgstr "Tutti"
+
+msgid "All %(total)s shown"
+msgstr "Mostrati tutti i %(total)s"
+
+msgid "All movements"
+msgstr "Tutti i movimenti"
+
+msgid "All suppliers"
+msgstr "Tutti i fornitori"
+
+msgid "Already saved."
+msgstr "Già salvato."
+
+msgid "Available"
+msgstr "Disponibile"
+
+msgid "Changed"
+msgstr "Modificato"
+
+msgid "Changed: %(fields)s"
+msgstr "Modificato: %(fields)s"
+
+msgid "Choose a product."
+msgstr "Scegli un prodotto."
+
+msgid "Choose an active supplier or leave it empty."
+msgstr "Scegli un fornitore attivo o lascia vuoto."
+
+msgid "Created with %(n)d lines"
+msgstr "Creato con %(n)d righe"
+
+msgid "Damaged"
+msgstr "Danneggiato"
+
+msgid "Date"
+msgstr "Data"
+
+msgid "Deactivate supplier"
+msgstr "Disattiva fornitore"
+
+msgid "Edit purchase"
+msgstr "Modifica acquisto"
+
+msgid "Enter a quantity from 1 to 99,999."
+msgstr "Inserisci una quantità da 1 a 99.999."
+
+msgid "Enter the rate."
+msgstr "Inserisci il prezzo."
+
+msgid "Entered by"
+msgstr "Inserito da"
+
+msgid "Filter"
+msgstr "Filtro"
+
+msgid "Including inactive"
+msgstr "Inclusi i non attivi"
+
+msgid "Invoice no."
+msgstr "N. fattura"
+
+msgid "Invoice no. & note"
+msgstr "N. fattura e nota"
+
+msgid "Last rate %(c)s on %(d)s"
+msgstr "Ultimo prezzo %(c)s il %(d)s"
+
+msgid "Less"
+msgstr "Meno"
+
+msgid "Lines added: %(n)d"
+msgstr "Righe aggiunte: %(n)d"
+
+msgid "Lines changed: %(n)d"
+msgstr "Righe modificate: %(n)d"
+
+msgid "Lines removed: %(n)d"
+msgstr "Righe rimosse: %(n)d"
+
+msgid "Loading previous rows…"
+msgstr "Caricamento delle righe precedenti…"
+
+msgid "Lots"
+msgstr "Lotti"
+
+msgid "Low"
+msgstr "Scorta bassa"
+
+msgid "Marked damaged"
+msgstr "Segnato come danneggiato"
+
+msgid "Mine"
+msgstr "Miei"
+
+msgid "Movements"
+msgstr "Movimenti"
+
+msgid "Name or phone"
+msgstr "Nome o telefono"
+
+msgid "Never stocked"
+msgstr "Mai caricato"
+
+msgid "New purchase (same supplier)"
+msgstr "Nuovo acquisto (stesso fornitore)"
+
+msgid "New supplier"
+msgstr "Nuovo fornitore"
+
+msgid "No history yet."
+msgstr "Ancora nessuna cronologia."
+
+msgid "No lines left: use Void instead."
+msgstr "Nessuna riga rimasta: usa Annulla acquisto."
+
+msgid "No movements yet."
+msgstr "Ancora nessun movimento."
+
+msgid "No product found."
+msgstr "Nessun prodotto trovato."
+
+msgid "No purchases yet"
+msgstr "Ancora nessun acquisto"
+
+msgid "No purchases yet."
+msgstr "Ancora nessun acquisto."
+
+msgid "No supplier"
+msgstr "Nessun fornitore"
+
+msgid "No suppliers yet"
+msgstr "Ancora nessun fornitore"
+
+msgid "Note"
+msgstr "Nota"
+
+msgid "Notes"
+msgstr "Note"
+
+msgid "Nothing matches"
+msgstr "Nessun risultato"
+
+msgid "Nothing was saved."
+msgstr "Non è stato salvato nulla."
+
+msgid "On hand"
+msgstr "Giacenza"
+
+msgid "Purchase"
+msgstr "Acquisto"
+
+msgid "Purchase correction"
+msgstr "Correzione acquisto"
+
+msgid "Purchase voided."
+msgstr "Acquisto annullato."
+
+msgid "Qty"
+msgstr "Qtà"
+
+msgid "Quantity"
+msgstr "Quantità"
+
+msgid "Rate €"
+msgstr "Prezzo €"
+
+msgid "Rates"
+msgstr "Prezzi"
+
+msgid "Reactivate supplier"
+msgstr "Riattiva fornitore"
+
+msgid "Reason"
+msgstr "Motivo"
+
+msgid "Recent"
+msgstr "Recenti"
+
+msgid "Recent purchases"
+msgstr "Acquisti recenti"
+
+msgid "Record what you buy, and the stock follows."
+msgstr "Registra ciò che acquisti e la giacenza si aggiorna da sola."
+
+msgid "Reorder level %(n)s"
+msgstr "Soglia di riordino %(n)s"
+
+msgid "Repaired"
+msgstr "Riparato"
+
+msgid "Reserved"
+msgstr "Riservato"
+
+msgid "Returned to supplier"
+msgstr "Reso al fornitore"
+
+msgid "Search product"
+msgstr "Cerca prodotto"
+
+msgid "Search purchases"
+msgstr "Cerca acquisti"
+
+msgid "Search suppliers"
+msgstr "Cerca fornitori"
+
+msgid "Sold out"
+msgstr "Esaurito"
+
+msgid "Some of this stock was already used."
+msgstr "Parte di questa merce è già stata usata."
+
+msgid "Stock from a line was already used: it stays."
+msgstr "La merce di una riga è già stata usata: resta in magazzino."
+
+msgid "Stock value"
+msgstr "Valore di magazzino"
+
+msgid "Stock value at cost %(v)s"
+msgstr "Valore di magazzino al costo %(v)s"
+
+msgid "Supplier"
+msgstr "Fornitore"
+
+msgid "Supplier & date"
+msgstr "Fornitore e data"
+
+msgid "Supplier added."
+msgstr "Fornitore aggiunto."
+
+msgid "Supplier deactivated."
+msgstr "Fornitore disattivato."
+
+msgid "Supplier name"
+msgstr "Nome del fornitore"
+
+msgid "Supplier reactivated."
+msgstr "Fornitore riattivato."
+
+msgid "Supplier, invoice, product or SKU"
+msgstr "Fornitore, fattura, prodotto o SKU"
+
+msgid "The 24-hour edit window has closed."
+msgstr "Le 24 ore per le modifiche sono scadute."
+
+msgid "The IVA setting changed. Check the rates."
+msgstr "L'impostazione IVA è cambiata. Controlla i prezzi."
+
+msgid "The date cannot be in the future."
+msgstr "La data non può essere nel futuro."
+
+msgid "The date cannot change: some stock was already used."
+msgstr "La data non può cambiare: parte della merce è già stata usata."
+
+msgid "The date is too far in the past (365 days at most)."
+msgstr "La data è troppo lontana nel passato (al massimo 365 giorni)."
+
+msgid "The form is incomplete. Reload the page and try again."
+msgstr "Il modulo è incompleto. Ricarica la pagina e riprova."
+
+msgid "This entry was already used."
+msgstr "Questo inserimento è già stato usato."
+
+msgid "This product is already in the list."
+msgstr "Questo prodotto è già nell'elenco."
+
+msgid "This purchase was changed by someone else."
+msgstr "Questo acquisto è stato modificato da qualcun altro."
+
+msgid "This purchase was voided."
+msgstr "Questo acquisto è stato annullato."
+
+msgid "This stock goes back out of your counts:"
+msgstr "Questa merce esce di nuovo dalle tue giacenze:"
+
+msgid "This supplier was changed by someone else."
+msgstr "Questo fornitore è stato modificato da qualcun altro."
+
+msgid "Too many products in this purchase."
+msgstr "Troppi prodotti in questo acquisto."
+
+msgid "Total"
+msgstr "Totale"
+
+msgid "Type 2 or more letters to find a product."
+msgstr "Scrivi almeno 2 lettere per cercare un prodotto."
+
+msgid "Type 2 or more letters."
+msgstr "Scrivi almeno 2 lettere."
+
+msgid "Type rates excl. IVA"
+msgstr "Prezzi da inserire IVA esclusa"
+
+msgid "Type rates incl. IVA"
+msgstr "Prezzi da inserire IVA inclusa"
+
+msgid "Unit rate in euro"
+msgstr "Prezzo unitario in euro"
+
+msgid "Use at most 500 characters."
+msgstr "Usa al massimo 500 caratteri."
+
+msgid "Use at most 60 characters on one line."
+msgstr "Usa al massimo 60 caratteri su una riga."
+
+msgid "VAT no."
+msgstr "Partita IVA"
+
+msgid "Void"
+msgstr "Annulla acquisto"
+
+msgid "Void purchase"
+msgstr "Annulla acquisto"
+
+msgid "Void the purchase of %(d)s?"
+msgstr "Annullare l'acquisto del %(d)s?"
+
+msgid "Voided"
+msgstr "Annullato"
+
+msgid "Voided by %(who)s: "
+msgstr "Annullato da %(who)s: "
+
+msgid "Voided: %(n)d lines, %(q)d pcs"
+msgstr "Annullato: %(n)d righe, %(q)d pz"
+
+msgid "Write a reason of 3 to 300 characters."
+msgstr "Scrivi un motivo di 3-300 caratteri."
+
+msgid "Written off"
+msgstr "Stornato"
+
+msgid "You can edit this until %(t)s."
+msgstr "Puoi modificarlo fino alle %(t)s."
+
+msgid "You can only change your own purchases."
+msgstr "Puoi modificare solo i tuoi acquisti."
+
+msgid "damaged"
+msgstr "danneggiato"
+
+msgid "date"
+msgstr "data"
+
+msgid "excl. IVA"
+msgstr "IVA esclusa"
+
+msgid "incl. IVA"
+msgstr "IVA inclusa"
+
+msgid "invoice no."
+msgstr "n. fattura"
+
+msgid "last %(d)s"
+msgstr "ultimo %(d)s"
+
+msgid "mixed IVA"
+msgstr "IVA mista"
+
+msgid "note"
+msgstr "nota"
+
+msgid "offline"
+msgstr "offline"
+
+msgid "on hand %(oh)s · reserved %(rs)s · damaged %(dm)s"
+msgstr "giacenza %(oh)s · riservati %(rs)s · danneggiati %(dm)s"
+
+msgid "stock value at cost · %(n)s units"
+msgstr "valore di magazzino al costo · %(n)s unità"
+
+msgid "supplier"
+msgstr "fornitore"
+
+msgid "value %(v)s"
+msgstr "valore %(v)s"
+
+msgid "voided"
+msgstr "annullato"
+
+msgid "%(n)s line · %(q)s pcs"
+msgid_plural "%(n)s lines · %(q)s pcs"
+msgstr[0] "%(n)s riga · %(q)s pz"
+msgstr[1] "%(n)s righe · %(q)s pz"
+
+msgid "%(n)s purchase"
+msgid_plural "%(n)s purchases"
+msgstr[0] "%(n)s acquisto"
+msgstr[1] "%(n)s acquisti"
+
+msgid "Saved: %(n)d line, %(q)d pcs"
+msgid_plural "Saved: %(n)d lines, %(q)d pcs"
+msgstr[0] "Salvato: %(n)d riga, %(q)d pz"
+msgstr[1] "Salvato: %(n)d righe, %(q)d pz"
+
+msgid "%(what)s is for the owner only."
+msgstr "%(what)s è riservato al titolare."
+
+msgid "A deactivated supplier is for the owner only."
+msgstr "Un fornitore disattivato è riservato al titolare."
+
+msgid "Do not type amounts or prices here."
+msgstr "Non scrivere importi o prezzi qui."
+
+msgid "Enter a quantity from %(min)d to %(max)d."
+msgstr "Inserisci una quantità da %(min)d a %(max)d."
+
+msgid "Enter a valid amount with at most 2 decimals."
+msgstr "Inserisci un importo valido con al massimo 2 decimali."
+
+msgid "This amount is out of range."
+msgstr "Questo importo è fuori limite."
+
+msgid "This purchase has too many lines. Start a new purchase."
+msgstr "Questo acquisto ha troppe righe. Inizia un nuovo acquisto."
+
+msgid "Use at most %(n)d characters on one line."
+msgstr "Usa al massimo %(n)d caratteri su una riga."
+
+msgid "Use at most 2 decimals."
+msgstr "Usa al massimo 2 decimali."

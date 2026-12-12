@@ -176,9 +176,6 @@ class PaymentsForm(StampedForm):
         label=_("Full payment when the total is up to (€)"),
         help_text=_("Orders up to this total are paid in full. 0 turns this off."),
     )
-    auto_confirm_on_deposit = forms.BooleanField(
-        label=_("Confirm the order when the deposit is paid"), required=False
-    )
     pay_later_limit = MoneyField(label=_("Pay-later limit (€)"))
     cod_caps = forms.CharField(
         label=_("CAPs where cash on delivery works"),
@@ -197,7 +194,6 @@ class PaymentsForm(StampedForm):
         "deposit_pct",
         "deposit_min",
         "deposit_full_below",
-        "auto_confirm_on_deposit",
         "pay_later_limit",
         "purchase_rates_include_vat",
     ]

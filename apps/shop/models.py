@@ -52,7 +52,6 @@ class ShopSettings(models.Model):
     deposit_full_below = models.DecimalField(
         max_digits=10, decimal_places=2, default=Decimal("0.00")
     )
-    auto_confirm_on_deposit = models.BooleanField(default=True)
     pay_later_limit = models.DecimalField(
         max_digits=10, decimal_places=2, default=Decimal("150.00")
     )

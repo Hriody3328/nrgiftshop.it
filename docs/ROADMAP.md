@@ -27,7 +27,7 @@ Each plan becomes `docs/plan-<id>/plan.md` via `/plan-new <id> <title>` and is b
 ### M2 — Stock
 | Plan | Scope | BRD | Done when |
 |---|---|---|---|
-| **plan-004 Stock & purchases** | Suppliers, **purchase entry** (phone-first), FIFO lots **per variant**, IVA-in-cost setting (Q23), stock movements, adjustments, **damaged stock**, on hand / reserved / available, low-stock (Telegram daily digest) and rate-jump alerts, rate-change view per product | 03 · D0003 | Owner enters purchases at different rates and sees lots, stock value and old vs new margin |
+| **plan-004 Stock & purchases** ([plan](plan-004/plan.md) ✍ draft v1) | Suppliers, **purchase entry** (phone-first), FIFO lots **per variant**, IVA-in-cost setting (Q23), stock movements, adjustments, **damaged stock**, on hand / reserved / available, low-stock (Telegram daily digest) and rate-jump alerts, rate-change view per product | 03 · D0003 | Owner enters purchases at different rates and sees lots, stock value and old vs new margin |
 
 ### M3 — Selling
 | Plan | Scope | BRD | Done when |

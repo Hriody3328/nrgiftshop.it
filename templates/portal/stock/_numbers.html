@@ -1,0 +1,7 @@
+{% load i18n %}{% comment %}The four number tiles. Context: `card`.{% endcomment %}
+<ul class="s-tiles">
+  <li class="s-tile s-tile-main"><span class="s-tile-n">{{ card.available }}</span><span class="s-tile-l">{% translate "Available" %}</span></li>
+  <li class="s-tile"><span class="s-tile-n">{{ card.reserved }}</span><span class="s-tile-l">{% translate "Reserved" %}</span></li>
+  <li class="s-tile"><span class="s-tile-n">{{ card.on_hand }}</span><span class="s-tile-l">{% translate "On hand" %}</span></li>
+  <li class="s-tile"><span class="s-tile-n">{{ card.damaged }}</span><span class="s-tile-l">{% translate "Damaged" %}</span></li>
+</ul>

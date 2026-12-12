@@ -38,7 +38,7 @@ def test_t2_seed_values():
         Decimal("10.00"),
     )
     assert (s.deposit_full_below, s.pay_later_limit) == (Decimal("0.00"), Decimal("150.00"))
-    assert s.auto_confirm_on_deposit and s.purchase_rates_include_vat
+    assert s.purchase_rates_include_vat
     assert s.option_a_enabled and s.option_b_enabled and s.option_c_enabled
     assert s.shop_info_updated_at and s.shipping_updated_at and s.payments_updated_at
     fees = {m.code: m.fee for m in ShippingMethod.objects.all()}

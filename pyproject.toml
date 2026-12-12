@@ -61,6 +61,10 @@ files = [
     "apps/*/services.py",
     "apps/*/services/*.py",
     "apps/*/selectors.py",
+    "apps/*/selectors/*.py",
+    "apps/stock/rules.py",
+    "apps/stock/checks.py",
+    "apps/stock/catalogue_hooks.py",
     "integrations",
 ]
 ignore_missing_imports = true

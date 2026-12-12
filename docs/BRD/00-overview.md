@@ -50,7 +50,7 @@ A dynamic gift-shop website for **NR Gift Shop, Firenze**, plus a **staff portal
 ## 5. Key business rules (summary)
 1. **Prices are always calculated on the server.** The browser never decides the total.
 2. **An order cannot be marked Delivered while it has a balance due.** The delivery screen collects the balance in one tap.
-3. A PayPal payment for the **full amount auto-confirms** the order. Anything else is confirmed by staff, or auto-confirmed after a deposit if the owner turns that on.
+3. Only a verified PayPal payment for the **full amount** auto-confirms an order. Anything else (deposit, pay later, partial) is **never** auto-confirmed: staff confirm it by hand. (Decided 2026-12-12.)
 4. Stock is **reserved** when an order is placed and **consumed** at delivery. Cost of goods comes from the purchase lots (FIFO) → [decision 0003](../decisions/0003-inventory-costing-fifo.md).
 5. Staff never see purchase cost or profit. The owner does.
 
@@ -60,7 +60,7 @@ _All defaults approved by the project lead on 2026-12-09. Only Q8 is still open.
 | # | Question | Answer |
 |---|---|---|
 | Q1 | Deposit for "deposit + COD": a percentage or a fixed amount? Minimum? | **Answered:** the owner sets it in the portal (percentage + minimum €). Starts at 30 %, min € 10. See [02 §1.1](02-orders-payments.md) |
-| Q2 | Auto-confirm the order when the deposit is paid, or always confirm by hand? | **Answered:** owner setting in the portal, **on** by default |
+| Q2 | Auto-confirm the order when the deposit is paid, or always confirm by hand? | **Superseded 2026-12-12:** no auto-confirm on a deposit. Only a full verified PayPal payment auto-confirms; deposit orders wait for staff. The owner setting is removed |
 | Q3 | Can "pay later" orders be placed by anyone, or only up to some amount? | **Approved:** Up to € 150, then the deposit is required |
 | Q4 | Delivery area: all of Italy, or Florence only for COD? | **Approved:** COD only in the Florence area (by CAP) |
 | Q5 | Does the shop also sell in-store and want those sales in the same stock and reports? | **Approved:** Yes, a quick "counter sale" in the portal |

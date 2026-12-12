@@ -1,0 +1,110 @@
+"""Words for the stock screens: translate the plain-English messages of `apps.stock` services,
+movement-kind labels, and the human lines of the purchase history (never a name or an email)."""
+
+from typing import Any
+
+from django.utils.translation import gettext, gettext_lazy, gettext_noop
+
+from apps.stock.models import MovementKind
+
+# Msgids emitted by the stock services (listed so makemessages / the .po script find them).
+STATIC = (
+    gettext_noop("%(n)d are already used: the quantity cannot be lower."),
+    gettext_noop("%(n)d units are reserved by open orders."),
+    gettext_noop("A deactivated supplier has this name."),
+    gettext_noop("A deactivated supplier is for the owner only."),
+    gettext_noop("A line's product cannot be changed."),
+    gettext_noop("A person must void a purchase."),
+    gettext_noop("A staff or owner actor is required."),
+    gettext_noop("A supplier with this name already exists."),
+    gettext_noop("%(what)s is for the owner only."),
+    gettext_noop("Add from 1 to %(n)d products."),
+    gettext_noop("Enter a quantity from %(min)d to %(max)d."),
+    gettext_noop("Enter a valid amount with at most 2 decimals."),
+    gettext_noop("This amount is out of range."),
+    gettext_noop("Use at most %(n)d characters on one line."),
+    gettext_noop("Choose an active supplier or leave it empty."),
+    gettext_noop("No lines left: use Void instead."),
+    gettext_noop("Nothing changed."),
+    gettext_noop("Some of this stock was already used."),
+    gettext_noop("Stock from a line was already used: it stays."),
+    gettext_noop("The 24-hour edit window has closed."),
+    gettext_noop("The IVA setting changed. Check the rates."),
+    gettext_noop("The date cannot be in the future."),
+    gettext_noop("The date cannot change: some stock was already used."),
+    gettext_noop("The date is too far in the past (365 days at most)."),
+    gettext_noop("The form is incomplete. Reload the page and try again."),
+    gettext_noop("This entry was already used."),
+    gettext_noop("This field is required."),
+    gettext_noop("This product is already in the list."),
+    gettext_noop("This purchase has too many lines. Start a new purchase."),
+    gettext_noop("This purchase was changed by someone else."),
+    gettext_noop("This purchase was voided."),
+    gettext_noop("This supplier was changed by someone else."),
+    gettext_noop("Too many products in this purchase."),
+    gettext_noop("Use at most 500 characters."),
+    gettext_noop("Use at most 60 characters on one line."),
+    gettext_noop("Write a reason of 3 to 300 characters."),
+    gettext_noop("You can only change your own purchases."),
+)
+
+
+def translate(message: str) -> str:
+    """Translated text of a stock-service message (unknown text is returned unchanged). A `Msg`
+    gets its values after the lookup, so the translated sentence can hold them."""
+    text = gettext(str(message))
+    params = getattr(message, "params", None)
+    return text % params if params else text
+
+
+KIND_LABELS = {
+    MovementKind.PURCHASE_IN: gettext_lazy("Purchase"),
+    MovementKind.PURCHASE_FIX: gettext_lazy("Purchase correction"),
+    MovementKind.ADJUST_IN: gettext_lazy("Adjustment (in)"),
+    MovementKind.ADJUST_OUT: gettext_lazy("Adjustment (out)"),
+    MovementKind.DAMAGED_IN: gettext_lazy("Marked damaged"),
+    MovementKind.WRITE_OFF: gettext_lazy("Written off"),
+    MovementKind.REPAIR_IN: gettext_lazy("Repaired"),
+    MovementKind.SUPPLIER_RETURN: gettext_lazy("Returned to supplier"),
+}
+
+
+def kind_label(kind: str) -> str:
+    label = KIND_LABELS.get(MovementKind(kind)) if kind in MovementKind.values else None
+    return str(label) if label else kind
+
+
+_FIELD_LABELS = {
+    "supplier_id": gettext_lazy("supplier"),
+    "date": gettext_lazy("date"),
+    "invoice_ref": gettext_lazy("invoice no."),
+    "note": gettext_lazy("note"),
+}
+
+
+def history_lines(action: str, data: dict[str, Any] | None) -> list[str]:
+    """Human lines for one log row of a purchase (owner pages only)."""
+    data = data or {}
+    if action == "stock.purchase_created":
+        return [gettext("Created with %(n)d lines") % {"n": len(data.get("lines", []))}]
+    if action == "stock.purchase_voided":
+        return [
+            gettext("Voided: %(n)d lines, %(q)d pcs")
+            % {"n": data.get("lines", 0), "q": data.get("qty", 0)}
+        ]
+    if action == "stock.purchase_updated":
+        lines: list[str] = []
+        names = [str(_FIELD_LABELS.get(f, f)) for f in data.get("changes", {})]
+        names += [str(_FIELD_LABELS.get(f, f)) for f in data.get("text_fields", [])]
+        if names:
+            lines.append(gettext("Changed: %(fields)s") % {"fields": ", ".join(names)})
+        detail = data.get("lines", {})
+        for key, text in (
+            ("added", gettext("Lines added: %(n)d")),
+            ("removed", gettext("Lines removed: %(n)d")),
+            ("changed", gettext("Lines changed: %(n)d")),
+        ):
+            if detail.get(key):
+                lines.append(text % {"n": len(detail[key])})
+        return lines or [gettext("Changed")]
+    return [action]
