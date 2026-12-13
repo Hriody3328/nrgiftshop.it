@@ -3,7 +3,9 @@
 .p-newuser { min-height: 44px; }
 .p-usergrid { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
 .p-usercard { margin: 0; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-.p-usercard.is-off { opacity: .6; }
+.p-usercard.is-off { background: #f3f1ed; }
+.p-usercard.is-off .p-username { color: var(--muted); }
+.p-usercard.is-off .p-avatar { background: #ece9e4; color: #5f5b56; }
 .p-userlink { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 12px 14px; min-height: 64px; color: inherit; text-decoration: none; }
 .p-userlink .p-avatar { grid-row: 1 / span 2; }
 .p-usertext { display: grid; min-width: 0; }
@@ -38,3 +40,6 @@
   .p-userconfirm .p-actions .btn { min-height: 38px; }
 }
 html[data-theme=dark] .p-reason, html[data-theme=dark] .p-messages li.warning { background: #3d3418; border-color: #5e4e1e; color: #f1d98a; }
+
+html[data-theme=dark] .p-usercard.is-off { background: #2a2724; }
+html[data-theme=dark] .p-usercard.is-off .p-avatar { background: #3a3632; color: #cfc9c1; }

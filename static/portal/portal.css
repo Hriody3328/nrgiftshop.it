@@ -154,7 +154,7 @@ img { max-width: 100%; display: block; }
 
 /* status pill */
 .p-pill { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eaf5ee; color: #1d5b36; white-space: nowrap; }
-.p-pill.off { background: #ece9e4; color: var(--muted); }
+.p-pill.off { background: #ece9e4; color: #5f5b56; }
 .p-pill.warn { background: #fdf3dc; color: #7a5b17; }
 .p-pill.bad { background: #fdeceb; color: var(--danger); }
 
