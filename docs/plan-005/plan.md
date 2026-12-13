@@ -1,5 +1,5 @@
 # Plan 005 — Cart, checkout & orders
-Status: planned · **final** (v2, after adversarial review; owner decisions P1–P4 confirmed) · Created: 2026-12-09 · Requirement: [BRD 01 §5, §6](../BRD/01-storefront.md), [02](../BRD/02-orders-payments.md), [03 §3](../BRD/03-inventory-purchasing.md), [07 §2, §4, §7](../BRD/07-customer-accounts.md), [12 §2–3](../BRD/12-coupons.md) · Decisions: [0003](../decisions/0003-inventory-costing-fifo.md), [0004](../decisions/0004-payments-ledger.md), [0006](../decisions/0006-paypal-verification-gate.md) · Next: [plan-006 PayPal](../plan-006/plan.md)
+Status: planned · **v2.2 draft** (2026-12-13; the sections "v2.1 amendments" and "Review amendments v2.2" at the end override everything above them, v2.2 wins over v2.1; needs a new independent review and owner approval before building; v2 was reviewed and P1–P4 confirmed) · Created: 2026-12-09 · Requirement: [BRD 01 §5, §6](../BRD/01-storefront.md), [02](../BRD/02-orders-payments.md), [03 §3](../BRD/03-inventory-purchasing.md), [07 §2, §4, §7](../BRD/07-customer-accounts.md), [12 §2–3](../BRD/12-coupons.md) · Decisions: [0003](../decisions/0003-inventory-costing-fifo.md), [0004](../decisions/0004-payments-ledger.md), [0006](../decisions/0006-paypal-verification-gate.md) · Next: [plan-006 PayPal](../plan-006/plan.md)
 
 > **What this plan owns:** the order and the money rules. It defines the cart, the one pricing engine with reservable providers, stock reservation, the order, its **transition table**, and the **payment ledger** with its balance. plan-006 plugs PayPal into this ledger. plan-008 builds the portal screens on these services. plan-010 and plan-011 plug offers and coupons into the pricing engine.
 > **Payment bypass rule (D0006):** nothing in this plan can make an A/B order confirmed or paid. Only **verified PayPal money** (plan-006 gate) confirms A/B. Staff money (cash / card / bank) is only accepted where the rules below allow it, through the service, and is reported to the owner.
@@ -216,3 +216,186 @@ OrderCredit: order, amount > 0, reason, created_by, created_at  (service guard: 
   - Signed quote fingerprint, C expiry, pickup PIN, token rotation.
   - Hook registry so that plan-006 does not edit plan-005 files, and one `shop_tick` job.
   - The total edit is dropped (credit instead). Tests T01–T34.
+
+
+## v2.1 amendments (2026-12-13; these override anything above)
+Written against the real code after plan-004 (scout facts, 2026-12-13). Items marked **Q** need an owner answer; a default is given.
+
+### V1. Variants, not products (D0007)
+- Cart items, order lines, `StockReservation`, `OrderLineLot` all point to **`catalogue.Variant`** (PROTECT). `OrderLine` snapshots `product_name_it/en`, `variant_label` (the option values, IT/EN) and `sku`.
+- `Variant.price` can be null and `active` needs a price. **Only an active variant with a price, of an active product, can be bought.** `quote()` refuses anything else with a clear line error (the item is dropped from the cart with a notice, same as sold out).
+- `list_price` = `compare_at_price` if set, else `price`; `unit_price` = `price` (offers change it later, plan-010). Savings = Σ (list − unit) × qty.
+- Available to sell = `stock.selectors.available_for(variant_ids)` (`on_hand − reserved`). No new stock read is written.
+
+### V2. Apps and layers (the code is now the source)
+- **One new app `orders`** holds the `cart` package, pricing engine, `Order`, `OrderLine`, `OrderLineCost`, `OrderEvent`, the **base ledger** (`Payment`, `OrderCredit`), transitions, tokens and emails. data-model §6 and §7 are the column source; the separate `cart` app and `payments` base are merged into `orders` to keep one-way imports simple. plan-006 adds the app **`payments`** (PayPal tables, gate, API) **above** `orders` and registers hooks into it.
+- import-linter layers become: `portal | storefront > payments > orders > stock > catalogue > notify > shop > accounts > audit > core` (`payments` is added when plan-006 is built; until then `portal | storefront > orders > stock …`).
+- `orders` talks to `stock` through plan-004 primitives only (`lock_stock`, `take_fifo`, `put_back`, `movements.record`, `available_for`). `stock` never imports `orders` (string FK `StockMovement.order_line`; its migration depends on `orders.0001`).
+- `orders` registers: a **catalogue delete blocker** (variants on open orders), a **`stock.checks` check** (`reserved = Σ active StockReservation`), and its tick tasks.
+- **`StockReservation` and `OrderLineLot` live in `apps/stock`** as written in WP6. L9 rule applies (no stock row writes and ALTER in one migration).
+
+### V3. Columns and rules taken from data-model §6 / §7 (v2.1 list)
+`Order.channel online|store` · `shipping_cost_to_shop` (owner-only) · cost moved to **`OrderLineCost`** (owner-only, filled at delivery) · `pay_token_*` (15 min, plan-006 F9) · `cancel_requested_at` + reason · `CHECK total > 0` · `CHECK 0 ≤ deposit_amount ≤ total` · `Payment.related_payment` (not `related_capture`) · `Payment.reference` required for card / bank.
+- **Closing rule:** Cancelled, Expired, Rejected and Delivery refused write a closing `OrderCredit` of `amount_due − paid`, so the balance is exactly 0. **`expire_due` and `reject` refuse (and flag the owner) while `paid ≠ 0` or `needs_review` is set.**
+- `record_manual_refund` (owner, non-PayPal paid only, always with a credit). Transition row **Cancelling → New (abort)**. Release stock on Rejected and Delivery refused. **Counter sale (`channel = store`)** has no New state: the service creates it already Delivered through the `collect_and_deliver` rules (plan-008 builds the screen).
+- Partially returned / Returned rows are added by plan-012.
+
+### V4. Settings: what exists and what plan-005 adds
+- **Already built (plan-017):** `ShopSettings` (free-shipping threshold, deposit %, min, full-below, pay-later limit, `option_a/b/c_enabled`), `ShippingMethod` (fee, cut-off, active), `CapZone` (Express and COD postcode lists), and the pure `shop.rules.deposit_for()`. **Reuse them; do not recompute.** Shipping fees live on `ShippingMethod`; there is no COD fee (Satispay and the demo COD fee in `app.js` are out of scope).
+- **plan-005 adds (migration `shop.0004`, plus `PaymentsInput` and the Payments form, extended through plan-017's service pattern with a log row and stale-edit check):** `ab_expiry_minutes` (30), `c_expiry_hours` (48), `max_open_unpaid` (3), `refused_deposit_default` (`keep`). `ShippingMethod.cost_to_shop` and `carrier`. The return / review fields in data-model §5 belong to plans 012 / 013.
+
+### V5. Customer level and addresses (plan-007 does not exist yet)
+- The code has **no `CustomerProfile`, no `Address`, no Verified level, no guest linking.** plan-005 adds only what money needs: `accounts.CustomerProfile(user 1:1, verified, verified_at, verified_source)` (migration in `accounts`), `accounts.selectors.customer_level(user)` → guest / registered / verified, and the services `grant_verified(user, source)` / `revoke_verified(user, reason)` (logged), called from the `on_delivered` and `on_reversal` / `refuse_delivery` handlers (O15).
+- **Saved addresses and guest-order linking move to plan-007.** Until then checkout takes the address inline (snapshot on the order). The "saved address belongs to the user" IDOR check (O6, T10) and the linking half of O15 / T25 are tested in plan-007.
+
+### V6. Build split
+| Build | Content | Needs |
+|---|---|---|
+| **A: backend** | WP1 (settings fields), WP2 pricing, WP4 models, WP5 transitions and services, WP6 reservations, WP9 jobs, ledger, level services (V5), the rate limiter (V7), tests T01–T08, T11–T21, T23–T25 (no linking), T27, T30, T32 and the pricing / ledger property tests | plan-004 (done) |
+| **B: storefront side** | WP3 cart (server cart, merge on login, endpoints), drawer partials, header cart icon, WP7 checkout, WP8 tracking, emails, shop new-order alert, T09, T10 (no saved address), T22, T26–T29, T31, T33–T34, manual check, e2e at 360 / 390 / 768 / 1280 + Lighthouse | Build A and **plan-003** (product page and shop pages that host the add-to-cart button) |
+- **Q1 (owner): build order.** Default: **Build A now → plan-003 storefront → Build B.** Reason: the storefront is only a placeholder today, so there is no product page to add an item from. The add-to-cart button is a template include `storefront/partials/add_to_cart.html` that plan-003 uses. Other option: build a minimal product page inside Build B (more work now, thrown away later).
+- `shop_tick` already exists (`apps/core`, advisory lock, `tick_registry.register(name, func, every, max_age, timeout)`). **WP9 only registers** `expire_due` (every 1 min, max_age 10) from `orders` `AppConfig.ready()`. No new command.
+
+### V7. Rate limiting (nothing exists)
+No throttle library is installed (only allauth limits). O5 and the placement limit use a small helper `apps/core/ratelimit.py` over the existing `DatabaseCache` (fixed window, key = scope + IP or session hash, atomic `cache.add` + `incr`). IP comes from the trusted-proxy setting already used by allauth. The three open-order counts (session, account, IP) are real DB counts, not cache.
+
+### V8. Emails and alerts (existing `notify`)
+- Use `notify.services.notify(template, channel, user, to_address, context, language, dedupe_key)`; templates in `templates/notify/order_*/{email.html,email.txt,email_subject.txt,telegram.txt}`. Customer mails go to the order email with the order language (guests have no user). Dedupe keys: `order-<id>-<event>`.
+- Shop alert for a new order: Telegram to **every active owner and staff user** (same audience as the low-stock digest), email fallback is built into `notify`.
+- Messages sent inside the transaction are only queued (outbox), so rollback sends nothing (T31).
+
+### V9. Other facts that change wording above
+- Money maths and `deposit_for()` already exist in `shop.rules`; plan-005 adds `orders/pricing.py` for the rest.
+- PDF receipt (BRD 02 §7, "Payment received"): **Q2 default: not in plan-005.** It is sent with the payment-received email by plan-006 / plan-008, after the owner confirms the receipt wording.
+- `StockMovement` gets `order_line` and the `sale_out` kind: replace CHECK `stk_move_shape` in a migration (no data change).
+- Tests for concurrency run on PostgreSQL (`TransactionTestCase` + threads) as in plan-004.
+
+### Open questions for the owner
+| # | Question | Default |
+|---|---|---|
+| Q1 | Build order | Build A → plan-003 → Build B |
+| Q2 | PDF receipt in plan-005? | No, with the payment email later |
+
+
+## Review amendments v2.2 (independent adversarial review of v2.1, 2026-12-13; these override everything above)
+Result of the review: 3 Blocker, 18 Major, 10 Minor, all accepted. Numbers V10+ continue v2.1.
+
+### V10. Confirm rows (replace the three "→ Confirmed" rows of the table) [Blocker]
+`paypal_net = Σ paypal payment − Σ paypal refund − Σ paypal reversal + Σ paypal reinstatement` (rows with `method = 'paypal'` only; credits and non-PayPal rows never count).
+| From → To | Actor | Guard |
+|---|---|---|
+| New → Confirmed (A) | system `transitions.try_auto_confirm(order)` | option A · status New · no review flag · `paypal_net ≥ total` and `> 0` |
+| New → Confirmed (B) | staff | `paypal_net ≥ deposit_amount` (> 0) · no review flag |
+| New → Confirmed (C) | staff | no money needed · no review flag · `now() < expires_at`, re-read under the order lock |
+The system **never** confirms B or C, even when PayPal covers the whole total (deposit = total, deposit + balance, C paying through "Pay balance"). `try_auto_confirm` lives in `orders/transitions.py`; plan-006 only calls it through `on_ledger_changed` and has no confirm rule of its own. plan-006 S10 / F2 and process-flows §1 are aligned to this.
+Tests: T12b B with deposit = total → stays New · T12c C fully paid by Pay balance → stays New · T12d staff confirm B with `paypal_net` = deposit − 0.01 → refused · T12e A capture 100 + reversal 100 → not confirmed.
+
+### V11. Consume / release contract [Blocker]
+- **Consume** flips reservations with one `UPDATE stock_stockreservation SET status='consumed', changed_at=now() WHERE order_line_id = ANY(%s) AND status='active' RETURNING order_line_id, variant_id, qty` and passes **that row's qty** as `from_reserved`. A line with no active reservation → `ReservationMissing` (409), nothing written. **No fallback to `from_reserved = qty`.**
+- **Release** lowers `reserved` by the Σ qty of the rows it actually flipped (`RETURNING`), so a second release changes nothing.
+- **Store orders (counter sale)** have no reservations: `sell_unreserved(lines)` → `take_fifo(stock, qty, from_reserved=0)`, which refuses units reserved by other orders.
+- **Stock migration** replaces `stock_check_variant` so it also requires `reserved = Σ qty of active StockReservation`, and adds a deferred constraint trigger on `stock_stockreservation`, so drift fails at COMMIT. It writes no rows (L9).
+- Tests: counter sale of 2 with on_hand 5 / reserved 5 → ShortStock, reserved still 5 · consume of a released line → 409 · double release → unchanged.
+
+### V12. Abort of a cancel [Blocker] (replaces the "Cancelling → previous status" row and V3's "→ New")
+`Cancelling → previous_status (New or Confirmed)` | owner, reason. Allowed **only if no Payment row of any kind and no OrderCredit was written after the `cancelling` OrderEvent** (checked under the order lock); otherwise 409 "Refunds were already made: finish the cancel". If the previous status is New, `expires_at` is reset to now + the option's window. Test T18b.
+
+### V13. Deposit received (B) [Major]
+When `on_ledger_changed` sees option B, status New and `paypal_net ≥ deposit_amount`, it sets `expires_at = now + c_expiry_hours` once (OrderEvent `deposit_received`) and alerts staff "B order waiting for confirmation" (Telegram, dedupe `order-<id>-deposit`). After that window `expire_due` refuses (paid ≠ 0), flags the owner once, and skips flagged orders later. Test T21b.
+
+### V14. Credits on New orders, `clear_review` [Major]
+Owner credits are **refused on New orders** (409 "Switch to C or cancel"); on New orders credits come only from the closing services. `clear_review` (owner) ends with `try_auto_confirm(order)` in the same transaction and still writes no money. plan-006 S18 "Accept & confirm" is `clear_review`. Test T12f.
+
+### V15. `close_with_credit` and finishing a cancel [Major]
+`close_with_credit(order, status)` under the order lock: `due = amount_due − paid`; `due > 0` → one OrderCredit(due, reason = status); `due = 0` → no row; `due < 0` or `paid < 0` → the transition is refused and `flag_review('overpaid')`.
+- **Cancelling → Cancelled** guard: `paid = 0` and no refund attempt pending (not "paid − refunds", which double counts). `try_finish_cancel(order)` runs from `on_ledger_changed` after every Payment insert, and inside `start_cancel` when `paid = 0` already, so that order goes Cancelling → Cancelled in the same transaction.
+- **Delivery refused** always closes with `close_with_credit`. "Refund" means the owner refunds afterwards; each refund carries an equal credit (plan-006 S17), so Σ credits ends ≤ total. Recording a verified PayPal refund is never blocked by the Σ credits guard: the credit is capped at `total − Σ credits` and the order is flagged.
+- Test T19b: "keep" on a fully paid order writes no credit; overpaid → refused and flagged.
+
+### V16. Hooks (complete list) [Major]
+plan-006 registers them; plan-005 never imports `payments`: `has_payment_in_flight(order)` (default False; a Django system check fails if `apps.payments` is installed and no handler is registered) · `void_open_attempts(order, reason)` (called under the order lock by `start_cancel`, expire, reject, `refuse_delivery`, `switch_to_c`) · `on_ledger_changed(order)` (plan-005 runs `try_auto_confirm`, the deposit step and `try_finish_cancel`) · `on_delivered(order)` · `on_reversal(order)`. Selector `orders.selectors.can_view(request, order)` is the one access check (account owner or session grant); plan-006 attempt endpoints use it.
+plan-006 status rules: create / capture return 409 **without calling PayPal** unless the status is New (A `full` / B `deposit` only), Confirmed, Shipped or Ready; purpose `balance` only on Confirmed, Shipped or Ready. Test T18d.
+
+### V17. D2 and `switch_to_c` [Major]
+- Row `New / Confirmed → Cancelling`: **staff only when `paid = 0`**, owner always; no attempt approved or pending; voids created attempts; if `paid = 0` the same transaction continues to Cancelled (release + `close_with_credit`). Test T18c.
+- `switch_to_c(order, *, actor, reason)`: owner only · status New · option A or B · D1 still holds (Pickup, or Express with the CAP in express ∩ cod) · no approved or pending attempt (created ones are voided). Sets `payment_option='C'` and `expires_at = now + c_expiry_hours`; OrderEvent `option_switched`; ActivityLog with reason. Verified and `pay_later_limit` may be overridden (D7). plan-006 does not re-check the account level for balance attempts on a switched order. Test T35.
+
+### V18. Hoarding [Major]
+- New settings `max_line_qty` (default 10) and `max_order_units` (default 30); `quote` and `place_order` refuse above them (this also bounds the money columns).
+- **Strikes:** 3 or more orders that expired unpaid within 24 h for the same IP key, account or normalised email → placement refused for 24 h with a generic message.
+- **IP key:** the IPv4 address or the IPv6 /64, salted with `audit.hash_ip`.
+- **Race guard:** `place_order` takes `pg_advisory_xact_lock(hashtext('ordlim:'||key))` for each key in sorted order (lock-order step 0), then counts and inserts in the same transaction. Session limits stay only as a double-click guard.
+- Tests T09b (line cap), T09c (4 parallel placements from one IP → exactly `max_open_unpaid`), T09d (IPv6 /64).
+
+### V19. Rate limiter (replaces V7) [Major]
+`DatabaseCache.incr` is not atomic and culls keys when full, so it is not used. `apps/core/ratelimit.py` uses its own table `core.RateBucket(key char(64), window_start timestamptz, count int, PK (key, window_start))` with one statement `INSERT … ON CONFLICT (key, window_start) DO UPDATE SET count = core_ratebucket.count + 1 RETURNING count`.
+- The view calls it **before** the service transaction (assert `not connection.in_atomic_block`). Every applicable scope is checked (IP key, session, account); over any one → refuse.
+- Limits: `POST /checkout/` 10 / 10 min per IP key and 5 per session · `/checkout/quote/` 60 / 10 min · resend-link 3 / h per IP key and per order. A tick task prunes rows older than 2 days.
+- Set `CACHES['default']['OPTIONS'] = {'MAX_ENTRIES': 100000}` so allauth's login limits are not culled. The caller passes the key it computed (core does not import audit).
+- Tests T36: 20 parallel hits → count 20; after 1,000 unrelated keys the IP counter is still there.
+
+### V20. Order columns for limits and binding [Major]
+Add `placed_ip_key` (char 64), `placed_session_hash` (char 64; hash of a random `cart_id` kept in session **data**, which survives `cycle_key` at login), `created_by` (FK User, null; staff author of store orders). Partial indexes `(placed_ip_key) WHERE status='new'`, `(placed_session_hash) WHERE status='new'`, `(user_id) WHERE status='new'`. Both hashes are blanked 90 days after a final status. The per-account count only counts orders placed **while logged in** (not guest orders linked later), so nobody can lock a victim out with guest orders under the victim's email.
+
+### V21. Pickup PIN [Major]
+6 digits, **derived, not stored**: `int(HMAC_SHA256(PICKUP_PIN_KEY, f"{order.pk}:{order.pin_version}"), 16) % 10**6`, zero-padded, checked with `hmac.compare_digest`. Shown on the tracking page and in the Ready email (pickup orders only). 5 wrong tries per order (counted on the order under the lock) → deliver blocked and the owner alerted; the owner resets with `pin_version += 1` (logged). Resend-link also bumps `pin_version` for a pickup order not yet Delivered. Columns: `pin_version smallint`, `pin_failures smallint` (replace `pickup_pin_hash`). Test T38.
+
+### V22. Guest access hardening [Major]
+- The session grant stores `{order_id: (token_hash_prefix_16, expires_at)}` and each request compares the prefix with the current `access_token_hash`, so a rotation ends every old grant.
+- `resend-link` rotates and sends **only if the posted email equals `order.email`** (normalised, `compare_digest`); at most 1 rotation per order per 10 min and 5 per day; every case gets the same generic reply and timing.
+- Ops: Caddy log filter drops the `t` query parameter; Sentry `before_send` strips it; a tick task blanks `context.url` of sent `order_*` outbox rows after 7 days.
+- Tests T22b (old grant after resend → 404), T22c (wrong email → no rotation, same response).
+
+### V23. Cart ownership [Major]
+Routes use the **variant id**: `POST /cart/items/ {variant_id, qty, gift_note?, gift_wrap?}`, `PATCH|DELETE /cart/items/<variant_id>/`. Every lookup is `CartItem.objects.get(cart=current_cart(request), variant_id=…)`; anything else is 404. `CartItem.variant` is `on_delete=CASCADE`. Test T29b.
+
+### V24. Cost never reaches staff [Major]
+`shipping_cost_to_shop` moves out of `Order` into owner-only `orders.OrderCost(order 1:1, shipping_cost_to_shop, computed_at)` next to `OrderLineCost`. `OrderEvent.data`, ActivityLog data, emails and Telegram contexts never contain cost, profit, `unit_cost` or `cost_to_shop`. Staff selectors return `.values()` or DTOs without those tables (plan-004 H6). Test T37: render every staff order page and fragment and the new-order Telegram alert with a unique cost string and `string_if_invalid='INVALID%s'` → absent.
+
+### V25. Stock API shape, lock order, expiry isolation [Major]
+```
+@dataclass(frozen=True) class LineQty: order_line_id: int; variant_id: int; qty: int
+reserve(lines: Sequence[LineQty], stocks: dict[int, VariantStock]) -> None   # sums qty per variant first
+release(order_line_ids, stocks) -> int
+consume(order_line_ids, stocks, *, user) -> list[LotTaken]                    # V11
+sell_unreserved(lines, stocks, *, user) -> list[LotTaken]                     # store orders only
+```
+`stock` never imports `apps.orders`. The orders service calls `lock_stock(all variant ids of the order)` **once**, after the Order row lock, and passes the dict. **Complete lock order:** 0 advisory order-limit locks · 1 Order row · 2 VariantStock rows (one call) · 3 lots · 4 damaged lots · 5 offer lines, then coupon rows, by id · 6 Payment and RefundAttempt rows of that order · 7 CustomerProfile.
+`expire_due` selects the due ids, then runs **one transaction per order** with `select_for_update(skip_locked=True)`, re-checks status and `expires_at` under the lock, catches errors per order (log, flag once, skip flagged orders next time) and carries on. Portal bulk actions (plan-008) are one transaction per order.
+Tests: two lines of one variant over the limit → 409, not 500 · delivering lines [9, 4] → no `LockOrderError` · reversed variant sets delivered in parallel → no deadlock · `expire_due` continues past a failing order.
+
+### V26. Ledger schema is complete in plan-005; no upward FKs [Major]
+- `orders.Payment` is created with **every data-model §7 column** (PayPal ones null) and all its CHECKs: `method='paypal' ⇒ recorded_by IS NULL AND a PayPal id is set` · `method<>'paypal' ⇒ all PayPal ids NULL` · kind/method id rules · the partial uniques · `reference ~ '\S'` for card_terminal and bank_transfer. **plan-006 adds no column or CHECK to `orders` tables.**
+- plan-005 code writes only non-PayPal rows (`StaffMethod` enum). An import-linter `forbidden` contract stops `apps.portal` and `apps.storefront` importing `apps.orders.services.ledger_paypal`; only `apps.payments` calls it.
+- Upward links become **reverse FKs owned by the higher app**: `PaymentAttempt.payment` (1:1), `RefundAttempt.credit`, `ReturnLine.credit`, `OfferUse.order_line`, `CouponUse.order`. Dropped from `orders`: `Payment.attempt`, `OrderCredit.refund_attempt / return_request`, `OrderLine.offer_line`, `Order.coupon` (the snapshots `coupon_code`, `coupon_discount`, `coupon_share` stay).
+- **plan-006 v2.2 (small, applied with this plan):** `related_capture` → `related_payment`, `expire_unpaid` → `expire_due`, S10 / F2 aligned to V10, 409 list gets `cancelling`, S18 = `clear_review`, no new `orders` columns.
+
+### V27. Counter sale row [Major]
+Table row `— → Delivered (channel store)` | staff or owner via `create_counter_sale(lines, payment, *, actor, customer=None, coupon=None)`. **Service is built in Build A; the screen is plan-008.** One transaction: `sell_unreserved`; offers (D6) reserved and consumed; optional coupon; exactly one non-PayPal Payment equal to the total (card / bank need a reference); `created_by = actor`; `on_delivered` (Verified only for a linked customer with money > 0). Store orders have no other transition except plan-012 returns. T11 iterates over channel too.
+
+### V28. Go-live gate [Major]
+Setting `ORDERS_CHECKOUT_OPEN`, default **False**: cart add and `/checkout/` show "Ordini in arrivo". A deploy system check fails when it is True and any of these is missing: `apps.payments` with the `has_payment_in_flight` and `void_open_attempts` handlers · a passing PayPal `settings_check` · the plan-008 order screens · the staff-money daily summary task.
+
+### V29. Selectors, rules, phone layouts, Lighthouse [Major]
+- WP5 adds `orders/selectors.py` (`balance`, `ledger_summary`, `tracking_view`, `open_unpaid_counts`, `staff_order_view`, `owner_order_view`) and `orders/rules.py` (pure: option gating, deposit, closing amount).
+- **Phone (360 px):** *Drawer:* bottom sheet, 44 px steppers, sticky total + Checkout. *Checkout:* one column: Contact → Delivery → Address → Gift → Payment option cards (each with its reason text) → Summary → Consent → sticky "Conferma ordine". *Waiting / thank-you* page. *Tracking:* timeline, lines, "Pagato / Da pagare", PIN card, Pay-balance slot. *Resend-link* page.
+- Lighthouse mobile on `/checkout/` and `/order/<n>/`: Performance ≥ 85, Accessibility ≥ 90.
+
+### V30. Minor items (all accepted)
+- **DB guards** (`orders` migration `0002_db_guards`): append-only BEFORE UPDATE / DELETE triggers on Payment, OrderCredit, OrderEvent · no-delete triggers on Order and OrderLine · a BEFORE UPDATE trigger that refuses changes to `subtotal, savings, coupon_discount, shipping_fee, total, deposit_amount` and to OrderLine prices, qty and `coupon_share` · CHECKs `total = subtotal − coupon_discount + shipping_fee` and `payment_option <> 'B' OR deposit_amount > 0` · partial UNIQUE `(reference) WHERE kind='payment' AND method='bank_transfer'`.
+- **Pricing seams:** subtotal = Σ unit_price × qty after offers · the free-shipping threshold compares `subtotal − coupon_discount` · a free-shipping coupon sets `quote.shipping_waived` · `coupon_share` uses largest-remainder allocation in cents (Σ shares = discount, property test) · fingerprint = `signing.dumps(canonical quote, salt='orders.quote')`, missing or invalid → 409 · `quote()` stays pure, the cart service drops unbuyable items (inactive product, inactive variant, unpriced, inactive category) · add `hypothesis` to dev dependencies.
+- **Notify keys:** `order-<id>-<event>-<payment_id|event_id|pin_version>`. For A/B the customer "placed" mail and the shop alert go out on the **first verified payment**, not at placement. Guest "placed" mail: at most 3 per normalised email per day.
+- **Setting bounds** (service and DB CHECK): `ab_expiry_minutes` 15–120 · `c_expiry_hours` 1–168 · `max_open_unpaid` 1–10 · `max_line_qty` 1–99 · `max_order_units` 1–999; a change applies only to new orders; add the new fields to `notify.shop_alerts._LABELS`.
+- **Levels:** `customer_level` returns guest for role ≠ customer; "Registered" = role customer + CustomerProfile name and mobile (plan-007 adds "≥ 1 address"). Staff services refuse confirm, record payment and deliver when `order.user_id == actor.pk`.
+- **Cart and login:** the cart key is the random `cart_id` in session data. A `user_logged_in` receiver registered by `orders` merges (qty capped at min(available, `max_line_qty`); the account's gift note wins). `checkout_key` is server-issued, one-time, bound to `cart_id` or the user, checked under `pg_advisory_xact_lock(hashtext('ck:'||key))` before reserving.
+- **Delete blocker** is a plain `EXISTS` on OrderLine with no `select_for_update` (locking Order after `lock_stock` would invert the lock order). The **reservation check** lives in `stock` (one SQL statement like `checks.py`).
+- **`sale_out`:** the migration adds `StockMovement.order_line` and replaces `stk_move_shape` with a `sale_out` branch (`on_hand_delta < 0`, `damaged_delta = 0`, lot and order_line set); `movements.record()` gains `order_line_id=`; consume writes one `sale_out` movement and one `OrderLineLot` per lot taken.
+- **Text fixes:** the WP table paths are those of V2 (`orders/` only, no `cart/*`, `payments/services/ledger.py`, `shop/tick_registry.py`) · T01 moves to Build B · F4 says Express ∩ COD (A6 / D1), add T28b: Standard shipping to a COD + Express CAP hides B and C · order numbers come from one global sequence that never resets (the year is display only) · until plan-009 consent versions come from a `LEGAL_VERSION` setting · the free-shipping bar uses `<progress>` (CSP blocks `style=`) · `OrderLineCost.cost_mixed_vat` flag · production checks: `ALLAUTH_TRUSTED_PROXY_COUNT ≥ 1` and gunicorn not reachable without Caddy.
+- **T39:** migrate from the current plan-004 DB state with stock rows present (L9).
+
+### Additional owner questions (defaults adopted unless the owner says otherwise)
+| # | Question | Default |
+|---|---|---|
+| Q3 | Cap open C exposure per customer? | 1 open C order, total ≤ `pay_later_limit` |
+| Q4 | May a cancel keep part of the money as a fee? | No |
+| Q5 | Revive an Expired order when a late PayPal capture arrives? | No: the late money is refunded |

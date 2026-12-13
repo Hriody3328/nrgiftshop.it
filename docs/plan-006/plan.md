@@ -182,3 +182,12 @@ T-extra (cheap, not proof): CI grep that there is no JS `capture()` call and no 
   - Webhook hardening, PII purge, rotation runbook, dead-man alert.
   - Dropped server capture on the APPROVED webhook.
   - Tests T01–T36.
+
+
+## v2.2 alignment note (2026-12-13, from the plan-005 review; overrides the text above)
+- plan-005 owns every `orders` table and CHECK (`Payment` with all PayPal columns, `OrderCredit`); plan-006 adds **no column or CHECK to `orders`**. Its own tables (`PaymentAttempt`, `RefundAttempt`, `PayPalWebhookEvent`) live in the app `payments`, above `orders`. Upward links are reverse FKs owned here (`PaymentAttempt.payment`, `RefundAttempt.credit`).
+- `related_capture` is named `related_payment`; `expire_unpaid` is `expire_due`.
+- **S10 / F2:** plan-006 has no confirm rule. After each ledger write it calls `on_ledger_changed(order)`; plan-005 `try_auto_confirm` confirms **option A only** when `paypal_net ≥ total`. B and C are never auto-confirmed, even when fully paid.
+- **S12 / API:** create and capture return 409 without calling PayPal unless the order is New (A `full`, B `deposit`), or Confirmed / Shipped / Ready (`balance`); `cancelling` is in the 409 list. Plan-006 registers `void_open_attempts` and `has_payment_in_flight` (see plan-005 V16).
+- **S17:** a refund's credit is capped at `total − Σ credits` and flags the order instead of failing.
+- **S18:** "Accept & confirm" = plan-005 `clear_review`.
