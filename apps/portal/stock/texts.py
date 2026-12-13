@@ -26,6 +26,7 @@ STATIC = (
     gettext_noop("Choose an active supplier or leave it empty."),
     gettext_noop("No lines left: use Void instead."),
     gettext_noop("Nothing changed."),
+    gettext_noop("Already saved."),
     gettext_noop("Some of this stock was already used."),
     gettext_noop("Stock from a line was already used: it stays."),
     gettext_noop("The 24-hour edit window has closed."),
@@ -46,6 +47,26 @@ STATIC = (
     gettext_noop("Use at most 60 characters on one line."),
     gettext_noop("Write a reason of 3 to 300 characters."),
     gettext_noop("You can only change your own purchases."),
+    gettext_noop("Write a note of 3 to 300 characters."),
+    gettext_noop("Enter the unit cost."),
+    gettext_noop("The counted quantity equals the stock."),
+    gettext_noop("Choose what to do."),
+    gettext_noop("Choose a reason."),
+    gettext_noop("Choose a supplier."),
+    gettext_noop("The stock changed since you opened this."),
+    gettext_noop("The damaged stock changed since you opened this."),
+    gettext_noop("More units than are left in this damaged lot."),
+    gettext_noop("The price changed since you opened this."),
+    gettext_noop("The old price is in the way: edit it on the product page."),
+    gettext_noop("Not enough free stock."),
+    gettext_noop("Not enough stock in the lots."),
+    gettext_noop("Enter a valid quantity."),
+    gettext_noop("The price must be greater than zero."),
+    gettext_noop("Invalid price."),
+    gettext_noop("An active variant needs a price."),
+    gettext_noop("Enter a valid amount."),
+    gettext_noop("Write decimals with a point, like 1240.00."),
+    gettext_noop("This amount is too large."),
 )
 
 
@@ -67,6 +88,22 @@ KIND_LABELS = {
     MovementKind.REPAIR_IN: gettext_lazy("Repaired"),
     MovementKind.SUPPLIER_RETURN: gettext_lazy("Returned to supplier"),
 }
+
+
+REASON_LABELS = {
+    "count": gettext_lazy("Count"),
+    "add": gettext_lazy("Added"),
+    "gift": gettext_lazy("Gift"),
+    "sample": gettext_lazy("Sample"),
+    "lost": gettext_lazy("Lost"),
+    "other": gettext_lazy("Other"),
+    "supplier": gettext_lazy("Returned to supplier"),
+}
+
+
+def reason_label(reason: str) -> str:
+    label = REASON_LABELS.get(reason)
+    return str(label) if label else ""
 
 
 def kind_label(kind: str) -> str:

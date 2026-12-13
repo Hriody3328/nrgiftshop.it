@@ -1,0 +1,27 @@
+{% load i18n %}{% comment %}
+Results of the product picker (owner screens: adjustments, damaged). Context: `mode` (short | none | results),
+`groups` (one per product), `base_url` (the page the choice opens, with ?variant=<id>). A single-variant product
+is one link; several variants show one chip (44 px) each.
+{% endcomment %}{% if mode == "short" %}
+<p class="s-hint">{% translate "Type 2 or more letters to find a product." %}</p>
+{% elif mode == "none" %}
+<p class="s-hint">{% translate "No product found." %}</p>
+{% else %}
+<ul class="s-find">
+{% for g in groups %}
+  <li class="s-find-item">
+    {% if g.thumb_url %}<img class="s-thumb" src="{{ g.thumb_url }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="s-thumb s-thumb-empty" aria-hidden="true">{% include "portal/partials/icon.html" with name="gift" %}</span>{% endif %}
+    {% if g.single %}
+    {% with v=g.items.0 %}
+    <a class="s-pick" href="{{ base_url }}?variant={{ v.variant_id }}"><strong>{{ g.name }}</strong>{% if g.offline %} <span class="p-pill off">{% translate "offline" %}</span>{% endif %}<small>{{ v.sku }}</small></a>
+    {% endwith %}
+    {% else %}
+    <div class="s-pick-multi">
+      <strong>{{ g.name }}</strong>{% if g.offline %} <span class="p-pill off">{% translate "offline" %}</span>{% endif %}
+      <div class="s-vchips">{% for v in g.items %}<a class="s-vchip" href="{{ base_url }}?variant={{ v.variant_id }}">{{ v.label|default:v.sku }}</a>{% endfor %}</div>
+    </div>
+    {% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% endif %}

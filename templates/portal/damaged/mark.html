@@ -1,0 +1,43 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Mark damaged" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+<div class="s-page s-adjust" data-pick-page>
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% translate "Mark damaged" %}</h1></div>
+    {% if v %}<div class="p-edithead-acts"><button type="submit" class="btn btn-primary s-save" form="damaged-form">{% translate "Save" %}</button></div>{% endif %}
+  </header>
+  {% if stale %}<div class="p-alert" role="alert"><p>{% for line in error_lines %}{{ line }} {% endfor %}{% translate "Nothing was saved." %} <a href="{{ reload_url }}">{% translate "Reload the latest version" %}</a></p></div>
+  {% elif form.errors or error_lines %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  <section class="p-section s-picked">
+    {% if v %}
+    <div class="s-picked-row">
+      <span class="s-text"><strong class="s-name">{{ v.name }}</strong>{% if v.label %}<span class="s-label">{{ v.label }}</span>{% endif %}<small class="s-sku">{{ v.sku }}</small></span>
+      <button type="button" class="btn btn-line" data-pfind-open aria-haspopup="dialog" aria-controls="pfind">{% translate "Change" %}</button>
+    </div>
+    {% include "portal/stock/_numbers.html" with card=v %}
+    {% else %}
+    <button type="button" class="s-add" data-pfind-open aria-haspopup="dialog" aria-controls="pfind">+ {% translate "Choose a product" %}</button>
+    {% endif %}
+  </section>
+  {% if v %}
+  <form id="damaged-form" class="p-form s-form" method="post" action="{{ action }}" novalidate>
+    {% csrf_token %}
+    {{ form.variant }}{{ form.expected_on_hand }}{{ form.batch }}
+    {% for e in form.variant.errors %}<p class="err">{{ e }}</p>{% endfor %}
+    {% for e in form.expected_on_hand.errors %}<p class="err">{{ e }}</p>{% endfor %}
+    <section class="p-section">
+      {% include "portal/products/_field.html" with field=form.qty %}
+      <p class="s-hint">{% translate "The oldest units are taken first. Reserved units cannot be taken." %}</p>
+      {% include "portal/products/_field.html" with field=form.note %}
+    </section>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_body %}
+{% include "portal/stock/_picksheet.html" %}
+<script src="{% static 'portal/stock.js' %}" defer></script>
+{% endblock %}

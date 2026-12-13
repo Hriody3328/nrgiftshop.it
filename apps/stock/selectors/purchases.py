@@ -254,11 +254,14 @@ class LastCost:
     received_on: date
 
 
-def last_unit_cost(variant_id: int) -> LastCost | None:
-    """Owner only: the cost of the latest non-voided purchase lot of the variant."""
+def last_unit_cost(variant_id: int, *, includes_vat: bool | None = None) -> LastCost | None:
+    """Owner only: the cost of the latest non-voided purchase lot of the variant. With
+    `includes_vat` only lots in that IVA mode count (costs of both modes are never mixed)."""
+    lots = StockLot.objects.filter(variant_id=variant_id, source="purchase", voided_at__isnull=True)
+    if includes_vat is not None:
+        lots = lots.filter(cost_includes_vat=includes_vat)
     row = (
-        StockLot.objects.filter(variant_id=variant_id, source="purchase", voided_at__isnull=True)
-        .order_by("-received_on", "-id")
+        lots.order_by("-received_on", "-id")
         .values("unit_cost", "cost_includes_vat", "received_on")
         .first()
     )

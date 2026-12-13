@@ -14,3 +14,9 @@ class StockConfig(AppConfig):
 
         hooks.register_variant_created(on_variant_created)
         hooks.register_delete_blocker(variants_in_use)
+
+        from . import checks
+        from .tasks import register_tasks
+
+        checks.register_default_checks()
+        register_tasks()

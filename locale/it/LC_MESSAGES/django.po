@@ -3072,3 +3072,301 @@ msgstr "Usa al massimo %(n)d caratteri su una riga."
 
 msgid "Use at most 2 decimals."
 msgstr "Usa al massimo 2 decimali."
+
+msgid "%(n)s are reserved by open orders and cannot be taken."
+msgstr "%(n)s sono riservati da ordini aperti e non possono essere scaricati."
+
+msgid "%(n)s of %(total)s"
+msgstr "%(n)s su %(total)s"
+
+msgid "+%(p)s%% vs last lot"
+msgstr "+%(p)s%% rispetto all'ultimo lotto"
+
+msgid "Added"
+msgstr "Caricato"
+
+msgid "Adjust"
+msgstr "Rettifica"
+
+msgid "Always required: say why. Do not type amounts here."
+msgstr "Sempre obbligatoria: spiega il motivo. Non scrivere importi qui."
+
+msgid "At risk"
+msgstr "A rischio"
+
+msgid "Choose a product"
+msgstr "Scegli un prodotto"
+
+msgid "Choose a reason."
+msgstr "Scegli un motivo."
+
+msgid "Choose a supplier"
+msgstr "Scegli un fornitore"
+
+msgid "Choose a supplier."
+msgstr "Scegli un fornitore."
+
+msgid "Choose what to do."
+msgstr "Scegli cosa fare."
+
+msgid "Cost at risk"
+msgstr "Costo a rischio"
+
+msgid "Costs exclude IVA."
+msgstr "I costi sono IVA esclusa."
+
+msgid "Costs include IVA."
+msgstr "I costi sono IVA inclusa."
+
+msgid "Count"
+msgstr "Conta"
+
+msgid ""
+"Count your stock, add units, remove units or return them to a supplier."
+msgstr ""
+"Conta la giacenza, carica unità, scarica unità o rendile a un fornitore."
+
+msgid "Counted quantity"
+msgstr "Quantità contata"
+
+msgid "Credit (€)"
+msgstr "Nota di credito (€)"
+
+msgid "Customer return"
+msgstr "Reso del cliente"
+
+msgid "Damaged units"
+msgstr "Unità danneggiate"
+
+msgid "Damaged units show up here."
+msgstr "Le unità danneggiate compaiono qui."
+
+msgid "Different IVA mode: not comparable."
+msgstr "Modalità IVA diversa: non confrontabile."
+
+msgid "Enter a valid quantity."
+msgstr "Inserisci una quantità valida."
+
+msgid "Enter the unit cost."
+msgstr "Inserisci il costo unitario."
+
+msgid "From stock"
+msgstr "Dalla giacenza"
+
+msgid "Gift"
+msgstr "Regalo"
+
+msgid "Item"
+msgstr "Voce"
+
+msgid "Last cost %(c)s on %(d)s."
+msgstr "Ultimo costo %(c)s il %(d)s."
+
+msgid "Leave the credit empty to credit the cost of the units taken."
+msgstr ""
+"Lascia vuoto il credito per accreditare il costo delle unità scaricate."
+
+msgid "Left in lot"
+msgstr "Rimaste nel lotto"
+
+msgid "Lost"
+msgstr "Perso"
+
+msgid "Margin"
+msgstr "Margine"
+
+msgid "Mark damaged"
+msgstr "Segna come danneggiato"
+
+msgid "Marked as damaged."
+msgstr "Segnato come danneggiato."
+
+msgid "More units than are left in this damaged lot."
+msgstr "Più unità di quelle rimaste in questo lotto danneggiato."
+
+msgid "New adjustment"
+msgstr "Nuova rettifica"
+
+msgid "New price (€)"
+msgstr "Nuovo prezzo (€)"
+
+msgid "No adjustments yet"
+msgstr "Nessuna rettifica per ora"
+
+msgid "No damaged stock"
+msgstr "Nessuna merce danneggiata"
+
+msgid "Not enough free stock."
+msgstr "Giacenza libera insufficiente."
+
+msgid "Not enough stock in the lots."
+msgstr "Giacenza insufficiente nei lotti."
+
+msgid "Old"
+msgstr "Vecchio"
+
+msgid "Old lot against the new lot"
+msgstr "Lotto vecchio e lotto nuovo a confronto"
+
+msgid "Other"
+msgstr "Altro"
+
+msgid "Price updated."
+msgstr "Prezzo aggiornato."
+
+msgid "Profit per unit"
+msgstr "Utile per unità"
+
+msgid "Put these repaired units back into their original lot?"
+msgstr "Rimettere queste unità riparate nel loro lotto originale?"
+
+msgid "Remove"
+msgstr "Scarica"
+
+msgid "Repair"
+msgstr "Ripara"
+
+msgid "Repaired: the units are back in stock."
+msgstr "Riparato: le unità sono tornate in giacenza."
+
+msgid "Return to supplier"
+msgstr "Reso al fornitore"
+
+msgid "Sample"
+msgstr "Campione"
+
+msgid "Selling price"
+msgstr "Prezzo di vendita"
+
+msgid "Send these units back to the supplier with a credit?"
+msgstr "Rendere queste unità al fornitore con una nota di credito?"
+
+msgid "Sent to the supplier."
+msgstr "Inviato al fornitore."
+
+msgid "Set a price on the product page"
+msgstr "Imposta un prezzo nella pagina del prodotto"
+
+msgid "Set price"
+msgstr "Imposta prezzo"
+
+msgid "Stock adjusted."
+msgstr "Giacenza rettificata."
+
+msgid "Suggested price %(p)s keeps the old margin."
+msgstr "Il prezzo suggerito %(p)s mantiene il vecchio margine."
+
+msgid "The counted quantity equals the stock."
+msgstr "La quantità contata coincide con la giacenza."
+
+msgid ""
+"The credit starts at cost. Change it if the supplier agrees another amount."
+msgstr ""
+"Il credito parte dal costo. Modificalo se il fornitore concorda un altro "
+"importo."
+
+msgid "The damaged stock changed since you opened this."
+msgstr "La merce danneggiata è cambiata da quando hai aperto questa pagina."
+
+msgid "The old price is in the way: edit it on the product page."
+msgstr ""
+"Il vecchio prezzo è d'intralcio: modificalo nella pagina del prodotto."
+
+msgid "The oldest units are taken first. Reserved units cannot be taken."
+msgstr ""
+"Si scaricano prima le unità più vecchie. Le unità riservate non si possono "
+"scaricare."
+
+msgid "The price changed since you opened this."
+msgstr "Il prezzo è cambiato da quando hai aperto questa pagina."
+
+msgid "The stock changed since you opened this."
+msgstr "La giacenza è cambiata da quando hai aperto questa pagina."
+
+msgid "The system shows %(n)s on hand. Type what you count."
+msgstr "Il sistema indica %(n)s in giacenza. Scrivi quello che conti."
+
+msgid "The units are taken from this supplier's lots, oldest first."
+msgstr ""
+"Le unità si scaricano dai lotti di questo fornitore, prima le più vecchie."
+
+msgid "To supplier"
+msgstr "Al fornitore"
+
+msgid "Two purchases are needed to compare rates."
+msgstr "Servono due acquisti per confrontare i costi."
+
+msgid "Unit cost"
+msgstr "Costo unitario"
+
+msgid "Unit cost (€)"
+msgstr "Costo unitario (€)"
+
+msgid "Units"
+msgstr "Unità"
+
+msgid "Units left"
+msgstr "Unità rimaste"
+
+msgid "What do you want to do?"
+msgstr "Cosa vuoi fare?"
+
+msgid ""
+"When you count more than the system shows, this cost is used for the extra "
+"units."
+msgstr ""
+"Se conti più di quanto indica il sistema, questo costo vale per le unità in "
+"più."
+
+msgid "Write a note of 3 to 300 characters."
+msgstr "Scrivi una nota da 3 a 300 caratteri."
+
+msgid "Write off"
+msgstr "Scarico a perdita"
+
+msgid "Write these units off as a loss?"
+msgstr "Scaricare queste unità come perdita?"
+
+msgid "Written off."
+msgstr "Scaricato a perdita."
+
+msgid "at risk %(v)s"
+msgstr "a rischio %(v)s"
+
+msgid "at risk until it is written off or sent back"
+msgstr "a rischio finché non viene scaricato a perdita o reso"
+
+msgid "of %(n)s"
+msgstr "su %(n)s"
+
+msgid "rate up"
+msgstr "rincaro"
+
+msgid "rate ↑ %(p)s%%"
+msgstr "rincaro ↑ %(p)s%%"
+
+msgid "Only %(n)d unit is free to take."
+msgid_plural "Only %(n)d units are free to take."
+msgstr[0] "Solo %(n)d unità è libera da scaricare."
+msgstr[1] "Solo %(n)d unità sono libere da scaricare."
+
+msgid "Rate up on %(n)d product: check its selling price on the stock page."
+msgid_plural ""
+"Rate up on %(n)d products: check their selling prices on the stock page."
+msgstr[0] ""
+"Rincaro su %(n)d prodotto: controlla il prezzo di vendita nella pagina della"
+" giacenza."
+msgstr[1] ""
+"Rincaro su %(n)d prodotti: controlla i prezzi di vendita nella pagina della "
+"giacenza."
+
+msgid ""
+"Leave it empty to credit <span data-credit-amount>%(amount)s</span> (units x"
+" unit cost). Type another amount if the supplier agrees."
+msgstr ""
+"Lascialo vuoto per accreditare <span data-credit-amount>%(amount)s</span> "
+"(unità x costo unitario). Scrivi un altro importo se il fornitore è "
+"d'accordo."
+
+msgid "Price updated on %(d)s."
+msgstr "Prezzo aggiornato il %(d)s."

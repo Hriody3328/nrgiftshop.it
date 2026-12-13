@@ -1,0 +1,4 @@
+{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Scorte basse - {{ date }}{% else %}Low stock - {{ date }}{% endif %}
+{% for r in rows %}- {% if LANGUAGE_CODE == "it" %}{{ r.name_it }}{% if r.label_it %} ({{ r.label_it }}){% endif %}{% else %}{{ r.name_en|default:r.name_it }}{% if r.label_en|default:r.label_it %} ({{ r.label_en|default:r.label_it }}){% endif %}{% endif %}{% if r.sku %} [{{ r.sku }}]{% endif %}: {{ r.available }} / {{ r.threshold }}
+{% endfor %}{% if more %}{% if LANGUAGE_CODE == "it" %}... e altri {{ more }}{% else %}... and {{ more }} more{% endif %}
+{% endif %}{% endautoescape %}

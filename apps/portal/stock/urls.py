@@ -1,15 +1,24 @@
-"""Stock, purchases and suppliers routes (plan-004 Build A). Included above the `<slug:slug>/`
-catch-all in portal.urls."""
+"""Stock, purchases, suppliers, adjustments and damaged-stock routes (plan-004). Included above
+the `<slug:slug>/` catch-all in portal.urls."""
 
 from django.urls import URLPattern, URLResolver, path
 
-from . import views_purchases, views_stock, views_suppliers
+from . import (
+    views_adjust,
+    views_damaged,
+    views_purchases,
+    views_rates,
+    views_stock,
+    views_suppliers,
+)
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("stock/", views_stock.stock_list, name="stock_list"),
     path("stock/per-page/", views_stock.stock_per_page_pref, name="stock_per_page_pref"),
     path("stock/v/<int:variant_id>/", views_stock.stock_card, name="stock_card"),
     path("stock/v/<int:variant_id>/movements/", views_stock.stock_moves, name="stock_moves"),
+    path("stock/v/<int:variant_id>/price/", views_rates.stock_price, name="stock_price"),
+    path("stock/pick/", views_adjust.stock_pick, name="stock_pick"),
     path("purchases/", views_purchases.purchase_list, name="purchase_list"),
     path("purchases/new/", views_purchases.purchase_new, name="purchase_new"),
     path("purchases/find/", views_purchases.purchase_find, name="purchase_find"),
@@ -25,5 +34,14 @@ urlpatterns: list[URLPattern | URLResolver] = [
         "suppliers/<int:supplier_id>/active/",
         views_suppliers.supplier_active,
         name="supplier_active",
+    ),
+    path("adjustments/", views_adjust.adjustment_list, name="adjustment_list"),
+    path("adjustments/new/", views_adjust.adjustment_new, name="adjustment_new"),
+    path("damaged/", views_damaged.damaged_list, name="damaged_list"),
+    path("damaged/new/", views_damaged.damaged_new, name="damaged_new"),
+    path(
+        "damaged/<int:lot_id>/<slug:action>/",
+        views_damaged.damaged_action,
+        name="damaged_action",
     ),
 ]

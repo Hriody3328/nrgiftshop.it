@@ -1,0 +1,25 @@
+{% load i18n shop_format %}{% comment %}
+One card per damaged lot. Context: `rows` (selector rows + name, label, source_label), `is_owner`.
+Staff rows come from the public selector: quantities only, no cost field exists in them (S2).
+Owner rows add `at_risk` and the three action links. The hidden input is the scroll window's dedupe key.
+{% endcomment %}{% for r in rows %}
+<li class="s-row s-drow">
+  <input type="hidden" data-select-item value="{{ r.id }}">
+  <div class="s-link s-dlink">
+    <span class="s-text">
+      <strong class="s-name">{{ r.name }}</strong>
+      {% if r.label %}<span class="s-label">{{ r.label }}</span>{% endif %}
+      <small class="s-sku">{{ r.sku }}</small>
+    </span>
+    <span class="s-avail"><span class="s-big">{{ r.qty_left }}</span><small class="s-sku">{% blocktranslate with n=r.qty_in %}of {{ n }}{% endblocktranslate %}</small></span>
+    <span class="s-meta">{{ r.source_label }} · {{ r.created_at|date:"d/m/Y" }}{% if is_owner %} · {% blocktranslate with v=r.at_risk|money %}at risk {{ v }}{% endblocktranslate %}{% endif %}</span>
+  </div>
+  {% if is_owner %}
+  <div class="s-dacts">
+    <a class="btn btn-line" href="{% url 'portal:damaged_action' lot_id=r.id action='write-off' %}">{% translate "Write off" %}</a>
+    <a class="btn btn-line" href="{% url 'portal:damaged_action' lot_id=r.id action='repair' %}">{% translate "Repair" %}</a>
+    <a class="btn btn-line" href="{% url 'portal:damaged_action' lot_id=r.id action='supplier' %}">{% translate "To supplier" %}</a>
+  </div>
+  {% endif %}
+</li>
+{% endfor %}

@@ -4,10 +4,13 @@ thumbnail URLs, the viewer's role. No queries."""
 from typing import Any, cast
 
 from django.http import HttpRequest
-from django.utils.translation import get_language
+from django.utils.translation import get_language, gettext
 
 from apps.accounts.models import Role, User
 from apps.catalogue.models import ProductImage
+from apps.stock.errors import PermissionDeniedError, StockError, ValidationFailed
+
+from . import texts
 
 
 def current_user(request: HttpRequest) -> User:
@@ -46,3 +49,17 @@ def dress(row: dict[str, Any]) -> dict[str, Any]:
     out["label"] = label_of(row)
     out["thumb_url"] = thumb_url(row.get("thumb"))
     return out
+
+
+def status_for(exc: StockError) -> int:
+    """Portal mapping of a stock error: 403, 422 for bad input, 409 for everything else."""
+    if isinstance(exc, PermissionDeniedError):
+        return 403
+    if isinstance(exc, ValidationFailed):
+        return 422
+    return 409
+
+
+def banner(exc: StockError) -> list[str]:
+    """Translated reasons of a stock error, for the page banner."""
+    return [texts.translate(r) for r in exc.reasons] or [gettext("Something went wrong.")]

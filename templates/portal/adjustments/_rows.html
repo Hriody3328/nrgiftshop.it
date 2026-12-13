@@ -1,0 +1,19 @@
+{% load i18n %}{% comment %}
+One card per adjustment (movements of one batch). Owner only: it carries the free-text note.
+Context: `rows` (selector rows + name, label, kind_label, reason_label, key). The hidden input is the scroll
+window's dedupe key (the batch id).
+{% endcomment %}{% for r in rows %}
+<li class="s-row s-arow">
+  <input type="hidden" data-select-item value="{{ r.key }}">
+  <a class="s-link s-alink" href="{% url 'portal:stock_card' variant_id=r.variant_id %}">
+    <span class="s-text">
+      <strong class="s-name">{{ r.name }}</strong>
+      {% if r.label %}<span class="s-label">{{ r.label }}</span>{% endif %}
+      <small class="s-sku">{{ r.sku }}</small>
+    </span>
+    <span class="s-avail"><span class="s-big{% if r.qty < 0 %} s-neg{% endif %}">{{ r.qty|stringformat:"+d" }}</span></span>
+    <span class="s-meta">{{ r.kind_label }}{% if r.reason_label %} · {{ r.reason_label }}{% endif %} · {{ r.last_at|date:"d/m/Y H:i" }} · {{ r.user_name|default:_("System") }}</span>
+    {% if r.note %}<span class="s-note">{{ r.note }}</span>{% endif %}
+  </a>
+</li>
+{% endfor %}

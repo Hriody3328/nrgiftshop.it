@@ -350,8 +350,9 @@ def test_menu_items_have_real_paths():
     assert items["suppliers"].url == "/portal/suppliers/"
     assert items["new-purchase"].url == "/portal/purchases/new/"
     assert reverse("portal:stock_list") == "/portal/stock/"
-    # still placeholders until Build B
-    assert not items["adjustments"].path and not items["damaged"].path
+    # Build B: the two owner screens have real paths too
+    assert items["adjustments"].url == "/portal/adjustments/"
+    assert items["damaged"].url == "/portal/damaged/"
 
 
 def test_sidebar_links_and_bottom_bar_point_to_the_pages(staff_client):
@@ -361,5 +362,5 @@ def test_sidebar_links_and_bottom_bar_point_to_the_pages(staff_client):
     assert 'href="/portal/suppliers/"' in html
 
 
-def test_placeholder_section_still_works_for_adjustments(owner_client):
+def test_adjustments_page_opens_for_owner(owner_client):
     assert owner_client.get("/portal/adjustments/").status_code == 200

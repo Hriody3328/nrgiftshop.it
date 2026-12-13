@@ -8,6 +8,8 @@ Repeatable (M8): every test makes its own `ZZE2E<ms>` products (through the serv
 subprocess on the e2e database), asserts deltas, and deactivates them in `finally` (a product with
 lots cannot be deleted). Demo products are never purchased. The staff user is created the same way.
 
+Build B (E6-E9): adjustments, damaged stock, the rate panel and the Italian pages.
+
 Needs a running server with the e2e database and an owner (see conftest.py):
 
     E2E_BASE_URL=http://localhost:8001 uv run pytest tests/e2e/test_stock_ui.py \\
@@ -106,10 +108,12 @@ def retire_products(*product_ids: int) -> None:
     """)
 
 
-def seed_purchase(variant_id: int, qty: int = 4, cost: str = "10.00") -> int:
+def seed_purchase(
+    variant_id: int, qty: int = 4, cost: str = "10.00", supplier_id: int | None = None
+) -> int:
     return _orm(f"""
         p, _ = purchases.receive_purchase(
-            actor=owner, entry_key=uuid4(), supplier_id=None, date=date.today(),
+            actor=owner, entry_key=uuid4(), supplier_id={supplier_id}, date=date.today(),
             invoice_ref="E2E-{uuid.uuid4().hex[:6]}",
             lines=[purchases.LineInput({variant_id}, {qty}, Decimal("{cost}"))])
         print(json.dumps(p.pk))
@@ -210,7 +214,11 @@ def _tap(page: Page, selector: str) -> None:
 
 def _only_real_errors(errors: list[str]) -> list[str]:
     """422 / 409 answers are the forms' normal way to say 'fix this'; they log a console line."""
-    return [e for e in errors if "Content Security Policy" not in e and "422" not in e]
+    return [
+        e
+        for e in errors
+        if "Content Security Policy" not in e and "422" not in e and "409" not in e
+    ]
 
 
 def _number(text: str) -> int:
@@ -535,3 +543,459 @@ def test_e5_staff_sees_own_purchase_rates_but_stock_pages_show_no_euro(
         assert not _only_real_errors(errors), errors
     finally:
         retire_staff(email)
+
+
+# ---- Build B helpers ----------------------------------------------------------------------------
+
+BWIDTHS = WIDTHS
+
+
+def seed_damaged(variant_id: int, qty: int = 1) -> int:
+    """Mark `qty` units damaged through the service; returns the first damaged lot id."""
+    return _orm(f"""
+        from apps.stock.models import VariantStock
+        from apps.stock.services import damaged
+        on_hand = VariantStock.objects.get(pk={variant_id}).on_hand
+        lots = damaged.mark_damaged(
+            actor=owner, variant_id={variant_id}, qty={qty}, expected_on_hand=on_hand,
+            note="E2E seed damaged")
+        print(json.dumps(lots[0].pk))
+    """)
+
+
+def seed_adjustment(variant_id: int) -> None:
+    _orm(f"""
+        from apps.stock.models import VariantStock
+        from apps.stock.services import adjustments
+        on_hand = VariantStock.objects.get(pk={variant_id}).on_hand
+        adjustments.adjust_stock(
+            actor=owner, variant_id={variant_id}, mode="remove", expected_on_hand=on_hand,
+            note="E2E seed adjust", qty=1, reason="gift")
+        print("null")
+    """)
+
+
+@pytest.fixture(scope="module")
+def b_data() -> Iterator[dict[str, Any]]:
+    """Rows for the Build B layout matrix: stock, two lots at different rates, a damaged lot,
+    an adjustment and a supplier."""
+    stamp = _stamp()
+    data = {"stamp": stamp, **seed_products(stamp)}
+    data["supplier"] = seed_supplier(f"{stamp} Fornitore")
+    try:
+        seed_purchase(data["rosa_variant"], qty=6, cost="10.00", supplier_id=data["supplier"])
+        seed_purchase(data["rosa_variant"], qty=4, cost="12.00", supplier_id=data["supplier"])
+        data["dlot"] = seed_damaged(data["rosa_variant"], 1)
+        seed_adjustment(data["rosa_variant"])
+        yield data
+    finally:
+        retire_products(data["rosa"], data["vaso"])
+        retire_suppliers(f"{stamp} Fornitore")
+
+
+def _tiles(page: Page, base: str, variant_id: int) -> dict[str, int]:
+    """Available / reserved / on hand / damaged of the stock card."""
+    page.goto(f"{base}/portal/stock/v/{variant_id}/", wait_until="networkidle")
+    nums = [_number(t) for t in page.locator(".s-tiles .s-tile-n").all_inner_texts()]
+    return dict(zip(("available", "reserved", "on_hand", "damaged"), nums, strict=True))
+
+
+def _pick_mode(page: Page, mode: str) -> None:
+    _tap_el(page, page.locator(f"label.s-mode:has(input[value='{mode}'])").first)
+    expect(page.locator(f"input[name='mode'][value='{mode}']")).to_be_checked()
+
+
+def _submit(page: Page) -> None:
+    _tap(page, "button.s-save")
+    page.wait_for_load_state("networkidle")
+
+
+BLAYOUT = [
+    "/portal/adjustments/",
+    "ADJ_NEW",
+    "ADJ_NEW_PICKED",
+    "/portal/damaged/",
+    "DMG_NEW_PICKED",
+    "DMG_WRITE_OFF",
+    "DMG_REPAIR",
+    "DMG_SUPPLIER",
+    "STOCK_CARD",
+]
+
+
+def _bresolve(path: str, d: dict[str, Any]) -> str:
+    v = d["rosa_variant"]
+    return {
+        "ADJ_NEW": "/portal/adjustments/new/",
+        "ADJ_NEW_PICKED": f"/portal/adjustments/new/?variant={v}",
+        "DMG_NEW_PICKED": f"/portal/damaged/new/?variant={v}",
+        "DMG_WRITE_OFF": f"/portal/damaged/{d['dlot']}/write-off/",
+        "DMG_REPAIR": f"/portal/damaged/{d['dlot']}/repair/",
+        "DMG_SUPPLIER": f"/portal/damaged/{d['dlot']}/supplier/",
+        "STOCK_CARD": f"/portal/stock/v/{v}/",
+    }.get(path, path)
+
+
+# ---- E9 layout and console of every Build B page ------------------------------------------------
+
+
+@pytest.mark.parametrize("width", BWIDTHS)
+@pytest.mark.parametrize("path", BLAYOUT)
+def test_e9_build_b_pages_layout(
+    owner, e2e_base_url: str, screenshot_dir: Path, b_data, path: str, width: int
+) -> None:
+    page = owner(width)
+    errors = _watch_console(page)
+    target = _bresolve(path, b_data)
+    response = page.goto(f"{e2e_base_url}{target}", wait_until="networkidle")
+    assert response is not None
+    assert response.status == 200, f"{target} answered {response.status}"
+    slug = re.sub(r"[^a-z0-9]+", "_", target.strip("/").lower())
+    page.screenshot(path=str(screenshot_dir / f"stock-b-{slug}-{width}.png"), full_page=True)
+    problems = _page_problems(page, width, errors)
+    assert not problems, f"{target} @ {width}px:\n  " + "\n  ".join(problems)
+
+
+@pytest.mark.parametrize("width", BWIDTHS)
+def test_e9_pick_sheet_layout(
+    owner, e2e_base_url: str, screenshot_dir: Path, b_data, width: int
+) -> None:
+    page = owner(width)
+    errors = _watch_console(page)
+    page.goto(f"{e2e_base_url}/portal/adjustments/new/", wait_until="networkidle")
+    _tap(page, "[data-pfind-open]")
+    page.fill("[data-pfind-input]", b_data["stamp"])
+    page.locator("#pfind-results .s-find-item, #pfind-results a", has_text="Rosa").first.wait_for()
+    page.screenshot(path=str(screenshot_dir / f"stock-b-pick-{width}.png"))
+    problems = _page_problems(page, width, errors)
+    assert not problems, f"pick sheet @ {width}px:\n  " + "\n  ".join(problems)
+
+
+# ---- E7 adjustments: each mode moves the stock by the expected delta ---------------------------
+
+
+def test_e7_adjust_count_add_remove_and_return_to_supplier(
+    owner, e2e_base_url: str, stock_data: dict[str, Any]
+) -> None:
+    v = stock_data["rosa_variant"]
+    supplier_name = f"{stock_data['stamp']} Reso Srl"
+    sid = seed_supplier(supplier_name)
+    seed_purchase(v, qty=5, cost="10.00", supplier_id=sid)
+    page = owner(360)
+    errors = _watch_console(page)
+    try:
+        assert _tiles(page, e2e_base_url, v)["on_hand"] == 5
+
+        # pick the product through the find sheet (not the ?variant= link)
+        page.goto(f"{e2e_base_url}/portal/adjustments/new/", wait_until="networkidle")
+        _tap(page, "[data-pfind-open]")
+        page.fill("[data-pfind-input]", stock_data["stamp"] + " Ros")
+        row = page.locator("#pfind-results a, #pfind-results .s-find-item", has_text="Rosa").first
+        row.wait_for()
+        _tap_el(
+            page, row if row.evaluate("e => e.tagName") == "A" else row.locator("a, button").first
+        )
+        page.wait_for_url(re.compile(r"/portal/adjustments/new/\?variant="))
+        page.wait_for_load_state("networkidle")
+
+        # count 5 -> 8 (+3, cost asked for the extra units)
+        _pick_mode(page, "count")
+        page.fill("#id_counted", "8")
+        page.fill("#id_unit_cost", "10,00")
+        page.fill("#id_note", "Counted on the shelf")
+        _submit(page)
+        page.wait_for_url(re.compile(r"/portal/adjustments/"))
+        assert page.locator(".p-messages").inner_text().strip()
+        assert _tiles(page, e2e_base_url, v)["on_hand"] == 8
+
+        # an unchanged count is refused, nothing booked
+        page.goto(f"{e2e_base_url}/portal/adjustments/new/?variant={v}", wait_until="networkidle")
+        _pick_mode(page, "count")
+        page.fill("#id_counted", "8")
+        page.fill("#id_note", "Same number again")
+        _submit(page)
+        expect(page.locator(".p-alert, .err").first).to_be_visible()
+        assert _tiles(page, e2e_base_url, v)["on_hand"] == 8
+
+        # add +2
+        page.goto(f"{e2e_base_url}/portal/adjustments/new/?variant={v}", wait_until="networkidle")
+        _pick_mode(page, "add")
+        page.fill("#id_qty", "2")
+        page.fill("#id_unit_cost", "11,00")
+        page.fill("#id_note", "Found two more")
+        _submit(page)
+        page.wait_for_url(re.compile(r"/portal/adjustments/$"))
+        assert _tiles(page, e2e_base_url, v)["on_hand"] == 10
+
+        # remove -3 (gift needs a reason)
+        page.goto(f"{e2e_base_url}/portal/adjustments/new/?variant={v}", wait_until="networkidle")
+        _pick_mode(page, "remove")
+        page.fill("#id_qty", "3")
+        page.select_option("#id_reason", "gift")
+        page.fill("#id_note", "Given to a customer")
+        _submit(page)
+        page.wait_for_url(re.compile(r"/portal/adjustments/$"))
+        assert _tiles(page, e2e_base_url, v)["on_hand"] == 7
+
+        # return 2 to the supplier: taken from its lots
+        page.goto(f"{e2e_base_url}/portal/adjustments/new/?variant={v}", wait_until="networkidle")
+        _pick_mode(page, "supplier")
+        page.fill("#id_qty", "2")
+        page.select_option("#id_supplier", str(sid))
+        page.fill("#id_note", "Wrong colour sent back")
+        _submit(page)
+        page.wait_for_url(re.compile(r"/portal/adjustments/$"))
+        assert _tiles(page, e2e_base_url, v)["on_hand"] == 5
+
+        # removing more than is free is refused with a message, stock unchanged
+        page.goto(f"{e2e_base_url}/portal/adjustments/new/?variant={v}", wait_until="networkidle")
+        _pick_mode(page, "remove")
+        page.fill("#id_qty", "50")
+        page.select_option("#id_reason", "lost")
+        page.fill("#id_note", "Too many on purpose")
+        _submit(page)
+        expect(page.locator(".p-alert, .err").first).to_be_visible()
+        assert _tiles(page, e2e_base_url, v)["on_hand"] == 5
+
+        # the list shows the four adjustments of this product
+        page.goto(f"{e2e_base_url}/portal/adjustments/", wait_until="networkidle")
+        mine = page.locator("li.s-arow", has_text=f"{stock_data['stamp']} Rosa")
+        assert mine.count() == 4, mine.count()
+        assert not _only_real_errors(errors), errors
+    finally:
+        retire_suppliers(supplier_name)
+
+
+# ---- E7 damaged flows --------------------------------------------------------------------------
+
+
+def test_e7_damaged_mark_write_off_repair_and_to_supplier(
+    owner, e2e_base_url: str, stock_data: dict[str, Any]
+) -> None:
+    v = stock_data["rosa_variant"]
+    stamp = stock_data["stamp"]
+    supplier_name = f"{stamp} Danni Srl"
+    sid = seed_supplier(supplier_name)
+    seed_purchase(v, qty=10, cost="10.00", supplier_id=sid)
+    page = owner(360)
+    errors = _watch_console(page)
+    try:
+        base = _tiles(page, e2e_base_url, v)
+        assert (base["on_hand"], base["damaged"]) == (10, 0)
+
+        # mark 6 damaged
+        page.goto(f"{e2e_base_url}/portal/damaged/new/?variant={v}", wait_until="networkidle")
+        page.fill("#id_qty", "6")
+        page.fill("#id_note", "Dropped in the van")
+        _submit(page)
+        page.wait_for_url(re.compile(r"/portal/damaged/(\?.*)?$"))
+        t = _tiles(page, e2e_base_url, v)
+        assert (t["on_hand"], t["damaged"]) == (4, 6), t
+
+        def row():
+            page.goto(f"{e2e_base_url}/portal/damaged/?q={stamp}", wait_until="networkidle")
+            return page.locator("li.s-drow", has_text=f"{stamp} Rosa")
+
+        r = row()
+        assert r.count() == 1
+        assert _number(r.locator(".s-big").inner_text()) == 6
+        assert re.search(r"60[.,]00", r.inner_text()), r.inner_text()  # cost at risk, owner only
+        assert page.locator(".s-summary").count() == 1
+
+        def act(name: str, qty: str, note: str, supplier: bool = False) -> None:
+            row().locator("a.s-link, .s-dacts a", has_text=re.compile(name)).first.tap()
+            page.wait_for_load_state("networkidle")
+            page.fill("#id_qty", qty)
+            if supplier:
+                page.select_option("#id_supplier", str(sid))
+            page.fill("#id_note", note)
+            _tap(page, ".p-actions button[type='submit']")
+            page.wait_for_url(re.compile(r"/portal/damaged/(\?.*)?$"))
+            page.wait_for_load_state("networkidle")
+
+        # write off 1: damaged 6 -> 5, on hand unchanged
+        act("Write off|Scarico", "1", "Broken beyond use")
+        t = _tiles(page, e2e_base_url, v)
+        assert (t["on_hand"], t["damaged"]) == (4, 5), t
+
+        # repair 2: back to stock
+        act("Repair|Ripara", "2", "Glued and checked")
+        t = _tiles(page, e2e_base_url, v)
+        assert (t["on_hand"], t["damaged"]) == (6, 3), t
+
+        # to supplier 2 with the default credit
+        act("To supplier|Al fornitore", "2", "Sent back for credit", supplier=True)
+        t = _tiles(page, e2e_base_url, v)
+        assert (t["on_hand"], t["damaged"]) == (6, 1), t
+
+        # too many units on the form is refused, nothing changes
+        row().locator(".s-dacts a").first.tap()
+        page.wait_for_load_state("networkidle")
+        page.fill("#id_qty", "9")
+        page.fill("#id_note", "Way too many")
+        _tap(page, ".p-actions button[type='submit']")
+        page.wait_for_load_state("networkidle")
+        expect(page.locator(".p-alert, .err").first).to_be_visible()
+        assert _tiles(page, e2e_base_url, v)["damaged"] == 1
+        assert not _only_real_errors(errors), errors
+    finally:
+        retire_suppliers(supplier_name)
+
+
+# ---- E8 staff: 403 on owner pages, damaged quantities only -------------------------------------
+
+
+def test_e8_staff_403_on_owner_pages_and_damaged_has_no_money(
+    new_page, e2e_base_url: str, stock_data: dict[str, Any]
+) -> None:
+    v = stock_data["rosa_variant"]
+    stamp = stock_data["stamp"]
+    seed_purchase(v, qty=5, cost="10.00")
+    dlot = seed_damaged(v, 2)
+    email = f"e2e-stockb-{uuid.uuid4().hex[:8]}@example.it"
+    password = f"E2e-Staff-{uuid.uuid4().hex[:10]}-1x"
+    seed_staff(email, password)
+    try:
+        page = new_page(360)
+        errors = _watch_console(page)
+        _login_as_owner(page, e2e_base_url, email, password)
+        assert "/accounts/login" not in page.url, f"staff login failed: {page.url}"
+
+        for url in (
+            "/portal/adjustments/",
+            "/portal/adjustments/new/",
+            f"/portal/adjustments/new/?variant={v}",
+            "/portal/damaged/new/",
+            f"/portal/damaged/{dlot}/write-off/",
+            f"/portal/damaged/{dlot}/repair/",
+            f"/portal/damaged/{dlot}/supplier/",
+        ):
+            response = page.goto(f"{e2e_base_url}{url}", wait_until="networkidle")
+            assert response is not None and response.status == 403, f"{url}: {response.status}"
+
+        # the damaged list: quantities only
+        page.goto(f"{e2e_base_url}/portal/damaged/?q={stamp}", wait_until="networkidle")
+        row = page.locator("li.s-drow", has_text=f"{stamp} Rosa")
+        assert row.count() == 1
+        assert _number(row.locator(".s-big").inner_text()) == 2
+        body = page.locator(".s-page").inner_text()
+        assert "€" not in body, body
+        assert page.locator(".s-summary").count() == 0
+        assert page.locator(".s-dacts, a[href*='write-off'], a[href*='repair']").count() == 0
+        assert not re.search(r"\d+[.,]\d{2}", body.replace(stamp, "")), body
+
+        # no owner buttons or rate panel on the stock card, no rate chip in the list
+        page.goto(f"{e2e_base_url}/portal/stock/v/{v}/", wait_until="networkidle")
+        assert page.locator("a[href*='/adjustments/'], a[href*='/damaged/new/']").count() == 0
+        assert page.locator(".s-rates, .s-price-form").count() == 0
+        page.goto(f"{e2e_base_url}/portal/stock/?q={stamp}", wait_until="networkidle")
+        assert page.locator(".s-rate-pill").count() == 0
+
+        # the price POST is owner only too
+        token = page.context.cookies()
+        csrf = next((c["value"] for c in token if c["name"] == "csrftoken"), "")
+        response = page.request.post(
+            f"{e2e_base_url}/portal/stock/v/{v}/price/",
+            form={"price": "99,00", "expected_price": "10.00"},
+            headers={"X-CSRFToken": csrf, "Referer": e2e_base_url + "/"},
+        )
+        assert response.status == 403, response.status
+        assert not _only_real_errors([e for e in errors if "403" not in e]), errors
+    finally:
+        retire_staff(email)
+
+
+# ---- E6 rate panel: old vs new, suggested price, one tap ---------------------------------------
+
+
+def test_e6_rate_panel_suggests_and_applies_the_new_price(
+    owner, e2e_base_url: str, stock_data: dict[str, Any]
+) -> None:
+    v = stock_data["rosa_variant"]
+    stamp = stock_data["stamp"]
+    page = owner(360)
+    errors = _watch_console(page)
+
+    page.goto(f"{e2e_base_url}/portal/stock/v/{v}/", wait_until="networkidle")
+    assert page.locator(".s-rates .s-hint").first.is_visible()  # needs two purchases
+
+    seed_purchase(v, qty=5, cost="10.00")
+    seed_purchase(v, qty=5, cost="12.00")
+    page.goto(f"{e2e_base_url}/portal/stock/v/{v}/", wait_until="networkidle")
+    panel = page.locator(".s-rates")
+    expect(panel.locator("table.s-ratetab")).to_be_visible()
+    text = panel.inner_text()
+    assert re.search(r"10[.,]00", text) and re.search(r"12[.,]00", text), text
+    assert re.search(r"\+20[.,]0\s*%", text), text
+    assert re.search(r"12[.,]00", panel.locator(".s-price-form .s-hint").inner_text())
+    assert panel.locator(".s-apply").bounding_box()["height"] >= 44
+
+    # the list shows the "rate up" chip for the owner
+    page.goto(f"{e2e_base_url}/portal/stock/?q={stamp}", wait_until="networkidle")
+    assert page.locator("li.s-row", has_text=f"{stamp} Rosa").locator(".s-rate-pill").count() == 1
+
+    # one tap: the suggested price is in the field; apply it
+    page.goto(f"{e2e_base_url}/portal/stock/v/{v}/", wait_until="networkidle")
+    assert re.fullmatch(r"12[.,]00", page.locator("#s-price").input_value())
+    _tap(page, ".s-apply")
+    page.wait_for_load_state("networkidle")
+    assert page.locator(".p-messages").inner_text().strip()
+    selling = page.locator(".s-ratetab tr", has_text=re.compile("Selling price|Prezzo di vendita"))
+    assert re.search(r"12[.,]00", selling.inner_text()), selling.inner_text()
+    assert not _only_real_errors(errors), errors
+
+
+@pytest.mark.parametrize("width", BWIDTHS)
+def test_e6_rate_panel_layout(owner, e2e_base_url: str, b_data, width: int) -> None:
+    page = owner(width)
+    errors = _watch_console(page)
+    page.goto(f"{e2e_base_url}/portal/stock/v/{b_data['rosa_variant']}/", wait_until="networkidle")
+    expect(page.locator(".s-rates table.s-ratetab")).to_be_visible()
+    problems = _page_problems(page, width, errors)
+    assert not problems, f"rate panel @ {width}px:\n  " + "\n  ".join(problems)
+
+
+def test_e6_rate_up_chip_on_the_purchase_page_is_owner_only(
+    owner, new_page, e2e_base_url: str, stock_data: dict[str, Any]
+) -> None:
+    v = stock_data["rosa_variant"]
+    seed_purchase(v, qty=2, cost="10.00")
+    pid = seed_purchase(v, qty=2, cost="13.00")
+    page = owner(360)
+    page.goto(f"{e2e_base_url}/portal/purchases/{pid}/", wait_until="networkidle")
+    chip = page.locator("li.s-lot .p-pill.warn")
+    assert chip.count() == 1, page.locator(".s-page").inner_text()
+    assert re.search(r"30|rate|rincaro", chip.inner_text(), re.I), chip.inner_text()
+
+
+# ---- Italian pages -----------------------------------------------------------------------------
+
+
+def test_italian_build_b_pages_render_in_italian(
+    new_page, e2e_base_url: str, owner_credentials, b_data
+) -> None:
+    """The portal follows `User.language`; set it to Italian for this test and restore it."""
+    previous = _orm("""
+        print(json.dumps(owner.language))
+    """)
+    _orm("""
+        User.objects.filter(pk=owner.pk).update(language="it")
+        print("null")
+    """)
+    try:
+        page = new_page(390)
+        _login_as_owner(page, e2e_base_url, *owner_credentials)
+        v = b_data["rosa_variant"]
+        page.goto(f"{e2e_base_url}/portal/adjustments/new/?variant={v}", wait_until="networkidle")
+        body = page.locator(".s-page").inner_text()
+        assert "Reso al fornitore" in body and "Conta" in body, body
+        page.goto(f"{e2e_base_url}/portal/damaged/", wait_until="networkidle")
+        assert "Segna come danneggiato" in page.locator(".s-page").inner_text()
+        page.goto(f"{e2e_base_url}/portal/stock/v/{v}/", wait_until="networkidle")
+        card = page.locator(".s-page").inner_text()
+        assert "Rettifica" in card and "Danneggiato" in card, card
+    finally:
+        _orm(f"""
+            User.objects.filter(pk=owner.pk).update(language={previous!r})
+            print("null")
+        """)

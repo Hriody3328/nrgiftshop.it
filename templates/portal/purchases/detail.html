@@ -26,7 +26,7 @@
       <li class="s-lot{% if ln.voided_at %} is-voided{% endif %}">
         <span class="s-lot-s"><strong>{{ ln.name }}</strong>{% if ln.label %} <span class="s-label">{{ ln.label }}</span>{% endif %} <small class="s-sku">{{ ln.sku }}</small></span>
         <span class="s-lot-q">{% blocktranslate with q=ln.qty %}{{ q }} pcs{% endblocktranslate %}</span>
-        {% if show_money %}<span class="s-lot-c">{{ ln.unit_cost|money }} <small>× {{ ln.qty }} = {{ ln.line_total|money }}</small></span>{% endif %}
+        {% if show_money %}<span class="s-lot-c">{{ ln.unit_cost|money }} <small>× {{ ln.qty }} = {{ ln.line_total|money }}</small>{% if is_owner and ln.rate_jump %} <span class="p-pill warn">{% if ln.rate_jump.change_pct is None %}{% translate "rate up" %}{% else %}{% blocktranslate with p=ln.rate_jump.change_pct %}+{{ p }}% vs last lot{% endblocktranslate %}{% endif %}</span>{% endif %}</span>{% endif %}
       </li>
     {% endfor %}
     </ul>

@@ -22,13 +22,20 @@ from apps.portal import services as portal_services
 from apps.portal.services import InvalidPreferenceError
 from apps.stock.selectors import stock as stock_selectors
 
-from . import texts
+from . import rates, texts
 from .forms import clean_q, int_or_none
 from .pager import numbered_pager, paginate, query_string
 from .present import current_user, dress, is_owner, label_of
 
 PORTAL_ROLES = (Role.OWNER, Role.STAFF)
-PREF_KEYS = ("stock", "purchases", "suppliers")
+PREF_LISTS = {
+    "stock": "portal:stock_list",
+    "purchases": "portal:purchase_list",
+    "suppliers": "portal:supplier_list",
+    "adjustments": "portal:adjustment_list",
+    "damaged": "portal:damaged_list",
+}
+OWNER_PREF_KEYS = {"adjustments"}
 CARD_LOTS = 30
 CARD_MOVES = 20
 MOVES_PER_PAGE = 50
@@ -38,6 +45,7 @@ CHIPS = (
     ("out", _lazy("Sold out")),
     ("never", _lazy("Never stocked")),
 )
+OWNER_CHIPS = (("rate_up", _lazy("Rate up")),)
 
 
 @require_role(*PORTAL_ROLES)
@@ -50,13 +58,15 @@ def stock_list(request: HttpRequest) -> HttpResponse:
     show, sort = stock_selectors.clean_stock_params(
         user, request.GET.get("show", ""), request.GET.get("sort", "name")
     )
-    if show == "rate_up":  # the rate chip arrives with Build B
-        show = ""
     select = stock_selectors.stock_list_with_cost if owner else stock_selectors.stock_list
-    page, per_page = paginate(
-        user, select(q=q, category=category, show=show, sort=sort), "stock", request.GET.get("page")
-    )
+    qs = select(q=q, category=category, show=show, sort=sort)
+    jumps = rates.recent_jumps() if owner else {}  # owner only: costs and rate changes (S2)
+    if owner and show == "rate_up":
+        qs = qs.filter(pk__in=list(jumps))
+    page, per_page = paginate(user, qs, "stock", request.GET.get("page"))
     rows = [dress(r) for r in stock_selectors.add_state(page.object_list)]
+    for row in rows:
+        row["rate_jump"] = jumps.get(row["variant_id"])
     list_url = reverse("portal:stock_list")
     base = {"q": q, "cat": category, "show": show, "sort": sort if sort != "name" else ""}
 
@@ -72,7 +82,7 @@ def stock_list(request: HttpRequest) -> HttpResponse:
             "url": f"{list_url}?{query_string(base, show=value)}",
             "on": show == value,
         }
-        for value, label in CHIPS
+        for value, label in (*CHIPS, *(OWNER_CHIPS if owner else ()))
     ]
     context: dict[str, Any] = {
         "rows": rows,
@@ -92,9 +102,14 @@ def stock_list(request: HttpRequest) -> HttpResponse:
     return render(request, "portal/stock/list.html", context)
 
 
-@require_role(*PORTAL_ROLES)
-@require_GET
-def stock_card(request: HttpRequest, variant_id: int) -> HttpResponse:
+def render_card(
+    request: HttpRequest,
+    variant_id: int,
+    *,
+    status: int = 200,
+    rate: dict[str, Any] | None = None,
+) -> HttpResponse:
+    """The stock card page. The owner also gets the rate panel (`rate` carries a failed Apply)."""
     owner = is_owner(request)
     card = stock_selectors.stock_card(variant_id)
     if card is None:
@@ -116,10 +131,18 @@ def stock_card(request: HttpRequest, variant_id: int) -> HttpResponse:
         "lots": list(lots_qs[:CARD_LOTS]),
         "moves": _moves(moves_qs[:CARD_MOVES]),
         "is_owner": owner,
+        "rate": (rate or rates.panel(variant_id)) if owner else None,
         "product_url": reverse("portal:product_edit", kwargs={"product_id": card.product_id}),
         "moves_url": reverse("portal:stock_moves", kwargs={"variant_id": variant_id}),
+        "price_url": reverse("portal:stock_price", kwargs={"variant_id": variant_id}),
     }
-    return render(request, "portal/stock/card.html", context)
+    return render(request, "portal/stock/card.html", context, status=status)
+
+
+@require_role(*PORTAL_ROLES)
+@require_GET
+def stock_card(request: HttpRequest, variant_id: int) -> HttpResponse:
+    return render_card(request, variant_id)
 
 
 def _moves(rows: Any) -> list[dict[str, Any]]:
@@ -156,7 +179,7 @@ def stock_moves(request: HttpRequest, variant_id: int) -> HttpResponse:
 def stock_per_page_pref(request: HttpRequest) -> HttpResponse:
     """Remember the rows per page of the stock, purchases or suppliers list; back to page 1."""
     key = request.POST.get("key", "")
-    if key not in PREF_KEYS:
+    if key not in PREF_LISTS or (key in OWNER_PREF_KEYS and not is_owner(request)):
         return HttpResponseBadRequest("Unknown list.")
     try:
         portal_services.set_preference(
@@ -164,7 +187,7 @@ def stock_per_page_pref(request: HttpRequest) -> HttpResponse:
         )
     except InvalidPreferenceError:
         return HttpResponseBadRequest("Unknown page size.")
-    fallback = reverse(f"portal:{'stock' if key == 'stock' else key[:-1]}_list")
+    fallback = reverse(PREF_LISTS[key])
     target = request.POST.get("next", "")
     if not (
         target

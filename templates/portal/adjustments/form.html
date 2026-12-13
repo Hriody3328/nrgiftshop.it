@@ -1,0 +1,76 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "New adjustment" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+<div class="s-page s-adjust" data-pick-page>
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% translate "New adjustment" %}</h1></div>
+    {% if v %}<div class="p-edithead-acts"><button type="submit" class="btn btn-primary s-save" form="adjust-form">{% translate "Save" %}</button></div>{% endif %}
+  </header>
+  {% if stale %}<div class="p-alert" role="alert"><p>{% for line in error_lines %}{{ line }} {% endfor %}{% translate "Nothing was saved." %} <a href="{{ reload_url }}">{% translate "Reload the latest version" %}</a></p></div>
+  {% elif form.errors or error_lines %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  <section class="p-section s-picked">
+    {% if v %}
+    <div class="s-picked-row">
+      <span class="s-text"><strong class="s-name">{{ v.name }}</strong>{% if v.label %}<span class="s-label">{{ v.label }}</span>{% endif %}<small class="s-sku">{{ v.sku }}</small></span>
+      <button type="button" class="btn btn-line" data-pfind-open aria-haspopup="dialog" aria-controls="pfind">{% translate "Change" %}</button>
+    </div>
+    {% include "portal/stock/_numbers.html" with card=v %}
+    {% else %}
+    <button type="button" class="s-add" data-pfind-open aria-haspopup="dialog" aria-controls="pfind">+ {% translate "Choose a product" %}</button>
+    {% endif %}
+  </section>
+  {% if v %}
+  <form id="adjust-form" class="p-form s-form" method="post" action="{{ action }}" novalidate data-mode-form>
+    {% csrf_token %}
+    {{ form.variant }}{{ form.expected_on_hand }}{{ form.batch }}
+    {% for e in form.variant.errors %}<p class="err">{{ e }}</p>{% endfor %}
+    {% for e in form.expected_on_hand.errors %}<p class="err">{{ e }}</p>{% endfor %}
+    <fieldset class="s-modes">
+      <legend class="p-h2">{% translate "What do you want to do?" %}</legend>
+      <div class="s-mode-grid">
+      {% for radio in form.mode %}<label class="s-mode" for="{{ radio.id_for_label }}">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+      </div>
+      {% for e in form.mode.errors %}<p class="err">{{ e }}</p>{% endfor %}
+    </fieldset>
+    <section class="p-section">
+      <div data-modes="count"{% if mode != "count" %} hidden{% endif %}>
+        {% include "portal/products/_field.html" with field=form.counted %}
+        <p class="s-hint">{% blocktranslate with n=v.on_hand %}The system shows {{ n }} on hand. Type what you count.{% endblocktranslate %}</p>
+      </div>
+      <div data-modes="add remove supplier"{% if mode == "count" %} hidden{% endif %}>
+        {% include "portal/products/_field.html" with field=form.qty %}
+        {% if v.reserved %}<p class="s-hint">{% blocktranslate with n=v.reserved %}{{ n }} are reserved by open orders and cannot be taken.{% endblocktranslate %}</p>{% endif %}
+      </div>
+      <div data-modes="add count"{% if mode == "remove" or mode == "supplier" %} hidden{% endif %}>
+        {% include "portal/products/_field.html" with field=form.unit_cost %}
+        {% if last_cost %}<p class="s-hint">{% blocktranslate with c=last_cost.unit_cost|money d=last_cost.received_on|date:"d/m/Y" %}Last cost {{ c }} on {{ d }}.{% endblocktranslate %} {% if last_cost.cost_includes_vat %}{% translate "incl. IVA" %}{% else %}{% translate "excl. IVA" %}{% endif %} · {% translate "When you count more than the system shows, this cost is used for the extra units." %}</p>{% endif %}
+      </div>
+      <div data-modes="remove"{% if mode != "remove" %} hidden{% endif %}>
+        {% include "portal/products/_field.html" with field=form.reason %}
+      </div>
+      <div data-modes="supplier"{% if mode != "supplier" %} hidden{% endif %}>
+        <div class="fld{% if form.supplier.errors %} has-error{% endif %}">
+          <label for="id_supplier">{% translate "Supplier" %}</label>
+          <select id="id_supplier" name="supplier"{% if form.supplier.errors %} aria-invalid="true" aria-describedby="id_supplier_err"{% endif %}>
+            <option value="">{% translate "Choose a supplier" %}</option>
+            {% for s in suppliers %}<option value="{{ s.id }}"{% if supplier_id == s.id %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+          </select>
+          <p class="help">{% translate "The units are taken from this supplier's lots, oldest first." %}</p>
+          {% if form.supplier.errors %}<p class="err" id="id_supplier_err">{% for e in form.supplier.errors %}{{ e }} {% endfor %}</p>{% endif %}
+        </div>
+        {% include "portal/products/_field.html" with field=form.credit_amount %}
+        <p class="s-hint">{% translate "Leave the credit empty to credit the cost of the units taken." %}</p>
+      </div>
+      {% include "portal/products/_field.html" with field=form.note %}
+    </section>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_body %}
+{% include "portal/stock/_picksheet.html" %}
+<script src="{% static 'portal/stock.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "Damaged stock" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+<div class="s-page">
+  <div class="p-head">
+    <h1 class="p-h1">{% translate "Damaged stock" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
+    {% if is_owner %}<div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:damaged_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Mark damaged" %}</span></a></div>{% endif %}
+  </div>
+  {% if is_owner %}
+  <section class="s-summary" aria-label="{% translate 'Cost at risk' %}">
+    <p class="s-summary-v">{{ at_risk|money }}</p>
+    <p class="s-summary-t">{% translate "at risk until it is written off or sent back" %}</p>
+  </section>
+  {% endif %}
+  <div id="p-list" class="p-list">
+  {% if rows %}
+    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results">
+      <ul id="s-rows" class="s-rows">{% include "portal/damaged/_rows.html" %}</ul>
+      {% include "portal/stock/_more.html" %}
+      {% include "portal/stock/_pager.html" %}
+    </div>
+  {% else %}
+    <div class="p-empty">
+      <h2 class="p-h2">{% translate "No damaged stock" %}</h2>
+      <p class="p-text">{% translate "Damaged units show up here." %}</p>
+    </div>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

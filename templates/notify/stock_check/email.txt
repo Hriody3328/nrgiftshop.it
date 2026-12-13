@@ -1,0 +1,5 @@
+{% extends "emails/base.txt" %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Controllo magazzino {{ date }}: dati incoerenti{% else %}Stock check {{ date }}: inconsistent data{% endif %}
+
+{% for p in problems %}- {{ p }}
+{% endfor %}{% if more %}{% if LANGUAGE_CODE == "it" %}... e altri {{ more }}{% else %}... and {{ more }} more{% endif %}
+{% endif %}{% endautoescape %}{% endblock %}

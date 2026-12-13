@@ -117,8 +117,14 @@ GROUPS: tuple[MenuGroup, ...] = (
             MenuItem("stock", _("Stock"), plan="plan-004", icon="stock", path="/portal/stock/"),
             MenuItem("purchases", _("Purchases"), plan="plan-004", path="/portal/purchases/"),
             MenuItem("suppliers", _("Suppliers"), plan="plan-004", path="/portal/suppliers/"),
-            MenuItem("adjustments", _("Adjustments"), OWNER_ONLY, plan="plan-004"),
-            MenuItem("damaged", _("Damaged stock"), plan="plan-004"),
+            MenuItem(
+                "adjustments",
+                _("Adjustments"),
+                OWNER_ONLY,
+                plan="plan-004",
+                path="/portal/adjustments/",
+            ),
+            MenuItem("damaged", _("Damaged stock"), plan="plan-004", path="/portal/damaged/"),
         ),
     ),
     MenuGroup(

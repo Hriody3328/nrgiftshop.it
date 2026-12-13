@@ -14,7 +14,7 @@ scroll window's dedupe key.
     </span>
     <span class="s-avail"><span class="s-big">{{ r.available }}</span>{% if r.state == "out" %}<span class="p-pill bad">{% translate "Sold out" %}</span>{% elif r.state == "low" %}<span class="p-pill warn">{% translate "Low" %}</span>{% elif r.state == "never" %}<span class="p-pill off">{% translate "Never stocked" %}</span>{% endif %}</span>
     <span class="s-meta">{% blocktranslate with oh=r.on_hand rs=r.reserved dm=r.damaged %}on hand {{ oh }} · reserved {{ rs }} · damaged {{ dm }}{% endblocktranslate %}</span>
-    {% if is_owner %}<span class="s-value">{% blocktranslate with v=r.value|money %}value {{ v }}{% endblocktranslate %}</span>{% endif %}
+    {% if is_owner %}<span class="s-value">{% blocktranslate with v=r.value|money %}value {{ v }}{% endblocktranslate %}{% if r.rate_jump %} <span class="p-pill warn s-rate-pill">{% if r.rate_jump.change_pct is None %}{% translate "rate up" %}{% else %}{% blocktranslate with p=r.rate_jump.change_pct %}rate ↑ {{ p }}%{% endblocktranslate %}{% endif %}</span>{% endif %}</span>{% endif %}
   </a>
 </li>
 {% endfor %}

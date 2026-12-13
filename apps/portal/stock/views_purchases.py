@@ -35,7 +35,7 @@ from apps.stock.selectors import purchases as selectors
 from apps.stock.services.purchase_edit import LineEdit, update_purchase
 from apps.stock.services.purchases import LineInput, receive_purchase, void_purchase
 
-from . import texts
+from . import rates, texts
 from .forms import (
     LineRow,
     PurchaseHeaderForm,
@@ -326,6 +326,7 @@ def purchase_new(request: HttpRequest) -> HttpResponse:
     if created:
         count = len(rows)
         pcs = sum(r.qty_value or 0 for r in rows)
+        _note_rate_jumps(request, purchase.pk, purchase.date)
         messages.success(
             request,
             ngettext(
@@ -338,6 +339,24 @@ def purchase_new(request: HttpRequest) -> HttpResponse:
     else:
         messages.info(request, _("Already saved."))
     return redirect(_detail_url(purchase.pk))
+
+
+def _note_rate_jumps(request: HttpRequest, purchase_id: int, purchase_date: Any) -> None:
+    """Owner only (S2): a note after saving when a new lot costs 10 % or more above the last one.
+    It carries a count, never an amount."""
+    if not is_owner(request):
+        return
+    jumps = rates.purchase_jumps(purchase_id, purchase_date)
+    if jumps:
+        messages.warning(
+            request,
+            ngettext(
+                "Rate up on %(n)d product: check its selling price on the stock page.",
+                "Rate up on %(n)d products: check their selling prices on the stock page.",
+                len(jumps),
+            )
+            % {"n": len(jumps)},
+        )
 
 
 # ---- find sheet and line fragments --------------------------------------------------------------
@@ -406,8 +425,9 @@ def purchase_detail(request: HttpRequest, purchase_id: int) -> HttpResponse:
     lines_qs = (selectors.lines_with_cost if show_money else selectors.lines_public)(purchase_id)
     voided = header["voided_at"] is not None
     # a voided purchase shows the lines its void took out, not those an earlier edit removed
+    jumps = rates.purchase_jumps(purchase_id, header["date"]) if owner and show_money else {}
     lines = [
-        dress(ln)
+        {**dress(ln), "rate_jump": jumps.get(ln["variant_id"])}
         for ln in lines_qs
         if ln["voided_at"] is None or (voided and ln["voided_at"] == header["voided_at"])
     ]

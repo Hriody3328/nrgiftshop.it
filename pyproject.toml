@@ -64,6 +64,7 @@ files = [
     "apps/*/selectors/*.py",
     "apps/stock/rules.py",
     "apps/stock/checks.py",
+    "apps/stock/tasks.py",
     "apps/stock/catalogue_hooks.py",
     "integrations",
 ]

@@ -1,0 +1,50 @@
+{% load i18n shop_format %}{% comment %}
+Rate change panel of the stock card. OWNER ONLY: the card view passes `rate` for the owner and None
+for everyone else, and the include is guarded, so staff pages carry none of this markup (S2).
+Context: `rate` (change, suggested, price_value, expected_price, error_lines, field_errors, stale),
+`card`, `price_url`, `product_url`.
+{% endcomment %}{% with c=rate.change %}
+<section class="p-section s-rates" aria-labelledby="rates-h" id="s-rates" tabindex="-1">
+  <h2 class="p-h2" id="rates-h">{% translate "Rate change" %}</h2>
+  {% if rate.stale %}<div class="p-alert" role="alert" id="s-rates-alert"><p>{% for line in rate.error_lines %}{{ line }} {% endfor %}{% translate "Nothing was saved." %} <a href="{% url 'portal:stock_card' variant_id=card.variant_id %}">{% translate "Reload the latest version" %}</a></p></div>
+  {% elif rate.error_lines %}<div class="p-alert" role="alert" id="s-rates-alert">{% for line in rate.error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  {% if not c %}
+    <p class="s-hint">{% translate "Two purchases are needed to compare rates." %}</p>
+  {% elif not c.comparable %}
+    <p class="s-hint">{% translate "Different IVA mode: not comparable." %}</p>
+  {% else %}
+  <table class="s-ratetab">
+    <caption class="s-sr">{% translate "Old lot against the new lot" %}</caption>
+    <thead><tr><th scope="col"><span class="s-sr">{% translate "Item" %}</span></th><th scope="col">{% translate "Old" %}<small>{{ c.old.received_on|date:"d/m/y" }}</small></th><th scope="col">{% translate "New" %}<small>{{ c.new.received_on|date:"d/m/y" }}</small></th></tr></thead>
+    <tbody>
+      <tr><th scope="row">{% translate "Unit cost" %}</th><td>{{ c.old.unit_cost|money }}</td><td>{{ c.new.unit_cost|money }}</td></tr>
+      <tr><th scope="row">{% translate "Change" %}</th><td>—</td><td>{% if c.change_pct is None %}—{% else %}<span class="{% if c.jump %}s-up{% endif %}">{{ c.change_pct|stringformat:"+.1f" }}%</span>{% endif %}</td></tr>
+      <tr><th scope="row">{% translate "Selling price" %}</th><td colspan="2">{% if c.price is None %}—{% else %}{{ c.price|money }}{% endif %}</td></tr>
+      <tr><th scope="row">{% translate "Profit per unit" %}</th><td>{% if c.old.profit is None %}—{% else %}{{ c.old.profit|money }}{% endif %}</td><td>{% if c.new.profit is None %}—{% else %}{{ c.new.profit|money }}{% endif %}</td></tr>
+      <tr><th scope="row">{% translate "Margin" %}</th><td>{% if c.old.margin is None %}—{% else %}{{ c.old.margin }}%{% endif %}</td><td>{% if c.new.margin is None %}—{% else %}{{ c.new.margin }}%{% endif %}</td></tr>
+      <tr><th scope="row">{% translate "Left in lot" %}</th><td>{{ c.old.qty_left }}</td><td>{{ c.new.qty_left }}</td></tr>
+    </tbody>
+  </table>
+  <p class="s-hint">{% if c.new.cost_includes_vat %}{% translate "Costs include IVA." %}{% else %}{% translate "Costs exclude IVA." %}{% endif %}</p>
+  {% endif %}
+  {% if c %}
+    {% if c.price is None %}
+    <p class="s-hint">{% translate "Set a price on the product page" %} · <a href="{{ product_url }}">{% translate "Edit" %}</a></p>
+    {% elif c.price_changed_on and not rate.field_errors and not rate.error_lines %}
+    <p class="s-hint">{% blocktranslate with d=c.price_changed_on|date:"d/m/y" %}Price updated on {{ d }}.{% endblocktranslate %}</p>
+    {% elif rate.suggested or rate.field_errors or rate.error_lines %}
+    <form class="s-price-form p-form" method="post" action="{{ price_url }}" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="expected_price" value="{{ rate.expected_price }}">
+      {% if rate.suggested %}<p class="s-hint">{% blocktranslate with p=rate.suggested|money %}Suggested price {{ p }} keeps the old margin.{% endblocktranslate %}</p>{% endif %}
+      <div class="fld{% if rate.field_errors %} has-error{% endif %}">
+        <label for="s-price">{% translate "New price (€)" %}</label>
+        <input id="s-price" type="text" name="price" value="{{ rate.price_value }}" inputmode="decimal" autocomplete="off" maxlength="14" enterkeyhint="done"{% if rate.field_errors %} aria-invalid="true" aria-describedby="s-price-err"{% endif %}>
+        {% if rate.field_errors %}<p class="err" id="s-price-err">{% for e in rate.field_errors %}{{ e }} {% endfor %}</p>{% endif %}
+      </div>
+      <button type="submit" class="btn btn-primary s-apply">{% translate "Set price" %}</button>
+    </form>
+    {% endif %}
+  {% endif %}
+</section>
+{% endwith %}

@@ -63,6 +63,11 @@ class DuplicateEntryError(StockError):
     """The `entry_key` belongs to another user's purchase. -> 409"""
 
 
+class AlreadySavedError(StockError):
+    """The one-time `batch` of this request already wrote its movements (a replayed POST).
+    Nothing was written this time. The portal shows "Already saved". -> 409"""
+
+
 class LockOrderError(RuntimeError):
     """Programming error: stock rows were locked out of the global order (see `lock_stock`)."""
 

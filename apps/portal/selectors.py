@@ -10,6 +10,8 @@ REGISTRY: dict[str, frozenset[str]] = {
     "stock.per_page": frozenset(PER_PAGE_CHOICES),
     "purchases.per_page": frozenset(PER_PAGE_CHOICES),
     "suppliers.per_page": frozenset(PER_PAGE_CHOICES),
+    "adjustments.per_page": frozenset(PER_PAGE_CHOICES),
+    "damaged.per_page": frozenset(PER_PAGE_CHOICES),
     "products.edit_layout": frozenset(
         {"page", "form"}
     ),  # edit screen: shop-page look or plain form
@@ -20,6 +22,8 @@ DEFAULTS: dict[str, str] = {
     "stock.per_page": "20",
     "purchases.per_page": "20",
     "suppliers.per_page": "20",
+    "adjustments.per_page": "20",
+    "damaged.per_page": "20",
     "products.edit_layout": "page",
 }
 

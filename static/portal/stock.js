@@ -198,3 +198,92 @@
 
   refreshTotals();
 })();
+
+/* Owner screens (plan-004 Build B): the product picker sheet, the adjustment mode panes and the
+   credit prefill of "To supplier". Markup: templates/portal/{adjustments,damaged,stock}/. */
+(function () {
+  "use strict";
+
+  /* ---- product picker sheet ---- */
+  const page = document.querySelector("[data-pick-page]");
+  const sheet = document.getElementById("pfind");
+  if (page && sheet) {
+    let opener = null;
+
+    const setOpen = (open) => {
+      sheet.hidden = !open;
+      document.body.classList.toggle("s-noscroll", open);
+      if (open) {
+        const input = sheet.querySelector("[data-pfind-input]");
+        if (input) input.focus();
+      } else if (opener && document.contains(opener)) {
+        opener.focus({ preventScroll: true });
+      }
+    };
+
+    document.addEventListener("click", (e) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (!t) return;
+      const open = t.closest("[data-pfind-open]");
+      if (open) { opener = open; setOpen(true); return; }
+      if (t.closest("[data-pfind-close]")) setOpen(false);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (sheet.hidden) return;
+      if (e.key === "Escape") { e.preventDefault(); setOpen(false); return; }
+      if (e.key !== "Tab") return;
+      const items = Array.from(
+        sheet.querySelectorAll("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])")
+      ).filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+      if (!items.length) { e.preventDefault(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!sheet.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+  }
+
+  /* ---- adjustment modes: show the panes of the chosen mode ---- */
+  const modeForm = document.querySelector("[data-mode-form]");
+  if (modeForm) {
+    const panes = Array.from(modeForm.querySelectorAll("[data-modes]"));
+    const apply = () => {
+      const picked = modeForm.querySelector("input[name=mode]:checked");
+      const mode = picked ? picked.value : "count";
+      panes.forEach((pane) => { pane.hidden = !pane.dataset.modes.split(" ").includes(mode); });
+    };
+    modeForm.addEventListener("change", (e) => {
+      if (e.target instanceof Element && e.target.matches("input[name=mode]")) apply();
+    });
+    apply();
+  }
+
+  /* ---- "To supplier": the hint shows units x unit cost; the field itself stays empty ---- */
+  const creditForm = document.querySelector("[data-credit-form]");
+  if (creditForm) {
+    const qty = creditForm.querySelector("input[name=qty]");
+    const hint = creditForm.querySelector("[data-credit-amount]");
+    const unit = /^(\d+)(?:\.(\d{1,2}))?$/.exec(creditForm.dataset.unitCost || "");
+    if (qty && hint && unit) {
+      const unitCents = Number(unit[1]) * 100 + Number(((unit[2] || "") + "00").slice(0, 2));
+      qty.addEventListener("input", () => {
+        const n = /^\d{1,5}$/.test(qty.value) ? Number(qty.value) : null;
+        if (n === null) return;
+        const cents = n * unitCents;
+        hint.textContent = "€" + Math.floor(cents / 100).toLocaleString("en-US") + "." + String(cents % 100).padStart(2, "0");
+      });
+    }
+  }
+})();
+
+(function () {
+  /* after a refused save the message is read out and brought into view */
+  const alertBox = document.querySelector("#s-rates-alert");
+  if (alertBox) {
+    alertBox.setAttribute("tabindex", "-1");
+    alertBox.scrollIntoView({ block: "center" });
+    alertBox.focus({ preventScroll: true });
+  }
+})();

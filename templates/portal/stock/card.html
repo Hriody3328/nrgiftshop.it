@@ -19,7 +19,12 @@
   {% endif %}
   {% include "portal/stock/_numbers.html" %}
   <p class="s-reorder">{% blocktranslate with n=card.threshold %}Reorder level {{ n }}{% endblocktranslate %} · <a href="{{ product_url }}">{% translate "Edit" %}</a></p>
-  {% if is_owner %}<p class="s-owner-value">{% blocktranslate with v=value|money %}Stock value at cost {{ v }}{% endblocktranslate %}</p>{% endif %}
+  {% if is_owner %}<p class="s-owner-value">{% blocktranslate with v=value|money %}Stock value at cost {{ v }}{% endblocktranslate %}</p>
+  <div class="s-actions s-card-acts">
+    <a class="btn btn-line" href="{% url 'portal:adjustment_new' %}?variant={{ card.variant_id }}">{% translate "Adjust" %}</a>
+    <a class="btn btn-line" href="{% url 'portal:damaged_new' %}?variant={{ card.variant_id }}">{% translate "Mark damaged" %}</a>
+  </div>
+  {% include "portal/stock/_rates.html" %}{% endif %}
   <section class="p-section">
     <h2 class="p-h2">{% translate "Lots" %}</h2>
     {% include "portal/stock/_lots.html" %}
