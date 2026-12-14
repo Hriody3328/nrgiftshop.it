@@ -1,3 +1,5 @@
+import os
+
 from .base import *  # noqa: F403
 from .base import env
 
@@ -7,6 +9,10 @@ ALLOWED_HOSTS = ["testserver", "localhost"]
 DATABASES = {
     "default": env.db("DATABASE_URL", default="postgres://nrgift:nrgift@localhost:5432/nrgift_dev")
 }
+# Parallel local runs (several agents at once) each set their own TEST_DB_NAME, so they do not
+# drop each other's test database. Unset: Django's default "test_<name>".
+if _test_db_name := os.environ.get("TEST_DB_NAME", ""):  # local test knob, not a deploy setting
+    DATABASES["default"]["TEST"] = {"NAME": _test_db_name}
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 MAILERS = {"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}}
 STORAGES = {

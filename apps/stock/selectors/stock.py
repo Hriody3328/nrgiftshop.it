@@ -6,7 +6,7 @@ Public functions select no cost column. `*_with_cost` functions are for the owne
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from django.db.models import (
     Count,
@@ -430,8 +430,40 @@ def low_stock(limit: int | None = None) -> list[LowRow]:
     return out
 
 
+# ---- public view ---------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PublicStock:
+    """What a customer may learn: a state, and the number only when it is `low`."""
+
+    state: Literal["ok", "low", "out"]
+    available_hint: int | None
+
+
+def public_variant_stock(variant_ids: Iterable[int]) -> dict[int, PublicStock]:
+    """State per variant in one query. `never` (nothing ever received) counts as `out`; the
+    exact number is given only for `low` (S5). Unknown ids are left out."""
+    rows = (
+        _annotated()
+        .filter(pk__in=list(variant_ids))
+        .values_list("pk", "available_n", "low_stock_threshold", "ever_stocked")
+    )
+    out: dict[int, PublicStock] = {}
+    for pk, available, threshold, ever in rows:
+        state = rules.stock_state(available, threshold, ever)
+        if state == "low":
+            out[pk] = PublicStock("low", max(available, 0))
+        elif state == "ok":
+            out[pk] = PublicStock("ok", None)
+        else:
+            out[pk] = PublicStock("out", None)
+    return out
+
+
 __all__ = [
     "LowRow",
+    "PublicStock",
     "StockCard",
     "StockTotals",
     "add_state",
@@ -444,6 +476,7 @@ __all__ = [
     "low_stock_count",
     "movements",
     "movements_with_notes",
+    "public_variant_stock",
     "stock_card",
     "stock_list",
     "stock_list_with_cost",

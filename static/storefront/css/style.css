@@ -42,7 +42,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .btn-line { border: 1px solid var(--line); background: #fff; }
 .btn-line:hover { border-color: var(--ink); }
 .btn-block { width: 100%; }
-.link { color: var(--red); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.link { color: var(--red); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; } /* 44 px tap target */
 .link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- top bar & header ---------- */
@@ -245,7 +245,8 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 
 /* ---------- shop page ---------- */
 .page-head { padding: 36px 0 8px; }
-.crumbs { font-size: 13px; color: var(--muted); display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.crumbs { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 4px 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.crumbs a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; } /* 44 px tap target */
 .crumbs a:hover { color: var(--red); }
 .page-head h1 { font-size: clamp(30px, 3vw, 42px); }
 .toolbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 18px 0; border-bottom: 1px solid var(--line); margin-bottom: 28px; flex-wrap: wrap; }
@@ -308,6 +309,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .maker b { display: block; font-weight: 500; }
 .maker span { font-size: 13px; color: var(--muted); }
 .contact { display: grid; grid-template-columns: 1fr 1.2fr; gap: 48px; }
+.contact.solo { grid-template-columns: minmax(0, 720px); justify-content: center; }
 .cinfo { display: grid; gap: 14px; align-content: start; }
 .cbox { border: 1px solid var(--line); border-radius: var(--r); padding: 20px; display: flex; gap: 14px; }
 .cbox .ic { width: 44px; height: 44px; border-radius: 50%; background: var(--gold-l); color: var(--red); display: grid; place-items: center; flex-shrink: 0; }
@@ -366,7 +368,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
   .density { display: none; }
   .gallery { grid-template-columns: 1fr; }
   .thumbs { grid-auto-flow: column; grid-template-columns: repeat(auto-fill, 64px); order: 2; }
-  .pc-add { width: 34px; height: 34px; }
+  .pc-add { width: 44px; height: 44px; }
   .frow { grid-template-columns: 1fr; }
   .stats { gap: 24px; }
   .topbar { font-size: 12px; }

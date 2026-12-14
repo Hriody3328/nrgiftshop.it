@@ -1,15 +1,44 @@
-{% load static i18n %}
+{% load static i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}
 <footer class="footer"><div class="wrap">
-  <div class="f-grid u-mt-56">
-    <div class="f-brand"><img src="{% static 'storefront/img/logo.jpg' %}" alt="NR Gift Shop Firenze" width="96" height="96" loading="lazy"><p>{% translate "Italian gifts hand-picked and wrapped in our shop in Florence, shipped across Italy." %}</p></div>
-    <div><h5>{% translate "Shop" %}</h5><ul><li><a href="#">{% translate "All products" %}</a></li><li><a href="#">{% translate "Gift boxes" %}</a></li><li><a href="#">{% translate "New arrivals" %}</a></li></ul></div>
-    <div><h5>{% translate "Occasions" %}</h5><ul><li><a href="#">{% translate "Birthday" %}</a></li><li><a href="#">{% translate "Anniversary" %}</a></li><li><a href="#">{% translate "Graduation" %}</a></li></ul></div>
-    <div><h5>{% translate "Help" %}</h5><ul><li><a href="#">{% translate "Shipping" %}</a></li><li><a href="#">{% translate "Returns and refunds" %}</a></li><li><a href="#">{% translate "Contact" %}</a></li></ul></div>
-    <div><h5>{% translate "The shop" %}</h5><ul><li>Via Esempio 12</li><li>50123 Firenze</li><li>{% translate "Tue–Sat 10:00–19:30" %}</li><li><a href="tel:+390550000000">+39 055 000 0000</a></li></ul></div>
+  <div class="f-grid">
+    <div class="f-brand"><img src="{% static 'storefront/img/logo.jpg' %}" alt="NR Gift Shop Firenze" width="96" height="96" loading="lazy"><p>{% translate "Italian gifts hand-picked and wrapped in our shop in Florence, shipped across Italy." %}</p>
+      {% if sf.shop.instagram_url or sf.shop.facebook_url %}
+      <p class="f-social">
+        {% if sf.shop.instagram_url %}<a href="{{ sf.shop.instagram_url }}" rel="noopener" target="_blank">Instagram</a>{% endif %}
+        {% if sf.shop.facebook_url %}<a href="{{ sf.shop.facebook_url }}" rel="noopener" target="_blank">Facebook</a>{% endif %}
+      </p>
+      {% endif %}
+    </div>
+    {# at most 5 links per column, then a "View all" link (owner request 2026-12-14) #}
+    <details class="fg" open><summary><h5>{% translate "Shop" %}</h5></summary><ul>
+      {% for c in sf.categories|slice:":4" %}<li><a href="{% url 'storefront:shop' %}?cat={{ c.slug }}">{{ c|tr:"name" }}</a></li>{% endfor %}
+      <li><a href="{% url 'storefront:shop' %}?new=1">{% translate "New arrivals" %}</a></li>
+      <li class="f-more"><a href="{% url 'storefront:shop' %}">{% translate "View all" %} <span aria-hidden="true">→</span></a></li>
+    </ul></details>
+    {% if sf.occasions %}
+    <details class="fg" open><summary><h5>{% translate "Occasions" %}</h5></summary><ul>
+      {% for o in sf.occasions|slice:":5" %}<li><a href="{% url 'storefront:shop' %}?occ={{ o.slug }}">{{ o|tr:"name" }}</a></li>{% endfor %}
+      {% if sf.occasions|length > 5 %}<li class="f-more"><a href="{% url 'storefront:shop' %}">{% translate "View all" %} <span aria-hidden="true">→</span></a></li>{% endif %}
+    </ul></details>
+    {% endif %}
+    <details class="fg" open><summary><h5>{% translate "Help" %}</h5></summary><ul>
+      <li><a href="{% url 'storefront:contact' %}">{% translate "Contact" %}</a></li>
+      <li><a href="{% url 'storefront:contact' %}">{% translate "Corporate gifts" %}</a></li>
+      <li><a href="{% url 'storefront:about' %}">{% translate "About us" %}</a></li>
+      <li><a href="{% url 'storefront:wishlist' %}">{% translate "Wishlist" %}</a></li>
+    </ul></details>
+    {% with hours=sf.shop|tr:"opening_hours" %}{% if sf.address_lines or hours or sf.shop.phone or sf.whatsapp_digits or sf.shop.email %}
+    <details class="fg" open><summary><h5>{% translate "The shop" %}</h5></summary><ul>
+      {% for line in sf.address_lines %}<li>{{ line }}</li>{% endfor %}
+      {% if hours %}<li>{{ hours|linebreaksbr }}</li>{% endif %}
+      {% if sf.shop.phone %}<li><a href="tel:{{ sf.phone_href }}">{{ sf.shop.phone }}</a></li>{% endif %}
+      {% if sf.whatsapp_digits %}<li><a href="https://wa.me/{{ sf.whatsapp_digits }}" rel="noopener">WhatsApp</a></li>{% endif %}
+      {% if sf.shop.email %}<li><a href="mailto:{{ sf.shop.email }}">{{ sf.shop.email }}</a></li>{% endif %}
+    </ul></details>
+    {% endif %}{% endwith %}
   </div>
   <div class="f-legal">
-    <span>© 2026 NR Gift Shop Firenze · P.IVA 00000000000</span>
-    <span><a href="#">Privacy</a> · <a href="#">Cookie</a> · <a href="#">{% translate "Terms of sale" %}</a></span>
-    <div class="pay"><span>VISA</span><span>Mastercard</span><span>PayPal</span></div>
+    <span>© {% now "Y" %} {{ sf.shop.shop_name }}{% if sf.shop.vat_number %} · P.IVA {{ sf.shop.vat_number }}{% endif %}</span>
+    <span><a href="{% url 'storefront:privacy' %}">Privacy</a></span>
   </div>
 </div></footer>

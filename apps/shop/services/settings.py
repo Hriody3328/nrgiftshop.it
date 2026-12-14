@@ -31,7 +31,12 @@ from ..models import (
     RefusedDeposit,
     ShopSettings,
 )
-from ..validators import normalize_phone, normalize_vat_number
+from ..validators import (
+    check_social_url,
+    normalize_phone,
+    normalize_vat_number,
+    normalize_whatsapp,
+)
 from ._common import (
     Errors,
     add_error,
@@ -112,6 +117,15 @@ def _clean_shop_info(raw: dict[str, str]) -> dict[str, str]:
         out["phone"] = normalize_phone(raw["phone"])
     except ValueError as exc:
         add_error(errors, "phone", str(exc))
+    try:
+        out["whatsapp"] = normalize_whatsapp(raw["whatsapp"])
+    except ValueError as exc:
+        add_error(errors, "whatsapp", str(exc))
+    for network in ("instagram", "facebook"):
+        try:
+            out[f"{network}_url"] = check_social_url(raw[f"{network}_url"], network)
+        except ValueError as exc:
+            add_error(errors, f"{network}_url", str(exc))
     cap = (raw["address_cap"] or "").strip()
     if cap and not re.fullmatch(r"[0-9]{5}", cap):
         add_error(errors, "address_cap", "The CAP is 5 digits.")
@@ -148,6 +162,9 @@ def update_shop_info(
     email: str = "",
     opening_hours_it: str = "",
     opening_hours_en: str = "",
+    whatsapp: str = "",
+    instagram_url: str = "",
+    facebook_url: str = "",
     logo: IO[bytes] | None = None,
     clear_logo: bool = False,
 ) -> ShopSettings:
@@ -166,6 +183,9 @@ def update_shop_info(
             "email": email,
             "opening_hours_it": opening_hours_it,
             "opening_hours_en": opening_hours_en,
+            "whatsapp": whatsapp,
+            "instagram_url": instagram_url,
+            "facebook_url": facebook_url,
         }
     )
     logo_bytes = _process_logo(logo) if logo is not None else None  # slow: outside the lock

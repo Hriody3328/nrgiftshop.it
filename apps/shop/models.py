@@ -9,6 +9,7 @@ from django.utils import timezone
 
 CAP_REGEX = r"^[0-9]{5}$"
 VAT_REGEX = r"^[0-9]{11}$"
+WHATSAPP_REGEX = r"^\+?[0-9]{8,15}$"
 MIN_DEPOSIT_WHEN_B = Decimal("1.00")  # owner question 9 (default): PayPal cannot charge EUR 0
 
 
@@ -48,6 +49,9 @@ class ShopSettings(models.Model):
     opening_hours_it = models.CharField(max_length=500, blank=True)
     opening_hours_en = models.CharField(max_length=500, blank=True)
     logo = models.ImageField(upload_to=logo_path, max_length=200, null=True, blank=True)
+    whatsapp = models.CharField(max_length=16, blank=True, default="")
+    instagram_url = models.CharField(max_length=200, blank=True, default="")
+    facebook_url = models.CharField(max_length=200, blank=True, default="")
     shop_info_updated_at = models.DateTimeField(default=timezone.now)
 
     # Shipping
@@ -90,6 +94,10 @@ class ShopSettings(models.Model):
             models.CheckConstraint(
                 condition=Q(vat_number="") | Q(vat_number__regex=VAT_REGEX),
                 name="shop_settings_vat_format",
+            ),
+            models.CheckConstraint(
+                condition=Q(whatsapp="") | Q(whatsapp__regex=WHATSAPP_REGEX),
+                name="shop_settings_whatsapp_format",
             ),
             models.CheckConstraint(
                 condition=Q(address_cap="") | Q(address_cap__regex=CAP_REGEX),

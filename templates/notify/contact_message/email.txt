@@ -1,0 +1,9 @@
+{% extends "emails/base.txt" %}{% block content %}{% autoescape off %}Nuovo messaggio dal sito #{{ id }}
+
+Nome: {{ name }}
+Email: {{ email }}
+{% if phone %}Telefono: {{ phone }}
+{% endif %}Ricevuto: {{ sent_at }}
+
+Messaggio:
+{{ message }}{% endautoescape %}{% endblock %}

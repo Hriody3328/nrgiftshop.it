@@ -1,0 +1,24 @@
+{% load i18n %}
+<div class="pdp-gallery{% if page.images|length < 2 %} single{% endif %}" data-gallery data-start="{{ page.main_index }}">
+  {% if page.images|length > 1 %}
+  <div class="pdp-thumbs">
+    {% for img in page.images %}
+    <a href="#pimg-{{ forloop.counter0 }}" class="pdp-thumb{% if forloop.counter0 == page.main_index %} on{% endif %}" data-thumb="{{ forloop.counter0 }}" aria-label="{% blocktranslate with n=forloop.counter total=page.images|length %}Photo {{ n }} of {{ total }}{% endblocktranslate %}"><img src="{{ img.thumb_url }}" alt="" loading="lazy" decoding="async" width="480" height="600"></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="main-img pdp-main">
+    {% if page.images %}
+    <div class="pdp-strip" data-strip>
+      {% for img in page.images %}
+      <div class="pdp-slide" id="pimg-{{ forloop.counter0 }}">
+        <img src="{{ img.thumb_url }}"{% if img.width > 480 %} srcset="{{ img.thumb_url }} 480w, {{ img.image_url }} {{ img.width }}w" sizes="(min-width:960px) 50vw, 100vw"{% endif %} alt="{{ img.alt }}" width="480" height="600" decoding="async"{% if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="pdp-ph" role="img" aria-label="{{ page.name }}"></div>
+    {% endif %}
+    {% if page.sold_out %}<span class="pc-ribbon">{% translate "Sold out" %}</span>{% endif %}
+  </div>
+</div>

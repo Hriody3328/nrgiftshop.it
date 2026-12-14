@@ -1,0 +1,18 @@
+{% load i18n %}{% comment %}Toolbar above the grid. Lives inside the filter form, so the sort select is part of it.{% endcomment %}
+<div class="shop-top">
+  <button type="button" class="btn btn-line ftoggle" data-open-filters aria-controls="shop-side" aria-expanded="false">{% translate "Filters" %}<span id="filter-badge" class="fbadge">{% if query.active_filters %}({{ query.active_filters }}){% endif %}</span></button>
+  <div class="r">
+    <label class="sr" for="shop-sort">{% translate "Sort by" %}</label>
+    <select class="sel" id="shop-sort" name="sort">
+      <option value="featured"{% if query.sort == "featured" %} selected{% endif %}>{% translate "Featured" %}</option>
+      <option value="best"{% if query.sort == "best" %} selected{% endif %}>{% translate "Best sellers" %}</option>
+      <option value="new"{% if query.sort == "new" %} selected{% endif %}>{% translate "Newest" %}</option>
+      <option value="price"{% if query.sort == "price" %} selected{% endif %}>{% translate "Price: low to high" %}</option>
+      <option value="-price"{% if query.sort == "-price" %} selected{% endif %}>{% translate "Price: high to low" %}</option>
+    </select>
+    <div class="density" role="group" aria-label="{% translate 'Products per row' %}" data-density>
+      <button type="button" data-cols="5" aria-pressed="true">5</button>
+      <button type="button" data-cols="6" aria-pressed="false">6</button>
+    </div>
+  </div>
+</div>

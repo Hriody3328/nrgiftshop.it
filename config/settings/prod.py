@@ -7,6 +7,7 @@ from .base import *  # noqa: F403
 from .base import PICKUP_PIN_KEY_DEFAULT, SENTRY_DSN, SITE_URL, env
 
 DEBUG = False
+IS_PRODUCTION = True  # dev-only tools (seed_demo_stock) refuse to run here
 
 _REQUIRED = (
     "SECRET_KEY",

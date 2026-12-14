@@ -210,6 +210,36 @@ def test_t8_shop_info_normalisation_and_log(shop, owner):
     assert "logo" not in entry.data["changes"]
 
 
+def test_social_fields_save_normalise_and_log_one_row(shop, owner):
+    row = _info(
+        owner,
+        shop,
+        whatsapp="+39 333-123 4567",
+        instagram_url="https://www.instagram.com/nrgift",
+        facebook_url="https://facebook.com/nrgift",
+    )
+    assert row.whatsapp == "+393331234567"
+    assert row.instagram_url == "https://www.instagram.com/nrgift"
+    assert row.facebook_url == "https://facebook.com/nrgift"
+    entry = _log("shop").get()
+    assert entry.data["changes"]["whatsapp"] == ["", "+393331234567"]
+    assert entry.data["changes"]["facebook_url"] == ["", "https://facebook.com/nrgift"]
+    stamp = row.shop_info_updated_at
+    again = _info(
+        owner,
+        row,
+        whatsapp="+393331234567",
+        instagram_url="https://www.instagram.com/nrgift",
+        facebook_url="https://facebook.com/nrgift",
+    )
+    assert _log("shop").count() == 1 and again.shop_info_updated_at == stamp
+
+
+def test_old_callers_without_social_args_keep_working(shop, owner):
+    row = _info(owner, shop)
+    assert (row.whatsapp, row.instagram_url, row.facebook_url) == ("", "", "")
+
+
 def test_t8_update_fields_are_per_section(shop, owner, payments_input):
     """A payments save never rewrites shop-info columns (a stale object cannot clobber them)."""
     ShopSettings.objects.filter(pk=1).update(shop_name="Changed elsewhere")
@@ -419,6 +449,12 @@ def test_t12_logo_file_removed_when_the_transaction_fails(shop, owner, make_uplo
         ({"address_province": "FIR"}, "address_province"),
         ({"phone": "12"}, "phone"),
         ({"email": "nope"}, "email"),
+        ({"whatsapp": "1234567"}, "whatsapp"),
+        ({"whatsapp": "+39 333 abc"}, "whatsapp"),
+        ({"instagram_url": "http://instagram.com/nr"}, "instagram_url"),
+        ({"instagram_url": "https://evil.example/instagram.com"}, "instagram_url"),
+        ({"facebook_url": "https://instagram.com/nr"}, "facebook_url"),
+        ({"facebook_url": "https://facebook.com.evil.test/nr"}, "facebook_url"),
         ({"opening_hours_it": "\n".join(["x"] * 11)}, "opening_hours_it"),
         ({"opening_hours_en": "x" * 501}, "opening_hours_en"),
     ],

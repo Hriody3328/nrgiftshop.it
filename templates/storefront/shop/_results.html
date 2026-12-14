@@ -1,0 +1,10 @@
+{% load i18n %}{% comment %}
+Count + grid + "Show more": the content of #shop-results. For an htmx filter request (`oob`) the
+counts, badge and button label follow as out-of-band elements.
+{% endcomment %}<p class="count" id="shop-count" role="status" aria-live="polite">{% blocktranslate count n=result.total %}{{ n }} product{% plural %}{{ n }} products{% endblocktranslate %}{% if query.q %} · {% blocktranslate with q=query.q %}for “{{ q }}”{% endblocktranslate %}{% endif %}</p>
+{% if result.cards %}
+<div class="grid" id="shop-grid">{% include "storefront/shop/_grid_page.html" %}</div>
+{% else %}
+<div class="noresults"><h3>{% translate "No products found" %}</h3><p>{% translate "Try fewer filters or a different search." %}</p><a class="btn btn-line" href="{% url 'storefront:shop' %}">{% translate "Clear filters" %}</a></div>
+{% endif %}
+{% if oob %}{% include "storefront/shop/_facet_oob.html" %}{% endif %}

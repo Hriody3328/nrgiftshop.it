@@ -131,6 +131,29 @@ class ShopInfoForm(StampedForm):
         required=False,
         widget=forms.EmailInput(attrs={"inputmode": "email", "autocapitalize": "off"}),
     )
+    whatsapp = forms.CharField(
+        label=_("WhatsApp number"),
+        max_length=30,
+        required=False,
+        help_text=_("With the country code, for example +39 333 1234567."),
+        widget=forms.TextInput(attrs={"type": "tel", "inputmode": "tel", "autocomplete": "off"}),
+    )
+    instagram_url = forms.CharField(
+        label=_("Instagram link"),
+        max_length=200,
+        required=False,
+        widget=forms.URLInput(
+            attrs={"inputmode": "url", "autocomplete": "off", "autocapitalize": "off"}
+        ),
+    )
+    facebook_url = forms.CharField(
+        label=_("Facebook link"),
+        max_length=200,
+        required=False,
+        widget=forms.URLInput(
+            attrs={"inputmode": "url", "autocomplete": "off", "autocapitalize": "off"}
+        ),
+    )
     opening_hours_it = forms.CharField(
         label=_("Opening hours (Italian)"),
         max_length=2000,
@@ -160,6 +183,9 @@ class ShopInfoForm(StampedForm):
         "address_province",
         "phone",
         "email",
+        "whatsapp",
+        "instagram_url",
+        "facebook_url",
         "opening_hours_it",
         "opening_hours_en",
     ]

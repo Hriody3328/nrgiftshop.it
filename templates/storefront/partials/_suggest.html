@@ -1,0 +1,6 @@
+{% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}{% comment %}
+Live search rows for the header popover (the response of search_suggest). Context: `cards`, `q`.
+{% endcomment %}{% if cards %}<div role="listbox" aria-label="{% translate 'Search results' %}">
+{% for sc in cards %}<a role="option" aria-selected="false" href="{% url 'storefront:product' sc.slug %}">{% if sc.card.image_url %}<img src="{{ sc.card.thumb_url|default:sc.card.image_url }}" alt="" width="44" height="44" loading="lazy">{% endif %}<span><b>{{ sc.card.name }}</b><small>{% if sc.sold_out %}{% translate "Sold out" %}{% elif sc.card.price_from is not None %}{% if sc.card.price_varies %}{% translate "from" %} {% endif %}{{ sc.card.price_from|money:LANGUAGE_CODE }}{% endif %}</small></span></a>
+{% endfor %}<a role="option" aria-selected="false" href="{% url 'storefront:shop' %}?q={{ q|urlencode }}"><span><b>{% translate "See all results" %}</b><small>{% blocktranslate %}for “{{ q }}”{% endblocktranslate %}</small></span></a>
+</div>{% else %}<div class="none" role="status">{% translate "No results" %}</div>{% endif %}

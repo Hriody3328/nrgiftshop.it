@@ -1,0 +1,11 @@
+{% load i18n %}
+{% for option in page.options %}
+<div class="pdp-opt" role="group" aria-label="{{ option.name }}">
+  <span class="pdp-opt-name">{{ option.name }}</span>
+  <div class="chips">
+    {% for chip in option.chips %}
+    <a class="chip{% if chip.selected %} on{% endif %}{% if chip.sold_out %} out{% endif %}" href="?v={{ chip.target_id }}" data-chip data-pos="{{ option.position }}" data-value="{{ chip.value_id }}"{% if chip.selected %} aria-current="true"{% endif %}>{{ chip.label }}{% if chip.sold_out %} <small>{% translate "Sold out" %}</small>{% endif %}</a>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}

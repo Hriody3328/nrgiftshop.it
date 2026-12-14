@@ -45,3 +45,83 @@
 /* desktop nav: 44 px tap height without changing the demo look */
 .hnav { align-items: center; }
 .hnav a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; }
+
+/* top bar: one line, ellipsis */
+.topbar { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* no-JS / JS helpers (storefront.js sets html.js) */
+.js-only { display: none; }
+html.js .js-only { display: block; }
+html.js .nojs-only { display: none; }
+
+/* language switch: one form per language, laid out as one pill */
+.lang form { margin: 0; display: inline-flex; }
+
+/* Negozio dropdown (desktop). Works with hover and keyboard focus; storefront.js adds click toggle. */
+.dd-wrap { position: relative; display: flex; align-items: center; }
+.dd-btn { width: 44px; height: 44px; display: grid; place-items: center; margin-left: -10px; color: var(--muted); }
+.dd-btn svg { width: 18px; height: 18px; transition: transform .2s; }
+.dd-wrap.open .dd-btn svg { transform: rotate(180deg); }
+.dd { display: none; position: absolute; top: 100%; left: -12px; z-index: 45; min-width: 240px; max-height: 70vh; overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 8px; }
+.dd-wrap:hover .dd, .dd-wrap:focus-within .dd, .dd-wrap.open .dd { display: grid; }
+.hnav .dd a { justify-content: flex-start; padding: 0 12px; border: 0; border-radius: var(--r-s); font-weight: 400; }
+.hnav .dd a:hover { background: var(--soft); color: var(--red); }
+
+/* header search popover: rows are 44 px taps */
+.hsres a { min-height: 44px; }
+.hsres .all { display: block; padding: 12px 8px 4px; color: var(--red); font-weight: 500; }
+
+/* mobile menu: Negozio accordion, call / WhatsApp buttons */
+.mmenu nav details summary { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 18px; font-weight: 500; cursor: pointer; list-style: none; }
+.mmenu nav details summary::-webkit-details-marker { display: none; }
+.mmenu nav details summary::after { content: "+"; font-size: 22px; color: var(--muted); }
+.mmenu nav details[open] summary::after { content: "−"; }
+.mm-sub { padding: 4px 0 8px 14px; }
+.mm-sub a { font-size: 16px; padding: 12px 0; min-height: 44px; }
+.mm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; padding-top: 24px; }
+.mm-actions .btn { min-height: 48px; }
+
+/* footer: social links; on phones the link groups stack as accordions (storefront.js closes them) */
+.f-social { display: flex; gap: 4px 16px; flex-wrap: wrap; }
+.f-social a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
+.f-social a:hover { color: var(--red); }
+.fg summary { list-style: none; cursor: default; }
+.fg summary::-webkit-details-marker { display: none; }
+.fg summary { display: flex; align-items: center; min-height: 44px; margin-bottom: 4px; } /* 44 px tap target */
+.fg summary h5 { margin: 0; }
+@media (max-width: 640px) {
+  .f-grid { grid-template-columns: 1fr; gap: 0; }
+  .fg { border-bottom: 1px solid var(--line); }
+  .fg summary { display: flex; justify-content: space-between; align-items: center; min-height: 52px; cursor: pointer; }
+  .fg summary h5 { margin: 0; }
+  .fg summary::after { content: "+"; font-size: 20px; color: var(--muted); }
+  .fg[open] summary::after { content: "−"; }
+  .fg ul { padding-bottom: 12px; }
+  .f-brand { margin-bottom: 16px; }
+}
+@media (min-width: 641px) { .fg summary { pointer-events: none; } }
+
+/* compact footer (owner 2026-12-14, twice): tight link rows everywhere (WCAG 2.5.8 minimum is
+   24 px), logo beside the text, little space above. The e2e checker allows 24 px in the footer. */
+.footer { margin-top: 24px; padding: 20px 0 12px; }
+.f-grid { gap: 16px 24px; }
+.f-brand { display: flex; gap: 12px; align-items: flex-start; }
+.f-brand img { width: 48px; height: 48px; border-radius: 10px; margin: 0; flex: none; }
+.f-brand p { margin: 0; font-size: 13px; line-height: 1.45; }
+.footer ul { gap: 0; font-size: 14px; }
+.footer ul li { padding: 0; }
+.footer ul li:not(:has(a)) { padding: 3px 0; } /* address and hours lines */
+.footer ul a { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0; }
+.footer ul li.f-more a { color: var(--red); font-weight: 500; }
+.fg summary { min-height: 28px; margin-bottom: 4px; }
+.f-legal { margin-top: 12px; padding-top: 4px; align-items: center; }
+.f-legal a { padding: 4px; }
+@media (min-width: 641px) { .f-brand { flex-direction: column; } }
+@media (max-width: 960px) and (min-width: 641px) { .f-brand { flex-direction: row; } }
+@media (max-width: 640px) {
+  .f-grid { gap: 0; }
+  .f-brand { margin-bottom: 8px; }
+  .fg summary { min-height: 44px; margin-bottom: 0; } /* the accordion head stays a full tap */
+  .footer ul a { min-height: 36px; }
+  .fg ul { padding-bottom: 6px; }
+}

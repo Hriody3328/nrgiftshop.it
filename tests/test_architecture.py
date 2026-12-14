@@ -83,3 +83,14 @@ def test_lint_imports_passes():
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "0 broken" in result.stdout
+
+
+def test_content_sits_between_catalogue_and_notify():
+    layers = [
+        line.strip()
+        for line in _contracts()["importlinter:contract:app-layers"]["layers"].splitlines()
+    ]
+    layers = [line for line in layers if line]
+    assert (
+        layers.index("apps.catalogue") < layers.index("apps.content") < layers.index("apps.notify")
+    )

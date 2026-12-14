@@ -1,0 +1,9 @@
+{% load i18n %}
+{% if page.related %}
+<section class="sec pdp-related" aria-labelledby="pdp-related-h">
+  <div class="sec-head"><div><h2 id="pdp-related-h">{% translate "You might also like" %}</h2></div><a class="link" href="{% url 'storefront:shop' %}?cat={{ page.category_slug }}">{% translate "See the category" %} &rarr;</a></div>
+  <div class="grid g6">
+    {% for item in page.related %}{% include "catalogue/partials/product_card.html" with card=item.card mode="shop" slug=item.slug sold_out=item.sold_out %}{% endfor %}
+  </div>
+</section>
+{% endif %}

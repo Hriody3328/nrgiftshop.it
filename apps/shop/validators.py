@@ -1,6 +1,7 @@
 """Pure input checks and normalisers (no database)."""
 
 import re
+from urllib.parse import urlsplit
 
 _CAP_RE = re.compile(r"^[0-9]{5}$")
 _PHONE_RE = re.compile(r"^\+?[0-9]{6,15}$")
@@ -57,4 +58,48 @@ def normalize_phone(raw: str) -> str:
         text = "+" + text[2:]
     if not _PHONE_RE.match(text):
         raise ValueError("Enter a phone number of 6 to 15 digits (a leading + is allowed).")
+    return text
+
+
+_WHATSAPP_RE = re.compile(r"^\+?[0-9]{8,15}$")
+_WHATSAPP_JUNK = re.compile(r"[\s\-]")
+SOCIAL_HOSTS = {
+    "instagram": ("instagram.com", "www.instagram.com"),
+    "facebook": ("facebook.com", "www.facebook.com"),
+}
+
+
+def normalize_whatsapp(raw: str) -> str:
+    """Strip spaces and dashes, keep a leading +. Raises ValueError (English message)."""
+    text = _WHATSAPP_JUNK.sub("", raw or "")
+    if not text:
+        return ""
+    if not _WHATSAPP_RE.match(text):
+        raise ValueError("Enter a WhatsApp number of 8 to 15 digits (a leading + is allowed).")
+    return text
+
+
+def check_social_url(raw: str, network: str) -> str:
+    """Return the trimmed https URL for `network` ("instagram" / "facebook"), "" for empty.
+
+    Raises ValueError (English message) for http, other hosts, credentials or odd characters."""
+    text = (raw or "").strip()
+    if not text:
+        return ""
+    message = f"Enter a full https:// link to {network}.com."
+    if len(text) > 200 or re.search(r"[\s<>\"'\\]", text):
+        raise ValueError(message)
+    try:
+        parts = urlsplit(text)
+        port = parts.port
+    except ValueError:
+        raise ValueError(message) from None
+    if (
+        parts.scheme != "https"
+        or parts.username is not None
+        or parts.password is not None
+        or port not in (None, 443)
+        or (parts.hostname or "") not in SOCIAL_HOSTS[network]
+    ):
+        raise ValueError(message)
     return text

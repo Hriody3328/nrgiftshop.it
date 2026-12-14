@@ -1,0 +1,22 @@
+{% extends "storefront/base.html" %}
+{% load i18n static %}
+{% block title %}{{ page.name }} · NR Gift Shop Firenze{% endblock %}
+{% block meta_description %}{{ page.short|default:page.description|truncatechars:160 }}{% endblock %}
+{% block page_key %}product{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/product.css' %}">{% endblock %}
+{% block content %}
+<div class="wrap">
+  <nav class="page-head pdp-head" aria-label="{% translate 'Breadcrumb' %}">
+    <div class="crumbs"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span aria-hidden="true">/</span><a href="{% url 'storefront:shop' %}?cat={{ page.category_slug }}">{{ page.category }}</a><span aria-hidden="true">/</span><span class="pdp-crumb-name" aria-current="page">{{ page.name }}</span></div>
+  </nav>
+
+  <div class="pdp pdp-grid">
+    {% include "storefront/product/_gallery.html" %}
+    {% include "storefront/product/_info.html" %}
+  </div>
+
+  {% include "storefront/product/_related.html" %}
+</div>
+{{ page.variants_json|json_script:"pdp-variants" }}
+{% endblock %}
+{% block extra_body %}<script src="{% static 'storefront/js/product.js' %}" defer></script>{% endblock %}

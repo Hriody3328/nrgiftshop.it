@@ -1,0 +1,23 @@
+{% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}
+<div class="acc pdp-acc">
+  <details open>
+    <summary>{% translate "Details" %}</summary>
+    {% if page.description %}{{ page.description|linebreaks }}{% elif page.short %}<p>{{ page.short }}</p>{% endif %}
+  </details>
+  <details>
+    <summary>{% translate "Shipping" %}</summary>
+    {% if page.shipping %}
+    <ul class="pdp-ship">{% for row in page.shipping %}<li><span>{{ row.name }}</span><b>{{ row.fee_text }}</b></li>{% endfor %}</ul>
+    {% endif %}
+    {% if sf.free_shipping_threshold %}<p>{% blocktranslate with amount=sf.free_shipping_threshold|money:LANGUAGE_CODE %}Shipping is free for orders over {{ amount }}.{% endblocktranslate %}</p>{% endif %}
+  </details>
+  <details>
+    <summary>{% translate "Returns" %}</summary>
+    {% if page.product.returnable %}
+    <p>{% translate "You can return non-perishable items within 30 days of delivery. Fresh flowers and sweets cannot be returned." %}</p>
+    {% else %}
+    <p>{% translate "This product cannot be returned." %}</p>
+    {% endif %}
+    <p>{% translate "If something arrives damaged, write to us." %}</p>
+  </details>
+</div>

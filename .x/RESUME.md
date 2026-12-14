@@ -1,9 +1,39 @@
 # Resume
-_Last updated: 2026-12-14 (plan-005 Build A built and pushed)_
+_Last updated: 2026-12-14 (plan-003 Storefront built + one review fix round, NOT committed)_
 
 ## Current goal
-Build NR Gift Shop: dynamic Django shop (IT/EN, PayPal, offers, coupons, reviews, returns) + mobile-first staff portal (orders, payment ledger, FIFO stock, profit reports), matching web-demo-templates/.
+plan-003 Storefront (docs/plan-003/plan.md), approved 2026-12-14 with all 17 owner-question defaults. Built; waiting for the user to look and to ask for a commit.
 
+## Where it stopped (2026-12-14)
+- WP0-WP7 built (all uncommitted): apps/storefront (views package, selectors, forms, context processor, templates, CSS/JS), apps/content (ContactMessage, contact service, purge task, migration 0001), public selectors in catalogue/stock/orders, ShopSettings whatsapp/instagram/facebook (shop migration 0005), seed_demo_stock command, IT/EN translations (.po/.mo via polib), e2e test_storefront_ui.py.
+- Review round done (reviewer, security-auditor, ui-verifier). Fixed:
+  - contact: honeypot -> validate -> too-fast check (an empty fast submit now shows errors, not a fake "thank you"); a re-rendered form keeps the posted `ts` (quick resubmit is saved); the shop-wide `contact:all` bucket counts only posts the per-client limits allowed; the email rate key is an HMAC with IP_HASH_SALT; no shop email + no owner -> OWNER_ALERT_EMAIL, else a warning log.
+  - shop price inputs: step 0.01, unlocalised value (`floatformat:"-2u"`).
+  - seed_demo_stock refuses when `settings.IS_PRODUCTION` (set in prod.py), even with --force.
+  - product view uses `require_safe` (HEAD works).
+  - "Only %(n)d left" is a plural (it: rimasto/rimasti).
+  - CSS: footer summaries 44 px, centred breadcrumb links, occasion label gap, contact page without shop details shows the form alone (`.contact.solo`).
+- Compact footer (owner asked twice, 2026-12-14): max 5 links per column + "Vedi tutti →", empty "Il negozio" column hidden, logo beside the text, link rows 28 px (tablet/desktop) and 36 px (phone accordion, head 44 px). tests/e2e/test_mobile_layout.py allows 24 px (WCAG 2.5.8) for footer links at every width (footerMinTap). Footer height: 360 px 623 -> 278 (closed), 768 px 715 -> 351, 1280 px 486 -> 278. e2e layout + storefront_ui 64 passed.
+- Compact hero + offer card (owner 2026-12-14): hero padding/type smaller (1280 px hero 348 px tall, 360 px 630 px with the card). Offer card on the right (stacks under the text on phones): tag, title, live countdown (static/storefront/js/countdown.js, removes the card at 0), 3 items with sale prices. `selectors/offer.py hero_offer()` = None until plan-010; dev.py sets STOREFRONT_DEMO_OFFER = True (works only with DEBUG) to show a demo offer. storefront unit 218 passed, e2e layout + storefront_ui 64 passed.
+- Rejected after checking: reviewer m2 (card vs product "sold out" with an active unpriced variant). The DB CHECK `cat_variant_active_needs_price` makes that state impossible.
+- Not done (in .x/.ai-suggest-me/plan-003-followups.md): duplicate WishlistIdsForm, token replay (L1), search rate limit (L2), suggest ranking, `?v=` on the language switch, and others.
+
+## Next steps
+1. The user reviews the storefront (dev server: `uv run python manage.py runserver`, open /it/). Commit + push only when asked. `uv.lock` (from uv sync) goes into that commit too. Never `git add` `docs/user pass.txt`.
+2. Owner items: add `PICKUP_PIN_KEY=` to `.env.example` (the only failing unit test); approve the privacy page placeholder text and the Italian wording ("Gratuita" etc.).
+3. Next plan in ROADMAP order (needs the user's go).
+
+## Open questions for the user
+- Privacy page text is placeholder: needs owner / legal approval.
+- AI provider API for plan-016; Q23 VAT regime (accountant); Q8 real company data (plan-015 go-live).
+- CSV export decimal format; `.mcp.json` question; first GitHub Actions run not checked yet.
+
+## How to verify (last real results, 2026-12-14)
+- ruff check: clean; ruff format --check: 477 files formatted; mypy: success (98 files); lint-imports: 3 kept; makemigrations --check: no changes.
+- `TEST_DB_NAME=test_nrgift_main uv run pytest apps tests --ignore=tests/e2e -q`: 3690 passed, 1 skipped, 2 failed before the m2 revert (the reverted test + the known PICKUP_PIN_KEY .env.example test). After the revert, apps/stock + storefront + content: 677 passed.
+- e2e: DB nrgift_e2e_run, server `PYTHONPATH=".x/.tmp;." DJANGO_SETTINGS_MODULE=e2e_settings uv run python manage.py runserver 8001 --noreload`; clear buckets with `.x/.tmp/e2e_clear_cache.py` (same env); run `E2E_OWNER_PASSWORD="$(tr -d '\r\n' < .x/.tmp/e2e_pw.txt)" E2E_BASE_URL=http://localhost:8001 uv run pytest tests/e2e -m mobile -q -p no:randomly`: 269 passed, 4 failed (portal login rate-limit flakes) -> those 4 passed on re-run after clearing buckets.
+
+# History (older sessions)
 ## Where it stopped
 - Project made self-contained (root CLAUDE.md, .claude/skills+agents, memory in .x/.memory, git init on main; first commit done 2026-12-09 at the user's request; remote origin = https://github.com/Hriody3328/nrgiftshop.it (private), main pushed).
 - plan-005 v2 and plan-006 v2.1 written and adversarially reviewed. Owner confirmed P1–P4 (keep deposit on refused delivery, C expires after 48h, counter sale in plan-008, cancel request plan-007/008).
@@ -34,19 +64,6 @@ BRD v0.1 (docs/BRD/00–12) approved. Decisions 0001–0005 accepted. docs/ROADM
 - Other PC: needs PostgreSQL + `.env` (never committed), `uv sync`, `manage.py migrate`, `seed_demo_catalogue --images=placeholder`. e2e needs a throwaway DB (nrgift_e2e) + `create_owner` e2e-owner@example.it.
 
 - 2026-12-10 office PC: sidebar v3 (larger, modern) appended at the end of static/portal/portal.css: width 264 / rail 68, rows 44 px, group heads 15 px, pages 14.5 px, icon tiles 32 px (Home too), count pills. Two e2e tests in tests/e2e/test_portal_shell.py updated to the new sizes. Uncommitted. portal.css now has several layered sidebar blocks; consolidating them is a follow-up.
-
-## Next steps
-0. Check the first GitHub Actions run (Docker/Caddy/Lighthouse) after the push.
-1. Next plan: plan-003 Storefront (needs the user's go to build).
-2. Write remaining plan docs in ROADMAP v1.1 order: 002, 003, 004, plan-005 v2.1, plan-006 v2.2, 007–014, 016, 015. Build each only when the user says so.
-
-## Open questions for the user
-- AI provider API for plan-016.
-- Q23 VAT regime (accountant).
-- Q8 real company data (P.IVA, address, PayPal Business, Google OAuth): needed only for plan-015 go-live.
-
-## How to verify
-`uv sync && uv run python manage.py migrate && uv run pytest -q` (2026-12-10 on the office PC: 750 passed, 61 skipped e2e). Checks: ruff, mypy, lint-imports, makemigrations --check. e2e: `-m mobile --browser-channel chrome` with E2E_* env.
 
 ## 2026-12-10 — products list v3 (uncommitted)
 - `static/portal/combo.js` (new): searchable keyboard dropdown for `select[data-combo]` and any portal select with > 8 options (ArrowDown/Up, Enter, Esc, Tab, type-to-filter; native select stays hidden and is submitted).

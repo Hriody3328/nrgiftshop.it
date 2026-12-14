@@ -1,18 +1,19 @@
-{% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}{% comment %}
-Shared product card. Context: `card` (catalogue.selectors.ProductCard), `mode` ("portal" now; plan-003 adds "shop").
-{% endcomment %}<article class="pc{% if mode == 'portal' and not card.active %} pc-off{% endif %}">
+{% load i18n shop_format storefront_tags %}{% get_current_language as LANGUAGE_CODE %}{% comment %}
+Shared product card. Context: `card` (catalogue.selectors.ProductCard), `mode` ("portal" or "shop").
+Shop mode also takes `slug` (product URL slug in the current language) and `sold_out`. Keep the portal output byte-identical (snapshot test in apps/storefront/tests/test_shell.py).
+{% endcomment %}<article class="pc{% if mode == 'portal' and not card.active %} pc-off{% endif %}{% if mode == 'shop' and sold_out %} pc-sold{% endif %}">
   <div class="pc-media">
     {% if card.image_url %}<img src="{{ card.thumb_url|default:card.image_url }}" alt="" loading="lazy" width="480" height="600">{% endif %}
     {% if card.badge == "sale" %}<span class="pc-flag sale">{% if card.sale_pct %}-{{ card.sale_pct }}%{% else %}{% translate "Sale" %}{% endif %}</span>
     {% elif card.badge == "new" %}<span class="pc-flag new">{% translate "New" %}</span>
-    {% elif card.badge == "top" %}<span class="pc-flag">{% translate "Top" %}</span>{% endif %}
+    {% elif card.badge == "top" %}<span class="pc-flag">{% translate "Top" %}</span>{% endif %}{% if mode == "shop" %}{% if sold_out %}<span class="pc-ribbon">{% translate "Sold out" %}</span>{% endif %}{% if card.product_id %}{% wish_button card.product_id %}{% endif %}{% endif %}
     {% if mode == "portal" and card.product_id %}
     <a class="p-edit" href="{% url 'portal:product_edit' card.product_id %}" aria-label="{% blocktranslate with name=card.name %}Edit {{ name }}{% endblocktranslate %}">&#9998;</a>
     {% endif %}
   </div>
   <div class="pc-body">
     {% if card.category %}<span class="pc-cat">{{ card.category }}</span>{% endif %}
-    <h4>{{ card.name }}</h4>
+    <h4>{% if mode == "shop" %}<a class="pc-link" href="{% url 'storefront:product' slug %}">{{ card.name }}</a>{% else %}{{ card.name }}{% endif %}</h4>
     {% if mode == "portal" and not card.active %}<span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}
     <div class="pc-foot">
       <span class="price{% if card.compare_at %} sale{% endif %}">

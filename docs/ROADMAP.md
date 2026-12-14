@@ -22,7 +22,7 @@ Each plan becomes `docs/plan-<id>/plan.md` via `/plan-new <id> <title>` and is b
 |---|---|---|---|
 | **plan-001 Project setup** | git, Django + PostgreSQL, settings per env (.env), **custom User model** + roles (owner / staff / customer), Docker (EU VPS target), Gmail SMTP mail backend (swappable), **Telegram bot notifier** (staff alerts, email fallback), IT/EN with `/it/` `/en/` + browser detect, base layout from the demo CSS, portal shell (login, bottom bar / sidebar, empty pages), activity log, ruff + pytest + CI | 00, 06, 08 · D0001, D0002, D0005 | Site and portal start, language auto-switches, staff can log in, checks green |
 | **plan-002 Catalogue** | Category, Occasion, Recipient, Product (IT/EN fields, images, tags, active), **options + variants (SKU, price, weight, image; D0007)**, seed from `data.js` (52 products, one default variant each), portal Products & Categories with **Table / Site view** | 01 §4, 04 §6.1 | All demo products are in the DB and editable in the portal |
-| **plan-003 Storefront** | Home, Shop (sidebar filters, counts, sort, 5/6 per row, URL filters, search), Product page, About, Contact (saved + emailed), header / mobile menu / footer, language switch, wishlist (local) | 01, 08 | Every demo page works with DB data in IT and EN, on mobile and desktop |
+| **plan-003 Storefront** ([plan](plan-003/plan.md) ✔ **built, not yet committed**) | Home, Shop (sidebar filters, counts, sort, 5/6 per row, URL filters, search), Product page, About, Contact (saved + emailed), header / mobile menu / footer, language switch, wishlist (local) | 01, 08 | Every demo page works with DB data in IT and EN, on mobile and desktop |
 
 ### M2 — Stock
 | Plan | Scope | BRD | Done when |

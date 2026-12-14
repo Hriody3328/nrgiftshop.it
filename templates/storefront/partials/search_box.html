@@ -1,0 +1,10 @@
+{% load i18n %}{% comment %}
+Search form. Context: `box_id` (unique suffix), `suggest` (true on desktop: live popover).
+Works without JS: submit goes to the shop with `q`. The suggest request needs at least 2 characters
+(the view answers empty below that; no trigger filter because htmx allowEval is off).
+{% endcomment %}
+<form class="{% if suggest %}hsearch{% else %}f{% endif %}" action="{% url 'storefront:shop' %}" method="get" role="search">
+  {% if suggest %}<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>{% endif %}
+  <input type="search" name="q" maxlength="80" placeholder="{% translate 'Search for a gift…' %}" autocomplete="off" aria-label="{% translate 'Search products' %}"{% if suggest %} role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest-{{ box_id }}" hx-get="{% url 'storefront:search_suggest' %}" hx-trigger="input changed delay:250ms" hx-target="#suggest-{{ box_id }}" hx-swap="innerHTML" hx-sync="this:replace" hx-indicator="this"{% endif %}>
+  {% if suggest %}<div class="hsres" id="suggest-{{ box_id }}" data-suggest></div>{% endif %}
+</form>

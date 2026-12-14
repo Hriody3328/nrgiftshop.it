@@ -1,0 +1,84 @@
+{% extends "storefront/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Contact — NR Gift Shop Firenze" %}{% endblock %}
+{% block page_key %}contact{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/contact.css' %}">{% endblock %}
+{% block content %}
+{% url 'storefront:privacy' as privacy_url %}
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span>/</span><span>{% translate "Contact" %}</span></div>
+    <h1>{% translate "Get in touch" %}</h1>
+    <p class="muted">{% translate "We reply within one working day." %}</p>
+  </div>
+  {% if sf.address_lines or sf.shop.phone or sf.shop.email or sf.whatsapp_digits or sf.shop.opening_hours_it or sf.shop.opening_hours_en %}
+  <div class="contact">
+    <div class="cinfo">
+      {% if sf.address_lines %}<div class="cbox"><div><b>{% translate "Shop" %}</b>{% for line in sf.address_lines %}<span>{{ line }}</span><br>{% endfor %}</div></div>{% endif %}
+      {% if sf.shop.phone %}<div class="cbox"><div><b>{% translate "Phone" %}</b><a href="tel:{{ sf.phone_href }}">{{ sf.shop.phone }}</a></div></div>{% endif %}
+      {% if sf.shop.email %}<div class="cbox"><div><b>{% translate "Email" %}</b><a href="mailto:{{ sf.shop.email }}">{{ sf.shop.email }}</a></div></div>{% endif %}
+      {% if sf.whatsapp_digits %}<div class="cbox"><div><b>WhatsApp</b><a href="https://wa.me/{{ sf.whatsapp_digits }}" rel="noopener" target="_blank">{{ sf.shop.whatsapp }}</a></div></div>{% endif %}
+      {% if LANGUAGE_CODE == "en" and sf.shop.opening_hours_en %}<div class="cbox"><div><b>{% translate "Opening hours" %}</b><span>{{ sf.shop.opening_hours_en|linebreaksbr }}</span></div></div>
+      {% elif sf.shop.opening_hours_it %}<div class="cbox"><div><b>{% translate "Opening hours" %}</b><span>{{ sf.shop.opening_hours_it|linebreaksbr }}</span></div></div>{% endif %}
+    </div>
+  {% else %}
+  <div class="contact solo">{# no shop details set yet: the form alone, centred #}
+  {% endif %}
+    {% if sent %}
+    <div class="cform csent" role="status">
+      <h2>{% translate "Thank you!" %}</h2>
+      <p>{% translate "Your message is on its way. We reply within one working day." %}</p>
+    </div>
+    {% else %}
+    <form class="cform" method="post" action="{{ request.path }}" novalidate>
+      {% csrf_token %}
+      <h2>{% translate "Write to us" %}</h2>
+      <p class="muted">{% translate "Questions about a product, a gift for your company or a special idea." %}</p>
+      {% if retry_minutes %}<p class="cbanner err" role="alert">{% blocktranslate count n=retry_minutes %}Too many messages. Try again in {{ n }} minute.{% plural %}Too many messages. Try again in {{ n }} minutes.{% endblocktranslate %}</p>{% endif %}
+      {% if form.non_field_errors %}<p class="cbanner err" role="alert">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</p>{% endif %}
+      <div class="hp" aria-hidden="true"><label for="id_website">Website</label><input type="text" name="website" id="id_website" tabindex="-1" autocomplete="off"></div>
+      <input type="hidden" name="ts" value="{{ token }}">
+      <div class="frow">
+        <div class="f{% if form.name.errors %} err{% endif %}">
+          <label for="id_name">{% translate "Name" %} <span class="req">*</span></label>
+          <input id="id_name" name="name" type="text" maxlength="100" autocomplete="name" required value="{{ form.name.value|default_if_none:'' }}"{% if form.name.errors %} aria-invalid="true" aria-describedby="err_name"{% endif %}>
+          {% if form.name.errors %}<p class="fmsg" id="err_name">{{ form.name.errors.0 }}</p>{% endif %}
+        </div>
+        <div class="f{% if form.email.errors %} err{% endif %}">
+          <label for="id_email">{% translate "Email" %} <span class="req">*</span></label>
+          <input id="id_email" name="email" type="email" maxlength="254" autocomplete="email" required value="{{ form.email.value|default_if_none:'' }}"{% if form.email.errors %} aria-invalid="true" aria-describedby="err_email"{% endif %}>
+          {% if form.email.errors %}<p class="fmsg" id="err_email">{{ form.email.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+      <div class="f{% if form.phone.errors %} err{% endif %}">
+        <label for="id_phone">{% translate "Phone (optional)" %}</label>
+        <input id="id_phone" name="phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" value="{{ form.phone.value|default_if_none:'' }}"{% if form.phone.errors %} aria-invalid="true" aria-describedby="err_phone"{% endif %}>
+        {% if form.phone.errors %}<p class="fmsg" id="err_phone">{{ form.phone.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="f{% if form.message.errors %} err{% endif %}">
+        <label for="id_message">{% translate "Message" %} <span class="req">*</span></label>
+        <textarea id="id_message" name="message" rows="6" required{% if form.message.errors %} aria-invalid="true" aria-describedby="err_message"{% endif %}>{{ form.message.value|default_if_none:'' }}</textarea>
+        {% if form.message.errors %}<p class="fmsg" id="err_message">{{ form.message.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="f{% if form.privacy.errors %} err{% endif %}">
+        <label class="opt" for="id_privacy"><input type="checkbox" id="id_privacy" name="privacy" required{% if form.privacy.value %} checked{% endif %}><span>{% blocktranslate with url=privacy_url %}I have read the <a href="{{ url }}">privacy notice</a> and agree to the processing of my data. *{% endblocktranslate %}</span></label>
+        {% if form.privacy.errors %}<p class="fmsg" id="err_privacy">{{ form.privacy.errors.0 }}</p>{% endif %}
+      </div>
+      <button class="btn btn-red" type="submit">{% translate "Send message" %}</button>
+    </form>
+    {% endif %}
+  </div>
+  <section class="sec" id="faq">
+    <div class="faq">
+      <div class="sec-head"><div><h2>{% translate "Frequently asked questions" %}</h2></div></div>
+      <div class="acc">
+        <details open><summary>{% translate "How much does shipping cost?" %}</summary><p>{% translate "Shipping costs are shown on each product page. Write to us if you need a quote for a larger order." %}</p></details>
+        <details><summary>{% translate "Can I add a gift note?" %}</summary><p>{% translate "Yes. You can add a short note to your gift and we will include it. Ask us for details." %}</p></details>
+        <details><summary>{% translate "Is the price visible in the parcel?" %}</summary><p>{% translate "No. We do not put prices or invoices inside a gift parcel." %}</p></details>
+        <details><summary>{% translate "How do returns work?" %}</summary><p>{% translate "Write to us about the order and we will tell you how to proceed." %}</p></details>
+        <details><summary>{% translate "Do you make corporate gifts?" %}</summary><p>{% translate "Yes, write to us with what you have in mind using the form above." %}</p></details>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

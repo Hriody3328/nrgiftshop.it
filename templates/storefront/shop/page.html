@@ -1,0 +1,25 @@
+{% extends "storefront/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Shop" %} · NR Gift Shop Firenze{% endblock %}
+{% block page_key %}shop{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/shop.css' %}">{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="{% translate 'Breadcrumb' %}"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span aria-hidden="true">/</span><span aria-current="page">{% translate "Shop" %}</span></nav>
+    <h1>{% translate "Shop" %}</h1>
+  </div>
+</section>
+<div class="wrap">
+  {# One GET form: works without JS (Apply button); with htmx the results swap in place. #}
+  <form class="shop" id="shop-filters" method="get" action="{% url 'storefront:shop' %}"
+        hx-get="{% url 'storefront:shop' %}" hx-trigger="change, submit" hx-target="#shop-results" hx-swap="innerHTML" hx-replace-url="true" hx-indicator="#shop-results">
+    {% include "storefront/shop/_filters.html" %}
+    <div class="shop-main">
+      {% include "storefront/shop/_toolbar.html" %}
+      <div id="shop-results" class="shop-results">{% include "storefront/shop/_results.html" with oob=False %}</div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_body %}<script src="{% static 'storefront/js/shop.js' %}" defer></script>{% endblock %}

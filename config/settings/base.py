@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "apps.catalogue",
     "apps.stock",
     "apps.orders",
+    "apps.content",
     "apps.portal",
     "apps.storefront",
 ]
@@ -66,6 +67,7 @@ TEMPLATES = [
                 "django.template.context_processors.i18n",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.storefront.context_processors.storefront",
             ],
         },
     },
@@ -235,3 +237,8 @@ PICKUP_PIN_KEY = env.str("PICKUP_PIN_KEY", default=PICKUP_PIN_KEY_DEFAULT)
 PICKUP_PIN_MAX_FAILURES = 5
 ORDER_TOKEN_DAYS_AFTER_FINAL = 30
 ORDER_GRANT_HOURS = 24
+
+# Storefront (plan-003). The cart stays hidden until plan-005 Build B turns it on.
+STOREFRONT_CART_ENABLED = False
+CONTACT_PRIVACY_VERSION = "contact-2026-12-v0"
+CONTACT_RETENTION_DAYS = 730

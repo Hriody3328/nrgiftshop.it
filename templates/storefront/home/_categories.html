@@ -1,0 +1,19 @@
+{% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}{% if s.categories %}
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>{% translate "Categories" %}</h2><p>{% translate "Find the right gift for every taste." %}</p></div>
+      <a class="link" href="{% url 'storefront:shop' %}">{% translate "All products" %} →</a>
+    </div>
+    <div class="cats" role="list">
+      {% for c in s.categories %}{% if c.count %}
+      <a class="cat" role="listitem" href="{% url 'storefront:shop' %}?cat={{ c.slug }}">
+        <div class="ph">{% if c.image_url %}<img src="{{ c.image_url }}" alt="" width="150" height="150" loading="lazy" decoding="async">{% endif %}</div>
+        <b>{{ c|tr:"name" }}</b>
+        <small>{% blocktranslate count n=c.count %}{{ n }} product{% plural %}{{ n }} products{% endblocktranslate %}</small>
+      </a>
+      {% endif %}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}

@@ -1,10 +1,11 @@
-{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+{% load static i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}NR Gift Shop Firenze{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}{% translate "Italian gifts hand-picked in Florence: flowers, sweets, leather goods, jewellery and gift boxes. Shipping across Italy." %}{% endblock %}">
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true,"historyCacheSize":0,"scrollIntoViewOnBoost":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"409|422","swap":true,"error":false},{"code":"[45]..","swap":false,"error":true},{"code":"...","swap":true}]}'>
   {% include "partials/hreflang.html" %}
   <link rel="icon" href="{% static 'storefront/img/logo.jpg' %}">
   <link rel="preload" href="{% static 'storefront/fonts/inter-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
@@ -16,7 +17,7 @@
 </head>
 <body data-page="{% block page_key %}home{% endblock %}">
   <a class="skip" href="#main">{% translate "Skip to content" %}</a>
-  <div class="topbar">{% blocktranslate %}<b>Free</b> shipping across Italy over €60 · Gift wrapping always included{% endblocktranslate %}</div>
+  <div class="topbar">{% if sf.free_shipping_threshold %}{% blocktranslate with amount=sf.free_shipping_threshold|money:LANGUAGE_CODE %}<b>Free</b> shipping across Italy over {{ amount }} · Gift wrapping always included{% endblocktranslate %}{% else %}{% translate "Gift wrapping always included" %}{% endif %}</div>
   {% include "storefront/partials/header.html" %}
   {% include "storefront/partials/mobile_menu.html" %}
   <main id="main">
@@ -24,7 +25,9 @@
   </main>
   {% include "storefront/partials/footer.html" %}
   {% include "storefront/partials/cookie_bar.html" %}
+  <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
   <script src="{% static 'storefront/js/storefront.js' %}" defer></script>
+  <script src="{% static 'storefront/js/wishlist.js' %}" defer></script>
   {% block extra_body %}{% endblock %}
 </body>
 </html>

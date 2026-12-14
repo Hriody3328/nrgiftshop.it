@@ -1,0 +1,58 @@
+/* Shop page (plan-003 WP2). Builds on the demo shop rules in style.css (.shop, .side, .fo, ...). */
+
+/* tap targets and 16 px inputs (mobile first) */
+.shop-main { min-width: 0; }
+.fo { min-height: 44px; }
+.fo input { width: 20px; height: 20px; }
+.fo-link { color: var(--ink); }
+.fgroup summary { min-height: 44px; }
+.clear { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
+.clear[hidden] { display: none; }
+.side-head .x { width: 44px; height: 44px; place-items: center; }
+.sel, .prange input { min-height: 44px; font-size: 16px; }
+.prange { align-items: center; }
+.prange input { height: 44px; }
+.shop-top .btn { min-height: 44px; height: 44px; }
+.fbadge { margin-left: 4px; }
+.density button { min-width: 44px; min-height: 44px; }
+
+/* counts: dim options that would give no result; they stay clickable */
+.fc[data-zero] { opacity: .6; }
+.fo:has(.fc[data-zero]) { opacity: .5; }
+
+/* results */
+.shop-results { min-width: 0; transition: opacity .15s; }
+.shop-results.htmx-request, .shop-results[aria-busy="true"] { opacity: .5; pointer-events: none; }
+.count { margin: 0 0 14px; }
+.shop-top .count { display: block; }
+.more-wrap { grid-column: 1 / -1; text-align: center; padding-top: 8px; }
+.more-wrap .btn { min-width: 220px; }
+.noresults .btn { margin-top: 12px; }
+
+/* button label: "Apply" without JS, "Show N products" with JS */
+.lbl-show { display: none; }
+html.js .lbl-show { display: inline; }
+html.js .lbl-apply { display: none; }
+
+/* grid: 2 columns on phones (style.css), 3 on tablets, 4 beside the sidebar, 5 or 6 from 1200 px */
+@media (min-width: 641px) { .shop .grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 960px) { .shop .grid { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 1200px) {
+  .shop .grid { grid-template-columns: repeat(5, 1fr); }
+  .shop[data-cols="6"] .grid { grid-template-columns: repeat(6, 1fr); }
+}
+@media (max-width: 1199px) { .density { display: none; } }
+
+/* filter sheet on phones: full screen (style.css makes it a drawer) */
+@media (max-width: 959px) {
+  .side { width: 100%; max-width: none; }
+  .side-foot .btn { height: 52px; }
+}
+/* without JS the filters are an ordinary block above the grid, with a visible Apply button */
+@media (max-width: 959px) {
+  html:not(.js) .side { position: static; transform: none; width: auto; max-height: none; padding: 0; display: block; z-index: auto; }
+  html:not(.js) .side .side-body { overflow: visible; margin: 0; padding: 0; }
+  html:not(.js) .side-head .x, html:not(.js) .ftoggle { display: none; }
+}
+html:not(.js) .side-foot { display: block; padding: 14px 0 18px; }
+html:not(.js) .density { display: none; }

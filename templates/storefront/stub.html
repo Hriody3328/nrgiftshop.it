@@ -1,0 +1,10 @@
+{% extends "storefront/base.html" %}
+{% load i18n %}
+{% block page_key %}{{ page_key }}{% endblock %}
+{% block content %}
+<section class="sec soft u-py-48">
+  <div class="wrap">
+    <div class="sec-head"><div><h1>{% translate "The shop is opening soon" %}</h1><p>{% translate "Products, offers and online ordering are coming. Come back in a few days." %}</p></div></div>
+  </div>
+</section>
+{% endblock %}

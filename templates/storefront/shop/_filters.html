@@ -1,0 +1,50 @@
+{% load i18n %}{% comment %}
+Filter sidebar (a full-screen sheet on phones). Context: `facets`, `query`, `result`.
+Each count is `<small class="fc" id="fc-<group>-<slug>">`; _facet_oob.html refreshes them in place.
+{% endcomment %}
+<aside class="side" id="shop-side" aria-label="{% translate 'Filters' %}">
+  <div class="side-head">
+    <h3>{% translate "Filters" %}</h3>
+    <a class="clear" id="clear-link" href="{% url 'storefront:shop' %}"{% if not query.active_filters and not query.q %} hidden{% endif %}>{% translate "Clear filters" %}</a>
+    <button type="button" class="x" data-close-filters aria-label="{% translate 'Close filters' %}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="side-body">
+    {% if query.q %}<input type="hidden" name="q" value="{{ query.q }}">{% endif %}
+    <details class="fgroup" open>
+      <summary>{% translate "Category" %}</summary>
+      <div class="opts">{% for o in facets.cats %}<label class="fo"><input type="checkbox" name="cat" value="{{ o.slug }}"{% if o.selected %} checked{% endif %}><span>{{ o.name }}</span><small class="fc" id="fc-cat-{{ o.slug }}"{% if o.count == 0 %} data-zero{% endif %}>{{ o.count }}</small></label>{% endfor %}</div>
+    </details>
+    <details class="fgroup"{% if query.occs %} open{% endif %}>
+      <summary>{% translate "Occasion" %}</summary>
+      <div class="opts">{% for o in facets.occs %}<label class="fo"><input type="checkbox" name="occ" value="{{ o.slug }}"{% if o.selected %} checked{% endif %}><span>{{ o.name }}</span><small class="fc" id="fc-occ-{{ o.slug }}"{% if o.count == 0 %} data-zero{% endif %}>{{ o.count }}</small></label>{% endfor %}</div>
+    </details>
+    <details class="fgroup"{% if query.pers %} open{% endif %}>
+      <summary>{% translate "Recipient" %}</summary>
+      <div class="opts">{% for o in facets.pers %}<label class="fo"><input type="checkbox" name="per" value="{{ o.slug }}"{% if o.selected %} checked{% endif %}><span>{{ o.name }}</span><small class="fc" id="fc-per-{{ o.slug }}"{% if o.count == 0 %} data-zero{% endif %}>{{ o.count }}</small></label>{% endfor %}</div>
+    </details>
+    <details class="fgroup" open>
+      <summary>{% translate "Price" %}</summary>
+      <div class="opts">
+        <label class="fo"><input type="radio" name="price" value=""{% if not query.price %} checked{% endif %}><span>{% translate "Any price" %}</span></label>
+        {% for o in facets.prices %}<label class="fo"><input type="radio" name="price" value="{{ o.slug }}"{% if o.selected %} checked{% endif %}><span>{{ o.name }}</span><small class="fc" id="fc-price-{{ o.slug }}"{% if o.count == 0 %} data-zero{% endif %}>{{ o.count }}</small></label>{% endfor %}
+        <div class="prange">
+          <label class="sr" for="shop-min">{% translate "Minimum price" %}</label>
+          <input type="number" id="shop-min" name="min" min="0" step="0.01" inputmode="decimal" placeholder="{% translate 'Min' %}" value="{% if query.min_price is not None %}{{ query.min_price|floatformat:"-2u" }}{% endif %}">
+          <span aria-hidden="true">–</span>
+          <label class="sr" for="shop-max">{% translate "Maximum price" %}</label>
+          <input type="number" id="shop-max" name="max" min="0" step="0.01" inputmode="decimal" placeholder="{% translate 'Max' %}" value="{% if query.max_price is not None %}{{ query.max_price|floatformat:"-2u" }}{% endif %}">
+        </div>
+      </div>
+    </details>
+    <details class="fgroup" open>
+      <summary>{% translate "More" %}</summary>
+      <div class="opts">
+        <label class="fo"><input type="checkbox" name="new" value="1"{% if query.new %} checked{% endif %}><span>{% translate "New arrivals" %}</span><small class="fc" id="fc-new"{% if facets.new_count == 0 %} data-zero{% endif %}>{{ facets.new_count }}</small></label>
+        <a class="fo fo-link" href="{% url 'storefront:wishlist' %}"><span>{% translate "Your wishlist" %}</span><small data-wish-count></small></a>
+      </div>
+    </details>
+  </div>
+  <div class="side-foot">
+    <button type="submit" class="btn btn-red btn-block" id="show-btn"><span class="lbl-apply">{% translate "Apply" %}</span><span class="lbl-show" id="show-label">{% blocktranslate count n=result.total %}Show {{ n }} product{% plural %}Show {{ n }} products{% endblocktranslate %}</span></button>
+  </div>
+</aside>

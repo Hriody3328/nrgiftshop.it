@@ -253,6 +253,39 @@ def test_shop_info_save_normalises(owner_client):
     )
 
 
+def test_shop_info_social_round_trip(owner_client):
+    response = owner_client.post(
+        SHOP,
+        shop_data(
+            loaded_at(owner_client, SHOP),
+            whatsapp="+39 333 123 4567",
+            instagram_url="https://instagram.com/nrgift",
+            facebook_url="https://www.facebook.com/nrgift",
+        ),
+    )
+    assert response.status_code == 302
+    row = ShopSettings.objects.get(pk=1)
+    assert row.whatsapp == "+393331234567"
+    page = owner_client.get(SHOP).content.decode()
+    assert "+393331234567" in page
+    assert "https://instagram.com/nrgift" in page
+    assert "https://www.facebook.com/nrgift" in page
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("whatsapp", "123"),
+        ("instagram_url", "http://instagram.com/nr"),
+        ("facebook_url", "https://example.com/nr"),
+    ],
+)
+def test_shop_info_social_refused_next_to_the_field(owner_client, field, value):
+    response = owner_client.post(SHOP, shop_data(loaded_at(owner_client, SHOP), **{field: value}))
+    assert response.status_code == 422
+    assert ShopSettings.objects.get(pk=1).whatsapp == ""
+
+
 # V4 ambiguous money
 def test_ambiguous_money_is_422_next_to_the_field(owner_client):
     reauth(owner_client)

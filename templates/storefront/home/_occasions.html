@@ -1,0 +1,15 @@
+{% load i18n shop_format %}{% if s.occasions %}
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>{% translate "For every occasion" %}</h2><p>{% translate "Birthdays, anniversaries, graduations and celebrations." %}</p></div></div>
+    <div class="occs">
+      {% for o in s.occasions %}
+      <a class="occ" href="{% url 'storefront:shop' %}?occ={{ o.slug }}">
+        {% if o.image_url %}<img src="{{ o.image_url }}" alt="" width="400" height="530" loading="lazy" decoding="async">{% else %}<div class="occ-bg" aria-hidden="true"></div>{% endif %}
+        <span>{{ o|tr:"name" }}<i aria-hidden="true">→</i></span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}

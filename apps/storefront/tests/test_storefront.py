@@ -9,6 +9,9 @@ BASE = Path(settings.BASE_DIR)
 INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)(?![^>]*type=\"application/json\")[^>]*>", re.I)
 STYLE_ATTR = re.compile(r"<[a-z][^>]*\sstyle=", re.I)
 
+# The shell reads ShopSettings and the nav terms, so every page test needs the database.
+pytestmark = pytest.mark.django_db
+
 
 # T01
 @pytest.mark.parametrize(

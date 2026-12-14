@@ -1,0 +1,11 @@
+{% extends "emails/base.html" %}
+{% block title %}Nuovo messaggio dal sito #{{ id }}{% endblock %}
+{% block content %}
+<h2>Nuovo messaggio dal sito #{{ id }}</h2>
+<p><b>Nome:</b> {{ name }}<br>
+<b>Email:</b> {{ email }}<br>
+{% if phone %}<b>Telefono:</b> {{ phone }}<br>{% endif %}
+<b>Ricevuto:</b> {{ sent_at }}</p>
+<p><b>Messaggio:</b></p>
+<p>{{ message|linebreaksbr }}</p>
+{% endblock %}

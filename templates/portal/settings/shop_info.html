@@ -29,6 +29,12 @@
     {% include "portal/products/_field.html" with field=form.email %}
   </section>
   <section class="p-section">
+    <h2 class="p-h2">{% translate "Social and WhatsApp" %}</h2>
+    {% include "portal/products/_field.html" with field=form.whatsapp %}
+    {% include "portal/products/_field.html" with field=form.instagram_url %}
+    {% include "portal/products/_field.html" with field=form.facebook_url %}
+  </section>
+  <section class="p-section">
     <h2 class="p-h2">{% translate "Opening hours" %}</h2>
     <p class="help">{% translate "One line per day or period, up to 10 lines." %}</p>
     {% include "portal/products/_field.html" with field=form.opening_hours_it %}

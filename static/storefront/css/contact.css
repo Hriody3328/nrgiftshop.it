@@ -1,0 +1,18 @@
+/* Contact page: honeypot, 16 px fields, 44 px consent row, banners. */
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.cform .f input, .cform .f textarea { font-size: 16px; }
+.cform .f textarea { height: 150px; }
+.cform .f.err .fmsg { color: var(--red); font-size: 14px; margin-top: 6px; }
+.cform .opt { border: 0; padding: 10px 0; min-height: 44px; align-items: center; }
+.cform .opt input { flex: 0 0 22px; width: 22px; height: 22px; margin-top: 0; }
+.cform .btn { min-height: 48px; width: 100%; margin-top: 6px; }
+.cform .req { color: var(--red); }
+.cbanner { border-radius: var(--r-s); padding: 14px 16px; margin: 16px 0 0; font-size: 15px; }
+.cbanner.err { background: #fff7f7; border: 1px solid var(--red); color: var(--red); }
+.cbanner.ok { background: var(--gold-l); }
+.cbox a { display: inline-block; min-height: 44px; line-height: 44px; }
+.cbox > div { min-width: 0; overflow-wrap: anywhere; }
+.csent { text-align: center; padding: 56px 8px; }
+.csent h2 { margin-bottom: 8px; }
+@media (max-width: 640px) { .cform { padding: 20px; } }
+.page-head .muted { margin-top: 8px; }

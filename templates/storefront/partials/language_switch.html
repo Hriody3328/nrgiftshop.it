@@ -1,8 +1,14 @@
 {% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}
-<form class="lang" action="{% url 'set_language' %}" method="post" aria-label="{% translate 'Language' %}">
-  {% csrf_token %}
-  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+{% comment %}
+One POST form per language, so a page whose URL differs per language (the product slug) can send
+the visitor to the right address: `alternate_paths` (context) wins over the current path.
+{% endcomment %}
+<div class="lang" role="group" aria-label="{% translate 'Language' %}">
   {% for code, name in LANGUAGES %}
-  <button type="submit" name="language" value="{{ code }}" lang="{{ code }}" title="{{ name }}"{% if code == LANGUAGE_CODE %} class="on" aria-current="true"{% endif %}>{{ code|upper }}</button>
+  <form action="{% url 'set_language' %}" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% for c, path in alternate_paths.items %}{% if c == code %}{{ path }}{% endif %}{% empty %}{{ request.get_full_path }}{% endfor %}">
+    <button type="submit" name="language" value="{{ code }}" lang="{{ code }}" title="{{ name }}"{% if code == LANGUAGE_CODE %} class="on" aria-current="true"{% endif %}>{{ code|upper }}</button>
+  </form>
   {% endfor %}
-</form>
+</div>

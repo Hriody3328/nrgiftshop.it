@@ -2,6 +2,12 @@
 
 Conventions, gotchas and decisions learned while working. One bullet each, newest first.
 
+- 2026-12-14: Storefront footer is the one storefront exception to 44 px (owner wants it compact): link rows 28 px (36 px in the phone accordion); the e2e checker allows 24 px in the footer at every width (footerMinTap). Max 5 links per column, then "View all".
+- 2026-12-14: Parallel test runs need their own DB: `TEST_DB_NAME=<name> uv run pytest ...` (config/settings/test.py reads it from os.environ). No pytest-xdist installed.
+- 2026-12-14: e2e (port 8001, DB nrgift_e2e_run): `PYTHONPATH=".x/.tmp;."` (both, else `config` is not found), clear RateBucket rows first, pass E2E_OWNER_PASSWORD from .x/.tmp/e2e_pw.txt. Portal login flakes = rate buckets; re-run after clearing.
+- 2026-12-14: `ratelimit.check_all` hits every scope. Check per-client scopes first and hit a shared/global scope only when they allow, or one client fills the shared bucket.
+- 2026-12-14: The DB forbids an active variant without a price (CHECK cat_variant_active_needs_price). Do not code for that state.
+- 2026-12-14: Number inputs in templates: use `floatformat:"-2u"` (unlocalised); Italian "12,50" is dropped by `<input type=number>`.
 - 2026-12-09: User requires SOLID coding (D0008) and everything mobile friendly (D0009); both are in CLAUDE.md §6a and must shape every plan (files per layer, phone layout per page, ui-verifier at 360/390/768/1280).
 - 2026-12-09: Git remote `origin` = https://github.com/Hriody3328/nrgiftshop.it, branch `main` tracks origin/main. The user allowed pushing to this repo; still commit only when asked.
 

@@ -4,6 +4,7 @@ Per page and width: no horizontal scroll, tap targets >= 44 px, form fields >= 1
 (no iOS zoom), no console errors. Screenshots go to .x/.tmp/e2e/.
 """
 
+import re
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -13,7 +14,20 @@ from playwright.sync_api import Browser, BrowserContext, Page
 pytestmark = pytest.mark.mobile
 
 WIDTHS = [360, 390, 768, 1280]
-PUBLIC_PAGES = ["/it/", "/en/", "/accounts/login/"]
+PUBLIC_PAGES = [
+    "/it/",
+    "/en/",
+    "/accounts/login/",
+    "/it/negozio/",
+    "/it/negozio/?cat=box-regalo&sort=price",
+    # no seeded product has options; the product with variants is checked in test_storefront_ui.py
+    "/it/prodotto/anello-solitario/",
+    "/en/product/anello-solitario/",
+    "/it/chi-siamo/",
+    "/it/contatti/",
+    "/it/preferiti/",
+    "/it/privacy/",
+]
 PORTAL_PAGE = "/portal/"
 MIN_TAP = 44
 MIN_FONT_PX = 16
@@ -23,17 +37,22 @@ DESKTOP_MIN_TAP = 20
 DESKTOP_MIN_FONT_PX = 10
 
 
+# Storefront footer: compact link rows on purpose at every width (owner asked twice for a smaller
+# footer, 2026-12-14). 24 px is the WCAG 2.5.8 minimum.
+FOOTER_MIN_TAP = 24
+
+
 def limits(width: int, *, portal: bool) -> dict[str, int]:
     if portal and width >= 1024:
         return {"minTap": DESKTOP_MIN_TAP, "minFont": DESKTOP_MIN_FONT_PX}
-    return {"minTap": MIN_TAP, "minFont": MIN_FONT_PX}
+    return {"minTap": MIN_TAP, "minFont": MIN_FONT_PX, "footerMinTap": FOOTER_MIN_TAP}
 
 
 HEIGHT = 800
 
 # Returns a list of problem descriptions found in the current document.
 CHECK_JS = """
-({minTap, minFont}) => {
+({minTap, minFont, footerMinTap = minTap}) => {
   const problems = [];
   const describe = (el) => {
     const id = el.id ? '#' + el.id : '';
@@ -57,6 +76,14 @@ CHECK_JS = """
     el.tagName === 'A' &&
     getComputedStyle(el).display === 'inline' &&
     !!el.closest('p, li, td, dd, label, small, figcaption');
+  // A "stretched link" (its ::after covers the positioned card) is tapped through the whole card.
+  const stretchedArea = (el) => {
+    if (el.tagName !== 'A') return null;
+    const after = getComputedStyle(el, '::after');
+    if (after.content === 'none' || after.position !== 'absolute') return null;
+    const box = el.parentElement && el.parentElement.closest('.pc, [data-stretch]');
+    return box ? box.getBoundingClientRect() : null;
+  };
   const isSkipLink = (el) =>
     el.tagName === 'A' && /skip/i.test(el.className + ' ' + (el.getAttribute('href') || ''));
 
@@ -76,8 +103,9 @@ CHECK_JS = """
       const forLabel = el.id && document.querySelector(`label[for="${el.id}"]`);
       target = el.closest('label') || forLabel || el;
     }
-    const rect = target.getBoundingClientRect();
-    if (rect.width < minTap - 0.5 || rect.height < minTap - 0.5) {
+    const rect = stretchedArea(el) || target.getBoundingClientRect();
+    const need = el.closest('footer.footer') ? footerMinTap : minTap;
+    if (rect.width < need - 0.5 || rect.height < need - 0.5) {
       problems.push(
         `tap target ${Math.round(rect.width)}x${Math.round(rect.height)} px: ${describe(target)}`);
     }
@@ -135,7 +163,7 @@ def _login_as_owner(page: Page, base_url: str, email: str, password: str) -> Non
 
 
 def _slug(path: str) -> str:
-    return path.strip("/").replace("/", "_") or "root"
+    return re.sub(r"[^A-Za-z0-9_-]+", "_", path.strip("/")) or "root"
 
 
 def _check_page(

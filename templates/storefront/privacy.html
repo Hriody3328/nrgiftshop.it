@@ -1,0 +1,36 @@
+{% extends "storefront/base.html" %}
+{% load static i18n %}
+{% block title %}Privacy — NR Gift Shop Firenze{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/pages.css' %}">{% endblock %}
+{% block page_key %}privacy{% endblock %}
+{% block content %}
+<section class="sec pg-pt-36">
+  <div class="wrap prose">
+    <nav class="crumbs" aria-label="{% translate 'Breadcrumb' %}"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span aria-hidden="true">/</span><span>Privacy</span></nav>
+    <h1>{% translate "Privacy notice" %}</h1>
+    <p>{% translate "This notice explains how we use the personal data you send us through the contact form of this website." %}</p>
+
+    <h2>{% translate "Who is responsible" %}</h2>
+    <p>
+      <b>{% firstof sf.shop.legal_name sf.shop.shop_name %}</b>{% if sf.shop.vat_number %} · P.IVA {{ sf.shop.vat_number }}{% endif %}
+      {% if sf.address_lines %}<br>{% for line in sf.address_lines %}{{ line }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
+      {% if sf.shop.email %}<br><a href="mailto:{{ sf.shop.email }}">{{ sf.shop.email }}</a>{% endif %}
+      {% if sf.shop.phone %}<br><a href="tel:{{ sf.phone_href }}">{{ sf.shop.phone }}</a>{% endif %}
+    </p>
+
+    <h2>{% translate "What we collect and why" %}</h2>
+    <p>{% translate "Your name, email address, phone number (optional) and the message you write. We use them only to answer your message. We do not use them for marketing." %}</p>
+
+    <h2>{% translate "How long we keep it" %}</h2>
+    <p>{% translate "We keep your message for 24 months, then it is deleted." %}</p>
+
+    <h2>{% translate "Your rights" %}</h2>
+    <p>{% translate "You can ask us to see, correct or delete your data at any time by writing to the address above. You can also complain to the Italian data protection authority (Garante per la protezione dei dati personali)." %}</p>
+
+    <h2>{% translate "Wishlist" %}</h2>
+    <p>{% translate "Your wishlist is saved in your own browser. We do not receive it and we do not store it on our servers." %}</p>
+
+    <p><a class="btn btn-line" href="{% url 'storefront:contact' %}">{% translate "Contact" %}</a></p>
+  </div>
+</section>
+{% endblock %}

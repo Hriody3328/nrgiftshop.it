@@ -1,0 +1,35 @@
+{% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}
+<div class="pdp-info">
+  <span class="eyebrow pdp-eyebrow">{{ page.category }}{% if page.origin %} · {{ page.origin }}{% endif %}</span>
+  <h1>{{ page.name }}</h1>
+  {% with sel=page.selected %}
+  <div class="pdp-price">
+    {% if page.show_from %}<small data-from>{% translate "from" %}</small>{% endif %}
+    <span data-price>{% if page.show_from %}{{ page.price_from_text }}{% else %}{{ sel.price_text }}{% endif %}</span>
+    <s data-compare{% if page.show_from or not sel.compare_text %} hidden{% endif %}>{{ sel.compare_text }}</s>
+    <span class="off" data-badge{% if page.show_from or not sel.sale_pct %} hidden{% endif %}>{% if sel.sale_pct %}&minus;{{ sel.sale_pct }}%{% endif %}</span>
+    <small>{% translate "VAT included" %}</small>
+  </div>
+  <p class="pdp-state" data-state="{{ sel.state }}" aria-live="polite">{{ sel.state_label }}</p>
+  {% endwith %}
+  {% if page.short %}<p class="pdp-desc">{{ page.short }}</p>{% endif %}
+
+  {% include "storefront/product/_pickers.html" %}
+
+  {% if page.contents %}
+  <div class="pdp-contents">
+    <h2 class="pdp-h">{% translate "What's in the box" %}</h2>
+    <ul class="contents">{% for line in page.contents %}<li>{{ line }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  {% include "storefront/partials/add_to_cart.html" with selected=page.selected product_id=page.product_id slug=page.slug %}
+
+  <ul class="perks pdp-perks">
+    {% if sf.free_shipping_threshold %}<li>{% blocktranslate with amount=sf.free_shipping_threshold|money:LANGUAGE_CODE %}Free shipping over {{ amount }}{% endblocktranslate %}</li>{% endif %}
+    <li>{% translate "Gift wrapping and card included" %}</li>
+    {% if page.product.returnable %}<li>{% translate "30-day returns on non-perishable items" %}</li>{% endif %}
+  </ul>
+
+  {% include "storefront/product/_accordion.html" %}
+</div>

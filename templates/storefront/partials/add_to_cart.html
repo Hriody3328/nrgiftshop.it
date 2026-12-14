@@ -1,0 +1,34 @@
+{% load i18n storefront_tags %}{% comment %}
+Add-to-bag block of the product page. Context: `selected` (VariantView), `product_id`, `slug`.
+Field names are the contract with plan-005 Build B: variant_id, qty, gift_note, gift_wrap.
+While settings.STOREFRONT_CART_ENABLED is False the fieldset is disabled and a Contact link shows.
+Build B turns it on (hx-post) and sets sf.cart_enabled.
+{% endcomment %}
+<div class="pdp-add">
+  <form id="pdp-form" class="pdp-form" method="post" novalidate>
+    <input type="hidden" name="variant_id" value="{{ selected.id }}" data-variant-input>
+    <fieldset class="pdp-fs"{% if not sf.cart_enabled %} disabled{% endif %}>
+      <legend class="pdp-legend">{% translate "Order options" %}</legend>
+      <div class="pdp-field">
+        <label for="pdp-note">{% translate "Card message" %} <span class="muted" data-note-count>0/200</span></label>
+        <textarea id="pdp-note" name="gift_note" maxlength="200" rows="3" placeholder="{% translate 'We write it by hand.' %}"></textarea>
+      </div>
+      <label class="opt pdp-wrap"><input type="checkbox" name="gift_wrap" value="1" checked><span><b>{% translate "Gift wrapping" %}</b><small>{% translate "Paper, ribbon and card, free of charge" %}</small></span></label>
+      <div class="pdp-qty-row">
+        <label for="pdp-qty">{% translate "Quantity" %}</label>
+        <div class="qty pdp-qty">
+          <button type="button" data-qty-step="-1" aria-label="{% translate 'Decrease quantity' %}">&minus;</button>
+          <input id="pdp-qty" name="qty" type="number" inputmode="numeric" min="1" max="20" value="1">
+          <button type="button" data-qty-step="1" aria-label="{% translate 'Increase quantity' %}">+</button>
+        </div>
+      </div>
+    </fieldset>
+  </form>
+  <div class="pdp-actions">
+    <button type="submit" form="pdp-form" class="btn btn-red pdp-addbtn" data-add-btn{% if not sf.cart_enabled or selected.sold_out %} disabled{% endif %}>{% translate "Add to bag" %}</button>
+    {% wish_button product_id "pdp-fav" %}
+  </div>
+  {% if not sf.cart_enabled %}
+  <p class="pdp-soon"><a class="link" href="{% url 'storefront:contact' %}?product={{ slug }}">{% translate "Online orders coming soon — write to us" %}</a></p>
+  {% endif %}
+</div>

@@ -399,3 +399,11 @@ Setting `ORDERS_CHECKOUT_OPEN`, default **False**: cart add and `/checkout/` sho
 | Q3 | Cap open C exposure per customer? | 1 open C order, total ≤ `pay_later_limit` |
 | Q4 | May a cancel keep part of the money as a fee? | No |
 | Q5 | Revive an Expired order when a late PayPal capture arrives? | No: the late money is refunded |
+
+## Hand-off notes from plan-003 (storefront; Build B starts here)
+
+- Product page block: `templates/storefront/partials/add_to_cart.html`. The form posts these field names: `variant_id`, `qty`, `gift_note` (max 200), `gift_wrap`. Keep them. Build B adds `hx-post` and the cart endpoint.
+- Switch: `settings.STOREFRONT_CART_ENABLED` (default `False`). The context processor exposes it as `sf.cart_enabled`. While it is `False` the fieldset and the button are disabled and a Contact link shows.
+- Header: `templates/storefront/partials/header.html` has a cart icon slot. It shows only when `sf.cart_enabled` is true. Build B fills the link and the count.
+- Product card: the `.pc-add` button style exists in `static/storefront/css/cards.css` (44 px tap target). The card template `templates/catalogue/partials/product_card.html` has no `.pc-add` button yet. Build B adds it behind `sf.cart_enabled`.
+- All new storefront strings are in `locale/it` and `locale/en` already. Build B adds only its own.

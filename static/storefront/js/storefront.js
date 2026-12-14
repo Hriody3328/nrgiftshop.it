@@ -1,46 +1,138 @@
-/* Storefront behaviour: mobile menu and cookie bar. No inline scripts (CSP). */
+/* Storefront shell: mobile menu, Negozio dropdown, search popover, footer groups, cookie bar.
+ * No inline scripts (CSP). Every listener is delegated on `document`, so the shell keeps working after an
+ * htmx history restore (historyCacheSize is 0, so going back swaps the whole <body>); initShell() re-applies
+ * the few states that live on the elements themselves. */
 (function () {
   "use strict";
+  document.documentElement.classList.add("js"); // CSS: .js-only / .nojs-only
 
-  const menu = document.getElementById("mmenu");
-  const burger = document.getElementById("burger");
-  const closeBtn = document.getElementById("closeMenu");
+  const $ = (id) => document.getElementById(id);
 
+  /* ---- mobile menu ---- */
   function setMenu(open) {
+    const menu = $("mmenu");
+    const burger = $("burger");
     if (!menu) return;
     menu.classList.toggle("open", open);
     menu.setAttribute("aria-hidden", open ? "false" : "true");
     if (open) {
       menu.removeAttribute("inert");
       document.body.classList.add("noscroll");
-      closeBtn && closeBtn.focus();
+      const closeBtn = $("closeMenu");
+      if (closeBtn) closeBtn.focus();
     } else {
       menu.setAttribute("inert", "");
       document.body.classList.remove("noscroll");
-      burger && burger.focus({ preventScroll: true });
+      if (burger) burger.focus({ preventScroll: true });
     }
-    burger && burger.setAttribute("aria-expanded", open ? "true" : "false");
+    if (burger) burger.setAttribute("aria-expanded", open ? "true" : "false");
   }
 
-  if (menu) menu.setAttribute("inert", ""); // closed menu is not focusable
-  burger && burger.addEventListener("click", () => setMenu(true));
-  closeBtn && closeBtn.addEventListener("click", () => setMenu(false));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && menu && menu.classList.contains("open")) setMenu(false);
+  /* ---- Negozio dropdown (hover and focus work in CSS; this adds click toggle, Esc, click-away) ---- */
+  function setDropdown(wrap, open) {
+    wrap.classList.toggle("open", open);
+    const btn = wrap.querySelector(".dd-btn");
+    if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  /* ---- search popover: htmx fills [data-suggest] ---- */
+  function suggestParts(el) {
+    const form = el && el.closest ? el.closest("form") : null;
+    const box = form ? form.querySelector("[data-suggest]") : null;
+    const input = form ? form.querySelector("input[name=q]") : null;
+    return box && input ? { form, box, input } : null;
+  }
+  function setSuggest(p, open) {
+    p.box.classList.toggle("open", open);
+    p.input.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.closest("#burger")) { setMenu(true); return; }
+    if (t.closest("#closeMenu")) { setMenu(false); return; }
+
+    const ddBtn = t.closest("[data-dd] .dd-btn");
+    document.querySelectorAll("[data-dd]").forEach((wrap) => {
+      if (ddBtn && wrap.contains(ddBtn)) setDropdown(wrap, !wrap.classList.contains("open"));
+      else if (!wrap.contains(t)) setDropdown(wrap, false);
+    });
+
+    document.querySelectorAll("[data-suggest].open").forEach((box) => {
+      const p = suggestParts(box);
+      if (p && !p.form.contains(t)) setSuggest(p, false);
+    });
+
+    const ck = t.closest("#cookie [data-ck]");
+    if (ck) {
+      try { localStorage.setItem(COOKIE_KEY, ck.dataset.ck); } catch (_) { /* storage blocked */ }
+      const bar = $("cookie");
+      if (bar) bar.classList.remove("show");
+    }
   });
 
-  // Cookie bar: choice kept in localStorage (technical, no tracking before consent).
-  const KEY = "nr-cookie";
-  const bar = document.getElementById("cookie");
-  if (bar) {
-    let seen = null;
-    try { seen = localStorage.getItem(KEY); } catch (_) { /* storage blocked */ }
-    if (seen === null) bar.classList.add("show");
-    bar.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-ck]");
-      if (!b) return;
-      try { localStorage.setItem(KEY, b.dataset.ck); } catch (_) { /* ignore */ }
-      bar.classList.remove("show");
-    });
+  document.addEventListener("keydown", (e) => {
+    const menu = $("mmenu");
+    if (e.key === "Escape" && menu && menu.classList.contains("open")) { setMenu(false); return; }
+
+    const wrap = e.target.closest && e.target.closest("[data-dd]");
+    if (wrap && e.key === "Escape") {
+      setDropdown(wrap, false);
+      const btn = wrap.querySelector(".dd-btn");
+      if (btn) btn.focus();
+      return;
+    }
+
+    const p = suggestParts(e.target);
+    if (!p) return;
+    const list = Array.from(p.box.querySelectorAll("a[href]"));
+    const at = list.indexOf(document.activeElement);
+    if (e.key === "Escape") { setSuggest(p, false); p.input.focus(); }
+    else if (e.key === "ArrowDown" && list.length) { e.preventDefault(); (list[at + 1] || list[0]).focus(); }
+    else if (e.key === "ArrowUp" && list.length) { e.preventDefault(); if (at <= 0) p.input.focus(); else list[at - 1].focus(); }
+  });
+
+  document.addEventListener("input", (e) => {
+    const p = e.target.matches && e.target.matches("input[name=q]") ? suggestParts(e.target) : null;
+    if (p && p.input.value.trim().length < 2) { p.box.textContent = ""; setSuggest(p, false); }
+  });
+  document.addEventListener("focusin", (e) => {
+    const p = e.target.matches && e.target.matches("input[name=q]") ? suggestParts(e.target) : null;
+    if (p && p.box.querySelector("a[href]")) setSuggest(p, true);
+  });
+  document.addEventListener("htmx:afterSwap", (e) => {
+    const box = e.target && e.target.matches && e.target.matches("[data-suggest]") ? e.target : null;
+    const p = box && suggestParts(box);
+    if (p) setSuggest(p, box.textContent.trim() !== "");
+  });
+
+  /* ---- footer link groups: accordions on phones (closed), always open from 641 px up ---- */
+  const phone = window.matchMedia ? window.matchMedia("(max-width: 640px)") : null;
+  function syncFooter() {
+    if (!phone) return;
+    document.querySelectorAll(".fg").forEach((g) => { g.open = !phone.matches; });
   }
+  if (phone) phone.addEventListener("change", syncFooter);
+
+  /* ---- cookie bar: choice kept in localStorage (technical, no tracking before consent) ---- */
+  const COOKIE_KEY = "nr-cookie";
+  function syncCookie() {
+    const bar = $("cookie");
+    if (!bar) return;
+    let seen = null;
+    try { seen = localStorage.getItem(COOKIE_KEY); } catch (_) { /* storage blocked */ }
+    bar.classList.toggle("show", seen === null);
+  }
+
+  /* ---- states that live on elements: applied on load and after a history restore ---- */
+  function initShell() {
+    const menu = $("mmenu");
+    if (menu && !menu.classList.contains("open")) menu.setAttribute("inert", ""); // closed menu is not focusable
+    document.body.classList.remove("noscroll");
+    syncFooter();
+    syncCookie();
+  }
+  document.addEventListener("htmx:historyRestore", initShell);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initShell);
+  else initShell();
 })();

@@ -7,6 +7,15 @@
 - [x] plan-005 Build A built + reviewed + committed (2026-12-14)
 - [ ] Owner: add `PICKUP_PIN_KEY=` to .env.example (Claude is denied)
 - [ ] plan-003 Storefront, then plan-005 Build B
+  - [x] Owner approved plan-003 with all 17 defaults (2026-12-14)
+  - [x] plan-003 WP0 shell, URLs, i18n · WP1 public selectors + seed_demo_stock · WP6 shop social fields (parallel)
+  - [x] plan-003 WP2 shop + search · WP3 product · WP4 home/about/wishlist/privacy · WP5 contact (parallel)
+  - [x] plan-003 WP7 e2e, IT translations, docs; reviewer + security-auditor + ui-verifier; fix round 1
+  - [ ] plan-003: Lighthouse mobile on /it/, /it/negozio/, a product page (not run yet)
+  - [ ] plan-003: commit + push when the user asks (keep `docs/user pass.txt` out)
+  - [ ] Owner: approve privacy placeholder text and Italian wording
+  - [ ] plan-003 follow-ups: .x/.ai-suggest-me/plan-003-followups.md
+- [ ] plan-010 hand-off: `apps/storefront/selectors/offer.py` `hero_offer()` returns None (demo only with DEBUG + STOREFRONT_DEMO_OFFER in dev.py). plan-010 makes it return the active offer (title, ends_at, first 3 offer-line cards) and links the card to the offer filter; the hero card, countdown.js and CSS are ready.
 - [ ] plan-005: T08 provider-race test with plan-010; decide free shipping for Express; `uv lock` for hypothesis
 - [x] plan-017 approved + adversarial review done; Build A (money screens) built and verified, not committed
 - [x] plan-017 Build B built and verified (Users screens, identity hardening), not committed
@@ -26,8 +35,7 @@
 - [ ] plan-002: no separate independent architect review of price rights/delete rules was run (reviewer + security-auditor only)
 - [ ] plan-002: run makemessages/compilemessages on a PC with gettext (po/mo made with polib)
 - [ ] plan-002 follow-ups: see .x/.ai-suggest-me/plan-002-followups.md
-- [ ] plan-003 note: demo card buttons .pc-fav/.pc-add are below 44 px; fix in plan-003
-- [ ] plan-003 Storefront
+- [x] plan-003 note: demo card buttons below 44 px (hearts 44x44 now; .pc-add comes with plan-005)
 - [ ] plan-004 Stock & purchases
 - [ ] plan-005 v2.1 revision: product → variant (D0007), flat ship fee, no COD fee, PDF receipt + all items in docs/architecture/data-model.md §13 (channel/counter sale row, closing credit, expire/reject guard, record_manual_refund, Cancelling→New, return rows, related_payment, total>0, OrderLineCost, pay token, cancel request fields)
 - [ ] plan-005 v2.1 also: D1 (B/C only Express or Pickup), D2 (staff cancel unpaid only), D4 (release on refused), D6 counter sale, D7 owner override to C

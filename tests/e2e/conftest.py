@@ -8,9 +8,11 @@ In a plain `pytest` run they are skipped so the unit suite stays green.
 import os
 import urllib.error
 import urllib.request
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import Browser, BrowserContext, Page
 
 SCREENSHOT_DIR = Path(__file__).resolve().parents[2] / ".x" / ".tmp" / "e2e"
 
@@ -58,3 +60,27 @@ def owner_credentials() -> tuple[str, str]:
 def screenshot_dir() -> Path:
     SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
     return SCREENSHOT_DIR
+
+
+@pytest.fixture
+def make_page(browser: Browser, e2e_base_url: str, owner_credentials) -> Iterator:
+    """Factory: a logged-in owner page at the given viewport width (contexts closed afterwards)."""
+    from test_mobile_layout import _login_as_owner  # same folder; imported late to avoid a cycle
+
+    contexts: list[BrowserContext] = []
+
+    def _make(width: int, height: int = 900) -> Page:
+        context = browser.new_context(
+            viewport={"width": width, "height": height},
+            has_touch=width < 768,
+            is_mobile=width < 768,
+        )
+        contexts.append(context)
+        page = context.new_page()
+        _login_as_owner(page, e2e_base_url, *owner_credentials)
+        assert "/accounts/login" not in page.url, "owner login failed"
+        return page
+
+    yield _make
+    for context in contexts:
+        context.close()

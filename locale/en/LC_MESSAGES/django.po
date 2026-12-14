@@ -3498,3 +3498,676 @@ msgstr ""
 
 msgid "You already have an open pay-later order. Please wait for it."
 msgstr ""
+
+#: templates/storefront/product/_info.html:0
+msgid "30-day returns on non-perishable items"
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "A gift shop, not a warehouse"
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "A personal touch"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "A small gift shop in the heart of Florence"
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "Add a message and we put it in the parcel."
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Add a personal note to your gift."
+msgstr ""
+
+#: templates/storefront/partials/add_to_cart.html:0
+msgid "Add to bag"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Always included"
+msgstr ""
+
+#: templates/storefront/shop/_filters.html:0
+msgid "Any price"
+msgstr ""
+
+#: templates/storefront/shop/_toolbar.html:0
+msgid "Best sellers"
+msgstr ""
+
+#: templates/storefront/home/_occasions.html:0
+msgid "Birthdays, anniversaries, graduations and celebrations."
+msgstr ""
+
+#: templates/storefront/about.html:0 templates/storefront/privacy.html:0
+msgid "Breadcrumb"
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "Can I add a gift note?"
+msgstr ""
+
+#: templates/storefront/partials/add_to_cart.html:0
+msgid "Card message"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Choose a box"
+msgstr ""
+
+#: templates/storefront/shop/_filters.html:0
+msgid "Close filters"
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "Come and see us"
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "Contact and opening hours"
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "Contact — NR Gift Shop Firenze"
+msgstr ""
+
+#: templates/storefront/partials/add_to_cart.html:0
+msgid "Decrease quantity"
+msgstr ""
+
+#: templates/storefront/product/_accordion.html:0
+msgid "Details"
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "Do you make corporate gifts?"
+msgstr ""
+
+#: apps/portal/shopsettings/texts.py:17
+msgid "Enter a WhatsApp number of 8 to 15 digits (a leading + is allowed)."
+msgstr ""
+
+#: apps/portal/shopsettings/texts.py:19
+msgid "Enter a full https:// link to facebook.com."
+msgstr ""
+
+#: apps/portal/shopsettings/texts.py:18
+msgid "Enter a full https:// link to instagram.com."
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid ""
+"Every parcel is prepared in our shop, with paper, ribbon and a card for your"
+" message."
+msgstr ""
+
+#: apps/portal/shopsettings/forms.py:150
+#: apps/portal/shopsettings/history.py:24
+msgid "Facebook link"
+msgstr ""
+
+#: templates/storefront/shop/_toolbar.html:0
+msgid "Featured"
+msgstr ""
+
+#: templates/storefront/home/_categories.html:0
+msgid "Find the right gift for every taste."
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "Florence"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid ""
+"Flowers, sweets, leather and small treasures. You choose, we take care of "
+"the wrapping."
+msgstr ""
+
+#: templates/storefront/home/_occasions.html:0
+msgid "For every occasion"
+msgstr ""
+
+#: apps/storefront/selectors/product.py:204
+msgid "Free"
+msgstr ""
+
+#: templates/storefront/product/_info.html:0
+#, python-format
+msgid "Free shipping over %(amount)s"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Free shipping over this amount"
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "Frequently asked questions"
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "Get in touch"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Gift wrap"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Gift wrap included"
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "Gift wrap is always included, at no cost."
+msgstr ""
+
+#: templates/storefront/partials/add_to_cart.html:0
+msgid "Gift wrapping"
+msgstr ""
+
+#: templates/storefront/product/_info.html:0
+msgid "Gift wrapping and card included"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Here to help"
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "How do returns work?"
+msgstr ""
+
+#: templates/storefront/privacy.html:0
+msgid "How long we keep it"
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "How much does shipping cost?"
+msgstr ""
+
+#: templates/storefront/contact.html:0
+#, python-format
+msgid ""
+"I have read the <a href=\"%(url)s\">privacy notice</a> and agree to the "
+"processing of my data. *"
+msgstr ""
+
+#: templates/storefront/product/_accordion.html:0
+msgid "If something arrives damaged, write to us."
+msgstr ""
+
+#: apps/storefront/selectors/product.py:132
+msgid "In stock"
+msgstr ""
+
+#: templates/storefront/partials/add_to_cart.html:0
+msgid "Increase quantity"
+msgstr ""
+
+#: apps/portal/shopsettings/forms.py:142
+#: apps/portal/shopsettings/history.py:23
+msgid "Instagram link"
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "Is the price visible in the parcel?"
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "Italian gifts"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Just in"
+msgstr ""
+
+#: templates/storefront/shop/_filters.html:0
+msgid "Max"
+msgstr ""
+
+#: templates/storefront/shop/_filters.html:0
+msgid "Maximum price"
+msgstr ""
+
+#: templates/storefront/contact.html:0 apps/storefront/forms_contact.py:40
+msgid "Message"
+msgstr ""
+
+#: templates/storefront/shop/_filters.html:0
+msgid "Min"
+msgstr ""
+
+#: templates/storefront/shop/_filters.html:0
+msgid "Minimum price"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Most loved"
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid ""
+"NR Gift Shop is a small shop in Florence where Italian gifts are chosen with"
+" care and wrapped by hand."
+msgstr ""
+
+#: templates/storefront/home/_new_grid.html:0
+msgid "New arrivals by category"
+msgstr ""
+
+#: templates/storefront/shop/_toolbar.html:0
+msgid "Newest"
+msgstr ""
+
+#: templates/storefront/wishlist.html:0
+msgid "No favourites yet"
+msgstr ""
+
+#: templates/storefront/shop/_results.html:0
+msgid "No products found"
+msgstr ""
+
+#: templates/storefront/partials/_suggest.html:0
+msgid "No results"
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "No. We do not put prices or invoices inside a gift parcel."
+msgstr ""
+
+#: templates/storefront/home.html:0
+#, python-format
+msgid "On orders over %(amount)s."
+msgstr ""
+
+#: templates/storefront/partials/add_to_cart.html:0
+msgid "Online orders coming soon — write to us"
+msgstr ""
+
+#: apps/storefront/selectors/product.py:131
+#, python-format
+msgid "Only %(n)d left"
+msgid_plural "Only %(n)d left"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/storefront/partials/add_to_cart.html:0
+msgid "Order options"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Our shop"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Paper, ribbon and card, always free."
+msgstr ""
+
+#: templates/storefront/partials/add_to_cart.html:0
+msgid "Paper, ribbon and card, free of charge"
+msgstr ""
+
+#: templates/storefront/contact.html:0 apps/storefront/forms_contact.py:39
+msgid "Phone (optional)"
+msgstr ""
+
+#: templates/storefront/product/_gallery.html:0
+#, python-format
+msgid "Photo %(n)s of %(total)s"
+msgstr ""
+
+#: apps/storefront/views/contact.py:106
+msgid "Please check the fields and try again."
+msgstr ""
+
+#: templates/storefront/shop/_toolbar.html:0
+msgid "Price: high to low"
+msgstr ""
+
+#: templates/storefront/shop/_toolbar.html:0
+msgid "Price: low to high"
+msgstr ""
+
+#: apps/storefront/forms_contact.py:41
+msgid "Privacy"
+msgstr ""
+
+#: templates/storefront/privacy.html:0
+msgid "Privacy notice"
+msgstr ""
+
+#: apps/storefront/views/contact.py:47
+#, python-format
+msgid "Product: %(name)s"
+msgstr ""
+
+#: templates/storefront/shop/_toolbar.html:0
+msgid "Products per row"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Put together by us, wrapped and ready to give."
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "Questions about a product, a gift for your company or a special idea."
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Ready-made gift boxes"
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "Real people"
+msgstr ""
+
+#: templates/storefront/wishlist.html:0
+msgid "Saved on this device only."
+msgstr ""
+
+#: templates/storefront/partials/_suggest.html:0
+msgid "Search results"
+msgstr ""
+
+#: templates/storefront/partials/_suggest.html:0
+msgid "See all results"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "See all the most loved"
+msgstr ""
+
+#: templates/storefront/home/_new_grid.html:0
+msgid "See all the new arrivals"
+msgstr ""
+
+#: templates/storefront/product/_related.html:0
+msgid "See the category"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "See the new arrivals"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "See what has arrived in the shop this month."
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "Send message"
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid ""
+"Shipping costs are shown on each product page. Write to us if you need a "
+"quote for a larger order."
+msgstr ""
+
+#: templates/storefront/product/_accordion.html:0
+#, python-format
+msgid "Shipping is free for orders over %(amount)s."
+msgstr ""
+
+#: templates/storefront/shop/_facet_oob.html:0
+#: templates/storefront/shop/_filters.html:0
+#, python-format
+msgid "Show %(n)s product"
+msgid_plural "Show %(n)s products"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/storefront/shop/_grid_page.html:0
+msgid "Show more"
+msgstr ""
+
+#: templates/portal/settings/shop_info.html:0
+msgid "Social and WhatsApp"
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "Someone from the shop answers your questions."
+msgstr ""
+
+#: templates/storefront/shop/_toolbar.html:0
+msgid "Sort by"
+msgstr ""
+
+#: templates/storefront/wishlist.html:0
+msgid "Tap the heart on a product to save it here."
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "Thank you!"
+msgstr ""
+
+#: apps/storefront/forms_contact.py:85
+msgid "The form has expired. Please send it again."
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "The gifts our customers choose most often."
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "The latest arrivals in our shop."
+msgstr ""
+
+#: apps/storefront/forms_contact.py:72
+#, python-format
+msgid "The message can have at most %(n)d characters."
+msgstr ""
+
+#: apps/storefront/forms_contact.py:68
+#, python-format
+msgid "The message must have at least %(n)d characters."
+msgstr ""
+
+#: apps/storefront/forms_contact.py:55
+msgid "The name must be on one line."
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "The right gift,"
+msgstr ""
+
+#: templates/storefront/privacy.html:0
+msgid ""
+"This notice explains how we use the personal data you send us through the "
+"contact form of this website."
+msgstr ""
+
+#: templates/storefront/product/_accordion.html:0
+msgid "This product cannot be returned."
+msgstr ""
+
+#: templates/storefront/contact.html:0
+#, python-format
+msgid "Too many messages. Try again in %(n)s minute."
+msgid_plural "Too many messages. Try again in %(n)s minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/storefront/shop/_results.html:0
+msgid "Try fewer filters or a different search."
+msgstr ""
+
+#: templates/storefront/wishlist.html:0
+msgid "Turn on JavaScript to see your wishlist."
+msgstr ""
+
+#: templates/storefront/product/_info.html:0
+msgid "VAT included"
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "View all"
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "Visit the shop"
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "Visit the shop to choose a gift with us, or write to us for advice."
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid ""
+"We choose Italian gifts with care. Every parcel is wrapped by hand in our "
+"shop, with paper, ribbon and a card."
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "We choose products with an Italian story."
+msgstr ""
+
+#: templates/storefront/privacy.html:0
+msgid "We keep your message for 24 months, then it is deleted."
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "We reply within one working day."
+msgstr ""
+
+#: templates/storefront/partials/add_to_cart.html:0
+msgid "We write it by hand."
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "What we believe in"
+msgstr ""
+
+#: templates/storefront/privacy.html:0
+msgid "What we collect and why"
+msgstr ""
+
+#: templates/storefront/product/_info.html:0
+msgid "What's in the box"
+msgstr ""
+
+#: apps/portal/shopsettings/forms.py:135
+#: apps/portal/shopsettings/history.py:22
+msgid "WhatsApp number"
+msgstr ""
+
+#: templates/storefront/privacy.html:0
+msgid "Who is responsible"
+msgstr ""
+
+#: apps/portal/shopsettings/forms.py:138
+msgid "With the country code, for example +39 333 1234567."
+msgstr ""
+
+#: templates/storefront/about.html:0
+msgid "Wrapped by hand"
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "Write to us"
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "Write to us about the order and we will tell you how to proceed."
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Write to us or call the shop, we answer."
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "Yes, write to us with what you have in mind using the form above."
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid ""
+"Yes. You can add a short note to your gift and we will include it. Ask us "
+"for details."
+msgstr ""
+
+#: templates/storefront/privacy.html:0
+msgid ""
+"You can ask us to see, correct or delete your data at any time by writing to"
+" the address above. You can also complain to the Italian data protection "
+"authority (Garante per la protezione dei dati personali)."
+msgstr ""
+
+#: templates/storefront/product/_accordion.html:0
+msgid ""
+"You can return non-perishable items within 30 days of delivery. Fresh "
+"flowers and sweets cannot be returned."
+msgstr ""
+
+#: templates/storefront/product/_related.html:0
+msgid "You might also like"
+msgstr ""
+
+#: apps/storefront/forms_contact.py:78
+msgid "You must accept the privacy notice."
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "Your message"
+msgstr ""
+
+#: templates/storefront/contact.html:0
+msgid "Your message is on its way. We reply within one working day."
+msgstr ""
+
+#: templates/storefront/privacy.html:0
+msgid ""
+"Your name, email address, phone number (optional) and the message you write."
+" We use them only to answer your message. We do not use them for marketing."
+msgstr ""
+
+#: templates/storefront/privacy.html:0
+msgid "Your rights"
+msgstr ""
+
+#: templates/storefront/wishlist.html:0
+#: templates/storefront/shop/_filters.html:0
+msgid "Your wishlist"
+msgstr ""
+
+#: templates/storefront/privacy.html:0
+msgid ""
+"Your wishlist is saved in your own browser. We do not receive it and we do "
+"not store it on our servers."
+msgstr ""
+
+#: templates/storefront/home.html:0
+msgid "chosen in Florence."
+msgstr ""
+
+#: templates/storefront/partials/_suggest.html:0
+#: templates/storefront/shop/_results.html:0
+#, python-format
+msgid "for “%(q)s”"
+msgstr ""
+
+msgid "Offer"
+msgstr ""
+
+msgid "Offer of the week"
+msgstr ""
+
+msgid "Time left"
+msgstr ""
+
+msgid "Ends in"
+msgstr ""
+
+msgid "days"
+msgstr ""
+
+msgid "hrs"
+msgstr ""
+
+msgid "min"
+msgstr ""
+
+msgid "sec"
+msgstr ""

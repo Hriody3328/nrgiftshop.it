@@ -14,6 +14,9 @@ from apps.shop.models import MIN_DEPOSIT_WHEN_B
 # Static msgids emitted by apps/shop (listed so makemessages / the .po script find them).
 STATIC = (
     gettext_noop("An amount is required."),
+    gettext_noop("Enter a WhatsApp number of 8 to 15 digits (a leading + is allowed)."),
+    gettext_noop("Enter a full https:// link to instagram.com."),
+    gettext_noop("Enter a full https:// link to facebook.com."),
     gettext_noop("Enter a valid amount."),
     gettext_noop("The amount must be more than zero."),
     gettext_noop("The amount cannot be negative."),

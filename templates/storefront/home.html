@@ -1,0 +1,100 @@
+{% extends "storefront/base.html" %}
+{% load static i18n shop_format %}
+{% block title %}{% translate "NR Gift Shop Firenze — Italian gifts, hand-picked" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/pages.css' %}"><script src="{% static 'storefront/js/countdown.js' %}" defer></script>{% endblock %}
+{% block page_key %}home{% endblock %}
+{% block content %}{% get_current_language as LANGUAGE_CODE %}
+{% url 'storefront:shop' as shop_url %}
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-in hero-brand{% if s.offer %} has-offer{% endif %}">
+      <div class="hero-txt">
+        <span class="eyebrow">{% translate "Welcome to Florence" %}</span>
+        <h1>{% translate "The right gift," %} <em>{% translate "chosen in Florence." %}</em></h1>
+        <p>{% translate "Flowers, sweets, leather and small treasures. You choose, we take care of the wrapping." %}</p>
+        <div class="cta">
+          <a class="btn btn-light" href="{{ shop_url }}">{% translate "Discover the shop" %}</a>
+          {% if s.gift_box %}<a class="btn btn-ghost" href="{{ shop_url }}?cat={{ s.gift_box.slug }}">{% translate "Gift boxes" %}</a>{% endif %}
+        </div>
+        <div class="hero-trust">
+          {% if sf.free_shipping_threshold %}<div><b>{{ sf.free_shipping_threshold|money:LANGUAGE_CODE }}</b>{% translate "Free shipping over this amount" %}</div>{% endif %}
+          <div><b>{% translate "Gift wrap" %}</b>{% translate "Always included" %}</div>
+        </div>
+      </div>
+      {% if s.offer %}{% include "storefront/home/_hero_offer.html" with offer=s.offer %}{% endif %}
+    </div>
+  </div>
+</section>
+
+{% if s.empty %}
+<section class="sec soft">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>{% translate "The shop is opening soon" %}</h2><p>{% translate "Products, offers and online ordering are coming. Come back in a few days." %}</p></div></div>
+    <a class="btn btn-red" href="{% url 'storefront:contact' %}">{% translate "Contact" %}</a>
+  </div>
+</section>
+{% else %}
+
+{% include "storefront/home/_categories.html" %}
+
+{% if s.new.cards %}
+<section class="sec u-pt-8" id="new">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>{% translate "New arrivals" %}</h2><p>{% translate "The latest arrivals in our shop." %}</p></div>
+    </div>
+    {% include "storefront/home/_new_grid.html" with new=s.new %}
+  </div>
+</section>
+{% endif %}
+
+<section class="sec u-pt-8">
+  <div class="wrap promos">
+    <a class="promo promo-a" href="{% if s.gift_box %}{{ shop_url }}?cat={{ s.gift_box.slug }}{% else %}{{ shop_url }}{% endif %}">
+      <div><h3>{% translate "Ready-made gift boxes" %}</h3><p>{% translate "Put together by us, wrapped and ready to give." %}</p><span class="btn">{% translate "Choose a box" %}</span></div>
+    </a>
+    <a class="promo promo-b" href="{{ shop_url }}?new=1">
+      <div><h3>{% translate "Just in" %}</h3><p>{% translate "See what has arrived in the shop this month." %}</p><span class="btn">{% translate "See the new arrivals" %}</span></div>
+    </a>
+  </div>
+</section>
+
+{% if s.best_cards %}
+<section class="sec soft">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>{% translate "Most loved" %}</h2><p>{% translate "The gifts our customers choose most often." %}</p></div>
+      <a class="link" href="{{ shop_url }}?sort=best">{% translate "View all" %} →</a>
+    </div>
+    <div class="grid g6 rows2">
+      {% for sc in s.best_cards %}{% include "catalogue/partials/product_card.html" with card=sc.card mode="shop" slug=sc.slug sold_out=sc.sold_out %}{% endfor %}
+    </div>
+    <div class="more"><a class="btn btn-line" href="{{ shop_url }}?sort=best">{% translate "See all the most loved" %}</a></div>
+  </div>
+</section>
+{% endif %}
+
+{% include "storefront/home/_occasions.html" %}
+
+<section class="sec u-pt-8">
+  <div class="wrap about">
+    <div class="ph about-logo"><img src="{% static 'storefront/img/logo.jpg' %}" alt="NR Gift Shop Firenze" width="320" height="320" loading="lazy"></div>
+    <div>
+      <span class="eyebrow">{% translate "Our shop" %}</span>
+      <h2>{% translate "A small gift shop in the heart of Florence" %}</h2>
+      <p>{% translate "We choose Italian gifts with care. Every parcel is wrapped by hand in our shop, with paper, ribbon and a card." %}</p>
+      <a class="btn btn-dark" href="{% url 'storefront:about' %}">{% translate "About us" %}</a>
+    </div>
+  </div>
+</section>
+
+<section class="sec soft u-py-48">
+  <div class="wrap services">
+    {% if sf.free_shipping_threshold %}<div class="svc"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg></span><div><b>{% translate "Free shipping" %}</b><span>{% blocktranslate with amount=sf.free_shipping_threshold|money:LANGUAGE_CODE %}On orders over {{ amount }}.{% endblocktranslate %}</span></div></div>{% endif %}
+    <div class="svc"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M3 13h18M12 9v12M12 9c-2-4-6-4-6-1.5S9 9 12 9zm0 0c2-4 6-4 6-1.5S15 9 12 9z"/></svg></span><div><b>{% translate "Gift wrap included" %}</b><span>{% translate "Paper, ribbon and card, always free." %}</span></div></div>
+    <div class="svc"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 6l3 3"/></svg></span><div><b>{% translate "Your message" %}</b><span>{% translate "Add a personal note to your gift." %}</span></div></div>
+    <div class="svc"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span><div><b>{% translate "Here to help" %}</b><span>{% translate "Write to us or call the shop, we answer." %}</span></div></div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

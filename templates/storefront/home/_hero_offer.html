@@ -1,0 +1,25 @@
+{% load i18n shop_format %}{# offer card beside the hero: countdown + 2-3 items (plan-010 feeds real offers) #}
+<aside class="hero-offer" aria-labelledby="hero-offer-title" data-offer>
+  <div class="ho-head">
+    <span class="ho-tag">{% translate "Offer" %}</span>
+    <h2 id="hero-offer-title">{{ offer.title }}</h2>
+  </div>
+  {% with left=offer.left %}<div class="ho-cd" data-countdown="{{ offer.ends_at|date:'c' }}" role="timer" aria-label="{% translate 'Time left' %}">
+    <span class="ho-cd-label">{% translate "Ends in" %}</span>
+    <div class="ho-cd-units">
+      <span><b data-cd="d">{{ left.d }}</b><small>{% translate "days" %}</small></span>
+      <span><b data-cd="h">{{ left.h }}</b><small>{% translate "hrs" %}</small></span>
+      <span><b data-cd="m">{{ left.m }}</b><small>{% translate "min" %}</small></span>
+      <span><b data-cd="s">{{ left.s }}</b><small>{% translate "sec" %}</small></span>
+    </div>
+  </div>{% endwith %}
+  <ul class="ho-items">
+    {% for sc in offer.cards %}{% with card=sc.card %}
+    <li><a href="{% url 'storefront:product' sc.slug %}">
+      <img src="{{ card.thumb_url|default:card.image_url }}" alt="" width="64" height="64" loading="lazy" decoding="async">
+      <span class="ho-name">{{ card.name }}</span>
+      <span class="ho-price">{{ card.price_from|money:LANGUAGE_CODE }}{% if card.compare_at %} <s>{{ card.compare_at|money:LANGUAGE_CODE }}</s>{% endif %}</span>
+    </a></li>
+    {% endwith %}{% endfor %}
+  </ul>
+</aside>

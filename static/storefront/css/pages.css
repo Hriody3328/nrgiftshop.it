@@ -1,0 +1,108 @@
+/* Home, About, Wishlist, Privacy (plan-003 WP4). Loaded after style.css. Phone first, no inline styles. */
+
+.pg-pt-36 { padding-top: 36px; }
+.pg-mb-24 { margin-bottom: 24px; }
+.pg-muted { color: var(--muted); }
+
+/* ---------- home hero: text on a brand gradient (no photo until plan-009 banners) ---------- */
+.hero-in.hero-brand { grid-template-columns: 1fr; gap: 0; background: linear-gradient(135deg, var(--red-d) 0%, var(--red) 55%, #a1311c 100%); color: #fff; }
+.hero-brand .hero-txt { padding: 40px 24px; }
+.hero-brand .eyebrow { color: var(--gold-l); }
+.hero-brand h1 { font-size: clamp(34px, 4.4vw, 60px); }
+.hero-brand h1 em { color: var(--gold-l); }
+.hero-brand p { color: rgba(255, 255, 255, .88); max-width: 52ch; }
+.hero-brand .hero-trust { color: rgba(255, 255, 255, .85); }
+.hero-brand .hero-trust b { color: #fff; }
+.btn-light { background: #fff; color: var(--ink); }
+.btn-light:hover { background: var(--gold-l); }
+.btn-ghost { border: 1px solid rgba(255, 255, 255, .7); color: #fff; }
+.btn-ghost:hover { background: rgba(255, 255, 255, .12); }
+@media (min-width: 961px) { .hero-brand .hero-txt { padding: 72px 64px; } }
+
+/* compact hero (owner 2026-12-14): less padding and smaller type */
+.hero { padding-top: 16px; }
+.hero-brand .hero-txt { padding: 24px 20px; }
+.hero-brand .eyebrow { margin-bottom: 6px; font-size: 11px; }
+.hero-brand h1 { font-size: clamp(26px, 3vw, 42px); margin-bottom: 10px; }
+.hero-brand p { font-size: 15px; margin-bottom: 16px; }
+.hero-brand .hero-trust { margin-top: 16px; gap: 20px; font-size: 13px; }
+.hero-brand .hero-trust b { font-size: 17px; }
+@media (min-width: 961px) { .hero-brand .hero-txt { padding: 36px 44px; } }
+
+/* offer card beside the hero: countdown + 2-3 items; stacks under the text on phones */
+.hero-offer { background: #fff; color: var(--ink); border-radius: 16px; margin: 0 12px 12px; padding: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+.ho-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.ho-tag { background: var(--red); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; border-radius: 999px; padding: 3px 10px; }
+.ho-head h2 { font-size: 18px; margin: 0; }
+.ho-cd { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--soft); border-radius: 12px; padding: 8px 10px; margin-bottom: 12px; }
+.ho-cd-label { font-size: 13px; color: var(--muted); }
+.ho-cd-units { display: flex; gap: 6px; }
+.ho-cd-units span { display: grid; justify-items: center; min-width: 40px; }
+.ho-cd-units b { background: var(--red); color: #fff; border-radius: 8px; font-size: 17px; font-variant-numeric: tabular-nums; padding: 3px 0; width: 40px; text-align: center; }
+.ho-cd-units small { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.ho-items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ho-items a { display: grid; gap: 4px; min-height: 44px; font-size: 13px; }
+.ho-items img { width: 100%; aspect-ratio: 1; height: auto; object-fit: cover; border-radius: 10px; background: var(--soft); }
+.ho-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ho-price { font-weight: 600; color: var(--red); }
+.ho-price s { color: var(--muted); font-weight: 400; font-size: 12px; }
+.ho-items a:hover .ho-name { color: var(--red); }
+.ho-cd-label { white-space: nowrap; }
+.ho-items img { aspect-ratio: auto; height: 84px; }
+@media (min-width: 641px) { .ho-items img { height: 96px; } }
+@media (max-width: 640px) {
+  .hero-brand .hero-txt { padding: 20px 16px 16px; }
+  .hero-brand p { font-size: 14px; margin-bottom: 14px; }
+  .hero-brand .cta { flex-wrap: nowrap; gap: 8px; }
+  .hero-brand .cta .btn { flex: 1 1 0; min-width: 0; padding: 0 12px; justify-content: center; }
+  .hero-brand .hero-trust { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; font-size: 12px; }
+  .hero-brand .hero-trust b { font-size: 15px; }
+  .ho-head h2 { font-size: 16px; }
+  .ho-cd-units span, .ho-cd-units b { min-width: 34px; width: 34px; }
+  .ho-cd-units b { font-size: 15px; }
+}
+@media (min-width: 961px) {
+  .hero-in.hero-brand.has-offer { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; }
+  .hero-offer { margin: 20px 20px 20px 0; padding: 18px; }
+}
+
+/* ---------- categories strip: scrolls inside its own box on phones (style.css), never the page ---------- */
+.cats { max-width: 100%; }
+.cat { min-height: 44px; }
+
+/* ---------- Novità tabs: one scrolling row at every width ---------- */
+.new-tabs { display: flex; gap: 8px; overflow-x: auto; flex-wrap: nowrap; margin: 0 0 22px; padding: 2px 0 6px; scrollbar-width: none; max-width: 100%; }
+.new-tabs::-webkit-scrollbar { display: none; }
+.new-tabs .chip { height: 44px; flex: 0 0 auto; }
+.new-tabs .chip:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+@media (max-width: 960px) { .new-tabs { margin-left: -20px; margin-right: -20px; padding-left: 20px; padding-right: 20px; } }
+
+/* ---------- promo blocks: gradient + text ---------- */
+.promo-a { background: linear-gradient(135deg, #861016 0%, #4e090d 100%); }
+.promo-b { background: linear-gradient(135deg, #3b2a0f 0%, #7a5c1d 100%); }
+.promo::after { background: linear-gradient(180deg, transparent 40%, rgba(20, 10, 8, .35)); }
+@media (max-width: 640px) { .promo { min-height: 220px; } .promo div { padding: 24px; } .promo h3 { font-size: 26px; } }
+
+/* ---------- occasion tiles without a photo ---------- */
+.occ { display: block; min-height: 44px; }
+.occ-bg { position: absolute; inset: 0; background: linear-gradient(160deg, var(--gold-l), #dcc691); }
+
+/* ---------- about strip / about page: the logo instead of a stock photo ---------- */
+.about .about-logo { background: var(--gold-l); display: grid; place-items: center; }
+.about .about-logo img { width: min(60%, 280px); height: auto; object-fit: contain; border-radius: 20px; }
+
+/* ---------- wishlist ---------- */
+.wl-wrap { min-height: 240px; }
+.wl-skeleton { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 12px; }
+.wl-skeleton i { display: block; aspect-ratio: 4 / 5; border-radius: var(--r); background: var(--soft); animation: wl-pulse 1.2s ease-in-out infinite; }
+@media (min-width: 961px) { .wl-skeleton { grid-template-columns: repeat(4, 1fr); gap: 28px 18px; } }
+@keyframes wl-pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .wl-skeleton i { animation: none; } }
+
+/* ---------- privacy text ---------- */
+.prose { max-width: 760px; padding-bottom: 24px; }
+.prose h1 { font-size: clamp(30px, 3vw, 42px); margin-bottom: 16px; }
+.prose h2 { font-size: 22px; margin: 28px 0 8px; }
+.prose p { color: var(--ink); }
+.prose a:not(.btn) { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+.occ span i { margin-left: 6px; font-style: normal; } /* label and arrow never touch */

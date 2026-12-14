@@ -5,34 +5,12 @@ Same setup as test_catalogue_layout.py (running server + owner), run with `-m mo
 """
 
 import itertools
-from collections.abc import Iterator
 
 import pytest
-from playwright.sync_api import Browser, BrowserContext, Page
-from test_mobile_layout import _login_as_owner, _watch_console
+from playwright.sync_api import Page
+from test_mobile_layout import _watch_console
 
 pytestmark = pytest.mark.mobile
-
-
-@pytest.fixture
-def make_page(browser: Browser, e2e_base_url: str, owner_credentials) -> Iterator:
-    contexts: list[BrowserContext] = []
-
-    def _make(width: int, height: int = 900) -> Page:
-        context = browser.new_context(
-            viewport={"width": width, "height": height},
-            has_touch=width < 768,
-            is_mobile=width < 768,
-        )
-        contexts.append(context)
-        page = context.new_page()
-        _login_as_owner(page, e2e_base_url, *owner_credentials)
-        assert "/accounts/login" not in page.url, "owner login failed"
-        return page
-
-    yield _make
-    for context in contexts:
-        context.close()
 
 
 def theme(page: Page) -> str:

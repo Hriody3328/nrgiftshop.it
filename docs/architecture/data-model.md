@@ -26,7 +26,7 @@ _Links: [D0003 FIFO](../decisions/0003-inventory-costing-fifo.md) · [D0004 ledg
 | `orders` | 005 | Order, OrderLine, **OrderLineCost** (owner-only), OrderEvent |
 | `payments` | 005 (base), 006 (PayPal) | Payment, OrderCredit, PaymentAttempt, RefundAttempt, PayPalWebhookEvent |
 | `fulfilment` | 008 | Shipment, SendcloudWebhookEvent |
-| `content` | 009 | Page, PageVersion, FaqItem, Banner, ContactMessage |
+| `content` | 003 (ContactMessage), 009 (rest) | ContactMessage (plan-003); Page, PageVersion, FaqItem, Banner (plan-009) |
 | `offers` | 010 | Offer, OfferLine, OfferUse |
 | `coupons` | 011 | Coupon, CouponTarget, CouponAllowedCustomer, CouponUse |
 | `returns` | 012 | ReturnRequest, ReturnLine |
@@ -84,7 +84,7 @@ DB guards (migration `stock/0002_db_guards`): append-only `StockMovement`; no DE
 plan-017 builds the three tables and the owner screens. plan-005 later adds its own fields with additive migrations (marked *plan-005* below).
 | Table | Key fields |
 |---|---|
-| **ShopSettings** (singleton, `id = 1`, CHECK `id = 1`) | *plan-017:* free_shipping_threshold (60; empty = never free), deposit_pct (30), deposit_min (10; CHECK ≥ 1.00 when option B is on), deposit_full_below (0 = off), pay_later_limit (150), **option_a_enabled / option_b_enabled / option_c_enabled** (replace `options_enabled`; A cannot be off in v1), **purchase_rates_include_vat** (true), shop info (shop_name, legal_name, vat_number, address_street / cap / city / province, phone, email, opening_hours_it/en, logo), **one stamp per settings page: shop_info_updated_at, shipping_updated_at, payments_updated_at** (stale-edit check, a save of one page never blocks another). *plan-005:* ab_expiry_minutes (30), c_expiry_hours (48), max_open_unpaid (3), refused_deposit_default `keep\|refund`, return_window_days (30), return_shipping_payer, review_requires_purchase (true), review_pre_approval (false), review_request_days (5), staff_can_hide_reviews (false) |
+| **ShopSettings** (singleton, `id = 1`, CHECK `id = 1`) | *plan-017:* free_shipping_threshold (60; empty = never free), deposit_pct (30), deposit_min (10; CHECK ≥ 1.00 when option B is on), deposit_full_below (0 = off), pay_later_limit (150), **option_a_enabled / option_b_enabled / option_c_enabled** (replace `options_enabled`; A cannot be off in v1), **purchase_rates_include_vat** (true), shop info (shop_name, legal_name, vat_number, address_street / cap / city / province, phone, email, opening_hours_it/en, logo, **whatsapp** (≤ 16, optional; digits with an optional leading `+`, 8–15 digits; CHECK), **instagram_url** and **facebook_url** (≤ 200, optional; full https link to the network; added in plan-003), **one stamp per settings page: shop_info_updated_at, shipping_updated_at, payments_updated_at** (stale-edit check, a save of one page never blocks another). *plan-005:* ab_expiry_minutes (30), c_expiry_hours (48), max_open_unpaid (3), refused_deposit_default `keep\|refund`, return_window_days (30), return_shipping_payer, review_requires_purchase (true), review_pre_approval (false), review_request_days (5), staff_can_hide_reviews (false) |
 | **ShippingMethod** | code `standard\|express\|pickup` (3 fixed rows, unique), name_it/en, fee (5.90 / 9.90 / 0), cutoff_time, active, sort, updated_at (plan-017); cost_to_shop, carrier `sendcloud\|own_staff\|none` (plan-005) |
 | **CapZone** | kind `express\|cod`, cap (5 digits); UNIQUE (kind, cap). An empty list is fail-closed. |
 | **JobRun** (`core`, plan-001) | task (registry name), started_at, finished_at, ok, detail | One row per task run; each registry task has its own `max_age` (default 10 min; PayPal reconcile 30 min). Pruned after 14 days. `shop_tick` holds a PostgreSQL advisory lock so runs never overlap. |
@@ -122,6 +122,12 @@ Statuses: `new, confirmed, shipped, ready_for_pickup, delivered, rejected, expir
 | **SendcloudWebhookEvent** | event_key (unique), parcel_id, raw_body, received_at, processed_at, result | Signature checked; dedupe; feeds `Shipment.status` only. |
 
 ## 9. Marketing (`offers` plan-010, `coupons` plan-011, `content` plan-009)
+
+The `content` app starts in plan-003 with one table. plan-009 adds the rest.
+
+| Table | Key fields | Rules |
+|---|---|---|
+| **ContactMessage** (plan-003) | name (≤ 100), email (≤ 254), phone (≤ 20, optional), message (10–2000 characters), language `it\|en`, privacy_version (≤ 40), ip_key (≤ 64, salted hash, never the raw IP), created_at, handled_by (FK user, null, SET_NULL), handled_at (null) | Holds personal data: purged after the retention window (24 months). CHECK name not blank, message length 10–2000, language in it / en. Index on created_at. |
 | Table | Key fields | Rules |
 |---|---|---|
 | **Offer** | slug, title_it/en, starts_at, ends_at, priority, max_qty_per_order (null), hide_when_sold_out, strip_banner (FK Banner), shop_banner (FK Banner), created_by | Status computed from the time. |
