@@ -51,9 +51,11 @@
 <section class="sec u-pt-8">
   <div class="wrap promos">
     <a class="promo promo-a" href="{% if s.gift_box %}{{ shop_url }}?cat={{ s.gift_box.slug }}{% else %}{{ shop_url }}{% endif %}">
+      <img src="{% static 'storefront/img/promo-boxes.jpg' %}" alt="" width="1000" height="640" loading="lazy" decoding="async">
       <div><h3>{% translate "Ready-made gift boxes" %}</h3><p>{% translate "Put together by us, wrapped and ready to give." %}</p><span class="btn">{% translate "Choose a box" %}</span></div>
     </a>
     <a class="promo promo-b" href="{{ shop_url }}?new=1">
+      <img src="{% static 'storefront/img/promo-new.jpg' %}" alt="" width="1000" height="640" loading="lazy" decoding="async">
       <div><h3>{% translate "Just in" %}</h3><p>{% translate "See what has arrived in the shop this month." %}</p><span class="btn">{% translate "See the new arrivals" %}</span></div>
     </a>
   </div>

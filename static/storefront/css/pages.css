@@ -29,6 +29,11 @@
 .hero-brand .hero-trust b { font-size: 17px; }
 @media (min-width: 961px) { .hero-brand .hero-txt { padding: 36px 44px; } }
 
+/* banner photo behind the hero (static until plan-009 makes banners editable); a brand-red veil
+   keeps the white text readable. Phones get a smaller, taller crop. */
+.hero-in.hero-brand { background: linear-gradient(135deg, rgba(90, 10, 14, .92) 0%, rgba(134, 17, 22, .80) 50%, rgba(134, 17, 22, .45) 100%), url("../img/hero-sm.jpg") center / cover no-repeat, var(--red); }
+@media (min-width: 641px) { .hero-in.hero-brand { background: linear-gradient(100deg, rgba(90, 10, 14, .94) 0%, rgba(134, 17, 22, .82) 45%, rgba(134, 17, 22, .35) 100%), url("../img/hero.jpg") center / cover no-repeat, var(--red); } }
+
 /* offer card beside the hero: countdown + 2-3 items; stacks under the text on phones */
 .hero-offer { background: #fff; color: var(--ink); border-radius: 16px; margin: 0 12px 12px; padding: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
 .ho-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -80,7 +85,7 @@
 /* ---------- promo blocks: gradient + text ---------- */
 .promo-a { background: linear-gradient(135deg, #861016 0%, #4e090d 100%); }
 .promo-b { background: linear-gradient(135deg, #3b2a0f 0%, #7a5c1d 100%); }
-.promo::after { background: linear-gradient(180deg, transparent 40%, rgba(20, 10, 8, .35)); }
+.promo::after { background: linear-gradient(180deg, rgba(20, 10, 8, .08) 15%, rgba(20, 10, 8, .55) 50%, rgba(20, 10, 8, .85) 100%); } /* white text stays readable on any photo */
 @media (max-width: 640px) { .promo { min-height: 220px; } .promo div { padding: 24px; } .promo h3 { font-size: 26px; } }
 
 /* ---------- occasion tiles without a photo ---------- */
