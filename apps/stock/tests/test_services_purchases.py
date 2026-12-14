@@ -20,6 +20,7 @@ from apps.stock.models import VariantStock as Counter
 from apps.stock.services.fifo import take_fifo
 from apps.stock.services.locks import lock_stock
 from apps.stock.services.purchases import LineInput, receive_purchase, void_purchase
+from apps.stock.tests.reservation_helpers import hold_stock
 
 from .purchase_helpers import lot_of, receive, set_created_at, today
 
@@ -325,7 +326,7 @@ def test_void_used_purchase_is_409(owner, variant):
 
 def test_void_with_reserved_units_is_409_and_changes_nothing(owner, variant):
     p = receive(owner, (variant, 3, "10.00"))
-    Counter.objects.filter(pk=variant.pk).update(reserved=3)  # plan-005 reserves; set directly
+    hold_stock(variant, 3)  # plan-005 reserves; set directly
     with pytest.raises(ShortStockError) as exc:
         _void(p, owner)
     assert exc.value.variant_id == variant.pk and exc.value.available == 0

@@ -163,6 +163,8 @@ def _shipping_save(request: HttpRequest, form: ShippingForm, loaded_at: datetime
             fee=get(f"{m.code}-fee"),  # type: ignore[arg-type]
             active=bool(get(f"{m.code}-active")),
             cutoff_time=get(f"{m.code}-cutoff_time"),
+            cost_to_shop=get(f"{m.code}-cost_to_shop"),
+            carrier=get(f"{m.code}-carrier"),
         )
     return shipping_service.update_shipping(
         actor=request.user,  # type: ignore[arg-type]

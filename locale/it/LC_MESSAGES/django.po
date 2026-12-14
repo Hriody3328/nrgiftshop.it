@@ -3370,3 +3370,233 @@ msgstr ""
 
 msgid "Price updated on %(d)s."
 msgstr "Prezzo aggiornato il %(d)s."
+
+msgid "Unpaid PayPal order expires after (minutes)"
+msgstr "Un ordine PayPal non pagato scade dopo (minuti)"
+
+msgid "Pay-later order waits for confirmation (hours)"
+msgstr "Un ordine con pagamento differito attende la conferma (ore)"
+
+msgid "Open unpaid orders per customer"
+msgstr "Ordini aperti non pagati per cliente"
+
+msgid "Most units of one item per order"
+msgstr "Massimo di unità di un articolo per ordine"
+
+msgid "Most units in one order"
+msgstr "Massimo di unità in un ordine"
+
+msgid "Deposit when a delivery is refused"
+msgstr "Acconto quando una consegna viene rifiutata"
+
+msgid "Keep the deposit"
+msgstr "Trattieni l'acconto"
+
+msgid "Refund the deposit"
+msgstr "Rimborsa l'acconto"
+
+msgid "Order limits"
+msgstr "Limiti degli ordini"
+
+msgid "Cost to the shop (€)"
+msgstr "Costo per il negozio (€)"
+
+msgid "Carrier"
+msgstr "Corriere"
+
+msgid "Sendcloud"
+msgstr "Sendcloud"
+
+msgid "Own staff"
+msgstr "Personale del negozio"
+
+msgid "Choose keep or refund."
+msgstr "Scegli se trattenere o rimborsare."
+
+msgid "Choose a carrier from the list."
+msgstr "Scegli un corriere dall'elenco."
+
+msgid "Enter a whole number from %(low)s to %(high)s."
+msgstr "Inserisci un numero intero da %(low)s a %(high)s."
+
+msgid "This payment option is not available right now."
+msgstr "Questa opzione di pagamento al momento non è disponibile."
+
+msgid "Log in to use this payment option."
+msgstr "Accedi per usare questa opzione di pagamento."
+
+msgid "This option opens after your first completed order."
+msgstr "Questa opzione si sblocca dopo il tuo primo ordine completato."
+
+msgid ""
+"This option is only for Pickup or Express delivery in our cash-on-delivery "
+"area."
+msgstr ""
+"Questa opzione è solo per il ritiro in negozio o la consegna Express nella "
+"nostra zona di pagamento alla consegna."
+
+msgid "This option is not available for your postcode."
+msgstr "Questa opzione non è disponibile per il tuo CAP."
+
+msgid "This option is only for orders up to the pay-later limit."
+msgstr ""
+"Questa opzione è solo per ordini fino al limite di pagamento differito."
+
+msgid "This order no longer holds its stock."
+msgstr "Questo ordine non riserva più le sue scorte."
+
+msgid "A cancel can only go back to where it started."
+msgstr "Un annullamento può tornare solo allo stato da cui è partito."
+
+msgid "A paid-in-full order is confirmed by the PayPal payment only."
+msgstr "Un ordine pagato per intero si conferma solo con il pagamento PayPal."
+
+msgid "A payment is being processed."
+msgstr "Un pagamento è in corso di elaborazione."
+
+msgid "A payment is being processed. Try again in a few minutes."
+msgstr "Un pagamento è in corso di elaborazione. Riprova tra qualche minuto."
+
+msgid "A reference is required for this method."
+msgstr "Per questo metodo serve un riferimento."
+
+msgid "Choose a delivery method."
+msgstr "Scegli un metodo di consegna."
+
+msgid "Credits cannot be more than the order total."
+msgstr "I crediti non possono superare il totale dell'ordine."
+
+msgid "Enter the delivery address."
+msgstr "Inserisci l'indirizzo di consegna."
+
+msgid "Enter the province (two letters)."
+msgstr "Inserisci la provincia (due lettere)."
+
+msgid "Enter your name."
+msgstr "Inserisci il tuo nome."
+
+msgid "Give a reason."
+msgstr "Indica un motivo."
+
+msgid "Money can be recorded only on a confirmed, shipped or ready order."
+msgstr ""
+"Il denaro si può registrare solo su un ordine confermato, spedito o pronto."
+
+msgid "No such payment."
+msgstr "Pagamento inesistente."
+
+msgid "Only a pay-later order can be rejected."
+msgstr "Si può rifiutare solo un ordine con pagamento differito."
+
+msgid "Only a payment row can be corrected."
+msgstr "Si può correggere solo una riga di pagamento."
+
+msgid "Only the owner can cancel an order that has money on it."
+msgstr "Solo il titolare può annullare un ordine con denaro registrato."
+
+msgid "Pay-later is not available for this delivery."
+msgstr "Il pagamento differito non è disponibile per questa consegna."
+
+msgid "PayPal money is corrected through a PayPal refund only."
+msgstr "Il denaro PayPal si corregge solo con un rimborso PayPal."
+
+msgid "Prices or availability changed. Please check again."
+msgstr "Prezzi o disponibilità sono cambiati. Controlla di nuovo."
+
+msgid "Refunds were already made: finish the cancel."
+msgstr "Sono già stati fatti dei rimborsi: completa l'annullamento."
+
+msgid "Staff can record cash, card terminal or bank transfer only."
+msgstr "Il personale può registrare solo contanti, POS o bonifico."
+
+msgid "Switch the order to pay-later or cancel it."
+msgstr "Passa l'ordine al pagamento differito oppure annullalo."
+
+msgid "The amount is more than the balance."
+msgstr "L'importo supera il saldo."
+
+msgid "The amount is more than what is left of that payment."
+msgstr "L'importo supera quanto resta di quel pagamento."
+
+msgid "The amount is more than what was paid."
+msgstr "L'importo supera quanto è stato pagato."
+
+msgid "The amount must be exactly the balance to pay."
+msgstr "L'importo deve essere esattamente il saldo da pagare."
+
+msgid "The money on this order is not refunded yet."
+msgstr "Il denaro di questo ordine non è ancora stato rimborsato."
+
+msgid "The order has more money on it than it is worth."
+msgstr "L'ordine ha più denaro registrato di quanto valga."
+
+msgid "The order is too large."
+msgstr "L'ordine è troppo grande."
+
+msgid "The order still has a balance to pay."
+msgstr "L'ordine ha ancora un saldo da pagare."
+
+msgid "The pickup PIN is wrong."
+msgstr "Il PIN di ritiro non è corretto."
+
+msgid "The reference is too long."
+msgstr "Il riferimento è troppo lungo."
+
+msgid "The verified PayPal deposit has not been received."
+msgstr "La caparra PayPal verificata non è stata ricevuta."
+
+msgid "The verified PayPal payment does not cover the order."
+msgstr "Il pagamento PayPal verificato non copre l'ordine."
+
+msgid "These items cannot be ordered as asked."
+msgstr "Questi articoli non si possono ordinare come richiesto."
+
+msgid "These items cannot be sold."
+msgstr "Questi articoli non si possono vendere."
+
+msgid "This bank reference was already recorded on another payment."
+msgstr ""
+"Questo riferimento bancario è già stato registrato su un altro pagamento."
+
+msgid "This form expired. Reload the page."
+msgstr "Questo modulo è scaduto. Ricarica la pagina."
+
+msgid "This form was already used. Reload the page."
+msgstr "Questo modulo è già stato usato. Ricarica la pagina."
+
+msgid "This order has expired."
+msgstr "Questo ordine è scaduto."
+
+msgid "This order has money or a review flag: the owner must handle it."
+msgstr ""
+"Questo ordine ha del denaro o un segnale di verifica: se ne occupa il "
+"titolare."
+
+msgid "This order needs a review first."
+msgstr "Questo ordine richiede prima una verifica."
+
+msgid "This payment option is not available."
+msgstr "Questa opzione di pagamento non è disponibile."
+
+msgid "This status change is not allowed."
+msgstr "Questo cambio di stato non è consentito."
+
+msgid "Too many wrong PINs. The owner must reset the PIN."
+msgstr "Troppi PIN errati. Il titolare deve reimpostare il PIN."
+
+msgid "We cannot take a new order right now. Please try again later."
+msgstr "Al momento non possiamo accettare un nuovo ordine. Riprova più tardi."
+
+msgid "You cannot do this on your own order; ask a colleague."
+msgstr "Non puoi farlo sul tuo ordine; chiedi a un collega."
+
+msgid "A credit cannot be more than the balance still to pay."
+msgstr "Un credito non può superare il saldo ancora da pagare."
+
+msgid "This text is too long."
+msgstr "Questo testo è troppo lungo."
+
+msgid "You already have an open pay-later order. Please wait for it."
+msgstr ""
+"Hai già un ordine aperto con pagamento differito. Attendi che venga "
+"completato."

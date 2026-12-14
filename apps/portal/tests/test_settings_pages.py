@@ -93,6 +93,12 @@ def payments_data(stamp: str, **over) -> dict:
         "pay_later_limit": "150.00",
         "purchase_rates_include_vat": "on",
         "cod_caps": "",
+        "ab_expiry_minutes": "30",
+        "c_expiry_hours": "48",
+        "max_open_unpaid": "3",
+        "max_line_qty": "10",
+        "max_order_units": "30",
+        "refused_deposit_default": "keep",
     }
     data.update(over)
     return {k: v for k, v in data.items() if v is not None}
@@ -105,6 +111,8 @@ def shipping_data(stamp: str, **over) -> dict:
         data[f"{m.code}-name_en"] = m.name_en
         data[f"{m.code}-fee"] = f"{m.fee:.2f}"
         data[f"{m.code}-active"] = "on"
+        data[f"{m.code}-cost_to_shop"] = f"{m.cost_to_shop:.2f}"
+        data[f"{m.code}-carrier"] = m.carrier
     data.update(over)
     return {k: v for k, v in data.items() if v is not None}
 
@@ -566,3 +574,80 @@ def test_pages_render_in_italian(client, make_user):
     assert "Esempio: ordine da €60.00" in html
     assert "Le modifiche valgono solo per i nuovi ordini." in html
     assert "Express è attivo ma non ha CAP" in client.get(SHIPPING).content.decode()
+
+
+# plan-005 fields
+def test_payments_page_saves_the_order_limits_and_logs_one_row(owner_client):
+    reauth(owner_client)
+    stamp = loaded_at(owner_client, PAYMENTS)
+    response = owner_client.post(
+        PAYMENTS,
+        payments_data(
+            stamp,
+            ab_expiry_minutes="45",
+            c_expiry_hours="24",
+            max_open_unpaid="2",
+            max_line_qty="5",
+            max_order_units="12",
+            refused_deposit_default="refund",
+        ),
+    )
+    assert response.status_code == 302
+    row = ShopSettings.objects.get(pk=1)
+    assert (row.ab_expiry_minutes, row.c_expiry_hours, row.max_open_unpaid) == (45, 24, 2)
+    assert (row.max_line_qty, row.max_order_units, row.refused_deposit_default) == (5, 12, "refund")
+    entries = ActivityLog.objects.filter(action="shop.settings_changed", data__section="payments")
+    assert entries.count() == 1
+    history = owner_client.get(HISTORY[2]).content.decode()
+    assert "Open unpaid orders per customer: 3 → 2" in history
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("ab_expiry_minutes", "14"),
+        ("ab_expiry_minutes", "121"),
+        ("c_expiry_hours", "0"),
+        ("c_expiry_hours", "169"),
+        ("max_open_unpaid", "11"),
+        ("max_line_qty", "100"),
+        ("max_order_units", "1000"),
+        ("refused_deposit_default", "burn"),
+    ],
+)
+def test_payments_page_refuses_out_of_range_limits(owner_client, field, value):
+    reauth(owner_client)
+    stamp = loaded_at(owner_client, PAYMENTS)
+    response = owner_client.post(PAYMENTS, payments_data(stamp, **{field: value}))
+    assert response.status_code == 422
+    assert ShopSettings.objects.get(pk=1).max_open_unpaid == 3
+
+
+def test_shipping_page_saves_cost_to_shop_and_carrier(owner_client):
+    reauth(owner_client)
+    stamp = loaded_at(owner_client, SHIPPING)
+    response = owner_client.post(
+        SHIPPING,
+        shipping_data(stamp, **{"standard-cost_to_shop": "4.20", "standard-carrier": "sendcloud"}),
+    )
+    assert response.status_code == 302
+    standard = ShippingMethod.objects.get(code="standard")
+    assert (standard.cost_to_shop, standard.carrier) == (Decimal("4.20"), "sendcloud")
+    page = owner_client.get(SHIPPING).content.decode()
+    assert 'value="4.20"' in page
+
+
+def test_shipping_page_refuses_a_negative_cost_and_unknown_carrier(owner_client):
+    reauth(owner_client)
+    stamp = loaded_at(owner_client, SHIPPING)
+    bad = owner_client.post(SHIPPING, shipping_data(stamp, **{"standard-cost_to_shop": "-1"}))
+    assert bad.status_code == 422
+    bad = owner_client.post(SHIPPING, shipping_data(stamp, **{"standard-carrier": "pigeon"}))
+    assert bad.status_code == 422
+
+
+@pytest.mark.parametrize("url", [PAYMENTS, SHIPPING])
+def test_staff_never_sees_the_order_limits_or_the_shop_cost(client, make_user, url):
+    client.force_login(make_user("s2@example.test", "staff"))
+    assert client.get(url).status_code == 403
+    assert client.post(url, {"standard-cost_to_shop": "1.00"}).status_code == 403

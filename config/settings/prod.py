@@ -4,7 +4,7 @@ from django.core.exceptions import ImproperlyConfigured
 from config.logging_filters import sentry_before_send
 
 from .base import *  # noqa: F403
-from .base import SENTRY_DSN, SITE_URL, env
+from .base import PICKUP_PIN_KEY_DEFAULT, SENTRY_DSN, SITE_URL, env
 
 DEBUG = False
 
@@ -23,6 +23,10 @@ if _missing:
 if env.str("IP_HASH_SALT") == "dev-only-salt":
     raise ImproperlyConfigured("IP_HASH_SALT must not be the development default.")
 
+_pin_key = env.str("PICKUP_PIN_KEY", default="")
+if _pin_key in ("", PICKUP_PIN_KEY_DEFAULT) or len(_pin_key) < 16:
+    raise ImproperlyConfigured("PICKUP_PIN_KEY must be set to a secret of at least 16 characters.")
+
 if not SITE_URL.startswith("https://"):
     raise ImproperlyConfigured("SITE_URL must start with https:// in production.")
 
@@ -33,6 +37,9 @@ DATABASES["default"]["CONN_MAX_AGE"] = 60
 
 # Behind Caddy (one trusted proxy): rate limits use the real client IP.
 ALLAUTH_TRUSTED_PROXY_COUNT = env.int("ALLAUTH_TRUSTED_PROXY_COUNT", default=1)
+if ALLAUTH_TRUSTED_PROXY_COUNT < 1:
+    # Without a trusted proxy count every client IP is the proxy's: IP limits would be useless.
+    raise ImproperlyConfigured("ALLAUTH_TRUSTED_PROXY_COUNT must be at least 1 in production.")
 
 # --- Security -----------------------------------------------------------
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

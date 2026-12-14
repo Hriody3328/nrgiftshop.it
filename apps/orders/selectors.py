@@ -1,0 +1,290 @@
+"""Reads for orders. `build_context` loads everything `pricing.quote` needs. Nothing here
+imports `OrderLineCost` or `OrderCost`: this module is what staff screens use (V24, T37); the
+owner-only cost reads live in `owner_selectors`.
+"""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+from django.conf import settings
+from django.db.models import Case, DecimalField, F, Q, Sum, Value, When
+from django.utils import timezone
+
+from apps.catalogue.models import Variant
+from apps.shop import selectors as shop_selectors
+from apps.shop.models import CapKind
+from apps.stock.selectors.stock import available_for
+
+from . import pin, tokens
+from .models import Order, OrderCredit, OrderEvent, OrderLine, OrderStatus, Payment
+from .pricing import QuoteContext, QuoteItem, SettingsSnapshot, ShippingInfo, VariantInfo
+
+ZERO = Decimal("0.00")
+
+
+def settings_snapshot() -> SettingsSnapshot:
+    s = shop_selectors.get_settings()
+    return SettingsSnapshot(
+        free_shipping_threshold=s.free_shipping_threshold,
+        deposit_pct=s.deposit_pct,
+        deposit_min=s.deposit_min,
+        deposit_full_below=s.deposit_full_below,
+        pay_later_limit=s.pay_later_limit,
+        option_a_enabled=s.option_a_enabled,
+        option_b_enabled=s.option_b_enabled,
+        option_c_enabled=s.option_c_enabled,
+        max_line_qty=s.max_line_qty,
+        max_order_units=s.max_order_units,
+        express_caps=frozenset(shop_selectors.cap_list(CapKind.EXPRESS)),
+        cod_caps=frozenset(shop_selectors.cap_list(CapKind.COD)),
+        payments_updated_at=s.payments_updated_at,
+        shipping_updated_at=s.shipping_updated_at,
+    )
+
+
+def variant_infos(variant_ids: Iterable[int]) -> dict[int, VariantInfo]:
+    """Price, activity flags (variant, product, category) and free stock of each variant.
+    Unknown ids are simply absent (the engine reports them as unbuyable)."""
+    ids = {int(i) for i in variant_ids}
+    free = available_for(ids)
+    rows = Variant.objects.filter(pk__in=ids).select_related("product__category")
+    return {
+        v.pk: VariantInfo(
+            variant_id=v.pk,
+            price=v.price,
+            compare_at_price=v.compare_at_price,
+            variant_active=v.active,
+            product_active=v.product.active,
+            category_active=v.product.category.active,
+            available=free.get(v.pk, 0),
+        )
+        for v in rows
+    }
+
+
+def build_context(
+    items: Iterable[QuoteItem],
+    *,
+    delivery_method: str,
+    cap: str,
+    payment_option: str,
+    level: str = "guest",
+    now: datetime | None = None,
+) -> QuoteContext:
+    """Read settings, shipping methods, CAP lists, variants and availability for one quote."""
+    return QuoteContext(
+        variants=variant_infos(i.variant_id for i in items),
+        settings=settings_snapshot(),
+        methods={
+            m.code: ShippingInfo(m.code, m.fee, m.active, m.cutoff_time)
+            for m in shop_selectors.shipping_methods()
+        },
+        delivery_method=delivery_method,
+        cap=cap,
+        payment_option=payment_option,
+        now=now or timezone.now(),
+        level=level,
+    )
+
+
+# --- the ledger (D0004, F7) ----------------------------------------------------------------
+@dataclass(frozen=True)
+class Balance:
+    """Everything is computed from the ledger rows; nothing is stored on the order."""
+
+    total: Decimal
+    credits: Decimal
+    paid: Decimal  # payments + reinstatements - refunds - reversals (all methods, no credits)
+    paypal_net: Decimal  # the same, PayPal rows only (the only money that confirms, V10)
+
+    @property
+    def amount_due(self) -> Decimal:
+        return self.total - self.credits
+
+    @property
+    def balance(self) -> Decimal:
+        return self.amount_due - self.paid
+
+    @property
+    def status(self) -> str:
+        """unpaid / partial / paid / settled (nothing due, nothing paid) / overpaid."""
+        if self.balance < 0:
+            return "overpaid"
+        if self.balance == 0:
+            return "paid" if self.paid > 0 else "settled"
+        return "partial" if self.paid > 0 else "unpaid"
+
+
+_SIGNED = Case(
+    When(kind__in=["payment", "reinstatement"], then=F("amount")),
+    When(kind__in=["refund", "reversal"], then=-F("amount")),
+    default=Value(ZERO),
+    output_field=DecimalField(max_digits=12, decimal_places=2),
+)
+
+
+def balance(order: Order) -> Balance:
+    """One SQL aggregate over the Payment rows and one over the credits. Call it under the order
+    lock when the answer decides a write."""
+    sums = Payment.objects.filter(order_id=order.pk).aggregate(
+        paid=Sum(_SIGNED), paypal=Sum(_SIGNED, filter=Q(method="paypal"))
+    )
+    credits = OrderCredit.objects.filter(order_id=order.pk).aggregate(s=Sum("amount"))["s"]
+    return Balance(
+        total=order.total,
+        credits=credits or ZERO,
+        paid=sums["paid"] or ZERO,
+        paypal_net=sums["paypal"] or ZERO,
+    )
+
+
+def ledger_summary(order: Order) -> dict[str, Any]:
+    """What a customer or staff member may see of the money (no cost, no PayPal ids)."""
+    b = balance(order)
+    return {
+        "total": b.total,
+        "credits": b.credits,
+        "amount_due": b.amount_due,
+        "paid": b.paid,
+        "balance": b.balance,
+        "payment_status": b.status,
+        "deposit_amount": order.deposit_amount,
+    }
+
+
+def open_unpaid_counts(
+    *, ip_key: str = "", session_hash: str = "", user_id: int | None = None
+) -> dict[str, int]:
+    """Open (status new) orders per placement key, from the Order table (O5, V20)."""
+    new = Order.objects.filter(status=OrderStatus.NEW)
+    return {
+        "ip": new.filter(placed_ip_key=ip_key).count() if ip_key else 0,
+        "session": new.filter(placed_session_hash=session_hash).count() if session_hash else 0,
+        # only orders placed while logged in (V20): a guest order linked later does not count
+        "user": new.filter(user_id=user_id, placed_while_logged_in=True).count() if user_id else 0,
+    }
+
+
+# --- views for staff and customers (never cost, never PayPal ids) ---------------------------
+ORDER_FIELDS = (
+    "id", "number", "channel", "status", "previous_status", "needs_review", "review_reason",
+    "user_id", "email", "name", "phone", "language", "addr_recipient", "addr_street", "addr_cap",
+    "addr_city", "addr_province", "addr_phone", "addr_notes", "delivery_method", "payment_option",
+    "subtotal", "savings", "coupon_code", "coupon_discount", "shipping_fee", "total",
+    "deposit_amount", "expires_at", "created_at", "confirmed_at", "shipped_at", "ready_at",
+    "delivered_at", "rejected_at", "expired_at", "cancelling_at", "cancelled_at", "refused_at",
+    "pin_failures", "created_by_id",
+)  # fmt: skip
+LINE_FIELDS = (
+    "id", "position", "variant_id", "product_name_it", "product_name_en", "variant_label_it",
+    "variant_label_en", "sku", "qty", "list_price", "unit_price", "coupon_share", "gift_note",
+    "gift_wrap",
+)  # fmt: skip
+PAYMENT_FIELDS = (
+    "id", "kind", "method", "amount", "reference", "related_payment_id", "recorded_by_id",
+    "note", "created_at",
+)  # fmt: skip
+
+
+# The only timeline events a customer may see (no review, PIN, ledger-correction or link events).
+CUSTOMER_EVENTS = frozenset(
+    {
+        "placed",
+        "auto_confirmed",
+        "confirmed",
+        "shipped",
+        "ready_for_pickup",
+        "delivered",
+        "cancelled",
+        "expired",
+        "rejected",
+        "delivery_refused",
+        "deposit_received",
+    }
+)
+
+
+@dataclass(frozen=True)
+class OrderView:
+    order: dict[str, Any]
+    lines: list[dict[str, Any]]
+    payments: list[dict[str, Any]]
+    credits: list[dict[str, Any]]
+    events: list[dict[str, Any]]
+    ledger: dict[str, Any]
+
+
+def staff_order_view(order_id: int) -> OrderView | None:
+    """Plain dicts of explicit columns: the cost tables and their columns are not reachable."""
+    row = Order.objects.filter(pk=order_id).values(*ORDER_FIELDS).first()
+    if row is None:
+        return None
+    order = Order.objects.only("id", "total", "deposit_amount").get(pk=order_id)
+    return OrderView(
+        order=row,
+        lines=list(OrderLine.objects.filter(order_id=order_id).values(*LINE_FIELDS)),
+        payments=list(Payment.objects.filter(order_id=order_id).values(*PAYMENT_FIELDS)),
+        credits=[
+            dict(r)
+            for r in OrderCredit.objects.filter(order_id=order_id).values(
+                "id", "amount", "reason", "created_by_id", "created_at"
+            )
+        ],
+        events=[
+            dict(r)
+            for r in OrderEvent.objects.filter(order_id=order_id).values(
+                "id", "type", "from_status", "to_status", "user_id", "reason", "at"
+            )
+        ],
+        ledger=ledger_summary(order),
+    )
+
+
+def tracking_view(order: Order) -> dict[str, Any]:
+    """What the tracking page shows the customer: timeline, lines, money, the pickup PIN."""
+    timeline = list(
+        OrderEvent.objects.filter(order_id=order.pk, type__in=CUSTOMER_EVENTS)
+        .order_by("at", "id")
+        .values("type", "at")
+    )
+    lines = list(
+        OrderLine.objects.filter(order_id=order.pk).values(
+            "product_name_it", "product_name_en", "variant_label_it", "variant_label_en", "qty",
+            "unit_price", "gift_wrap", "gift_note",
+        )
+    )  # fmt: skip
+    show_pin = (
+        order.delivery_method == "pickup"
+        and order.status in (OrderStatus.NEW, OrderStatus.CONFIRMED, OrderStatus.READY_FOR_PICKUP)
+        and order.pin_failures < settings.PICKUP_PIN_MAX_FAILURES
+    )
+    return {
+        "number": order.number,
+        "status": order.status,
+        "delivery_method": order.delivery_method,
+        "payment_option": order.payment_option,
+        "timeline": timeline,
+        "lines": lines,
+        "ledger": ledger_summary(order),
+        "pickup_pin": pin.pin_for(order.pk, order.pin_version) if show_pin else None,
+    }
+
+
+def can_view(request: Any, order: Order) -> bool:
+    """The one access check: the account that owns the order, or a fresh session grant whose
+    token prefix still matches (a rotation ends old grants). No grant, no access."""
+    user = getattr(request, "user", None)
+    if (
+        user is not None
+        and getattr(user, "is_authenticated", False)
+        and order.user_id is not None
+        and order.user_id == user.pk
+    ):
+        return True
+    session = getattr(request, "session", None)
+    if session is None:
+        return False
+    return tokens.has_grant(session, order.pk, order.access_token_hash, order.token_expires_at)

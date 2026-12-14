@@ -9,6 +9,7 @@ from django.test.utils import CaptureQueriesContext
 
 from apps.stock.models import DamagedLot, StockMovement, SupplierCredit, VariantStock
 from apps.stock.services.damaged import mark_damaged, write_off
+from apps.stock.tests.reservation_helpers import hold_stock
 
 from .stock_fixtures import *  # noqa: F403
 from .stock_fixtures import COST
@@ -154,7 +155,7 @@ def test_mark_stale_422_and_short(owner_client, owner, variant, receive):
     assert bad.status_code == 422
     html = bad.content.decode()
     assert "Enter a quantity from 1 to 99,999." in html and "Write a note of 3 to 300" in html
-    VariantStock.objects.filter(pk=variant.pk).update(reserved=4)
+    hold_stock(variant, 4)
     short = owner_client.post(NEW, base | {"qty": "3"})
     assert short.status_code == 409 and "Only 1 unit is free to take." in short.content.decode()
     assert counters(variant) == (5, 0)

@@ -46,6 +46,26 @@ def test_stock_sits_between_the_ui_apps_and_catalogue():
     )
 
 
+def test_orders_sits_between_the_ui_apps_and_stock():
+    layers = [
+        line.strip()
+        for line in _contracts()["importlinter:contract:app-layers"]["layers"].splitlines()
+    ]
+    layers = [line for line in layers if line]
+    assert (
+        layers.index("apps.portal | apps.storefront")
+        < layers.index("apps.orders")
+        < layers.index("apps.stock")
+    )
+
+
+def test_ui_apps_cannot_import_the_paypal_ledger_writer():
+    section = _contracts()["importlinter:contract:paypal-ledger-writes"]
+    assert section["type"] == "forbidden"
+    assert "apps.orders.services.ledger_paypal" in section["forbidden_modules"].split()
+    assert {"apps.portal", "apps.storefront"} <= set(section["source_modules"].split())
+
+
 def test_sdk_imports_are_forbidden_outside_integrations():
     section = _contracts()["importlinter:contract:no-sdk-outside-integrations"]
     assert "requests" in section["forbidden_modules"].split()

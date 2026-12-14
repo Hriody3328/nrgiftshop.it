@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from apps.catalogue.models import Product, Variant
 from apps.portal import menu
+from apps.stock.tests.reservation_helpers import hold_stock
 
 from .stock_fixtures import *  # noqa: F403
 from .stock_fixtures import COST
@@ -85,9 +86,8 @@ def test_chips_filter_low_out_never(owner, owner_client, make_product, receive):
     live(a, b, c, d)
     receive(owner, (a, 10, "1.00"), (b, 2, "1.00"), (c, 1, "1.00"))
     Variant.objects.filter(pk=b.pk).update(low_stock_threshold=3)
-    from apps.stock.models import VariantStock
 
-    VariantStock.objects.filter(pk=c.pk).update(reserved=1)  # all reserved -> sold out
+    hold_stock(c, 1)  # all reserved -> sold out
 
     def names(show):
         html = owner_client.get(LIST, {"show": show}).content.decode()
@@ -310,9 +310,8 @@ def test_products_table_has_stock_column(request, who, owner, make_product, rece
     c = make_product("Gamma").variants.get()
     receive(owner, (a, 7, "1.00"), (b, 2, "1.00"))
     Variant.objects.filter(pk=b.pk).update(low_stock_threshold=5)
-    from apps.stock.models import VariantStock
 
-    VariantStock.objects.filter(pk=b.pk).update(reserved=2)
+    hold_stock(b, 2)
     html = client.get("/portal/products/").content.decode()
     assert "p-col-stock" in html and "Stock" in html
     assert re.search(r'p-col-stock"[^>]*>\s*<span class="p-num">7</span>', html)

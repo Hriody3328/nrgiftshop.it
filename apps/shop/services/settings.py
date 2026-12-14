@@ -20,7 +20,17 @@ from apps.core.uploads import validate_image_upload
 
 from .. import hooks
 from ..errors import ImageRejectedError
-from ..models import MIN_DEPOSIT_WHEN_B, CapKind, ShopSettings
+from ..models import (
+    AB_EXPIRY_MINUTES,
+    C_EXPIRY_HOURS,
+    MAX_LINE_QTY,
+    MAX_OPEN_UNPAID,
+    MAX_ORDER_UNITS,
+    MIN_DEPOSIT_WHEN_B,
+    CapKind,
+    RefusedDeposit,
+    ShopSettings,
+)
 from ..validators import normalize_phone, normalize_vat_number
 from ._common import (
     Errors,
@@ -41,7 +51,7 @@ LOGO_SIDE = 800
 
 @dataclass(frozen=True)
 class PaymentsInput:
-    """Everything the Payments page saves. plan-005 adds its "Order limits" fields here."""
+    """Everything the Payments page saves, including the plan-005 order limits."""
 
     option_b_enabled: bool
     option_c_enabled: bool
@@ -52,6 +62,20 @@ class PaymentsInput:
     purchase_rates_include_vat: bool
     cod_caps: str | list[str]
     option_a_enabled: bool = True
+    ab_expiry_minutes: int = 30
+    c_expiry_hours: int = 48
+    max_open_unpaid: int = 3
+    max_line_qty: int = 10
+    max_order_units: int = 30
+    refused_deposit_default: str = RefusedDeposit.KEEP
+
+
+def _clean_int(value: object, field: str, bounds: tuple[int, int], errors: Errors) -> int | None:
+    low, high = bounds
+    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+        add_error(errors, field, f"Enter a whole number from {low} to {high}.")
+        return None
+    return value
 
 
 def _process_logo(file: IO[bytes]) -> bytes:
@@ -193,6 +217,21 @@ def _clean_payments(data: PaymentsInput) -> tuple[dict[str, Any], list[str]]:
             "(PayPal cannot charge 0).",
         )
     caps = clean_caps(data.cod_caps, "cod_caps", errors)
+    limits = {
+        "ab_expiry_minutes": _clean_int(
+            data.ab_expiry_minutes, "ab_expiry_minutes", AB_EXPIRY_MINUTES, errors
+        ),
+        "c_expiry_hours": _clean_int(data.c_expiry_hours, "c_expiry_hours", C_EXPIRY_HOURS, errors),
+        "max_open_unpaid": _clean_int(
+            data.max_open_unpaid, "max_open_unpaid", MAX_OPEN_UNPAID, errors
+        ),
+        "max_line_qty": _clean_int(data.max_line_qty, "max_line_qty", MAX_LINE_QTY, errors),
+        "max_order_units": _clean_int(
+            data.max_order_units, "max_order_units", MAX_ORDER_UNITS, errors
+        ),
+    }
+    if data.refused_deposit_default not in RefusedDeposit.values:
+        add_error(errors, "refused_deposit_default", "Choose keep or refund.")
     raise_if(errors)
     values: dict[str, Any] = {
         "option_a_enabled": True,
@@ -203,6 +242,8 @@ def _clean_payments(data: PaymentsInput) -> tuple[dict[str, Any], list[str]]:
         "deposit_full_below": full_below,
         "pay_later_limit": limit,
         "purchase_rates_include_vat": bool(data.purchase_rates_include_vat),
+        **limits,
+        "refused_deposit_default": data.refused_deposit_default,
     }
     return values, caps or []
 

@@ -42,6 +42,8 @@ STATIC = (
     gettext_noop("Only JPEG, PNG, GIF and WebP images are allowed."),
     gettext_noop("The file is not a readable image."),
     gettext_noop("The image has too many pixels."),
+    gettext_noop("Choose keep or refund."),
+    gettext_noop("Choose a carrier from the list."),
     gettext_noop("Express is on but has no CAPs: it is offered to nobody."),
     gettext_noop("The cash-on-delivery CAP list is empty: options B and C work only with Pickup."),
     gettext_noop(
@@ -57,6 +59,7 @@ STATIC = (
 TEMPLATES = (
     gettext_noop("At most %(n)s characters."),
     gettext_noop("At most %(n)s lines."),
+    gettext_noop("Enter a whole number from %(low)s to %(high)s."),
     gettext_noop("Not a valid CAP (5 digits): %(bad)s"),
     gettext_noop("At most %(n)s CAPs are allowed."),
     gettext_noop("Unknown shipping method: %(code)s"),

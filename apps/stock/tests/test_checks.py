@@ -35,7 +35,12 @@ def corrupted(statement: str, check, params: list | None = None) -> list[str]:
 
 def test_default_checks_are_registered():
     names = {fn.__name__ for fn in checks.registered_checks()}
-    assert {"check_variant_counters", "check_lot_movements", "check_purchase_lots"} <= names
+    assert {
+        "check_variant_counters",
+        "check_lot_movements",
+        "check_purchase_lots",
+        "check_reservations",
+    } <= names
 
 
 def damage(owner, variant, qty):
@@ -189,3 +194,18 @@ def test_date_edit_after_a_line_was_removed_is_not_drift(owner, variant, variant
         [keep.pk],
     )
     assert len(found) == 1 and f"Purchase line #{keep.pk}" in found[0]
+
+
+def test_reservation_check_clean_and_drift(variant, owner):
+    from apps.stock.tests.reservation_helpers import hold_stock
+
+    receive(owner, (variant, 5, "10.00"))
+    assert checks.check_reservations() == []
+    hold_stock(variant, 2)
+    assert checks.check_reservations() == []
+    found = corrupted(
+        "UPDATE stock_variantstock SET reserved = 3 WHERE variant_id = %s",
+        checks.check_reservations,
+        [variant.pk],
+    )
+    assert found == [f"Variant #{variant.pk}: reserved 3 vs active reservations 2"]

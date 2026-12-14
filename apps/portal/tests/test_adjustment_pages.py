@@ -11,6 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from apps.audit.models import ActivityLog
 from apps.stock.models import StockLot, StockMovement, SupplierCredit, VariantStock
 from apps.stock.services.adjustments import adjust_stock
+from apps.stock.tests.reservation_helpers import hold_stock
 
 from .stock_fixtures import *  # noqa: F403
 from .stock_fixtures import COST
@@ -206,7 +207,7 @@ def test_remove_needs_reason_and_note(owner_client, owner, variant, receive):
 
 def test_remove_more_than_free_is_409_with_the_free_count(owner_client, owner, variant, receive):
     receive(owner, (variant, 3, COST))
-    VariantStock.objects.filter(pk=variant.pk).update(reserved=2)
+    hold_stock(variant, 2)
     response = owner_client.post(NEW, post(variant, "remove", qty="2", reason="lost"))
     assert response.status_code == 409
     assert "Only 1 unit is free to take." in response.content.decode()

@@ -20,7 +20,7 @@ INSTALLED_APPS = [
     "allauth",
     "allauth.account",
     "allauth.mfa",
-    # Project apps. Layers: core, audit, accounts, shop, notify, catalogue, stock, portal.
+    # Project apps. Layers: core, audit, accounts, shop, notify, catalogue, stock, orders, portal.
     "apps.core",
     "apps.audit",
     "apps.accounts",
@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "apps.shop",
     "apps.catalogue",
     "apps.stock",
+    "apps.orders",
     "apps.portal",
     "apps.storefront",
 ]
@@ -105,6 +106,8 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "django_cache",
+        # allauth's login limits live here; keep them from being culled early (plan-005 V19).
+        "OPTIONS": {"MAX_ENTRIES": 100000},
     }
 }
 
@@ -223,3 +226,12 @@ STOCK_DIGEST_HOUR = 8
 STOCK_DIGEST_MAX_LINES = 30
 STOCK_PURCHASE_MAX_LINES = 100
 STOCK_PURCHASE_MAX_AGE_DAYS = 365
+
+# Orders (plan-005). The checkout stays closed until payments and the order screens exist (V28).
+ORDERS_CHECKOUT_OPEN = False
+# Key of the derived pickup PIN (V21). Production must set its own (see prod.py).
+PICKUP_PIN_KEY_DEFAULT = "dev-only-pickup-pin-key"
+PICKUP_PIN_KEY = env.str("PICKUP_PIN_KEY", default=PICKUP_PIN_KEY_DEFAULT)
+PICKUP_PIN_MAX_FAILURES = 5
+ORDER_TOKEN_DAYS_AFTER_FINAL = 30
+ORDER_GRANT_HOURS = 24

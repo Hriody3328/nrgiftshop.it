@@ -76,3 +76,32 @@ class User(AbstractBaseUser):
 
     def has_module_perms(self, app_label: str) -> bool:
         return self.is_active and self.is_owner
+
+
+class VerifiedSource(models.TextChoices):
+    DELIVERY = "delivery", "Delivery"
+    OWNER = "owner", "Owner"
+
+
+class CustomerProfile(models.Model):
+    """Customer facts that money rules need (plan-005). plan-007 adds the rest (addresses...).
+
+    `phone` is the customer's mobile; "Registered" needs a name and a mobile."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="customer_profile")
+    phone = models.CharField(max_length=20, blank=True)
+    verified = models.BooleanField(default=False)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    verified_source = models.CharField(max_length=10, choices=VerifiedSource.choices, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(verified=False)
+                | (models.Q(verified_at__isnull=False) & ~models.Q(verified_source="")),
+                name="accounts_profile_verified_has_source",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"profile of user#{self.user_id}"

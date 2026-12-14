@@ -19,6 +19,7 @@ from apps.stock.models import VariantStock as Counter
 from apps.stock.services.fifo import take_fifo
 from apps.stock.services.locks import lock_stock
 from apps.stock.services.purchase_edit import LineEdit, update_purchase
+from apps.stock.tests.reservation_helpers import hold_stock
 
 from .purchase_helpers import edit_kwargs, lot_of, post_lines, receive, set_created_at, today
 
@@ -99,7 +100,7 @@ def test_qty_below_used_is_422_and_at_used_is_ok(owner, variant):
 
 def test_qty_decrease_into_reserved_is_409(owner, variant):
     p = receive(owner, (variant, 5, "10.00"))
-    Counter.objects.filter(pk=variant.pk).update(reserved=4)
+    hold_stock(variant, 4)
     ln = post_lines(p)[0]
     with pytest.raises(ShortStockError):
         _edit(p, owner, lines=[LineEdit(ln.line_id, variant.pk, 3, ln.unit_cost)])
@@ -195,7 +196,7 @@ def test_remove_a_used_line_is_409(owner, variant, variant2):
 
 def test_remove_and_readd_same_product_with_reserved_nets_out(owner, variant, variant2):
     p = receive(owner, (variant, 3, "1.00"), (variant2, 2, "2.00"))
-    Counter.objects.filter(pk=variant.pk).update(reserved=3)  # every unit reserved
+    hold_stock(variant, 3)  # every unit reserved
     first, second = post_lines(p)
     _edit(
         p,
@@ -223,7 +224,7 @@ def test_remove_and_readd_same_product_with_reserved_nets_out(owner, variant, va
 
 def test_remove_into_reserved_is_409(owner, variant, variant2):
     p = receive(owner, (variant, 3, "1.00"), (variant2, 2, "2.00"))
-    Counter.objects.filter(pk=variant.pk).update(reserved=1)
+    hold_stock(variant, 1)
     first, second = post_lines(p)
     with pytest.raises(ShortStockError):
         _edit(

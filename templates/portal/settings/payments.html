@@ -26,6 +26,15 @@
     {% include "portal/products/_field.html" with field=form.pay_later_limit %}
   </section>
   <section class="p-section">
+    <h2 class="p-h2">{% translate "Order limits" %}</h2>
+    {% include "portal/products/_field.html" with field=form.ab_expiry_minutes %}
+    {% include "portal/products/_field.html" with field=form.c_expiry_hours %}
+    {% include "portal/products/_field.html" with field=form.max_open_unpaid %}
+    {% include "portal/products/_field.html" with field=form.max_line_qty %}
+    {% include "portal/products/_field.html" with field=form.max_order_units %}
+    {% include "portal/products/_field.html" with field=form.refused_deposit_default %}
+  </section>
+  <section class="p-section">
     <h2 class="p-h2">{% translate "Cash on delivery area" %}</h2>
     {% include "portal/settings/_caps.html" with field=form.cod_caps saved=form.initial.cod_caps %}
   </section>

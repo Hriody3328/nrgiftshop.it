@@ -20,6 +20,12 @@ _LABELS = {
     "pay_later_limit": gettext_lazy("Pay-later limit (€)"),
     "purchase_rates_include_vat": gettext_lazy("Purchase prices include IVA"),
     "cod_caps": gettext_lazy("Cash on delivery CAPs"),
+    "ab_expiry_minutes": gettext_lazy("Unpaid PayPal order expires after (minutes)"),
+    "c_expiry_hours": gettext_lazy("Pay-later order waits for confirmation (hours)"),
+    "max_open_unpaid": gettext_lazy("Open unpaid orders per customer"),
+    "max_line_qty": gettext_lazy("Most units of one item per order"),
+    "max_order_units": gettext_lazy("Most units in one order"),
+    "refused_deposit_default": gettext_lazy("Deposit when a delivery is refused"),
 }
 
 

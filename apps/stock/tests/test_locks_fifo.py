@@ -20,6 +20,7 @@ from apps.stock.models import StockLot, StockMovement, VariantStock
 from apps.stock.services.fifo import put_back, take_fifo
 from apps.stock.services.locks import lock_stock
 from apps.stock.services.movements import record
+from apps.stock.tests.reservation_helpers import hold_stock, settle_held
 
 pytestmark = pytest.mark.django_db
 
@@ -145,7 +146,7 @@ def test_supplier_filter_takes_only_that_suppliers_lots(variant, supplier, make_
 
 def test_take_never_touches_reserved_units(variant, make_lot):
     make_lot(variant, 4)
-    VariantStock.objects.filter(pk=variant.pk).update(reserved=3)
+    hold_stock(variant, 3)
     with pytest.raises(ShortStockError):
         _take(variant, 2)  # only 1 free
     taken, stock = _take(variant, 1)
@@ -154,15 +155,16 @@ def test_take_never_touches_reserved_units(variant, make_lot):
 
 def test_take_from_reserved(variant, make_lot):
     lot = make_lot(variant, 2)
-    VariantStock.objects.filter(pk=variant.pk).update(reserved=2)
+    held = hold_stock(variant, 2)
     taken, stock = _take(variant, 2, from_reserved=2)
+    settle_held(held)
     assert [(t.lot_id, t.qty) for t in taken] == [(lot.pk, 2)]
     assert (stock.on_hand, stock.reserved) == (0, 0)
 
 
 def test_take_from_reserved_rules(variant, make_lot):
     make_lot(variant, 2)
-    VariantStock.objects.filter(pk=variant.pk).update(reserved=2)
+    held = hold_stock(variant, 2, parts=2)
     with pytest.raises(ShortStockError):
         _take(variant, 1)  # on_hand 2, reserved 2: nothing free
     with pytest.raises(ShortStockError):
@@ -172,6 +174,7 @@ def test_take_from_reserved_rules(variant, make_lot):
     with pytest.raises(ShortStockError):
         _take(variant, 1, from_reserved=-1)
     taken, stock = _take(variant, 1, from_reserved=1)  # one reserved unit consumed
+    settle_held(held[:1])
     assert (stock.on_hand, stock.reserved) == (1, 1) and len(taken) == 1
 
 

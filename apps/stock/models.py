@@ -274,6 +274,7 @@ class MovementKind(models.TextChoices):
     WRITE_OFF = "write_off"
     REPAIR_IN = "repair_in"
     SUPPLIER_RETURN = "supplier_return"
+    SALE_OUT = "sale_out"
 
 
 def _shape(kind: str, condition: Q) -> Q:
@@ -283,6 +284,7 @@ def _shape(kind: str, condition: Q) -> Q:
 _LOT = Q(lot__isnull=False)
 _LINE = Q(purchase_line__isnull=False)
 _DLOT = Q(damaged_lot__isnull=False)
+_OLINE = Q(order_line__isnull=False)
 
 
 class StockMovement(models.Model):
@@ -305,6 +307,10 @@ class StockMovement(models.Model):
     )
     supplier_credit = models.ForeignKey(
         SupplierCredit, null=True, blank=True, on_delete=models.PROTECT, related_name="movements"
+    )
+    # plan-005: a string FK, so stock never imports orders (its migration depends on orders.0001)
+    order_line = models.ForeignKey(
+        "orders.OrderLine", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     batch = models.UUIDField()
     reason = models.CharField(max_length=20, blank=True)
@@ -343,6 +349,10 @@ class StockMovement(models.Model):
                         Q(damaged_delta__lt=0, on_hand_delta=-F("damaged_delta")) & _LOT & _DLOT,
                     )
                     | _shape(
+                        "sale_out",
+                        Q(on_hand_delta__lt=0, damaged_delta=0) & _LOT & _OLINE,
+                    )
+                    | _shape(
                         "supplier_return",
                         Q(supplier_credit__isnull=False)
                         & (
@@ -356,3 +366,75 @@ class StockMovement(models.Model):
 
     def __str__(self) -> str:
         return f"{self.kind} {self.on_hand_delta:+d} variant {self.variant_id}"
+
+
+class ReservationStatus(models.TextChoices):
+    ACTIVE = "active"
+    RELEASED = "released"
+    CONSUMED = "consumed"
+
+
+class StockReservation(models.Model):
+    """Units held for one order line (one row per line). The status moves once: active ->
+    released | consumed (DB trigger). `VariantStock.reserved` = Σ qty of the active rows, which
+    the deferred constraint trigger checks at COMMIT."""
+
+    order_line = models.OneToOneField(
+        "orders.OrderLine", on_delete=models.PROTECT, related_name="stock_reservation"
+    )
+    variant = models.ForeignKey(
+        "catalogue.Variant", on_delete=models.PROTECT, related_name="stock_reservations"
+    )
+    qty = models.PositiveIntegerField()
+    status = models.CharField(
+        max_length=8, choices=ReservationStatus.choices, default=ReservationStatus.ACTIVE
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    changed_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        indexes = [
+            models.Index("variant", condition=Q(status="active"), name="stk_resv_active"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(qty__gte=1, qty__lte=MAX_QTY), name="stk_resv_qty_range"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=["active", "released", "consumed"]),
+                name="stk_resv_status_valid",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Reservation line {self.order_line_id}: {self.qty} ({self.status})"
+
+
+class OrderLineLot(models.Model):
+    """The FIFO parts of a delivered line (D0003). Owner-only (cost). Returns put units back
+    into these lots; `returned_qty` stops a double restock."""
+
+    order_line = models.ForeignKey(
+        "orders.OrderLine", on_delete=models.PROTECT, related_name="stock_lots"
+    )
+    lot = models.ForeignKey(StockLot, on_delete=models.PROTECT, related_name="order_line_lots")
+    qty = models.PositiveIntegerField()
+    unit_cost = models.DecimalField(max_digits=10, decimal_places=2)  # copied at consumption
+    returned_qty = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["order_line", "lot"], name="stk_oll_one_per_lot"),
+            models.CheckConstraint(condition=Q(qty__gte=1, qty__lte=MAX_QTY), name="stk_oll_qty"),
+            models.CheckConstraint(
+                condition=Q(returned_qty__gte=0, returned_qty__lte=F("qty")),
+                name="stk_oll_returned_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(unit_cost__gte=0, unit_cost__lt=MAX_UNIT_COST),
+                name="stk_oll_cost_range",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Line {self.order_line_id} took {self.qty} from lot {self.lot_id}"

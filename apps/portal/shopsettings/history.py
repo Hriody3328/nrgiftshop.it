@@ -28,6 +28,12 @@ FIELD_LABELS = {
     "deposit_full_below": gettext_lazy("Full payment when the total is up to (€)"),
     "pay_later_limit": gettext_lazy("Pay-later limit (€)"),
     "purchase_rates_include_vat": gettext_lazy("Purchase prices include IVA"),
+    "ab_expiry_minutes": gettext_lazy("Unpaid PayPal order expires after (minutes)"),
+    "c_expiry_hours": gettext_lazy("Pay-later order waits for confirmation (hours)"),
+    "max_open_unpaid": gettext_lazy("Open unpaid orders per customer"),
+    "max_line_qty": gettext_lazy("Most units of one item per order"),
+    "max_order_units": gettext_lazy("Most units in one order"),
+    "refused_deposit_default": gettext_lazy("Deposit when a delivery is refused"),
 }
 METHOD_LABELS = {
     "standard": gettext_lazy("Standard"),
@@ -40,6 +46,8 @@ METHOD_FIELDS = {
     "fee": gettext_lazy("Fee (€)"),
     "active": gettext_lazy("Offer this method"),
     "cutoff_time": gettext_lazy("Cut-off time"),
+    "cost_to_shop": gettext_lazy("Cost to the shop (€)"),
+    "carrier": gettext_lazy("Carrier"),
 }
 CAP_LABELS = {
     "express": gettext_lazy("Express CAPs"),

@@ -9,10 +9,10 @@ from django.utils import timezone
 from apps.catalogue.models import Product, Variant
 from apps.catalogue.services import products
 from apps.stock import rules
-from apps.stock.models import VariantStock
 from apps.stock.selectors import purchases as pur
 from apps.stock.selectors import stock as stk
 from apps.stock.selectors import suppliers as sup
+from apps.stock.tests.reservation_helpers import hold_stock
 
 from .purchase_helpers import receive, set_created_at, today
 
@@ -28,7 +28,8 @@ def _live():
 
 
 def _set(variant, *, reserved=0, threshold=None):
-    VariantStock.objects.filter(pk=variant.pk).update(reserved=reserved)
+    if reserved:
+        hold_stock(variant, reserved)
     if threshold is not None:
         Variant.objects.filter(pk=variant.pk).update(low_stock_threshold=threshold)
 

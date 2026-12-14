@@ -102,6 +102,7 @@ PROD_ENV = {
     "IP_HASH_SALT": "prod-salt-0123456789",
     "OWNER_ALERT_EMAIL": "owner@example.it",
     "SITE_URL": "https://shop.example.it",
+    "PICKUP_PIN_KEY": "pin-key-0123456789-abcdef",
 }
 
 
@@ -119,6 +120,12 @@ def test_prod_refuses_dev_salt():
     result = _run_prod({**PROD_ENV, "IP_HASH_SALT": "dev-only-salt"})
     assert result.returncode != 0
     assert "IP_HASH_SALT" in result.stderr
+
+
+def test_prod_refuses_a_missing_trusted_proxy_count():
+    result = _run_prod({**PROD_ENV, "ALLAUTH_TRUSTED_PROXY_COUNT": "0"})
+    assert result.returncode != 0
+    assert "ALLAUTH_TRUSTED_PROXY_COUNT" in result.stderr
 
 
 def test_prod_refuses_a_non_https_site_url():

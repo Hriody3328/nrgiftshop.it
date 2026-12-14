@@ -3277,3 +3277,224 @@ msgstr ""
 
 msgid "Price updated on %(d)s."
 msgstr ""
+
+msgid "Unpaid PayPal order expires after (minutes)"
+msgstr ""
+
+msgid "Pay-later order waits for confirmation (hours)"
+msgstr ""
+
+msgid "Open unpaid orders per customer"
+msgstr ""
+
+msgid "Most units of one item per order"
+msgstr ""
+
+msgid "Most units in one order"
+msgstr ""
+
+msgid "Deposit when a delivery is refused"
+msgstr ""
+
+msgid "Keep the deposit"
+msgstr ""
+
+msgid "Refund the deposit"
+msgstr ""
+
+msgid "Order limits"
+msgstr ""
+
+msgid "Cost to the shop (€)"
+msgstr ""
+
+msgid "Carrier"
+msgstr ""
+
+msgid "Sendcloud"
+msgstr ""
+
+msgid "Own staff"
+msgstr ""
+
+msgid "Choose keep or refund."
+msgstr ""
+
+msgid "Choose a carrier from the list."
+msgstr ""
+
+msgid "Enter a whole number from %(low)s to %(high)s."
+msgstr ""
+
+msgid "This payment option is not available right now."
+msgstr ""
+
+msgid "Log in to use this payment option."
+msgstr ""
+
+msgid "This option opens after your first completed order."
+msgstr ""
+
+msgid ""
+"This option is only for Pickup or Express delivery in our cash-on-delivery "
+"area."
+msgstr ""
+
+msgid "This option is not available for your postcode."
+msgstr ""
+
+msgid "This option is only for orders up to the pay-later limit."
+msgstr ""
+
+msgid "This order no longer holds its stock."
+msgstr ""
+
+msgid "A cancel can only go back to where it started."
+msgstr ""
+
+msgid "A paid-in-full order is confirmed by the PayPal payment only."
+msgstr ""
+
+msgid "A payment is being processed."
+msgstr ""
+
+msgid "A payment is being processed. Try again in a few minutes."
+msgstr ""
+
+msgid "A reference is required for this method."
+msgstr ""
+
+msgid "Choose a delivery method."
+msgstr ""
+
+msgid "Credits cannot be more than the order total."
+msgstr ""
+
+msgid "Enter the delivery address."
+msgstr ""
+
+msgid "Enter the province (two letters)."
+msgstr ""
+
+msgid "Enter your name."
+msgstr ""
+
+msgid "Give a reason."
+msgstr ""
+
+msgid "Money can be recorded only on a confirmed, shipped or ready order."
+msgstr ""
+
+msgid "No such payment."
+msgstr ""
+
+msgid "Only a pay-later order can be rejected."
+msgstr ""
+
+msgid "Only a payment row can be corrected."
+msgstr ""
+
+msgid "Only the owner can cancel an order that has money on it."
+msgstr ""
+
+msgid "Pay-later is not available for this delivery."
+msgstr ""
+
+msgid "PayPal money is corrected through a PayPal refund only."
+msgstr ""
+
+msgid "Prices or availability changed. Please check again."
+msgstr ""
+
+msgid "Refunds were already made: finish the cancel."
+msgstr ""
+
+msgid "Staff can record cash, card terminal or bank transfer only."
+msgstr ""
+
+msgid "Switch the order to pay-later or cancel it."
+msgstr ""
+
+msgid "The amount is more than the balance."
+msgstr ""
+
+msgid "The amount is more than what is left of that payment."
+msgstr ""
+
+msgid "The amount is more than what was paid."
+msgstr ""
+
+msgid "The amount must be exactly the balance to pay."
+msgstr ""
+
+msgid "The money on this order is not refunded yet."
+msgstr ""
+
+msgid "The order has more money on it than it is worth."
+msgstr ""
+
+msgid "The order is too large."
+msgstr ""
+
+msgid "The order still has a balance to pay."
+msgstr ""
+
+msgid "The pickup PIN is wrong."
+msgstr ""
+
+msgid "The reference is too long."
+msgstr ""
+
+msgid "The verified PayPal deposit has not been received."
+msgstr ""
+
+msgid "The verified PayPal payment does not cover the order."
+msgstr ""
+
+msgid "These items cannot be ordered as asked."
+msgstr ""
+
+msgid "These items cannot be sold."
+msgstr ""
+
+msgid "This bank reference was already recorded on another payment."
+msgstr ""
+
+msgid "This form expired. Reload the page."
+msgstr ""
+
+msgid "This form was already used. Reload the page."
+msgstr ""
+
+msgid "This order has expired."
+msgstr ""
+
+msgid "This order has money or a review flag: the owner must handle it."
+msgstr ""
+
+msgid "This order needs a review first."
+msgstr ""
+
+msgid "This payment option is not available."
+msgstr ""
+
+msgid "This status change is not allowed."
+msgstr ""
+
+msgid "Too many wrong PINs. The owner must reset the PIN."
+msgstr ""
+
+msgid "We cannot take a new order right now. Please try again later."
+msgstr ""
+
+msgid "You cannot do this on your own order; ask a colleague."
+msgstr ""
+
+msgid "A credit cannot be more than the balance still to pay."
+msgstr ""
+
+msgid "This text is too long."
+msgstr ""
+
+msgid "You already have an open pay-later order. Please wait for it."
+msgstr ""

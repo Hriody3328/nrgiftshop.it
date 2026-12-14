@@ -4,6 +4,10 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [x] plan-005 Build A built + reviewed + committed (2026-12-14)
+- [ ] Owner: add `PICKUP_PIN_KEY=` to .env.example (Claude is denied)
+- [ ] plan-003 Storefront, then plan-005 Build B
+- [ ] plan-005: T08 provider-race test with plan-010; decide free shipping for Express; `uv lock` for hypothesis
 - [x] plan-017 approved + adversarial review done; Build A (money screens) built and verified, not committed
 - [x] plan-017 Build B built and verified (Users screens, identity hardening), not committed
 - [ ] plan-017: Lighthouse mobile on Payments (gate Perf>=85, A11y>=90); security Low notes: reset-page timing oracle (A16), Shop info has no re-auth/alert

@@ -36,3 +36,19 @@ class WatchdogIncident(models.Model):
 
     def __str__(self) -> str:
         return f"{self.task}#{self.pk}"
+
+
+class RateBucket(models.Model):
+    """One fixed-window counter of the rate limiter (`core.ratelimit`). `key` is a SHA-256 hex
+    of scope + caller key, so no raw IP or session id is stored. Pruned after 2 days."""
+
+    pk = models.CompositePrimaryKey("key", "window_start")
+    key = models.CharField(max_length=64)
+    window_start = models.DateTimeField()
+    count = models.IntegerField(default=0)
+
+    class Meta:
+        indexes = [models.Index(fields=["window_start"], name="core_ratebucket_window")]
+
+    def __str__(self) -> str:
+        return f"{self.key[:8]}@{self.window_start:%Y-%m-%d %H:%M:%S}={self.count}"

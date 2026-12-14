@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from apps.audit.models import ActivityLog
 
-from .models import Role, User
+from .models import CustomerProfile, Role, User
 
 RESET_LINK_INTERVAL_SECONDS = 60
 
@@ -73,3 +73,23 @@ def user_history(user_id: int, limit: int = 10) -> list[ActivityLog]:
         .select_related("actor")
         .order_by("-at", "-id")[:limit]
     )
+
+
+class CustomerLevel:
+    GUEST = "guest"
+    REGISTERED = "registered"
+    VERIFIED = "verified"
+
+
+def customer_level(user: User | None) -> str:
+    """guest / registered / verified. Anyone who is not a customer account is a guest here
+    (staff and owners buy as guests, V30). Registered = a name and a mobile on the profile
+    (plan-007 adds "at least one address")."""
+    if user is None or not user.is_authenticated or not user.is_active:
+        return CustomerLevel.GUEST
+    if user.role != Role.CUSTOMER:
+        return CustomerLevel.GUEST
+    profile = CustomerProfile.objects.filter(user_id=user.pk).first()
+    if profile is None or not user.full_name.strip() or not profile.phone.strip():
+        return CustomerLevel.GUEST
+    return CustomerLevel.VERIFIED if profile.verified else CustomerLevel.REGISTERED

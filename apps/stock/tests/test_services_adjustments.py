@@ -19,6 +19,7 @@ from apps.stock.models import (
     VariantStock,
 )
 from apps.stock.services.adjustments import adjust_stock
+from apps.stock.tests.reservation_helpers import hold_stock
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("shop_settings")]
 
@@ -116,7 +117,7 @@ def test_remove_accepts_every_reason(owner, variant, make_lot, reason):
 
 def test_remove_never_takes_reserved_units(owner, variant, make_lot):
     make_lot(variant, 5)
-    VariantStock.objects.filter(pk=variant.pk).update(reserved=3)
+    hold_stock(variant, 3)
     with pytest.raises(ShortStockError) as exc:
         adj(owner, variant, "remove", qty=3, reason="lost")
     assert exc.value.available == 2
@@ -168,7 +169,7 @@ def test_count_up_without_any_cost_is_422(owner, variant):
 
 def test_count_never_touches_reserved(owner, variant, make_lot):
     make_lot(variant, 10)
-    VariantStock.objects.filter(pk=variant.pk).update(reserved=4)
+    hold_stock(variant, 4)
     with pytest.raises(ShortStockError):
         adj(owner, variant, "count", counted=3)  # would need 7 > 6 free
     adj(owner, variant, "count", counted=5)

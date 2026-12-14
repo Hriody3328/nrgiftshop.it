@@ -102,6 +102,20 @@ ORDER BY ln.id LIMIT %s
 """
 
 
+_RESERVED_SQL = """
+WITH res AS (
+    SELECT variant_id, SUM(qty)::bigint AS q FROM stock_stockreservation
+    WHERE status = 'active' GROUP BY variant_id
+),
+ids AS (SELECT variant_id FROM stock_variantstock UNION SELECT variant_id FROM res)
+SELECT ids.variant_id, COALESCE(vs.reserved, 0), COALESCE(res.q, 0)
+FROM ids
+LEFT JOIN stock_variantstock vs USING (variant_id) LEFT JOIN res USING (variant_id)
+WHERE COALESCE(vs.reserved, 0) <> COALESCE(res.q, 0)
+ORDER BY ids.variant_id LIMIT %s
+"""
+
+
 def _rows(sql: str) -> list[tuple]:
     with connection.cursor() as cur:
         cur.execute(sql, [MAX_ROWS])
@@ -133,6 +147,20 @@ def check_purchase_lots() -> list[str]:
     ]
 
 
+def check_reservations() -> list[str]:
+    """Per variant: reserved = sum of the active reservations (the deferred trigger is the
+    primary guard; this catches a trigger that was ever disabled)."""
+    return [
+        f"Variant #{v}: reserved {reserved} vs active reservations {active}"
+        for v, reserved, active in _rows(_RESERVED_SQL)
+    ]
+
+
 def register_default_checks() -> None:
-    for fn in (check_variant_counters, check_lot_movements, check_purchase_lots):
+    for fn in (
+        check_variant_counters,
+        check_lot_movements,
+        check_purchase_lots,
+        check_reservations,
+    ):
         register_check(fn)

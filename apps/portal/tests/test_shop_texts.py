@@ -152,3 +152,23 @@ def test_every_error_message_is_translated(make_user):
     with translation.override("it"):
         untranslated = sorted({m for m in seen if texts.translate(m) == m})
     assert untranslated == []
+
+
+def test_order_limit_messages_and_labels_have_italian():
+    from django.utils.translation import gettext, override
+
+    from apps.portal.shopsettings import texts
+
+    with override("it"):
+        assert texts.translate("Enter a whole number from 15 to 120.") == (
+            "Inserisci un numero intero da 15 a 120."
+        )
+        assert texts.translate("Choose keep or refund.") == "Scegli se trattenere o rimborsare."
+        for msgid in (
+            "Open unpaid orders per customer",
+            "Cost to the shop (€)",
+            "Carrier",
+            "Order limits",
+            "Deposit when a delivery is refused",
+        ):
+            assert gettext(msgid) != msgid

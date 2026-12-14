@@ -11,13 +11,20 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils import translation
+from django.utils import timezone, translation
 
 from apps.audit.services import log_activity
 
 from . import hooks, selectors
-from .actors import SYSTEM, Actor
-from .models import Language, Role, User, username_validator
+from .actors import SYSTEM, Actor, is_owner
+from .models import (
+    CustomerProfile,
+    Language,
+    Role,
+    User,
+    VerifiedSource,
+    username_validator,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -576,3 +583,59 @@ def _send_link(user: User, *, actor: Actor, kind: str, enforce_limit: bool) -> N
             data={"kind": kind},
         )
         raise MailNotSentError(target) from None
+
+
+def _locked_profile(user: User) -> CustomerProfile:
+    """The user's profile row, locked (created on first use). Lock-order step 7: last."""
+    CustomerProfile.objects.get_or_create(user_id=user.pk)
+    return CustomerProfile.objects.select_for_update().get(user_id=user.pk)
+
+
+def grant_verified(user: User, source: str, *, actor: Actor | None = None) -> bool:
+    """Mark a customer Verified (`delivery`: real money was paid; `owner`: by hand).
+
+    Idempotent: returns True only when the flag changed. Never raises for non-customers: only
+    customer accounts can be Verified, so it returns False for anyone else. The `owner` source
+    needs an owner `actor` (SYSTEM counts), re-read from the database."""
+    if source not in VerifiedSource.values:
+        raise ValueError(f"Unknown verified source: {source}")
+    if source == VerifiedSource.OWNER:
+        fresh = User.objects.filter(pk=actor.pk).first() if isinstance(actor, User) else actor
+        if not is_owner(fresh):
+            raise NotAllowedError("Only the owner can make a customer Verified by hand.")
+    if user.role != Role.CUSTOMER or not user.is_active:
+        return False
+    with transaction.atomic():
+        profile = _locked_profile(user)
+        if profile.verified:
+            return False
+        profile.verified = True
+        profile.verified_at = timezone.now()
+        profile.verified_source = source
+        profile.save(update_fields=["verified", "verified_at", "verified_source"])
+        log_activity(
+            "customer.verified_granted",
+            actor=None,
+            obj=user,
+            data={"source": source},
+        )
+    return True
+
+
+def revoke_verified(user: User, reason: str) -> bool:
+    """Clear Verified (delivery refused, reversal). Idempotent: True only when it changed."""
+    with transaction.atomic():
+        profile = _locked_profile(user)
+        if not profile.verified:
+            return False
+        profile.verified = False
+        profile.verified_at = None
+        profile.verified_source = ""
+        profile.save(update_fields=["verified", "verified_at", "verified_source"])
+        log_activity(
+            "customer.verified_revoked",
+            actor=None,
+            obj=user,
+            data={"reason": reason[:200]},
+        )
+    return True

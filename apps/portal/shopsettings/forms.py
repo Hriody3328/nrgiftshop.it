@@ -10,7 +10,18 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.portal.catalogue.forms.products import MoneyField
 from apps.shop import selectors
-from apps.shop.models import CapKind, ShippingCode, ShippingMethod, ShopSettings
+from apps.shop.models import (
+    AB_EXPIRY_MINUTES,
+    C_EXPIRY_HOURS,
+    MAX_LINE_QTY,
+    MAX_OPEN_UNPAID,
+    MAX_ORDER_UNITS,
+    CapKind,
+    Carrier,
+    ShippingCode,
+    ShippingMethod,
+    ShopSettings,
+)
 
 METHOD_TITLES = {
     ShippingCode.STANDARD: _("Standard delivery"),
@@ -165,6 +176,17 @@ class ShopInfoForm(StampedForm):
         }
 
 
+def _limit_field(label: object, bounds: tuple[int, int], help_text: object = "") -> forms.Field:
+    """A whole number with min / max (the service and the DB CHECK enforce the same bounds)."""
+    return forms.IntegerField(
+        label=label,
+        min_value=bounds[0],
+        max_value=bounds[1],
+        help_text=help_text,
+        widget=forms.NumberInput(attrs={"inputmode": "numeric", "autocomplete": "off"}),
+    )
+
+
 class PaymentsForm(StampedForm):
     stamp_field = "payments_updated_at"
 
@@ -187,6 +209,19 @@ class PaymentsForm(StampedForm):
     purchase_rates_include_vat = forms.BooleanField(
         label=_("Purchase prices include IVA"), required=False
     )
+    ab_expiry_minutes = _limit_field(
+        _("Unpaid PayPal order expires after (minutes)"), AB_EXPIRY_MINUTES
+    )
+    c_expiry_hours = _limit_field(
+        _("Pay-later order waits for confirmation (hours)"), C_EXPIRY_HOURS
+    )
+    max_open_unpaid = _limit_field(_("Open unpaid orders per customer"), MAX_OPEN_UNPAID)
+    max_line_qty = _limit_field(_("Most units of one item per order"), MAX_LINE_QTY)
+    max_order_units = _limit_field(_("Most units in one order"), MAX_ORDER_UNITS)
+    refused_deposit_default = forms.ChoiceField(
+        label=_("Deposit when a delivery is refused"),
+        choices=[("keep", _("Keep the deposit")), ("refund", _("Refund the deposit"))],
+    )
 
     FIELDS = [
         "option_b_enabled",
@@ -196,6 +231,12 @@ class PaymentsForm(StampedForm):
         "deposit_full_below",
         "pay_later_limit",
         "purchase_rates_include_vat",
+        "ab_expiry_minutes",
+        "c_expiry_hours",
+        "max_open_unpaid",
+        "max_line_qty",
+        "max_order_units",
+        "refused_deposit_default",
     ]
 
     def initial_from(self, row: ShopSettings) -> dict[str, Any]:
@@ -239,11 +280,23 @@ class ShippingForm(StampedForm):
         self.fields[f"{code}-active"] = forms.BooleanField(
             label=_("Offer this method"), required=False
         )
+        # Owner-only (this whole page is): what the shop pays the carrier.
+        self.fields[f"{code}-cost_to_shop"] = MoneyField(label=_("Cost to the shop (€)"))
+        self.fields[f"{code}-carrier"] = forms.ChoiceField(
+            label=_("Carrier"),
+            choices=[
+                (Carrier.NONE, _("None")),
+                (Carrier.SENDCLOUD, _("Sendcloud")),
+                (Carrier.OWN_STAFF, _("Own staff")),
+            ],
+        )
         initial = {
             f"{code}-name_it": m.name_it,
             f"{code}-name_en": m.name_en,
             f"{code}-fee": m.fee,
             f"{code}-active": m.active,
+            f"{code}-cost_to_shop": m.cost_to_shop,
+            f"{code}-carrier": m.carrier,
         }
         if code == ShippingCode.EXPRESS:
             self.fields[f"{code}-cutoff_time"] = forms.TimeField(
@@ -267,7 +320,15 @@ class ShippingForm(StampedForm):
         """One entry per method with its bound fields, in the template's order."""
         out = []
         for m in self.methods:
-            names = ["name_it", "name_en", "fee", "cutoff_time", "active"]
+            names = [
+                "name_it",
+                "name_en",
+                "fee",
+                "cost_to_shop",
+                "carrier",
+                "cutoff_time",
+                "active",
+            ]
             fields = {n: self[f"{m.code}-{n}"] for n in names if f"{m.code}-{n}" in self.fields}
             out.append({"code": m.code, "title": METHOD_TITLES[m.code], "f": fields})
         return out

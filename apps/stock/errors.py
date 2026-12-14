@@ -55,6 +55,15 @@ class ShortStockError(StockError):
         self.available = available
 
 
+class ReservationMissing(StockError):
+    """A line to consume or deliver has no active reservation (released, consumed or never made).
+    Nothing was written. -> 409"""
+
+    def __init__(self, message: str = "", *, order_line_ids: list[int]) -> None:
+        super().__init__(message)
+        self.order_line_ids = order_line_ids
+
+
 class LockedError(StockError):
     """The change is no longer allowed (window closed, lot used, purchase voided). -> 409"""
 

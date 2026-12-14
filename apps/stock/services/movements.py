@@ -19,6 +19,7 @@ def record(
     damaged_lot_id: int | None = None,
     purchase_line_id: int | None = None,
     supplier_credit_id: int | None = None,
+    order_line_id: int | None = None,
     reason: str = "",
     note: str = "",
 ) -> StockMovement:
@@ -34,6 +35,7 @@ def record(
         damaged_lot_id=damaged_lot_id,
         purchase_line_id=purchase_line_id,
         supplier_credit_id=supplier_credit_id,
+        order_line_id=order_line_id,
         batch=batch,
         reason=reason,
         note=note,

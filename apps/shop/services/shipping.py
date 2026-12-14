@@ -12,7 +12,7 @@ from django.utils import timezone
 from apps.accounts.actors import Actor
 
 from .. import hooks
-from ..models import CapKind, ShippingCode, ShippingMethod, ShopSettings
+from ..models import CapKind, Carrier, ShippingCode, ShippingMethod, ShopSettings
 from ._common import (
     Errors,
     add_error,
@@ -35,6 +35,9 @@ class MethodInput:
     fee: Decimal | int | str
     active: bool
     cutoff_time: time | None = None
+    # plan-005, owner-only. None = leave the stored value as it is.
+    cost_to_shop: Decimal | int | str | None = None
+    carrier: str | None = None
 
 
 def _clean_methods(methods: Mapping[str, MethodInput], errors: Errors) -> dict[str, dict[str, Any]]:
@@ -49,6 +52,13 @@ def _clean_methods(methods: Mapping[str, MethodInput], errors: Errors) -> dict[s
         name_en = clean_text(m.name_en, "name_en", sub, max_len=60)
         if m.cutoff_time is not None and code != ShippingCode.EXPRESS:
             add_error(sub, "cutoff_time", "Only Express has a cut-off time.")
+        extra: dict[str, Any] = {}
+        if m.cost_to_shop is not None:
+            extra["cost_to_shop"] = clean_money(m.cost_to_shop, "cost_to_shop", sub)
+        if m.carrier is not None:
+            if m.carrier not in Carrier.values:
+                add_error(sub, "carrier", "Choose a carrier from the list.")
+            extra["carrier"] = m.carrier
         for field, messages in sub.items():
             errors.setdefault(f"{code}.{field}", []).extend(messages)
         out[code] = {
@@ -57,6 +67,7 @@ def _clean_methods(methods: Mapping[str, MethodInput], errors: Errors) -> dict[s
             "fee": fee,
             "active": bool(m.active),
             "cutoff_time": m.cutoff_time,
+            **extra,
         }
     return out
 
@@ -110,7 +121,11 @@ def update_shipping(
             row.save(update_fields=[*changes, "shipping_updated_at"])
             payload: dict[str, Any] = {"changes": changes}
             if method_changes:
-                payload["methods"] = method_changes
+                # V24: the cost to the shop is owner-only data; the log only says it changed.
+                payload["methods"] = {
+                    code: {f: ("changed" if f == "cost_to_shop" else v) for f, v in diff.items()}
+                    for code, diff in method_changes.items()
+                }
             if cap_diff:
                 payload["caps"] = {CapKind.EXPRESS: cap_diff}
             log_change(actor, "shipping", payload)

@@ -16,6 +16,19 @@ def logo_path(instance: models.Model, filename: str) -> str:
     return f"shop/logo/{uuid.uuid4()}.webp"
 
 
+class RefusedDeposit(models.TextChoices):
+    KEEP = "keep", "Keep"
+    REFUND = "refund", "Refund"
+
+
+# plan-005 order-limit bounds (service validation and DB CHECK use the same numbers).
+AB_EXPIRY_MINUTES = (15, 120)
+C_EXPIRY_HOURS = (1, 168)
+MAX_OPEN_UNPAID = (1, 10)
+MAX_LINE_QTY = (1, 99)
+MAX_ORDER_UNITS = (1, 999)
+
+
 class ShopSettings(models.Model):
     """The one settings row (id = 1, enforced by a CHECK). Each settings page has its own stamp,
     so saving Shipping never makes an open Payments form stale."""
@@ -56,6 +69,15 @@ class ShopSettings(models.Model):
         max_digits=10, decimal_places=2, default=Decimal("150.00")
     )
     purchase_rates_include_vat = models.BooleanField(default=True)
+    # plan-005: order limits (a change applies to new orders only)
+    ab_expiry_minutes = models.PositiveSmallIntegerField(default=30)
+    c_expiry_hours = models.PositiveSmallIntegerField(default=48)
+    max_open_unpaid = models.PositiveSmallIntegerField(default=3)
+    max_line_qty = models.PositiveSmallIntegerField(default=10)
+    max_order_units = models.PositiveSmallIntegerField(default=30)
+    refused_deposit_default = models.CharField(
+        max_length=6, choices=RefusedDeposit.choices, default=RefusedDeposit.KEEP
+    )
     payments_updated_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -113,6 +135,40 @@ class ShopSettings(models.Model):
                 condition=Q(option_b_enabled=False) | Q(deposit_min__gte=MIN_DEPOSIT_WHEN_B),
                 name="shop_settings_b_needs_deposit",
             ),
+            models.CheckConstraint(
+                condition=Q(
+                    ab_expiry_minutes__gte=AB_EXPIRY_MINUTES[0],
+                    ab_expiry_minutes__lte=AB_EXPIRY_MINUTES[1],
+                ),
+                name="shop_settings_ab_expiry_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    c_expiry_hours__gte=C_EXPIRY_HOURS[0], c_expiry_hours__lte=C_EXPIRY_HOURS[1]
+                ),
+                name="shop_settings_c_expiry_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    max_open_unpaid__gte=MAX_OPEN_UNPAID[0], max_open_unpaid__lte=MAX_OPEN_UNPAID[1]
+                ),
+                name="shop_settings_open_unpaid_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(max_line_qty__gte=MAX_LINE_QTY[0], max_line_qty__lte=MAX_LINE_QTY[1]),
+                name="shop_settings_line_qty_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    max_order_units__gte=MAX_ORDER_UNITS[0],
+                    max_order_units__lte=MAX_ORDER_UNITS[1],
+                ),
+                name="shop_settings_order_units_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(refused_deposit_default__in=["keep", "refund"]),
+                name="shop_settings_refused_deposit_valid",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -123,6 +179,12 @@ class ShippingCode(models.TextChoices):
     STANDARD = "standard", "Standard"
     EXPRESS = "express", "Express"
     PICKUP = "pickup", "Pickup"
+
+
+class Carrier(models.TextChoices):
+    SENDCLOUD = "sendcloud", "Sendcloud"
+    OWN_STAFF = "own_staff", "Own staff"
+    NONE = "none", "None"
 
 
 class ShippingMethod(models.Model):
@@ -136,10 +198,21 @@ class ShippingMethod(models.Model):
     active = models.BooleanField(default=True)
     sort = models.PositiveSmallIntegerField(default=0)
     updated_at = models.DateTimeField(default=timezone.now)
+    # plan-005, owner-only: what the shop pays the carrier (never shown to staff or customers)
+    cost_to_shop = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
+    carrier = models.CharField(max_length=10, choices=Carrier.choices, default=Carrier.NONE)
 
     class Meta:
         ordering = ["sort", "id"]
         constraints = [
+            models.CheckConstraint(
+                condition=Q(cost_to_shop__gte=0, cost_to_shop__lt=10**8),
+                name="shop_method_cost_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(carrier__in=["sendcloud", "own_staff", "none"]),
+                name="shop_method_carrier_valid",
+            ),
             models.CheckConstraint(
                 condition=Q(fee__gte=0, fee__lt=10**8), name="shop_method_fee_range"
             ),

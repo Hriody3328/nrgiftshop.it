@@ -24,6 +24,7 @@ from apps.stock.services.damaged import (
     repair,
     write_off,
 )
+from apps.stock.tests.reservation_helpers import hold_stock
 
 from .test_services_adjustments import assert_consistent
 
@@ -71,7 +72,7 @@ def test_mark_takes_fifo_and_copies_the_origin_cost(owner, variant, make_lot):
 
 def test_mark_never_takes_reserved_and_is_all_or_nothing(owner, variant, make_lot):
     make_lot(variant, 5)
-    VariantStock.objects.filter(pk=variant.pk).update(reserved=4)
+    hold_stock(variant, 4)
     with pytest.raises(ShortStockError):
         mark(owner, variant, 2)
     assert DamagedLot.objects.count() == 0 and _row(variant).damaged == 0

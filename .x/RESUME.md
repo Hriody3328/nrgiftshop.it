@@ -1,5 +1,5 @@
 # Resume
-_Last updated: 2026-12-11 (product edit page, category screens; e2e not re-run)_
+_Last updated: 2026-12-14 (plan-005 Build A built and pushed)_
 
 ## Current goal
 Build NR Gift Shop: dynamic Django shop (IT/EN, PayPal, offers, coupons, reviews, returns) + mobile-first staff portal (orders, payment ledger, FIFO stock, profit reports), matching web-demo-templates/.
@@ -155,3 +155,20 @@ BRD v0.1 (docs/BRD/00–12) approved. Decisions 0001–0005 accepted. docs/ROADM
 - Open items and owner questions (H2 label/price rule, 30-day lowest price, hooks for later plans):
   `.x/.ai-suggest-me/plan-002-review-2026-12-11.md`. No independent architect re-review after the fixes.
 - Checks: `apps` unit 802 passed + 1 skipped, ruff, mypy, lint-imports clean; e2e `-m mobile` 71 passed.
+
+## 2026-12-14 — plan-005 Build A (backend) built, committed, pushed
+- plan-005 v2.2 (docs/plan-005/plan.md) is the spec. Build A = `apps/orders` backend + stock reservations
+  (apps/stock/services/reservations.py) + RateBucket/ratelimit (core) + CustomerProfile (accounts) + new shop settings
+  (order limits, expiry minutes/hours, ShippingMethod.cost_to_shop). Build B (cart, checkout UI, tracking, emails,
+  rate-limit views, e2e) waits for plan-003 (storefront).
+- Owner defaults adopted: Q1 Build A -> plan-003 -> Build B; Q2 no PDF receipt; Q3 max 1 open C order and total <= pay_later_limit;
+  Q4 no cancellation fee kept; Q5 an Expired order is never revived (late money is refunded).
+- Checked: ruff, ruff format, mypy (88 files), lint-imports (3 kept), makemigrations --check, manage.py check; full suite (agent run)
+  3432 passed, 222 skipped (e2e). reviewer + security-auditor found no Blocker/Critical; fix round 1 done.
+- KNOWN FAILING TEST: `test_env_example_lists_every_settings_key` until `.env.example` gets the line `PICKUP_PIN_KEY=`
+  (the deny rule blocks Claude from editing `.env.example`; the owner adds it by hand). Prod needs a PICKUP_PIN_KEY of >= 16 chars.
+- Open: T08 provider-race test (offers, plan-010); `test_races.py::test_t04...` flaked once (5 reruns green); Express gets free shipping
+  (owner has not decided); `place_order` does not read ORDERS_CHECKOUT_OPEN (the Build B view must); LEGAL_VERSION setting (Build B);
+  owner-alert email/Telegram use the generic template (Build B adds real ones); `uv.lock` not refreshed after adding `hypothesis` (run `uv lock`).
+- Other PC: `git pull`, `uv sync` (add hypothesis), `manage.py migrate` (new migrations: accounts 0004, core 0002, shop 0004,
+  stock 0004/0005, orders 0001-0004), set PICKUP_PIN_KEY in `.env`.
