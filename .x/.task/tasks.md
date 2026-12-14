@@ -12,7 +12,7 @@
   - [x] plan-003 WP2 shop + search · WP3 product · WP4 home/about/wishlist/privacy · WP5 contact (parallel)
   - [x] plan-003 WP7 e2e, IT translations, docs; reviewer + security-auditor + ui-verifier; fix round 1
   - [ ] plan-003: Lighthouse mobile on /it/, /it/negozio/, a product page (not run yet)
-  - [ ] plan-003: commit + push when the user asks (keep `docs/user pass.txt` out)
+  - [x] plan-003: committed and pushed (3b5cefa)
   - [ ] Owner: approve privacy placeholder text and Italian wording
   - [ ] plan-003 follow-ups: .x/.ai-suggest-me/plan-003-followups.md
 - [ ] plan-010 hand-off: `apps/storefront/selectors/offer.py` `hero_offer()` returns None (demo only with DEBUG + STOREFRONT_DEMO_OFFER in dev.py). plan-010 makes it return the active offer (title, ends_at, first 3 offer-line cards) and links the card to the offer filter; the hero card, countdown.js and CSS are ready.

@@ -1,11 +1,11 @@
 # Resume
-_Last updated: 2026-12-14 (plan-003 Storefront built + one review fix round, NOT committed)_
+_Last updated: 2026-12-14 (plan-003 Storefront built, reviewed, committed and pushed as 3b5cefa)_
 
 ## Current goal
-plan-003 Storefront (docs/plan-003/plan.md), approved 2026-12-14 with all 17 owner-question defaults. Built; waiting for the user to look and to ask for a commit.
+plan-003 Storefront (docs/plan-003/plan.md), approved 2026-12-14 with all 17 owner-question defaults. Built, reviewed, committed and pushed (3b5cefa). The user continues on the home PC.
 
 ## Where it stopped (2026-12-14)
-- WP0-WP7 built (all uncommitted): apps/storefront (views package, selectors, forms, context processor, templates, CSS/JS), apps/content (ContactMessage, contact service, purge task, migration 0001), public selectors in catalogue/stock/orders, ShopSettings whatsapp/instagram/facebook (shop migration 0005), seed_demo_stock command, IT/EN translations (.po/.mo via polib), e2e test_storefront_ui.py.
+- WP0-WP7 built (pushed in 3b5cefa): apps/storefront (views package, selectors, forms, context processor, templates, CSS/JS), apps/content (ContactMessage, contact service, purge task, migration 0001), public selectors in catalogue/stock/orders, ShopSettings whatsapp/instagram/facebook (shop migration 0005), seed_demo_stock command, IT/EN translations (.po/.mo via polib), e2e test_storefront_ui.py.
 - Review round done (reviewer, security-auditor, ui-verifier). Fixed:
   - contact: honeypot -> validate -> too-fast check (an empty fast submit now shows errors, not a fake "thank you"); a re-rendered form keeps the posted `ts` (quick resubmit is saved); the shop-wide `contact:all` bucket counts only posts the per-client limits allowed; the email rate key is an HMAC with IP_HASH_SALT; no shop email + no owner -> OWNER_ALERT_EMAIL, else a warning log.
   - shop price inputs: step 0.01, unlocalised value (`floatformat:"-2u"`).
@@ -19,7 +19,7 @@ plan-003 Storefront (docs/plan-003/plan.md), approved 2026-12-14 with all 17 own
 - Not done (in .x/.ai-suggest-me/plan-003-followups.md): duplicate WishlistIdsForm, token replay (L1), search rate limit (L2), suggest ranking, `?v=` on the language switch, and others.
 
 ## Next steps
-1. The user reviews the storefront (dev server: `uv run python manage.py runserver`, open /it/). Commit + push only when asked. `uv.lock` (from uv sync) goes into that commit too. Never `git add` `docs/user pass.txt`.
+1. On a new PC: `git pull`, `uv sync`, `uv run python manage.py migrate` (shop 0005, content 0001), `seed_demo_stock` (dev DB), then `runserver` and open /it/. Never `git add` `docs/user pass.txt` (untracked on purpose).
 2. Owner items: add `PICKUP_PIN_KEY=` to `.env.example` (the only failing unit test); approve the privacy page placeholder text and the Italian wording ("Gratuita" etc.).
 3. Next plan in ROADMAP order (needs the user's go).
 
