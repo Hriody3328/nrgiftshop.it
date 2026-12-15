@@ -1,0 +1,11 @@
+{% extends "storefront/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Cart" %} · NR Gift Shop Firenze{% endblock %}
+{% block page_key %}cart{% endblock %}
+{% block content %}
+<section class="wrap cart-page">
+  <h1>{% translate "Cart" %}</h1>
+  {% include "storefront/cart/_lines.html" %}
+  {% if view.lines %}<div class="cart-page-sum">{% include "storefront/cart/_summary.html" %}</div>{% endif %}
+</section>
+{% endblock %}

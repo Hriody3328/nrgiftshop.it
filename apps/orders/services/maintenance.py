@@ -5,6 +5,8 @@ from datetime import timedelta
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.notify.services import redact_sent
+
 from ..models import Order
 
 KEEP = timedelta(days=90)
@@ -30,3 +32,12 @@ def blank_hashes() -> str:
         .update(placed_ip_key="", placed_session_hash="")
     )
     return f"blanked {count}"
+
+
+LINK_KEEP = timedelta(days=7)
+
+
+def redact_sent_order_links() -> str:
+    """V22: the token URL and the pickup PIN leave the outbox 7 days after the mail was sent."""
+    count = redact_sent(prefix="order_", keys=("url", "pin"), older_than=LINK_KEEP)
+    return f"redacted {count}"

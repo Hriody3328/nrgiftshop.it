@@ -1,0 +1,8 @@
+{% extends "emails/base.txt" %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Hai chiesto un nuovo link per seguire l'ordine {{ number }}. Il link precedente non funziona più.{% else %}You asked for a new link to follow order {{ number }}. The previous link no longer works.{% endif %}
+
+{% if url %}{% if LANGUAGE_CODE == "it" %}Segui il tuo ordine{% else %}Follow your order{% endif %}: {{ url }}
+{% if LANGUAGE_CODE == "it" %}Il link è personale: non condividerlo.{% else %}The link is personal: do not share it.{% endif %}{% endif %}
+
+{% endautoescape %}{% endblock %}

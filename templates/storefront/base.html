@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}NR Gift Shop Firenze{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}{% translate "Italian gifts hand-picked in Florence: flowers, sweets, leather goods, jewellery and gift boxes. Shipping across Italy." %}{% endblock %}">
-  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true,"historyCacheSize":0,"scrollIntoViewOnBoost":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"409|422","swap":true,"error":false},{"code":"[45]..","swap":false,"error":true},{"code":"...","swap":true}]}'>
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"attributesToSettle":["class","width","height"],"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true,"historyCacheSize":0,"scrollIntoViewOnBoost":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"409|422","swap":true,"error":false},{"code":"[45]..","swap":false,"error":true},{"code":"...","swap":true}]}'>
   {% include "partials/hreflang.html" %}
   <link rel="icon" href="{% static 'storefront/img/logo-120.webp' %}">
   <link rel="preload" href="{% static 'storefront/fonts/inter-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="{% static 'storefront/css/cards.css' %}">
   <link rel="stylesheet" href="{% static 'storefront/css/style.css' %}">
   <link rel="stylesheet" href="{% static 'storefront/css/utilities.css' %}">
+  {% if sf.cart_enabled %}<link rel="stylesheet" href="{% static 'storefront/css/cart.css' %}">{% endif %}
   {% block extra_head %}{% endblock %}
 </head>
 <body data-page="{% block page_key %}home{% endblock %}">
@@ -20,6 +21,13 @@
   <div class="topbar">{% if sf.free_shipping_threshold %}{% blocktranslate with amount=sf.free_shipping_threshold|money:LANGUAGE_CODE %}<b>Free</b> shipping across Italy over {{ amount }} · Gift wrapping always included{% endblocktranslate %}{% else %}{% translate "Gift wrapping always included" %}{% endif %}</div>
   {% include "storefront/partials/header.html" %}
   {% include "storefront/partials/mobile_menu.html" %}
+  {% if sf.cart_enabled %}
+  <div class="veil" id="veil" data-drawer-close></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true" inert>
+    <p class="cart-flash" id="cart-flash" role="alert" hidden data-msg-limit="{% translate 'Too many requests. Please wait a moment and try again.' %}"></p>
+    <div class="drawer-inner" id="drawer-inner"></div>
+  </aside>
+  {% endif %}
   <main id="main">
     {% block content %}{% endblock %}
   </main>
@@ -28,6 +36,7 @@
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
   <script src="{% static 'storefront/js/storefront.js' %}" defer></script>
   <script src="{% static 'storefront/js/wishlist.js' %}" defer></script>
+  {% if sf.cart_enabled %}<script src="{% static 'storefront/js/cart.js' %}" defer></script>{% endif %}
   {% block extra_body %}{% endblock %}
 </body>
 </html>

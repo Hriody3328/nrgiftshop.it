@@ -81,6 +81,9 @@ files = [
     "apps/orders/tokens.py",
     "apps/orders/catalogue_hooks.py",
     "apps/orders/owner_selectors.py",
+    "apps/orders/cart",
+    "apps/orders/gate.py",
+    "apps/orders/emails.py",
     "integrations",
 ]
 ignore_missing_imports = true

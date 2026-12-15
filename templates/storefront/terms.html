@@ -1,0 +1,63 @@
+{% extends "storefront/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Terms of sale" %} — NR Gift Shop Firenze{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/pages.css' %}">{% endblock %}
+{% block page_key %}terms{% endblock %}
+{% block content %}
+<section class="sec pg-pt-36">
+  <div class="wrap prose">
+    <nav class="crumbs" aria-label="{% translate 'Breadcrumb' %}"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span aria-hidden="true">/</span><span>{% translate "Terms of sale" %}</span></nav>
+    <h1>{% translate "Terms of sale" %}</h1>
+    <p class="draft-note" id="terms-draft" role="note"><b>{% translate "DRAFT" %}</b> — {% translate "This text is a working draft, to be approved by the owner / legal adviser before the shop opens. It is not final." %}</p>
+
+    <h2>{% translate "Seller" %}</h2>
+    <p>
+      <b>{% firstof sf.shop.legal_name sf.shop.shop_name %}</b>{% if sf.shop.vat_number %} · P.IVA {{ sf.shop.vat_number }}{% endif %}
+      {% if sf.address_lines %}<br>{% for line in sf.address_lines %}{{ line }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
+      {% if sf.shop.email %}<br><a href="mailto:{{ sf.shop.email }}">{{ sf.shop.email }}</a>{% endif %}
+      {% if sf.shop.phone %}<br><a href="tel:{{ sf.phone_href }}">{{ sf.shop.phone }}</a>{% endif %}
+    </p>
+
+    <h2>{% translate "Prices" %}</h2>
+    <p>{% translate "All prices are in euro (EUR) and include VAT. Shipping is added at checkout and shown before you confirm." %}</p>
+
+    <h2>{% translate "How to order" %}</h2>
+    <p>{% translate "Add the items to your bag, open the checkout, fill in your details, choose the delivery method and a payment option, accept these terms and press the confirm button. You can order as a guest. You will receive a confirmation email with a private link to follow your order." %}</p>
+
+    <h2>{% translate "Payment options" %}</h2>
+    <ul>
+      <li><b>{% translate "Option A" %}</b>: {% translate "full payment by PayPal." %}</li>
+      <li><b>{% translate "Option B" %}</b>: {% translate "a deposit paid by PayPal, the rest on delivery or at pickup. Available for pickup and for deliveries in the areas where we accept payment on delivery." %}</li>
+      <li><b>{% translate "Option C" %}</b>: {% blocktranslate with limit=sf.shop.pay_later_limit|floatformat:"-2" %}pay later, for verified customers only, for orders up to EUR {{ limit }}. We confirm the order ourselves.{% endblocktranslate %}</li>
+    </ul>
+    <p>{% translate "Not every option is available for every order: the checkout shows only the options you can use and says why another one is hidden." %}</p>
+
+    <h2>{% translate "Order confirmation" %}</h2>
+    <p>{% translate "An order paid in full by PayPal (option A) is confirmed automatically once PayPal has confirmed the payment. Orders with a deposit or paid later (options B and C) are confirmed by us after we check them. Until then the order is not confirmed and we may decline it." %}</p>
+
+    <h2>{% translate "Reservation of the items" %}</h2>
+    <p>{% blocktranslate with minutes=sf.shop.ab_expiry_minutes hours=sf.shop.c_expiry_hours %}We reserve your items for {{ minutes }} minutes while you pay (options A and B) and for {{ hours }} hours while we confirm an order paid later (option C). If the payment or the confirmation does not arrive in time, the order expires and the items go back on sale.{% endblocktranslate %}</p>
+
+    <h2>{% translate "Delivery" %}</h2>
+    <ul>
+      <li><b>{% translate "Standard" %}</b>: {% translate "courier delivery in Italy." %}</li>
+      <li><b>{% translate "Express" %}</b>: {% translate "same-day delivery in Florence by our own staff, in the areas listed at checkout." %}</li>
+      <li><b>{% translate "Pickup in store" %}</b>: {% translate "you collect the order in our shop in Florence and show the pickup PIN we send you." %}</li>
+    </ul>
+    {% if sf.shop.free_shipping_threshold %}<p>{% blocktranslate with amount=sf.shop.free_shipping_threshold|floatformat:"-2" %}Shipping is free for orders of EUR {{ amount }} or more (after discounts).{% endblocktranslate %}</p>{% endif %}
+
+    <h2>{% translate "Cancellation" %}</h2>
+    <p>{% translate "You can ask us to cancel an order that has not been delivered by writing to the contact details above. If you have already paid, we refund the amount paid through the same payment method." %}</p>
+
+    <h2>{% translate "Refused delivery" %}</h2>
+    <p>{% translate "If you refuse or do not accept a delivery you have ordered, the order is closed, the items go back on sale and, unless we decide otherwise, the deposit is kept to cover the shipping cost." %}</p>
+
+    <h2>{% translate "Returns" %}</h2>
+    <p>{% translate "See the returns policy: coming soon." %}</p>
+
+    <h2>{% translate "Contact" %}</h2>
+    <p>{% translate "For any question about an order, write to us." %}</p>
+    <p><a class="btn btn-line" href="{% url 'storefront:contact' %}">{% translate "Contact" %}</a></p>
+  </div>
+</section>
+{% endblock %}

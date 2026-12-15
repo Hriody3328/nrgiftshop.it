@@ -1,0 +1,1 @@
+{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Abbiamo ricevuto il tuo ordine {{ number }}{% else %}We received your order {{ number }}{% endif %}{% endautoescape %}

@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from django.db.models import Q
 from django.utils import timezone
 
@@ -31,4 +33,13 @@ def pending_count() -> int:
 
     return NotificationOutbox.objects.filter(
         status=Status.PENDING, next_try_at__lte=timezone.now()
+    ).count()
+
+
+def recent_count(template: str, to_address: str, since: datetime) -> int:
+    """Rows of `template` queued to `to_address` since `since` (any status): a send cap."""
+    from .models import NotificationOutbox
+
+    return NotificationOutbox.objects.filter(
+        template=template, to_address=to_address, created_at__gte=since
     ).count()

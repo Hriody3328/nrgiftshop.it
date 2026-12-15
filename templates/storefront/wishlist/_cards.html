@@ -1,3 +1,3 @@
 {% if cards %}<div class="grid g6">
-  {% for sc in cards %}{% include "catalogue/partials/product_card.html" with card=sc.card mode="shop" slug=sc.slug sold_out=sc.sold_out %}{% endfor %}
+  {% for sc in cards %}{% include "catalogue/partials/product_card.html" with card=sc.card mode="shop" slug=sc.slug sold_out=sc.sold_out add_variant=sc.single_variant_id %}{% endfor %}
 </div>{% endif %}

@@ -11,12 +11,17 @@ from django.conf import settings
 from django.http import HttpRequest
 
 from apps.catalogue.public_selectors import NavTerms, Term, nav_terms
+from apps.orders import gate
+from apps.orders.cart.selectors import cart_count
 from apps.shop.models import ShopSettings
 from apps.shop.selectors import get_settings
 
 
 class StorefrontShell:
     """Lazy bag for the header, mobile menu and footer."""
+
+    def __init__(self, request: HttpRequest | None = None) -> None:
+        self._request = request
 
     @cached_property
     def shop(self) -> ShopSettings:
@@ -59,6 +64,15 @@ class StorefrontShell:
         return bool(settings.STOREFRONT_CART_ENABLED)
 
     @property
+    def checkout_open(self) -> bool:
+        return gate.checkout_open()
+
+    @cached_property
+    def cart_count(self) -> int:
+        """Units in the cart. No query for an anonymous visitor whose session has no cart."""
+        return cart_count(self._request) if self._request is not None else 0
+
+    @property
     def account_enabled(self) -> bool:
         return False  # plan-007
 
@@ -68,4 +82,4 @@ class StorefrontShell:
 
 
 def storefront(request: HttpRequest) -> dict[str, StorefrontShell]:
-    return {"sf": StorefrontShell()}
+    return {"sf": StorefrontShell(request)}

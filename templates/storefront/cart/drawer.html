@@ -1,0 +1,12 @@
+{% load i18n shop_format %}{% comment %}
+Drawer content (swapped into #drawer-inner by htmx). Context: `view` (CartView), `notices`,
+`in_drawer`. Same markup as the cart page body, with the header and the sticky footer.
+{% endcomment %}
+<div class="d-head">
+  <h3 id="drawer-title" tabindex="-1">{% translate "Cart" %}{% if view.count %} <span class="muted d-count">({{ view.count }})</span>{% endif %}</h3>
+  <button class="x" type="button" data-drawer-close aria-label="{% translate 'Close' %}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
+<div class="d-body">
+  {% include "storefront/cart/_lines.html" %}
+</div>
+{% if view.lines %}<div class="d-foot">{% include "storefront/cart/_summary.html" %}</div>{% endif %}

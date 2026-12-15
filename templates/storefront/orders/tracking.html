@@ -1,0 +1,38 @@
+{% extends "storefront/base.html" %}
+{% load static i18n shop_format %}
+{% block title %}{% translate "Your order" %} {{ view.number }} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}tracking{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>{% translate "Your order" %} <span class="co-num">{{ view.number }}</span></h1>
+    <p><span class="co-chip st-{{ view.status }}">{{ status_label }}</span></p>
+  </div>
+  {% if view.pickup_pin %}
+  <section class="co-card co-pin" aria-labelledby="h-pin">
+    <h2 id="h-pin">{% translate "Pickup code" %}</h2>
+    <p class="pin">{{ view.pickup_pin }}</p>
+    <p class="muted co-small">{% translate "Show this code in the shop when you collect your order." %}</p>
+  </section>
+  {% endif %}
+  <section class="co-card" aria-labelledby="h-prog">
+    <h2 id="h-prog">{% translate "Progress" %}</h2>
+    {% include "storefront/orders/_timeline.html" %}
+  </section>
+  <section class="co-card" aria-labelledby="h-items">
+    <h2 id="h-items">{% translate "Items" %}</h2>
+    <ul class="co-lines">
+      {% for ln in view.lines %}
+      <li><span class="nm">{% if LANGUAGE_CODE == "en" and ln.product_name_en %}{{ ln.product_name_en }}{% else %}{{ ln.product_name_it }}{% endif %}{% with label=ln.variant_label_it %}{% if LANGUAGE_CODE == "en" and ln.variant_label_en %} <small>{{ ln.variant_label_en }}</small>{% elif label %} <small>{{ label }}</small>{% endif %}{% endwith %}<small>{{ ln.qty }} × {{ ln.unit_price|money }}</small></span></li>
+      {% endfor %}
+    </ul>
+    <dl class="co-totals">
+      <div class="tot"><dt>{% translate "Total" %}</dt><dd>{{ view.ledger.total|money }}</dd></div>
+    </dl>
+    <p class="co-paid">{% blocktranslate with paid=view.ledger.paid|money due=view.ledger.balance|money %}Paid {{ paid }} · To pay {{ due }}{% endblocktranslate %}</p>
+  </section>
+  {% include "storefront/orders/_pay_slot.html" %}
+  <p class="muted co-small"><a href="{{ link_url }}">{% translate "Lost your order link? Get a new one." %}</a></p>
+</div>
+{% endblock %}

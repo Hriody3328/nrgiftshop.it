@@ -1,0 +1,1 @@
+Nuovo ordine {{ number }}: {{ name }}, € {{ total }}, opzione {{ option }}, {{ delivery }}, {{ items }} articoli.

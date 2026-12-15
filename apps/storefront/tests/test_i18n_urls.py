@@ -12,6 +12,7 @@ ROUTES = {
     "wishlist": ({}, "/it/preferiti/", "/en/wishlist/"),
     "wishlist_cards": ({}, "/it/preferiti/schede/", "/en/wishlist/cards/"),
     "privacy": ({}, "/it/privacy/", "/en/privacy/"),
+    "terms": ({}, "/it/condizioni-di-vendita/", "/en/terms-of-sale/"),
 }
 
 

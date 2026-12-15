@@ -7,6 +7,9 @@
 - [x] plan-005 Build A built + reviewed + committed (2026-12-14)
 - [ ] Owner: add `PICKUP_PIN_KEY=` to .env.example (Claude is denied)
 - [ ] plan-003 Storefront, then plan-005 Build B
+  - [x] plan-005 Build B built (B1-B4), reviewed, 2 fix rounds, ui-verified (2026-12-15), not committed
+  - [x] plan-005 Build B follow-ups: Lighthouse (pass), resend timing, portal settle, draft terms page, plan-006 hand-off, portal scroll-up stall fixed
+  - [ ] plan-005 Build B: commit when the user asks; owner approves terms + privacy text
   - [x] Owner approved plan-003 with all 17 defaults (2026-12-14)
   - [x] plan-003 WP0 shell, URLs, i18n · WP1 public selectors + seed_demo_stock · WP6 shop social fields (parallel)
   - [x] plan-003 WP2 shop + search · WP3 product · WP4 home/about/wishlist/privacy · WP5 contact (parallel)

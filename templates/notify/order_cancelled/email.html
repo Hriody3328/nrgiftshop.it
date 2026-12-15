@@ -1,0 +1,8 @@
+{% extends "emails/base.html" %}
+{% block title %}{% if LANGUAGE_CODE == "it" %}Ordine {{ number }} annullato{% else %}Order {{ number }} cancelled{% endif %}{% endblock %}
+{% block content %}
+<h2>{% if LANGUAGE_CODE == "it" %}Ordine {{ number }} annullato{% else %}Order {{ number }} cancelled{% endif %}</h2>
+<p>{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}</p>
+<p>{% if LANGUAGE_CODE == "it" %}Il tuo ordine {{ number }} è stato annullato.{% else %}Your order {{ number }} has been cancelled.{% endif %}</p>
+<p><small><a href="{{ link_url }}">{% if LANGUAGE_CODE == "it" %}Richiedi un nuovo link per l'ordine{% else %}Request a new link for your order{% endif %}</a></small></p>
+{% endblock %}

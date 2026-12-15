@@ -1,0 +1,8 @@
+{% extends "emails/base.html" %}
+{% block title %}{% if LANGUAGE_CODE == "it" %}Ordine {{ number }} non accettato{% else %}Order {{ number }} not accepted{% endif %}{% endblock %}
+{% block content %}
+<h2>{% if LANGUAGE_CODE == "it" %}Ordine {{ number }} non accettato{% else %}Order {{ number }} not accepted{% endif %}</h2>
+<p>{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}</p>
+<p>{% if LANGUAGE_CODE == "it" %}Non possiamo accettare il tuo ordine {{ number }}. Contattaci per maggiori informazioni.{% else %}We cannot accept your order {{ number }}. Contact us for more information.{% endif %}</p>
+<p><small><a href="{{ link_url }}">{% if LANGUAGE_CODE == "it" %}Richiedi un nuovo link per l'ordine{% else %}Request a new link for your order{% endif %}</a></small></p>
+{% endblock %}

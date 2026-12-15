@@ -1,0 +1,30 @@
+{% extends "storefront/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Get a new order link" %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}tracking{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>{% translate "Get a new order link" %}</h1>
+    <p class="muted">{% translate "Enter your order number and the email you used. If they match, we send you a new link." %}</p>
+  </div>
+  {% if sent %}<p class="cbanner ok" role="status">{% translate "If the details match an order, we have sent a new link to its email address." %}</p>{% endif %}
+  <form class="co co-link" method="post" action="{% url 'storefront:order_link' %}" novalidate>
+    {% csrf_token %}
+    <section class="co-card">
+      <div class="f{% if form.number.errors %} err{% endif %}">
+        <label for="id_number">{% translate "Order number" %} <span class="req">*</span></label>
+        <input id="id_number" name="number" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="NR-2026-000001" required value="{{ form.number.value|default_if_none:'' }}"{% if form.number.errors %} aria-invalid="true" aria-describedby="err_number"{% endif %}>
+        {% if form.number.errors %}<p class="fmsg" id="err_number">{{ form.number.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="f{% if form.email.errors %} err{% endif %}">
+        <label for="id_email">{% translate "Email" %} <span class="req">*</span></label>
+        <input id="id_email" name="email" type="email" maxlength="254" autocomplete="email" required value="{{ form.email.value|default_if_none:'' }}"{% if form.email.errors %} aria-invalid="true" aria-describedby="err_email"{% endif %}>
+        {% if form.email.errors %}<p class="fmsg" id="err_email">{{ form.email.errors.0 }}</p>{% endif %}
+      </div>
+      <button class="btn btn-red btn-block" type="submit">{% translate "Send me a new link" %}</button>
+    </section>
+  </form>
+</div>
+{% endblock %}

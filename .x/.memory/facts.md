@@ -19,3 +19,8 @@ Conventions, gotchas and decisions learned while working. One bullet each, newes
 - Hard rule: order cannot be Delivered with balance > 0 (BRD 02 §2).
 - 2026-12-09 plan-001 owner decisions: Django 6.1 → 6.2 LTS; off-site backup = owner's Google Drive (restic encrypted, rclone); Sentry EU free; UptimeRobot free; GDPR delete = anonymise; customer session 7 days, staff 12 h idle.
 - 2026-12-09 plan-001 built: Django 6.1 uses MAILERS (EMAIL_BACKEND deprecated); admin = OwnerAdminConfig in apps/accounts/admin_config.py; tick registry in apps/core/tick_registry.py (apps register in AppConfig.ready); /healthz (public, status only) vs /healthz/live (Docker); prod requires SECRET_KEY, DATABASE_URL, ALLOWED_HOSTS, IP_HASH_SALT, OWNER_ALERT_EMAIL; prod secrets split .env / .env.db / .env.backup.
+
+- 2026-12-15: `Referrer-Policy: no-referrer` on a page with a POST form makes browsers send `Origin: null`, and Django's CSRF origin check returns 403. Use `same-origin` on form pages; keep `no-referrer` only for responses whose URL carries a secret (e.g. the `?t=` token redirect). Django's test client sends no Origin, so only a browser e2e catches this.
+- 2026-12-15: the shop grid is inside the GET filter form `#shop-filters`; never nest a `<form>` in a shop card (the browser drops it). Use an `hx-post` button with `hx-vals`.
+- 2026-12-15: htmx validates a `<form>` before an hx request. For a live re-quote with empty required fields, put hx-post on a non-form element with `hx-include="#form"`.
+- 2026-12-15: storefront htmx-config sets `attributesToSettle` without `style` (CSP style-src 'self').

@@ -1,0 +1,7 @@
+{% extends "emails/base.txt" %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Il tuo ordine {{ number }} è pronto per il ritiro in negozio.{% else %}Your order {{ number }} is ready for pickup in the shop.{% endif %}
+
+{% if pin %}{% if LANGUAGE_CODE == "it" %}Il tuo PIN di ritiro: {{ pin }}{% else %}Your pickup PIN: {{ pin }}{% endif %}
+
+{% endif %}{% if LANGUAGE_CODE == "it" %}Richiedi un nuovo link per l'ordine{% else %}Request a new link for your order{% endif %}: {{ link_url }}{% endautoescape %}{% endblock %}

@@ -81,6 +81,26 @@ def notify(
     return row
 
 
+def redact_sent(*, prefix: str, keys: tuple[str, ...], older_than: timedelta) -> int:
+    """Drop `keys` from the context of rows in a final status (sent or failed) created more than
+    `older_than` ago whose template starts with `prefix` (secrets such as a token link must not
+    outlive the mail). Pending and sending rows are kept: they still have to be delivered.
+    Returns the number of rows changed."""
+    cutoff = timezone.now() - older_than
+    rows = NotificationOutbox.objects.filter(
+        status__in=[Status.SENT, Status.FAILED],
+        created_at__lt=cutoff,
+        template__startswith=prefix,
+        context__has_any_keys=list(keys),
+    )
+    changed = 0
+    for row in rows.iterator():
+        context = {k: v for k, v in row.context.items() if k not in keys}
+        NotificationOutbox.objects.filter(pk=row.pk).update(context=context)
+        changed += 1
+    return changed
+
+
 # --- outbox sender ------------------------------------------------------
 def _backoff(attempts: int) -> timedelta:
     return timedelta(seconds=min(60 * 2 ** (attempts - 1), 3600))

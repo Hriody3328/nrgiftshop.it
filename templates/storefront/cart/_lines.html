@@ -1,0 +1,54 @@
+{% load i18n shop_format %}{% comment %}
+Notices and the cart lines. Context: `view`, `notices`, `in_drawer` (htmx attributes only in the
+drawer; on the page the forms post normally and the server answers 303).
+{% endcomment %}
+{% if notices %}<ul class="cart-notes" role="status">{% for n in notices %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+{% if not view.lines %}
+<div class="empty">
+  <h3>{% translate "Your cart is empty" %}</h3>
+  <p>{% translate "Add a gift you like and it will show up here." %}</p>
+  <a class="btn btn-red" href="{% url 'storefront:shop' %}">{% translate "Go to the shop" %}</a>
+</div>
+{% else %}
+<ul class="cl-list">
+  {% for ln in view.lines %}
+  <li class="cl{% if ln.error %} cl-bad{% endif %}">
+    {% if ln.image %}<img class="cl-img" src="{{ ln.image }}" alt="" width="72" height="90" loading="lazy">{% else %}<span class="cl-img" aria-hidden="true"></span>{% endif %}
+    <div class="cl-main">
+      <h4 class="cl-name">{% if ln.slug %}<a href="{% url 'storefront:product' ln.slug %}">{{ ln.name }}</a>{% else %}{{ ln.name }}{% endif %}</h4>
+      {% if ln.label %}<p class="cl-label">{{ ln.label }}</p>{% endif %}
+      <p class="cl-price">{% if ln.list_price > ln.unit_price %}<s>{{ ln.list_price|money }}</s> {% endif %}<b>{{ ln.unit_price|money }}</b></p>
+      {% if ln.error %}
+      <p class="cl-err" role="alert">{% if ln.available is not None and ln.available < ln.qty %}{% blocktranslate with n=ln.available %}Only {{ n }} available.{% endblocktranslate %}{% else %}{% translate "This item cannot be ordered." %}{% endif %}</p>
+      {% elif ln.qty >= ln.max_qty %}
+      <p class="cl-err">{% if ln.cap_reason == "line" %}{% blocktranslate with n=ln.max_qty %}Maximum {{ n }} per item.{% endblocktranslate %}{% else %}{% blocktranslate with n=ln.max_qty %}Only {{ n }} available.{% endblocktranslate %}{% endif %}</p>
+      {% endif %}
+      <form class="cl-qty qty" method="post" action="{% url 'storefront:cart_update' ln.variant_id %}"{% if in_drawer %} hx-post="{% url 'storefront:cart_update' ln.variant_id %}" hx-target="#drawer-inner" hx-swap="innerHTML"{% endif %}>
+        {% csrf_token %}
+        <button type="submit" name="qty" value="{{ ln.qty|add:'-1' }}" aria-label="{% translate 'Decrease quantity' %}"{% if ln.qty <= 1 %} disabled{% endif %}>&minus;</button>
+        <span aria-live="polite" aria-label="{% translate 'Quantity' %}">{{ ln.qty }}</span>
+        <button type="submit" name="qty" value="{{ ln.qty|add:'1' }}" aria-label="{% translate 'Increase quantity' %}"{% if ln.qty >= ln.max_qty %} disabled{% endif %}>+</button>
+      </form>
+      <details class="cl-gift">
+        <summary>{% translate "Card message" %}{% if ln.gift_note %} <span class="muted">&#10003;</span>{% endif %}</summary>
+        <form method="post" action="{% url 'storefront:cart_update' ln.variant_id %}"{% if in_drawer %} hx-post="{% url 'storefront:cart_update' ln.variant_id %}" hx-target="#drawer-inner" hx-swap="innerHTML"{% endif %}>
+          {% csrf_token %}
+          <input type="hidden" name="qty" value="{{ ln.qty }}">
+          <label class="visually-hidden" for="gn-{{ ln.variant_id }}">{% translate "Card message" %}</label>
+          <textarea id="gn-{{ ln.variant_id }}" name="gift_note" maxlength="200" rows="3">{{ ln.gift_note }}</textarea>
+          <label class="cl-wrap"><input type="checkbox" name="gift_wrap" value="1"{% if ln.gift_wrap %} checked{% endif %}><span>{% translate "Gift wrapping" %}</span></label>
+          <button class="btn btn-line cl-save" type="submit">{% translate "Save" %}</button>
+        </form>
+      </details>
+    </div>
+    <div class="cl-side">
+      <b class="cl-total">{{ ln.line_total|money }}</b>
+      <form method="post" action="{% url 'storefront:cart_remove' ln.variant_id %}"{% if in_drawer %} hx-post="{% url 'storefront:cart_remove' ln.variant_id %}" hx-target="#drawer-inner" hx-swap="innerHTML"{% endif %}>
+        {% csrf_token %}
+        <button class="rm" type="submit">{% translate "Remove from cart" %}</button>
+      </form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

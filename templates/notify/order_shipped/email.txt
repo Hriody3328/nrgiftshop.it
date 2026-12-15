@@ -1,0 +1,5 @@
+{% extends "emails/base.txt" %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Il tuo ordine {{ number }} è stato spedito.{% else %}Your order {{ number }} has been shipped.{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Richiedi un nuovo link per l'ordine{% else %}Request a new link for your order{% endif %}: {{ link_url }}{% endautoescape %}{% endblock %}

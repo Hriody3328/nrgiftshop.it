@@ -39,6 +39,6 @@
   </div>
   <div class="f-legal">
     <span>© {% now "Y" %} {{ sf.shop.shop_name }}{% if sf.shop.vat_number %} · P.IVA {{ sf.shop.vat_number }}{% endif %}</span>
-    <span><a href="{% url 'storefront:privacy' %}">Privacy</a></span>
+    <span><a href="{% url 'storefront:terms' %}">{% translate "Terms of sale" %}</a> · <a href="{% url 'storefront:privacy' %}">Privacy</a></span>
   </div>
 </div></footer>

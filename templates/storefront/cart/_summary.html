@@ -1,0 +1,20 @@
+{% load i18n shop_format %}{% comment %}
+Savings, free-shipping progress, subtotal and the checkout button. Context: `view`, `sf`.
+{% endcomment %}
+{% with q=view.quote threshold=sf.free_shipping_threshold %}
+{% if threshold %}
+<div class="freebar">
+  {% if view.free_ship_left %}<p>{% blocktranslate with amount=view.free_ship_left|money %}Add {{ amount }} more for free shipping.{% endblocktranslate %}</p>
+  {% else %}<p>{% translate "You get free shipping." %}</p>{% endif %}
+  <progress class="cart-progress" max="{{ threshold|stringformat:'s' }}" value="{{ q.subtotal|stringformat:'s' }}" aria-label="{% translate 'Free shipping progress' %}"></progress>
+</div>
+{% endif %}
+{% if q.savings %}<div class="sum cart-save"><span>{% translate "You save" %}</span><span>{{ q.savings|money }}</span></div>{% endif %}
+<div class="sum tot"><span>{% translate "Subtotal" %}</span><span>{{ q.subtotal|money }}</span></div>
+<p class="muted cart-ship">{% translate "Shipping is calculated at checkout." %}</p>
+{% if sf.checkout_open %}
+<a class="btn btn-red btn-block cart-checkout" href="{% url 'storefront:checkout' %}">{% translate "Checkout" %}</a>
+{% else %}
+<p class="cart-soon" role="note">{% translate "Orders coming soon" %}</p>
+{% endif %}
+{% endwith %}

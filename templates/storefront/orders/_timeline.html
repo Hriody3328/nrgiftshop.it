@@ -1,0 +1,6 @@
+{% load i18n %}
+<ol class="tl" aria-label="{% translate 'Order progress' %}">
+  {% for e in timeline %}
+  <li><b>{{ e.label }}</b><time datetime="{{ e.at|date:'c' }}">{{ e.at|date:"d/m/Y H:i" }}</time></li>
+  {% endfor %}
+</ol>

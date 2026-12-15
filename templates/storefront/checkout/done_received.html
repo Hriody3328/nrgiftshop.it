@@ -1,0 +1,17 @@
+{% extends "storefront/base.html" %}
+{% load static i18n shop_format %}
+{% block title %}{% translate "Order received" %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}checkout{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap">
+  <section class="co-card co-center" role="status">
+    <p class="co-num">{{ order.number }}</p>
+    <h1>{% translate "Order received" %}</h1>
+    <p>{% translate "Thank you! We will contact you to confirm your order." %}</p>
+    <p>{% translate "Total" %}: <b>{{ order.total|money }}</b></p>
+    <a class="btn btn-red" href="{{ tracking_url }}">{% translate "Follow your order" %}</a>
+    <a class="btn btn-line" href="{% url 'storefront:shop' %}">{% translate "Back to the shop" %}</a>
+  </section>
+</div>
+{% endblock %}

@@ -191,3 +191,9 @@ T-extra (cheap, not proof): CI grep that there is no JS `capture()` call and no 
 - **S12 / API:** create and capture return 409 without calling PayPal unless the order is New (A `full`, B `deposit`), or Confirmed / Shipped / Ready (`balance`); `cancelling` is in the 409 list. Plan-006 registers `void_open_attempts` and `has_payment_in_flight` (see plan-005 V16).
 - **S17:** a refund's credit is capped at `total − Σ credits` and flags the order instead of failing.
 - **S18:** "Accept & confirm" = plan-005 `clear_review`.
+
+## Hand-off notes from plan-005 Build B (2026-12-15)
+- After a PayPal capture, call `apps.orders.tokens.set_grant(request.session, order.pk, order.access_token_hash)` again in that request: the first-payment mail rotates the token and ends the payer's grant.
+- The slots for the PayPal button are the A/B done page `templates/storefront/checkout/done_waiting.html` and the tracking partial `templates/storefront/orders/_pay_slot.html`.
+- The "payment received" mail is still to build.
+- `apps.orders.emails.on_event` already handles `auto_confirmed` and `deposit_received`.

@@ -1,0 +1,10 @@
+{% extends "emails/base.txt" %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Il tuo ordine {{ number }} è confermato. Lo prepariamo subito.{% else %}Your order {{ number }} is confirmed. We are preparing it now.{% endif %}
+
+{% if lines %}{% for l in lines %}- {{ l.qty }} x {{ l.name }}{% if l.gift_note %} ({% if LANGUAGE_CODE == "it" %}Biglietto{% else %}Gift note{% endif %}: {{ l.gift_note }}){% endif %}
+{% endfor %}{% endif %}
+{% if url %}{% if LANGUAGE_CODE == "it" %}Segui il tuo ordine{% else %}Follow your order{% endif %}: {{ url }}
+{% if LANGUAGE_CODE == "it" %}Il link è personale: non condividerlo.{% else %}The link is personal: do not share it.{% endif %}{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Richiedi un nuovo link per l'ordine{% else %}Request a new link for your order{% endif %}: {{ link_url }}{% endautoescape %}{% endblock %}

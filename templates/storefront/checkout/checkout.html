@@ -1,0 +1,125 @@
+{% extends "storefront/base.html" %}
+{% load static i18n shop_format %}
+{% block title %}{% translate "Checkout" %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}checkout{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block extra_body %}<script src="{% static 'storefront/js/checkout.js' %}" defer></script>{% endblock %}
+{% block content %}
+{% url 'storefront:privacy' as privacy_url %}{% url 'storefront:terms' as terms_url %}
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span>/</span><a href="{% url 'storefront:cart' %}">{% translate "Cart" %}</a><span>/</span><span>{% translate "Checkout" %}</span></div>
+    <h1>{% translate "Checkout" %}</h1>
+  </div>
+  {# Re-quote trigger: a plain div, not the form, so htmx does not validate the (maybe empty) required fields first. #}
+  <div id="co-quote" hidden hx-post="{% url 'storefront:checkout_quote' %}" hx-trigger="co-quote" hx-include="#co-form" hx-target="#co-summary" hx-swap="innerHTML" hx-sync="this:replace"></div>
+  <form class="co" id="co-form" method="post" action="{% url 'storefront:checkout' %}" data-quote-url="{% url 'storefront:checkout_quote' %}">
+    {% csrf_token %}
+    <input type="hidden" name="checkout_key" value="{{ checkout_key }}">
+    <input type="hidden" name="quote_fingerprint" id="id_quote_fingerprint" value="{{ fingerprint }}">
+    {% for n in notices %}<p class="cbanner err" role="alert">{{ n }}</p>{% endfor %}
+    {% if form.non_field_errors %}<p class="cbanner err" role="alert">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</p>{% endif %}
+
+    <section class="co-card" aria-labelledby="h-contact">
+      <h2 id="h-contact">{% translate "Contact" %}</h2>
+      <div class="f{% if form.email.errors %} err{% endif %}">
+        <label for="id_email">{% translate "Email" %} <span class="req">*</span></label>
+        <input id="id_email" name="email" type="email" maxlength="254" autocomplete="email" required value="{{ form.email.value|default_if_none:'' }}"{% if form.email.errors %} aria-invalid="true" aria-describedby="err_email"{% endif %}>
+        {% if form.email.errors %}<p class="fmsg" id="err_email">{{ form.email.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="f{% if form.name.errors %} err{% endif %}">
+        <label for="id_name">{% translate "Name" %} <span class="req">*</span></label>
+        <input id="id_name" name="name" type="text" maxlength="150" autocomplete="name" required value="{{ form.name.value|default_if_none:'' }}"{% if form.name.errors %} aria-invalid="true" aria-describedby="err_name"{% endif %}>
+        {% if form.name.errors %}<p class="fmsg" id="err_name">{{ form.name.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="f{% if form.phone.errors %} err{% endif %}">
+        <label for="id_phone">{% translate "Phone" %}</label>
+        <input id="id_phone" name="phone" type="tel" inputmode="tel" maxlength="30" autocomplete="tel" value="{{ form.phone.value|default_if_none:'' }}"{% if form.phone.errors %} aria-invalid="true" aria-describedby="err_phone"{% endif %}>
+        {% if form.phone.errors %}<p class="fmsg" id="err_phone">{{ form.phone.errors.0 }}</p>{% endif %}
+      </div>
+    </section>
+
+    <section class="co-card" aria-labelledby="h-delivery">
+      <h2 id="h-delivery">{% translate "Delivery" %}</h2>
+      <div class="co-opts" role="radiogroup" aria-labelledby="h-delivery">
+        {% for d in deliveries %}
+        <label class="co-opt" for="id_delivery_{{ d.code }}">
+          <input type="radio" name="delivery_method" id="id_delivery_{{ d.code }}" value="{{ d.code }}" data-quote data-delivery{% if d.checked %} checked{% endif %}>
+          <span><b>{{ d.name }}</b><small>{% if d.fee %}{{ d.fee|money }}{% else %}{% translate "Free" %}{% endif %}</small>{% if d.cutoff %}<small>{% blocktranslate with t=d.cutoff|time:"H:i" %}Order before {{ t }} to ship the same day.{% endblocktranslate %}</small>{% endif %}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="co-card" id="co-address" aria-labelledby="h-address"{% if delivery == "pickup" %} hidden{% endif %}>
+      <h2 id="h-address">{% translate "Delivery address" %}</h2>
+      <div class="f{% if form.recipient.errors %} err{% endif %}">
+        <label for="id_recipient">{% translate "Recipient" %}</label>
+        <input id="id_recipient" name="recipient" type="text" maxlength="150" autocomplete="shipping name" value="{{ form.recipient.value|default_if_none:'' }}"{% if form.recipient.errors %} aria-invalid="true" aria-describedby="err_recipient"{% endif %}>
+        {% if form.recipient.errors %}<p class="fmsg" id="err_recipient">{{ form.recipient.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="f{% if form.street.errors %} err{% endif %}">
+        <label for="id_street">{% translate "Street and number" %}</label>
+        <input id="id_street" name="street" type="text" maxlength="150" autocomplete="shipping street-address" value="{{ form.street.value|default_if_none:'' }}"{% if form.street.errors %} aria-invalid="true" aria-describedby="err_street"{% endif %}>
+        {% if form.street.errors %}<p class="fmsg" id="err_street">{{ form.street.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="frow">
+        <div class="f{% if form.cap.errors %} err{% endif %}">
+          <label for="id_cap">{% translate "Postcode" %}</label>
+          <input id="id_cap" name="cap" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="shipping postal-code" data-quote value="{{ form.cap.value|default_if_none:'' }}"{% if form.cap.errors %} aria-invalid="true" aria-describedby="err_cap"{% endif %}>
+          {% if form.cap.errors %}<p class="fmsg" id="err_cap">{{ form.cap.errors.0 }}</p>{% endif %}
+        </div>
+        <div class="f{% if form.province.errors %} err{% endif %}">
+          <label for="id_province">{% translate "Province" %}</label>
+          <input id="id_province" name="province" type="text" maxlength="2" autocapitalize="characters" autocomplete="shipping address-level1" value="{{ form.province.value|default_if_none:'' }}"{% if form.province.errors %} aria-invalid="true" aria-describedby="err_province"{% endif %}>
+          {% if form.province.errors %}<p class="fmsg" id="err_province">{{ form.province.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+      <div class="f{% if form.city.errors %} err{% endif %}">
+        <label for="id_city">{% translate "City" %}</label>
+        <input id="id_city" name="city" type="text" maxlength="80" autocomplete="shipping address-level2" value="{{ form.city.value|default_if_none:'' }}"{% if form.city.errors %} aria-invalid="true" aria-describedby="err_city"{% endif %}>
+        {% if form.city.errors %}<p class="fmsg" id="err_city">{{ form.city.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="f{% if form.address_phone.errors %} err{% endif %}">
+        <label for="id_address_phone">{% translate "Phone for the courier" %}</label>
+        <input id="id_address_phone" name="address_phone" type="tel" inputmode="tel" maxlength="30" autocomplete="shipping tel" value="{{ form.address_phone.value|default_if_none:'' }}">
+      </div>
+      <div class="f">
+        <label for="id_notes">{% translate "Notes" %}</label>
+        <textarea id="id_notes" name="notes" rows="3" maxlength="300">{{ form.notes.value|default_if_none:'' }}</textarea>
+      </div>
+    </section>
+
+    {% if gift_lines %}
+    <section class="co-card" aria-labelledby="h-gift">
+      <h2 id="h-gift">{% translate "Gift" %}</h2>
+      <ul class="co-gifts">
+        {% for ln in gift_lines %}<li><b>{{ ln.name }}</b>{% if ln.gift_wrap %} <small>{% translate "Gift wrap" %}</small>{% endif %}{% if ln.gift_note %}<q>{{ ln.gift_note }}</q>{% endif %}</li>{% endfor %}
+      </ul>
+      <a class="btn btn-line" href="{% url 'storefront:cart' %}">{% translate "Edit gift notes in the cart" %}</a>
+    </section>
+    {% endif %}
+
+    <section class="co-card" aria-labelledby="h-pay">
+      <h2 id="h-pay">{% translate "Payment" %}</h2>
+      {% include "storefront/checkout/_options.html" %}
+    </section>
+
+    <section class="co-card" aria-labelledby="h-sum">
+      <h2 id="h-sum">{% translate "Order summary" %}</h2>
+      <div id="co-summary" aria-live="polite">{% include "storefront/checkout/_summary.html" %}</div>
+    </section>
+
+    <section class="co-card">
+      <div class="f{% if form.accept_terms.errors %} err{% endif %}">
+        <label class="opt" for="id_accept_terms"><input type="checkbox" id="id_accept_terms" name="accept_terms" required{% if form.accept_terms.value %} checked{% endif %}{% if form.accept_terms.errors %} aria-invalid="true" aria-describedby="err_terms"{% endif %}><span>{% blocktranslate with url=privacy_url terms=terms_url %}I accept the <a href="{{ terms }}">terms of sale</a> and have read the <a href="{{ url }}">privacy notice</a>. *{% endblocktranslate %}</span></label>
+        {% if form.accept_terms.errors %}<p class="fmsg" id="err_terms">{{ form.accept_terms.errors.0 }}</p>{% endif %}
+      </div>
+    </section>
+
+    <div class="co-submit">
+      <button class="btn btn-red" type="submit" id="co-submit">{% translate "Confirm order" %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

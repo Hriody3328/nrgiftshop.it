@@ -111,3 +111,6 @@
 .prose p { color: var(--ink); }
 .prose a:not(.btn) { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
 .occ span i { margin-left: 6px; font-style: normal; } /* label and arrow never touch */
+
+/* draft notice on legal pages (terms of sale) until the owner / legal approves the text */
+.draft-note { border: 1px solid var(--red); border-radius: 8px; padding: 12px 16px; margin: 0 0 16px; }

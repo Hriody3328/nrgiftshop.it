@@ -3637,6 +3637,60 @@ msgstr "preferiti/schede/"
 msgid "privacy/"
 msgstr "privacy/"
 
+#: apps/storefront/urls.py
+msgid "cart/"
+msgstr "carrello/"
+
+#: apps/storefront/urls.py
+msgid "cart/items/"
+msgstr "carrello/articoli/"
+
+#: apps/storefront/urls.py
+msgid "cart/items/<int:variant_id>/"
+msgstr "carrello/articoli/<int:variant_id>/"
+
+#: apps/storefront/urls.py
+msgid "cart/items/<int:variant_id>/remove/"
+msgstr "carrello/articoli/<int:variant_id>/rimuovi/"
+
+#: apps/storefront/urls.py
+msgid "checkout/"
+msgstr "cassa/"
+
+#: apps/storefront/urls.py
+msgid "checkout/quote/"
+msgstr "cassa/preventivo/"
+
+#: apps/storefront/urls.py
+msgid "checkout/done/<str:number>/"
+msgstr "cassa/fatto/<str:number>/"
+
+#: apps/storefront/urls.py
+msgid "order/resend-link/"
+msgstr "ordine/nuovo-link/"
+
+#: apps/storefront/urls.py
+msgid "order/<str:number>/"
+msgstr "ordine/<str:number>/"
+
+#: apps/orders/cart
+#, python-format
+msgid "Only %(n)d available."
+msgstr "Disponibili solo %(n)d."
+
+#: apps/orders/cart
+#, python-format
+msgid "%(name)s is no longer available and was removed from your cart."
+msgstr "%(name)s non è più disponibile ed è stato rimosso dal carrello."
+
+#: apps/orders/cart
+msgid "Your cart is full."
+msgstr "Il carrello è pieno."
+
+#: apps/orders/cart
+msgid "This item cannot be ordered."
+msgstr "Questo articolo non può essere ordinato."
+
 #: templates/storefront
 msgid "Gift wrapping always included"
 msgstr "Confezione regalo sempre inclusa"
@@ -4368,3 +4422,444 @@ msgstr "min"
 
 msgid "sec"
 msgstr "sec"
+
+msgid "Too many requests. Please wait a moment and try again."
+msgstr "Troppe richieste. Attendi un momento e riprova."
+
+msgid "Invalid request."
+msgstr "Richiesta non valida."
+
+msgid "Your cart is empty"
+msgstr "Il carrello è vuoto"
+
+msgid "Add a gift you like and it will show up here."
+msgstr "Aggiungi un regalo che ti piace e lo troverai qui."
+
+msgid "Go to the shop"
+msgstr "Vai al negozio"
+
+msgid "Only %(n)s available."
+msgstr "Disponibili solo %(n)s."
+
+msgid "Remove from cart"
+msgstr "Rimuovi dal carrello"
+
+msgid "Add %(amount)s more for free shipping."
+msgstr "Aggiungi ancora %(amount)s per la spedizione gratuita."
+
+msgid "You get free shipping."
+msgstr "Hai la spedizione gratuita."
+
+msgid "Free shipping progress"
+msgstr "Avanzamento spedizione gratuita"
+
+msgid "You save"
+msgstr "Risparmi"
+
+msgid "Subtotal"
+msgstr "Subtotale"
+
+msgid "Shipping is calculated at checkout."
+msgstr "La spedizione si calcola alla cassa."
+
+msgid "Checkout"
+msgstr "Vai alla cassa"
+
+msgid "Orders coming soon"
+msgstr "Ordini in arrivo"
+
+msgid "Add a gift to your cart to check out."
+msgstr "Aggiungi un regalo al carrello per procedere."
+
+msgid ""
+"I accept the <a href=\"#terms\">terms of sale</a> and have read the <a "
+"href=\"%(url)s\">privacy notice</a>. *"
+msgstr ""
+"Accetto le <a href=\"#terms\">condizioni di vendita</a> e ho letto l'<a "
+"href=\"%(url)s\">informativa privacy</a>. *"
+
+msgid "Order before %(t)s to ship the same day."
+msgstr "Ordina entro le %(t)s per spedire in giornata."
+
+msgid "Paid %(paid)s · To pay %(due)s"
+msgstr "Pagato %(paid)s · Da pagare %(due)s"
+
+msgid "Your reservation is kept until %(when)s."
+msgstr "La tua prenotazione è mantenuta fino al %(when)s."
+
+msgid "Back to the shop"
+msgstr "Torna al negozio"
+
+msgid "Cancelled"
+msgstr "Annullato"
+
+msgid "Cancelling"
+msgstr "In annullamento"
+
+msgid "Confirm order"
+msgstr "Conferma ordine"
+
+msgid "Confirmed"
+msgstr "Confermato"
+
+msgid "Contact us"
+msgstr "Contattaci"
+
+msgid "Contact us about this order"
+msgstr "Contattaci per questo ordine"
+
+msgid "Delivered"
+msgstr "Consegnato"
+
+msgid "Delivery"
+msgstr "Consegna"
+
+msgid "Delivery address"
+msgstr "Indirizzo di consegna"
+
+msgid "Delivery refused"
+msgstr "Consegna rifiutata"
+
+msgid "Deposit received"
+msgstr "Acconto ricevuto"
+
+msgid "Deposit to pay now"
+msgstr "Acconto da pagare ora"
+
+msgid "Edit gift notes in the cart"
+msgstr "Modifica i biglietti regalo nel carrello"
+
+msgid "Enter a five-digit postcode."
+msgstr "Inserisci un CAP di cinque cifre."
+
+msgid "Enter the city."
+msgstr "Inserisci la città."
+
+msgid "Enter the street and number."
+msgstr "Inserisci via e numero civico."
+
+msgid ""
+"Enter your order number and the email you used. If they match, we send you a"
+" new link."
+msgstr ""
+"Inserisci il numero d'ordine e l'email usata. Se corrispondono, ti inviamo "
+"un nuovo link."
+
+msgid "Enter your postcode to check Express delivery."
+msgstr "Inserisci il CAP per verificare la consegna Express."
+
+msgid "Expired"
+msgstr "Scaduto"
+
+msgid "Express delivery is not available for this postcode."
+msgstr "La consegna Express non è disponibile per questo CAP."
+
+msgid "Follow your order"
+msgstr "Segui il tuo ordine"
+
+msgid "Get a new order link"
+msgstr "Ricevi un nuovo link all'ordine"
+
+msgid ""
+"If the details match an order, we have sent a new link to its email address."
+msgstr ""
+"Se i dati corrispondono a un ordine, abbiamo inviato un nuovo link al suo "
+"indirizzo email."
+
+msgid "Items"
+msgstr "Articoli"
+
+msgid "Lost your order link? Get a new one."
+msgstr "Hai perso il link all'ordine? Ricevine uno nuovo."
+
+msgid ""
+"Online ordering is not open yet. Write to us and we will help you with your "
+"gift."
+msgstr ""
+"Gli ordini online non sono ancora aperti. Scrivici e ti aiuteremo con il tuo"
+" regalo."
+
+msgid "Order number"
+msgstr "Numero d'ordine"
+
+msgid "Order placed"
+msgstr "Ordine effettuato"
+
+msgid "Order progress"
+msgstr "Avanzamento dell'ordine"
+
+msgid "Order received"
+msgstr "Ordine ricevuto"
+
+msgid "Order summary"
+msgstr "Riepilogo ordine"
+
+msgid "Partially returned"
+msgstr "Reso parziale"
+
+msgid "Pay a deposit online, the rest on delivery or pickup."
+msgstr "Paga un acconto online, il resto alla consegna o al ritiro."
+
+msgid "Pay on delivery"
+msgstr "Paga alla consegna"
+
+msgid "Pay the full amount online."
+msgstr "Paga l'intero importo online."
+
+msgid "Pay when you receive or collect your order."
+msgstr "Paga quando ricevi o ritiri l'ordine."
+
+msgid "Payment"
+msgstr "Pagamento"
+
+msgid "Payment is not available yet"
+msgstr "Pagamento non ancora disponibile"
+
+msgid "Phone for the courier"
+msgstr "Telefono per il corriere"
+
+msgid "Pickup code"
+msgstr "Codice di ritiro"
+
+msgid "Postcode"
+msgstr "CAP"
+
+msgid "Progress"
+msgstr "Avanzamento"
+
+msgid "Ready for pickup"
+msgstr "Pronto per il ritiro"
+
+msgid "Received"
+msgstr "Ricevuto"
+
+msgid "Rejected"
+msgstr "Rifiutato"
+
+msgid "Returned"
+msgstr "Reso"
+
+msgid "Send me a new link"
+msgstr "Inviami un nuovo link"
+
+msgid "Shipped"
+msgstr "Spedito"
+
+msgid "Show this code in the shop when you collect your order."
+msgstr "Mostra questo codice in negozio quando ritiri l'ordine."
+
+msgid "Some items are no longer available in the quantity you chose."
+msgstr "Alcuni articoli non sono più disponibili nella quantità scelta."
+
+msgid "Terms of sale: the full text will be published before the shop opens."
+msgstr ""
+"Condizioni di vendita: il testo completo sarà pubblicato prima dell'apertura"
+" del negozio."
+
+msgid "Thank you! We will contact you to confirm your order."
+msgstr "Grazie! Ti contatteremo per confermare l'ordine."
+
+msgid ""
+"The Express cut-off has passed: your order ships on the next working day."
+msgstr ""
+"L'orario limite Express è passato: l'ordine parte il prossimo giorno "
+"lavorativo."
+
+msgid "This delivery method is not available right now."
+msgstr "Questo metodo di consegna non è disponibile al momento."
+
+msgid "Too many attempts. Please try again in a few minutes."
+msgstr "Troppi tentativi. Riprova tra qualche minuto."
+
+msgid "Too many requests. Please try again later."
+msgstr "Troppe richieste. Riprova più tardi."
+
+msgid ""
+"We have reserved your items, but online payment is not open yet. Your order "
+"is not confirmed until it is paid."
+msgstr ""
+"Abbiamo riservato i tuoi articoli, ma il pagamento online non è ancora "
+"aperto. L'ordine non è confermato finché non viene pagato."
+
+msgid "You must accept the terms to order."
+msgstr "Devi accettare le condizioni per ordinare."
+
+msgid "Your order"
+msgstr "Il tuo ordine"
+
+msgid "Maximum %(n)s per item."
+msgstr "Massimo %(n)s per articolo."
+
+msgid "Some items from your earlier cart could not be added: %(names)s."
+msgstr ""
+"Alcuni articoli del tuo carrello precedente non si sono potuti aggiungere: "
+"%(names)s."
+
+msgid "Your session changed. Please check your order and confirm again."
+msgstr "La tua sessione è cambiata. Controlla l'ordine e conferma di nuovo."
+
+msgid "terms-of-sale/"
+msgstr "condizioni-di-vendita/"
+
+msgid "DRAFT"
+msgstr "BOZZA"
+
+msgid ""
+"This text is a working draft, to be approved by the owner / legal adviser "
+"before the shop opens. It is not final."
+msgstr ""
+"Questo testo è una bozza di lavoro, da approvare dal titolare / consulente "
+"legale prima dell'apertura del negozio. Non è definitivo."
+
+msgid "Seller"
+msgstr "Venditore"
+
+msgid "Prices"
+msgstr "Prezzi"
+
+msgid ""
+"All prices are in euro (EUR) and include VAT. Shipping is added at checkout "
+"and shown before you confirm."
+msgstr ""
+"Tutti i prezzi sono in euro (EUR) e includono l'IVA. La spedizione viene "
+"aggiunta alla cassa e mostrata prima della conferma."
+
+msgid "How to order"
+msgstr "Come ordinare"
+
+msgid ""
+"Add the items to your bag, open the checkout, fill in your details, choose "
+"the delivery method and a payment option, accept these terms and press the "
+"confirm button. You can order as a guest. You will receive a confirmation "
+"email with a private link to follow your order."
+msgstr ""
+"Aggiungi gli articoli alla borsa, apri la cassa, compila i tuoi dati, scegli"
+" il metodo di consegna e un'opzione di pagamento, accetta queste condizioni "
+"e premi il pulsante di conferma. Puoi ordinare come ospite. Riceverai "
+"un'email di conferma con un link privato per seguire l'ordine."
+
+msgid "Option A"
+msgstr "Opzione A"
+
+msgid "full payment by PayPal."
+msgstr "pagamento completo con PayPal."
+
+msgid "Option B"
+msgstr "Opzione B"
+
+msgid ""
+"a deposit paid by PayPal, the rest on delivery or at pickup. Available for "
+"pickup and for deliveries in the areas where we accept payment on delivery."
+msgstr ""
+"un acconto pagato con PayPal, il resto alla consegna o al ritiro. "
+"Disponibile per il ritiro e per le consegne nelle zone in cui accettiamo il "
+"pagamento alla consegna."
+
+msgid "Option C"
+msgstr "Opzione C"
+
+msgid ""
+"pay later, for verified customers only, for orders up to EUR %(limit)s. We "
+"confirm the order ourselves."
+msgstr ""
+"paga dopo, solo per clienti verificati, per ordini fino a %(limit)s EUR. "
+"Confermiamo noi l'ordine."
+
+msgid ""
+"Not every option is available for every order: the checkout shows only the "
+"options you can use and says why another one is hidden."
+msgstr ""
+"Non tutte le opzioni sono disponibili per ogni ordine: la cassa mostra solo "
+"quelle che puoi usare e spiega perché un'altra è nascosta."
+
+msgid "Order confirmation"
+msgstr "Conferma dell'ordine"
+
+msgid ""
+"An order paid in full by PayPal (option A) is confirmed automatically once "
+"PayPal has confirmed the payment. Orders with a deposit or paid later "
+"(options B and C) are confirmed by us after we check them. Until then the "
+"order is not confirmed and we may decline it."
+msgstr ""
+"Un ordine pagato per intero con PayPal (opzione A) viene confermato "
+"automaticamente appena PayPal conferma il pagamento. Gli ordini con acconto "
+"o da pagare dopo (opzioni B e C) vengono confermati da noi dopo un "
+"controllo. Fino a quel momento l'ordine non è confermato e possiamo "
+"rifiutarlo."
+
+msgid "Reservation of the items"
+msgstr "Riserva degli articoli"
+
+msgid ""
+"We reserve your items for %(minutes)s minutes while you pay (options A and "
+"B) and for %(hours)s hours while we confirm an order paid later (option C). "
+"If the payment or the confirmation does not arrive in time, the order "
+"expires and the items go back on sale."
+msgstr ""
+"Riserviamo i tuoi articoli per %(minutes)s minuti mentre paghi (opzioni A e "
+"B) e per %(hours)s ore mentre confermiamo un ordine da pagare dopo (opzione "
+"C). Se il pagamento o la conferma non arrivano in tempo, l'ordine scade e "
+"gli articoli tornano in vendita."
+
+msgid "courier delivery in Italy."
+msgstr "consegna con corriere in Italia."
+
+msgid ""
+"same-day delivery in Florence by our own staff, in the areas listed at "
+"checkout."
+msgstr ""
+"consegna in giornata a Firenze con il nostro personale, nelle zone indicate "
+"alla cassa."
+
+msgid "Pickup in store"
+msgstr "Ritiro in negozio"
+
+msgid ""
+"you collect the order in our shop in Florence and show the pickup PIN we "
+"send you."
+msgstr ""
+"ritiri l'ordine nel nostro negozio a Firenze e mostri il PIN di ritiro che "
+"ti inviamo."
+
+msgid ""
+"Shipping is free for orders of EUR %(amount)s or more (after discounts)."
+msgstr ""
+"La spedizione è gratuita per ordini da %(amount)s EUR in su (dopo gli "
+"sconti)."
+
+msgid "Cancellation"
+msgstr "Annullamento"
+
+msgid ""
+"You can ask us to cancel an order that has not been delivered by writing to "
+"the contact details above. If you have already paid, we refund the amount "
+"paid through the same payment method."
+msgstr ""
+"Puoi chiederci di annullare un ordine non ancora consegnato scrivendo ai "
+"recapiti indicati sopra. Se hai già pagato, rimborsiamo l'importo pagato con"
+" lo stesso metodo di pagamento."
+
+msgid "Refused delivery"
+msgstr "Consegna rifiutata"
+
+msgid ""
+"If you refuse or do not accept a delivery you have ordered, the order is "
+"closed, the items go back on sale and, unless we decide otherwise, the "
+"deposit is kept to cover the shipping cost."
+msgstr ""
+"Se rifiuti o non accetti una consegna che hai ordinato, l'ordine viene "
+"chiuso, gli articoli tornano in vendita e, salvo diversa decisione nostra, "
+"l'acconto viene trattenuto a copertura delle spese di spedizione."
+
+msgid "See the returns policy: coming soon."
+msgstr "Vedi la politica sui resi: in arrivo."
+
+msgid "For any question about an order, write to us."
+msgstr "Per qualsiasi domanda su un ordine, scrivici."
+
+msgid ""
+"I accept the <a href=\"%(terms)s\">terms of sale</a> and have read the <a "
+"href=\"%(url)s\">privacy notice</a>. *"
+msgstr ""
+"Accetto le <a href=\"%(terms)s\">condizioni di vendita</a> e ho letto l'<a "
+"href=\"%(url)s\">informativa sulla privacy</a>. *"

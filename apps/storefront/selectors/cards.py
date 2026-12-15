@@ -15,6 +15,7 @@ class ShopCard:
     product_id: int
     slug: str  # the slug of the current language, for the product URL
     sold_out: bool
+    single_variant_id: int | None = None  # the one buyable variant, for the card's Add button
 
 
 def shop_cards(qs: QuerySet[Product], *, lang: str) -> list[ShopCard]:
@@ -38,6 +39,21 @@ def shop_cards(qs: QuerySet[Product], *, lang: str) -> list[ShopCard]:
     available = {pk: int(n or 0) for pk, n in loaded.items()}
     cards = product_cards(products, lang=lang)
     return [
-        ShopCard(card=c, product_id=p.pk, slug=c.slug, sold_out=available.get(p.pk, 0) <= 0)
+        ShopCard(
+            card=c,
+            product_id=p.pk,
+            slug=c.slug,
+            sold_out=available.get(p.pk, 0) <= 0,
+            single_variant_id=_single_buyable(p, available.get(p.pk, 0)),
+        )
         for p, c in zip(products, cards, strict=True)
     ]
+
+
+def _single_buyable(product: Product, available: int) -> int | None:
+    """The id of the product's only active priced variant when it is in stock, else None (a
+    product with a choice to make needs its product page)."""
+    variants = list(product.variants.all())  # the prefetch above: active and priced only
+    if len(variants) != 1 or available <= 0:
+        return None
+    return variants[0].pk

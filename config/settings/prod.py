@@ -4,7 +4,7 @@ from django.core.exceptions import ImproperlyConfigured
 from config.logging_filters import sentry_before_send
 
 from .base import *  # noqa: F403
-from .base import PICKUP_PIN_KEY_DEFAULT, SENTRY_DSN, SITE_URL, env
+from .base import ORDERS_CHECKOUT_DEV_PREVIEW, PICKUP_PIN_KEY_DEFAULT, SENTRY_DSN, SITE_URL, env
 
 DEBUG = False
 IS_PRODUCTION = True  # dev-only tools (seed_demo_stock) refuse to run here
@@ -23,6 +23,9 @@ if _missing:
 
 if env.str("IP_HASH_SALT") == "dev-only-salt":
     raise ImproperlyConfigured("IP_HASH_SALT must not be the development default.")
+
+if ORDERS_CHECKOUT_DEV_PREVIEW:
+    raise ImproperlyConfigured("ORDERS_CHECKOUT_DEV_PREVIEW must be False in production.")
 
 _pin_key = env.str("PICKUP_PIN_KEY", default="")
 if _pin_key in ("", PICKUP_PIN_KEY_DEFAULT) or len(_pin_key) < 16:

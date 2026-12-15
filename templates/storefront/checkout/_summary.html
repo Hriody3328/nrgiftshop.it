@@ -1,0 +1,22 @@
+{% load i18n shop_format %}
+<ul class="co-lines">
+  {% for ln in lines %}
+  <li{% if ln.error %} class="bad"{% endif %}>
+    <span class="nm">{{ ln.name }}{% if ln.label %} <small>{{ ln.label }}</small>{% endif %}<small>{{ ln.qty }} × {{ ln.unit_price|money }}</small></span>
+    <b>{{ ln.line_total|money }}</b>
+  </li>
+  {% endfor %}
+</ul>
+<dl class="co-totals">
+  <div><dt>{% translate "Subtotal" %}</dt><dd>{{ quote.subtotal|money }}</dd></div>
+  {% if quote.savings %}<div class="save"><dt>{% translate "You save" %}</dt><dd>{{ quote.savings|money }}</dd></div>{% endif %}
+  <div><dt>{% translate "Shipping" %}</dt><dd>{% if quote.shipping_error %}—{% elif quote.shipping_waived or not quote.shipping_fee %}{% translate "Free" %}{% else %}{{ quote.shipping_fee|money }}{% endif %}</dd></div>
+  <div class="tot"><dt>{% translate "Total" %}</dt><dd>{{ quote.total|money }}</dd></div>
+  {% if quote.deposit %}<div><dt>{% translate "Deposit to pay now" %}</dt><dd>{{ quote.deposit|money }}</dd></div>{% endif %}
+</dl>
+{% if shipping_note %}<p class="cbanner err" role="alert">{{ shipping_note }}</p>{% endif %}
+{% if quote.express_after_cutoff and delivery == "express" %}<p class="muted co-small">{% translate "The Express cut-off has passed: your order ships on the next working day." %}</p>{% endif %}
+{% if oob %}
+<input type="hidden" name="quote_fingerprint" id="id_quote_fingerprint" value="{{ fingerprint }}" hx-swap-oob="true">
+{% include "storefront/checkout/_options.html" %}
+{% endif %}

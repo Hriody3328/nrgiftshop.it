@@ -2,10 +2,12 @@
 Add-to-bag block of the product page. Context: `selected` (VariantView), `product_id`, `slug`.
 Field names are the contract with plan-005 Build B: variant_id, qty, gift_note, gift_wrap.
 While settings.STOREFRONT_CART_ENABLED is False the fieldset is disabled and a Contact link shows.
-Build B turns it on (hx-post) and sets sf.cart_enabled.
+With the cart on, the form posts to storefront:cart_add: htmx swaps the drawer in (hx-post), and
+without JS the same action answers 303 to the cart page.
 {% endcomment %}
 <div class="pdp-add">
-  <form id="pdp-form" class="pdp-form" method="post" novalidate>
+  <form id="pdp-form" class="pdp-form" method="post" novalidate{% if sf.cart_enabled %} action="{% url 'storefront:cart_add' %}" hx-post="{% url 'storefront:cart_add' %}" hx-target="#drawer-inner" hx-swap="innerHTML" hx-disabled-elt="[data-add-btn]"{% endif %}>
+    {% csrf_token %}
     <input type="hidden" name="variant_id" value="{{ selected.id }}" data-variant-input>
     <fieldset class="pdp-fs"{% if not sf.cart_enabled %} disabled{% endif %}>
       <legend class="pdp-legend">{% translate "Order options" %}</legend>

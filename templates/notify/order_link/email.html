@@ -1,0 +1,10 @@
+{% extends "emails/base.html" %}
+{% block title %}{% if LANGUAGE_CODE == "it" %}Il tuo nuovo link per l'ordine {{ number }}{% else %}Your new link for order {{ number }}{% endif %}{% endblock %}
+{% block content %}
+<h2>{% if LANGUAGE_CODE == "it" %}Il tuo nuovo link per l'ordine {{ number }}{% else %}Your new link for order {{ number }}{% endif %}</h2>
+<p>{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}</p>
+<p>{% if LANGUAGE_CODE == "it" %}Hai chiesto un nuovo link per seguire l'ordine {{ number }}. Il link precedente non funziona più.{% else %}You asked for a new link to follow order {{ number }}. The previous link no longer works.{% endif %}</p>
+{% if url %}<p><a href="{{ url }}">{% if LANGUAGE_CODE == "it" %}Segui il tuo ordine{% else %}Follow your order{% endif %}</a></p>
+<p><small>{% if LANGUAGE_CODE == "it" %}Il link è personale: non condividerlo.{% else %}The link is personal: do not share it.{% endif %}</small></p>{% endif %}
+
+{% endblock %}

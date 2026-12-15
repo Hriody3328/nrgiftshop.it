@@ -1,0 +1,60 @@
+/* Checkout, done page, tracking, resend-link. Mobile first: 360 px base, 16 px fields, 44 px taps. */
+.co { display: block; max-width: 720px; margin: 0 auto 120px; }
+.co-card { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 18px; margin-top: 16px; min-width: 0; }
+.co-card[hidden] { display: none; }
+.co-card h2 { font-size: 20px; margin-bottom: 4px; }
+.co-center { max-width: 560px; margin: 24px auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.co-center .btn { width: 100%; max-width: 360px; }
+.co-num { font-family: var(--serif); font-size: 20px; color: var(--red); overflow-wrap: anywhere; }
+.co-small { font-size: 13px; margin-top: 10px; }
+.co .f input, .co .f textarea { font-size: 16px; min-height: 48px; }
+.co .f textarea { height: 96px; }
+.co .f.err .fmsg { color: var(--red); font-size: 14px; margin-top: 6px; }
+.co .req { color: var(--red); }
+.co .frow { display: grid; grid-template-columns: 1fr; gap: 0 12px; }
+.co .opt { border: 0; padding: 10px 0; min-height: 44px; align-items: center; }
+.co .opt input { flex: 0 0 22px; width: 22px; height: 22px; margin-top: 0; min-height: 0; }
+.co .btn-line { margin-top: 10px; min-height: 44px; height: auto; padding: 10px 22px; white-space: normal; text-align: center; }
+.co-opts { display: grid; gap: 10px; margin-top: 12px; }
+.co-opt { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--r-s); padding: 12px 14px; min-height: 56px; cursor: pointer; }
+.co-opt input { flex: 0 0 22px; width: 22px; height: 22px; margin-top: 2px; accent-color: var(--red); }
+.co-opt span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.co-opt small { color: var(--muted); font-size: 13px; }
+.co-opt:has(input:checked) { border-color: var(--ink); background: var(--soft); }
+.co-opt.off { opacity: .65; cursor: not-allowed; }
+.co-opt .why { color: var(--red); }
+.co-lines { list-style: none; margin: 8px 0 0; padding: 0; }
+.co-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.co-lines li.bad { color: var(--red); }
+.co-lines .nm { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.co-lines small { color: var(--muted); font-size: 13px; }
+.co-lines b { white-space: nowrap; }
+.co-totals { margin: 10px 0 0; }
+.co-totals div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.co-totals dt, .co-totals dd { margin: 0; }
+.co-totals .tot { font-size: 18px; font-weight: 600; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; }
+.co-totals .save dd { color: var(--green); }
+.co-gifts { list-style: none; margin: 8px 0 0; padding: 0; }
+.co-gifts li { padding: 8px 0; overflow-wrap: anywhere; }
+.co-gifts q { display: block; color: var(--muted); font-style: italic; }
+.co-submit { position: sticky; bottom: 0; z-index: 5; margin: 16px -20px 0; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
+.co-submit .btn { width: 100%; height: 52px; font-size: 16px; }
+.co-submit .btn[disabled] { opacity: .6; }
+.co-chip { display: inline-block; padding: 6px 14px; border-radius: 999px; background: var(--gold-l); font-size: 14px; font-weight: 500; }
+.co-chip.st-delivered, .co-chip.st-confirmed { background: #e6f3ea; color: var(--green); }
+.co-chip.st-rejected, .co-chip.st-expired, .co-chip.st-cancelled, .co-chip.st-delivery_refused { background: #fff7f7; color: var(--red); }
+.tl { list-style: none; margin: 10px 0 0; padding: 0 0 0 18px; border-left: 2px solid var(--line); }
+.tl li { position: relative; padding: 6px 0 10px 12px; display: flex; flex-direction: column; }
+.tl li::before { content: ""; position: absolute; left: -25px; top: 12px; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); }
+.tl time { color: var(--muted); font-size: 13px; }
+.co-pin .pin { font-size: 36px; letter-spacing: .25em; font-weight: 600; margin: 8px 0; }
+.co-paid { margin-top: 12px; font-weight: 500; }
+.co-link .btn { min-height: 48px; margin-top: 16px; }
+.cbanner { border-radius: var(--r-s); padding: 14px 16px; margin: 16px 0 0; font-size: 15px; }
+.cbanner.err { background: #fff7f7; border: 1px solid var(--red); color: var(--red); }
+.cbanner.ok { background: var(--gold-l); }
+@media (min-width: 640px) {
+  .co .frow { grid-template-columns: 1fr 1fr; }
+  .co-card { padding: 24px; }
+  .co-submit { margin: 16px 0 0; padding-left: 0; padding-right: 0; }
+}

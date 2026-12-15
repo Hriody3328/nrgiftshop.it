@@ -1,0 +1,15 @@
+{% extends "storefront/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Checkout" %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}checkout{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap">
+  <section class="co-card co-center">
+    {% for n in notices %}<p class="cbanner err" role="alert">{{ n }}</p>{% endfor %}
+    <h1>{% translate "Your cart is empty" %}</h1>
+    <p class="muted">{% translate "Add a gift to your cart to check out." %}</p>
+    <a class="btn btn-red" href="{% url 'storefront:shop' %}">{% translate "Go to the shop" %}</a>
+  </section>
+</div>
+{% endblock %}

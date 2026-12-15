@@ -69,7 +69,7 @@
       <a class="link" href="{{ shop_url }}?sort=best">{% translate "View all" %} →</a>
     </div>
     <div class="grid g6 rows2">
-      {% for sc in s.best_cards %}{% include "catalogue/partials/product_card.html" with card=sc.card mode="shop" slug=sc.slug sold_out=sc.sold_out %}{% endfor %}
+      {% for sc in s.best_cards %}{% include "catalogue/partials/product_card.html" with card=sc.card mode="shop" slug=sc.slug sold_out=sc.sold_out add_variant=sc.single_variant_id %}{% endfor %}
     </div>
     <div class="more"><a class="btn btn-line" href="{{ shop_url }}?sort=best">{% translate "See all the most loved" %}</a></div>
   </div>

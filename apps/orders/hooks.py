@@ -8,17 +8,19 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from .models import Order
+    from .models import Order, OrderEvent
 
 InFlight = Callable[["Order"], bool]
 Void = Callable[["Order", str], None]
 OrderHook = Callable[["Order"], None]
+OnEvent = Callable[["Order", "OrderEvent"], None]
 
 _in_flight: list[InFlight] = []
 _void: list[Void] = []
 _ledger_changed: list[OrderHook] = []
 _delivered: list[OrderHook] = []
 _reversal: list[OrderHook] = []
+_on_event: list[OnEvent] = []
 
 
 def _add(registry: list, fn: Callable) -> None:
@@ -46,6 +48,10 @@ def register_on_reversal(fn: OrderHook) -> None:
     _add(_reversal, fn)
 
 
+def register_on_event(fn: OnEvent) -> None:
+    _add(_on_event, fn)
+
+
 def fire_has_payment_in_flight(order: "Order") -> bool:
     """True when any handler says a PayPal attempt is approved or pending. Default False."""
     return any(fn(order) for fn in list(_in_flight))
@@ -71,11 +77,24 @@ def fire_on_reversal(order: "Order") -> None:
         fn(order)
 
 
+def fire_on_event(order: "Order", event: "OrderEvent") -> None:
+    """Called by `add_event` for every timeline row. Handlers only queue (no HTTP)."""
+    for fn in list(_on_event):
+        fn(order, event)
+
+
 def has_in_flight_handlers() -> bool:
     return bool(_in_flight) and bool(_void)
 
 
-_REGISTRIES: tuple[list[Any], ...] = (_in_flight, _void, _ledger_changed, _delivered, _reversal)
+_REGISTRIES: tuple[list[Any], ...] = (
+    _in_flight,
+    _void,
+    _ledger_changed,
+    _delivered,
+    _reversal,
+    _on_event,
+)
 
 
 def registered_hooks() -> tuple[list, ...]:

@@ -1,0 +1,5 @@
+{% extends "emails/base.txt" %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}La consegna dell'ordine {{ number }} è stata rifiutata. Contattaci per maggiori informazioni.{% else %}The delivery of order {{ number }} was refused. Contact us for more information.{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Richiedi un nuovo link per l'ordine{% else %}Request a new link for your order{% endif %}: {{ link_url }}{% endautoescape %}{% endblock %}

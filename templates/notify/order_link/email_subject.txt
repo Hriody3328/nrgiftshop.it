@@ -1,0 +1,1 @@
+{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Il tuo nuovo link per l'ordine {{ number }}{% else %}Your new link for order {{ number }}{% endif %}{% endautoescape %}

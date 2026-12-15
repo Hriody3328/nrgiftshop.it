@@ -26,7 +26,7 @@
     {% include "storefront/partials/language_switch.html" %}
     <a class="hicon" href="{% url 'storefront:wishlist' %}" aria-label="{% translate 'Wishlist' %}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.7C1.3 8.2 3.2 4.5 6.8 4.5c2.1 0 3.6 1.2 4.2 2.4.6-1.2 2.1-2.4 4.2-2.4 3.6 0 5.5 3.7 4 6.8C19 15.6 12 20 12 20z"/></svg><span class="n" data-wish-count aria-hidden="true"></span></a>
     {% if sf.account_enabled %}<a class="hicon" href="#" aria-label="{% translate 'Account' %}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>{% endif %}
-    {% if sf.cart_enabled %}<a class="hicon" href="#" aria-label="{% translate 'Cart' %}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></a>{% endif %}
+    {% if sf.cart_enabled %}<a class="hicon" id="cart-link" href="{% url 'storefront:cart' %}" hx-get="{% url 'storefront:cart' %}" hx-target="#drawer-inner" hx-swap="innerHTML" hx-push-url="false" aria-label="{% translate 'Cart' %}" aria-controls="drawer" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="n{% if sf.cart_count %} has{% endif %}" data-cart-count aria-hidden="true">{% if sf.cart_count %}{{ sf.cart_count }}{% endif %}</span></a>{% endif %}
   </div>
 </div></header>
 {% endwith %}

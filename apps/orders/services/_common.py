@@ -26,7 +26,7 @@ from apps.stock.models import VariantStock
 from apps.stock.services import reservations
 from apps.stock.services.locks import lock_stock
 
-from .. import pricing_providers
+from .. import hooks, pricing_providers
 from ..errors import Msg, PermissionDeniedError, ValidationFailed
 from ..models import Order, OrderEvent, OrderLine
 
@@ -134,7 +134,7 @@ def add_event(
     data: dict[str, Any] | None = None,
 ) -> OrderEvent:
     """One timeline row. `data` never holds cost, PII or secrets."""
-    return OrderEvent.objects.create(
+    event = OrderEvent.objects.create(
         order=order,
         type=type,
         from_status=from_status,
@@ -143,6 +143,8 @@ def add_event(
         reason=reason[:300],
         data=data or {},
     )
+    hooks.fire_on_event(order, event)
+    return event
 
 
 def log(actor: Actor | None, action: str, order: Order, data: dict[str, Any] | None = None) -> None:

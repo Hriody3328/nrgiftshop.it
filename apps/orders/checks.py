@@ -4,9 +4,9 @@ from typing import Any
 
 from django.apps import apps
 from django.conf import settings
-from django.core.checks import Error, Tags, register
+from django.core.checks import Error, Tags, Warning, register
 
-from . import hooks
+from . import gate, hooks
 
 
 def _payments_installed() -> bool:
@@ -53,3 +53,17 @@ def check_checkout_gate(app_configs: Any, **kwargs: Any) -> list[Error]:
         )
         for gap in go_live_gaps()
     ]
+
+
+@register(Tags.models)
+def check_cart_for_checkout(app_configs: Any, **kwargs: Any) -> list[Warning]:
+    """A checkout that is open while nobody can fill a cart is almost certainly a mistake."""
+    if gate.checkout_open() and not gate.cart_enabled():
+        return [
+            Warning(
+                "The checkout is open but STOREFRONT_CART_ENABLED is False.",
+                hint="Customers cannot add anything to a cart.",
+                id="orders.W003",
+            )
+        ]
+    return []

@@ -1,0 +1,15 @@
+{% extends "storefront/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Orders coming soon" %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}checkout{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap">
+  <section class="co-card co-center" role="status">
+    <h1>{% translate "Orders coming soon" %}</h1>
+    <p class="muted">{% translate "Online ordering is not open yet. Write to us and we will help you with your gift." %}</p>
+    <a class="btn btn-red" href="{% url 'storefront:contact' %}">{% translate "Contact us" %}</a>
+    <a class="btn btn-line" href="{% url 'storefront:shop' %}">{% translate "Go to the shop" %}</a>
+  </section>
+</div>
+{% endblock %}

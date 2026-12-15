@@ -1,5 +1,20 @@
 # Resume
-_Last updated: 2026-12-14 (plan-003 Storefront built, reviewed, committed and pushed as 3b5cefa)_
+_Last updated: 2026-12-15 (plan-005 Build B built, reviewed, verified; NOT committed)_
+
+## 2026-12-15 — plan-005 Build B (storefront side), uncommitted
+- Breakdown: docs/plan-005/build-b.md (B1 cart domain + checkout keys + gate + URLs, B2 emails, B3 cart UI, B4 checkout/done/tracking/resend-link).
+- New: orders migration 0005_cart (applied on nrgift_dev and nrgift_e2e_run). Settings: LEGAL_VERSION, ORDERS_CHECKOUT_DEV_PREVIEW (dev only; prod refuses it), dev.py STOREFRONT_CART_ENABLED = True. Prod checkout stays closed (ORDERS_CHECKOUT_OPEN False, E002 unchanged).
+- URLs (IT): /it/carrello/, /it/cassa/, /it/cassa/fatto/<n>/, /it/ordine/<n>/, /it/ordine/nuovo-link/.
+- A/B orders end on "Pagamento non ancora disponibile" (no pay button, D0006). Option C sends the placed mail + shop alert.
+- Found in the browser and fixed: `Referrer-Policy: no-referrer` made browsers post forms with `Origin: null` -> Django CSRF 403. Form pages now send `same-origin`; only the `?t=` token redirect keeps `no-referrer`. Card add button was a nested form inside the shop GET filter form -> now an hx-post button. htmx `attributesToSettle` without `style` (CSP). Checkout re-quote trigger moved off the form (htmx validates forms).
+- Translations merged with .x/.tmp/merge_po.py (args: JSON files from agents).
+- Checks (real): ruff, format, mypy 109 files, lint-imports 3 kept, makemigrations clean; unit 3844 passed, 1 known fail (.env.example PICKUP_PIN_KEY); e2e 282 passed, 3 fails = 2 login 429 flakes (pass after clearing buckets) + test_phone_list_loads_more_while_scrolling[site] (portal, flaky on e2e data, not touched).
+- Follow-up round (same day, user: "fix what is left"): resend-link padded to a fixed minimum time (ORDER_LINK_MIN_SECONDS 0.6); portal htmx-config attributesToSettle without style; DRAFT terms of sale page /it/condizioni-di-vendita/ (/en/terms-of-sale/) linked from checkout consent + footer (needs owner/legal approval: go-live blocker stays); plan-006 hand-off note in docs/plan-006/plan.md; real bug fixed in static/portal/catalogue.js (scroll-up load could stall: scroll listener re-runs checkWindow).
+- Lighthouse mobile (dev server, e2e DB): /it/cassa/ perf 95 a11y 95 · /it/ordine/<n>/ 100 / 98 · /it/condizioni-di-vendita/ 99 / 98.
+- Final checks: ruff, format, mypy, lint-imports, makemigrations clean; unit 3852 passed (1 known .env.example fail); e2e 282 passed + 7 login-429 flakes that passed on rerun.
+- e2e DB tip: after e2e orders expire, the 24 h strike rule (V18) blocks new orders from 127.0.0.1. Run `PYTHONPATH=".x/.tmp;." DJANGO_SETTINGS_MODULE=e2e_settings uv run python .x/.tmp/e2e_reset_orders.py` before e2e (e2e DB only).
+- NEXT: user decides commit/push. Still owner: PICKUP_PIN_KEY in .env.example, terms + privacy text approval, Express free shipping.
+
 
 ## Current goal
 plan-003 Storefront (docs/plan-003/plan.md), approved 2026-12-14 with all 17 owner-question defaults. Built, reviewed, committed and pushed (3b5cefa). The user continues on the home PC.

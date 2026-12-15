@@ -231,6 +231,10 @@ STOCK_PURCHASE_MAX_AGE_DAYS = 365
 
 # Orders (plan-005). The checkout stays closed until payments and the order screens exist (V28).
 ORDERS_CHECKOUT_OPEN = False
+# DEBUG-only way to try the checkout without opening it (prod.py refuses it).
+ORDERS_CHECKOUT_DEV_PREVIEW = False
+# Version stamp stored as terms_version / privacy_version on every order until plan-009.
+LEGAL_VERSION = "legal-2026-12-v0"
 # Key of the derived pickup PIN (V21). Production must set its own (see prod.py).
 PICKUP_PIN_KEY_DEFAULT = "dev-only-pickup-pin-key"
 PICKUP_PIN_KEY = env.str("PICKUP_PIN_KEY", default=PICKUP_PIN_KEY_DEFAULT)
@@ -238,7 +242,7 @@ PICKUP_PIN_MAX_FAILURES = 5
 ORDER_TOKEN_DAYS_AFTER_FINAL = 30
 ORDER_GRANT_HOURS = 24
 
-# Storefront (plan-003). The cart stays hidden until plan-005 Build B turns it on.
+# Storefront (plan-003). The cart (plan-005 Build B) stays hidden until go-live; dev.py turns it on.
 STOREFRONT_CART_ENABLED = False
 CONTACT_PRIVACY_VERSION = "contact-2026-12-v0"
 CONTACT_RETENTION_DAYS = 730

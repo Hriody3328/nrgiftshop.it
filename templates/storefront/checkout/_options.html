@@ -1,0 +1,9 @@
+{% load i18n %}
+<div id="co-options"{% if oob %} hx-swap-oob="true"{% endif %} class="co-opts">
+  {% for o in options %}
+  <label class="co-opt{% if not o.enabled %} off{% endif %}" for="id_opt_{{ o.code }}">
+    <input type="radio" name="payment_option" id="id_opt_{{ o.code }}" value="{{ o.code }}" data-quote{% if o.checked %} checked{% endif %}{% if not o.enabled %} disabled aria-describedby="why_{{ o.code }}"{% endif %}>
+    <span><b>{{ o.title }}</b><small>{{ o.text }}</small>{% if not o.enabled %}<small class="why" id="why_{{ o.code }}">{{ o.reason }}</small>{% endif %}</span>
+  </label>
+  {% endfor %}
+</div>

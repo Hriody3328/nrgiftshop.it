@@ -7,7 +7,17 @@ import pytest
 pytestmark = pytest.mark.django_db
 
 
-@pytest.mark.parametrize("path", ["/it/chi-siamo/", "/en/about/", "/it/privacy/", "/en/privacy/"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/it/chi-siamo/",
+        "/en/about/",
+        "/it/privacy/",
+        "/en/privacy/",
+        "/it/condizioni-di-vendita/",
+        "/en/terms-of-sale/",
+    ],
+)
 def test_pages_render_without_inline_code(client, shop_settings, path):
     res = client.get(path)
     html = res.content.decode()
@@ -53,3 +63,19 @@ def test_privacy_falls_back_to_the_shop_name_and_hides_empty_fields(client, shop
     assert shop_settings.shop_name in html
     assert "P.IVA" not in html.split("Who is responsible")[1].split("What we collect")[0]
     assert "mailto:" not in html.split("Who is responsible")[1].split("What we collect")[0]
+
+
+def test_terms_page_has_the_draft_banner_and_settings_values(client, shop_settings):
+    shop_settings.legal_name = "NR Srl"
+    shop_settings.ab_expiry_minutes = 25
+    shop_settings.c_expiry_hours = 36
+    shop_settings.save()
+    html = client.get("/en/terms-of-sale/").content.decode()
+    assert 'id="terms-draft"' in html and "DRAFT" in html
+    assert "NR Srl" in html and "25 minutes" in html and "36 hours" in html
+    assert client.get("/it/condizioni-di-vendita/").status_code == 200
+    assert client.post("/en/terms-of-sale/").status_code == 405
+
+
+def test_footer_links_to_the_terms(client, shop_settings):
+    assert 'href="/en/terms-of-sale/"' in client.get("/en/privacy/").content.decode()

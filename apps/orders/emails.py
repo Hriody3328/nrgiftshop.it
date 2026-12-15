@@ -1,0 +1,189 @@
+"""Order mails and the shop alert (plan-005 Build B2). Everything is only QUEUED through `notify`,
+inside the caller's transaction: a rollback sends nothing and nothing here makes an HTTP call.
+
+The customer link is `<SITE_URL>/<lang>/.../order/<number>/?t=<token>`; lifecycle mails carry no
+token and point to the resend-link page instead. Contexts never hold cost or profit (V24).
+"""
+
+from datetime import timedelta
+from typing import Any
+
+from django.conf import settings
+from django.urls import reverse
+from django.utils import timezone, translation
+
+from apps.accounts.models import Role, User
+from apps.notify import selectors as notify_selectors
+from apps.notify.models import Channel
+from apps.notify.services import notify
+
+from . import pin
+from .models import Order, OrderEvent, OrderLine, PaymentOption
+
+GUEST_PLACED_CAP = 3  # order_placed mails per email per 24 h for guest orders
+CAP_WINDOW = timedelta(hours=24)
+
+# OrderEvent.type -> template (the lifecycle mails; no token link)
+LIFECYCLE_TEMPLATES = {
+    "confirmed": "order_confirmed",
+    "shipped": "order_shipped",
+    "ready_for_pickup": "order_ready",
+    "delivered": "order_delivered",
+    "cancelled": "order_cancelled",
+    "expired": "order_expired",
+    "rejected": "order_rejected",
+    "delivery_refused": "order_refused",
+}
+
+
+def _absolute(name: str, language: str, args: list[str] | None = None) -> str:
+    with translation.override(language):
+        path = reverse(f"storefront:{name}", args=args)
+    return f"{settings.SITE_URL.rstrip('/')}{path}"
+
+
+def _tracking_url(order: Order, raw_token: str) -> str:
+    return f"{_absolute('order', order.language, [order.number])}?t={raw_token}"
+
+
+def _lines(order: Order, *, gift_notes: bool) -> list[dict[str, Any]]:
+    en = order.language == "en"
+    rows = []
+    for ln in OrderLine.objects.filter(order_id=order.pk):
+        name = (ln.product_name_en if en else "") or ln.product_name_it
+        label = (ln.variant_label_en if en else "") or ln.variant_label_it
+        row: dict[str, Any] = {"name": f"{name} ({label})" if label else name, "qty": ln.qty}
+        if gift_notes and ln.gift_note:
+            row["gift_note"] = ln.gift_note  # escaped by the template, never marked safe
+        rows.append(row)
+    return rows
+
+
+def _base_context(order: Order) -> dict[str, Any]:
+    return {
+        "number": order.number,
+        "name": order.name,
+        "total": str(order.total),
+        "delivery": order.delivery_method,
+        "option": order.payment_option,
+        "link_url": _absolute("order_link", order.language),
+    }
+
+
+def _email_of(order: Order) -> str:
+    return (order.email or "").strip().lower()
+
+
+def _queue(order: Order, template: str, context: dict[str, Any], dedupe_key: str) -> None:
+    to = _email_of(order)
+    if not to:
+        return
+    notify(
+        template=template,
+        channel=Channel.EMAIL,
+        to_address=to,
+        context=context,
+        language=order.language,
+        dedupe_key=dedupe_key,
+    )
+
+
+def order_placed(
+    order: Order, raw_token: str, *, dedupe_key: str | None = None, cap: bool = True
+) -> None:
+    """The "we got your order" mail with the tracking link. No gift note (O16). A guest gets at
+    most 3 of these per email per 24 h (`cap=False` skips the cap: a paid deposit is never spam);
+    past the cap the mail is skipped and the order stands."""
+    to = _email_of(order)
+    if not to:
+        return
+    if cap and order.user_id is None:
+        since = timezone.now() - CAP_WINDOW
+        if notify_selectors.recent_count("order_placed", to, since) >= GUEST_PLACED_CAP:
+            return
+    deposit = order.payment_option == PaymentOption.B
+    context = {
+        **_base_context(order),
+        "url": _tracking_url(order, raw_token),
+        "deposit": str(order.deposit_amount) if deposit else "",
+        "lines": _lines(order, gift_notes=False),
+    }
+    _queue(order, "order_placed", context, dedupe_key or f"order-{order.pk}-placed")
+
+
+def order_link(order: Order, raw_token: str) -> None:
+    """The resend-link mail: a fresh tracking link."""
+    context = {**_base_context(order), "url": _tracking_url(order, raw_token)}
+    _queue(order, "order_link", context, f"order-{order.pk}-link-{order.access_token_hash[:16]}")
+
+
+def new_order_alert(order: Order) -> None:
+    """Telegram (email fallback inside notify) to every active owner and staff member."""
+    context = {
+        "number": order.number,
+        "name": order.name,
+        "total": str(order.total),
+        "option": order.payment_option,
+        "delivery": order.delivery_method,
+        "items": sum(ln.qty for ln in OrderLine.objects.filter(order_id=order.pk)),
+    }
+    for user in User.objects.filter(role__in=[Role.OWNER, Role.STAFF], is_active=True):
+        notify(
+            template="order_new_alert",
+            channel=Channel.TELEGRAM,
+            user=user,
+            context=context,
+            dedupe_key=f"order-{order.pk}-alert-{user.pk}",
+        )
+
+
+def _told(order: Order) -> bool:
+    """Lifecycle mails only reach a customer who was told about the order: option C, a confirmed
+    order, or a B order that holds its deposit. An unpaid A/B order stays silent (V30)."""
+    return bool(
+        order.payment_option == PaymentOption.C
+        or order.confirmed_at is not None
+        or OrderEvent.objects.filter(order_id=order.pk, type="deposit_received").exists()
+    )
+
+
+def _fresh_token(order: Order) -> str:
+    from .services import access
+
+    raw = access.rotate_token(order.pk)
+    order.refresh_from_db(fields=["access_token_hash", "token_expires_at", "pin_version"])
+    return raw
+
+
+def on_event(order: Order, event: OrderEvent) -> None:
+    """The `hooks.register_on_event` handler: queue the customer mail for one timeline row."""
+    if order.channel != "online" or not _email_of(order):
+        return
+    kind = event.type
+    if kind == "auto_confirmed":
+        raw = _fresh_token(order)
+        context = {
+            **_base_context(order),
+            "url": _tracking_url(order, raw),
+            "lines": _lines(order, gift_notes=True),
+        }
+        _queue(order, "order_confirmed", context, f"order-{order.pk}-{kind}-{event.pk}")
+        new_order_alert(order)
+        return
+    if kind == "deposit_received":
+        raw = _fresh_token(order)
+        order_placed(order, raw, dedupe_key=f"order-{order.pk}-{kind}-{event.pk}", cap=False)
+        return
+    template = LIFECYCLE_TEMPLATES.get(kind)
+    if template is None or not _told(order):
+        return
+    context = _base_context(order)
+    if kind == "confirmed":
+        context["lines"] = _lines(order, gift_notes=True)
+    key = f"order-{order.pk}-{kind}-{event.pk}"
+    if kind == "ready_for_pickup":
+        context["pin"] = (
+            pin.pin_for(order.pk, order.pin_version) if order.delivery_method == "pickup" else ""
+        )
+        key = f"order-{order.pk}-{kind}-{order.pin_version}"
+    _queue(order, template, context, key)

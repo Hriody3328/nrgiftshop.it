@@ -104,7 +104,9 @@ def test_parallel_deliveries_with_reversed_variant_sets_do_not_deadlock(
         lifecycle.ready(o, actor=staff)
 
     def deliver(o: Order) -> Callable[[], Any]:
-        return lambda: lifecycle.deliver(o, actor=staff, pin=pin_for(o.pk, 0))
+        # The first verified payment rotates the link, and a pickup order gets a new PIN.
+        version = Order.objects.values_list("pin_version", flat=True).get(pk=o.pk)
+        return lambda: lifecycle.deliver(o, actor=staff, pin=pin_for(o.pk, version))
 
     results = run_threads(deliver(first), deliver(second))
     assert all(not isinstance(r, Exception) for r in results), results

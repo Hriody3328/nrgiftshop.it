@@ -27,6 +27,7 @@ PUBLIC_PAGES = [
     "/it/contatti/",
     "/it/preferiti/",
     "/it/privacy/",
+    "/it/condizioni-di-vendita/",
 ]
 PORTAL_PAGE = "/portal/"
 MIN_TAP = 44

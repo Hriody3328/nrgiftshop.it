@@ -363,6 +363,15 @@
     return r.height > 0 && r.top < window.innerHeight + NEAR && r.bottom > -NEAR;
   }
 
+  // The observer only reports a box when it crosses the line; a report that came while a page was
+  // loading is dropped, so scrolling also re-checks (a box can sit near the screen with no new report).
+  let checkQueued = false;
+  window.addEventListener("scroll", () => {
+    if (!win || checkQueued) return;
+    checkQueued = true;
+    requestAnimationFrame(() => { checkQueued = false; if (win) checkWindow(win); });
+  }, { passive: true });
+
   function checkWindow(w) {
     if (w !== win || w.busy || !w.list.isConnected) return;
     if (w.bottom < w.pages && isNear(w.more)) loadPage(w, w.bottom + 1, true);

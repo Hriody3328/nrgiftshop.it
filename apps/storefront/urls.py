@@ -1,7 +1,7 @@
 from django.urls import URLPattern, URLResolver, path
 from django.utils.translation import gettext_lazy as _
 
-from .views import contact, home, pages, product, shop, wishlist
+from .views import cart, checkout, contact, home, pages, product, shop, tracking, wishlist
 
 app_name = "storefront"
 
@@ -17,4 +17,14 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path(_("wishlist/"), wishlist.wishlist, name="wishlist"),
     path(_("wishlist/cards/"), wishlist.wishlist_cards, name="wishlist_cards"),
     path(_("privacy/"), pages.privacy, name="privacy"),
+    path(_("terms-of-sale/"), pages.terms, name="terms"),
+    path(_("cart/"), cart.cart, name="cart"),
+    path(_("cart/items/"), cart.cart_add, name="cart_add"),
+    path(_("cart/items/<int:variant_id>/"), cart.cart_update, name="cart_update"),
+    path(_("cart/items/<int:variant_id>/remove/"), cart.cart_remove, name="cart_remove"),
+    path(_("checkout/"), checkout.checkout, name="checkout"),
+    path(_("checkout/quote/"), checkout.checkout_quote, name="checkout_quote"),
+    path(_("checkout/done/<str:number>/"), checkout.checkout_done, name="checkout_done"),
+    path(_("order/resend-link/"), tracking.order_link, name="order_link"),
+    path(_("order/<str:number>/"), tracking.order, name="order"),
 ]

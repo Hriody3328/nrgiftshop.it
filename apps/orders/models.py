@@ -460,3 +460,6 @@ class OrderCredit(models.Model):
 
     def __str__(self) -> str:
         return f"credit {self.amount} on order {self.order_id}"
+
+
+from .models_cart import Cart, CartItem  # noqa: E402,F401  (the cart lives in its own module)

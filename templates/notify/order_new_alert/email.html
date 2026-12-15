@@ -1,0 +1,10 @@
+{% extends "emails/base.html" %}
+{% block title %}Nuovo ordine {{ number }}{% endblock %}
+{% block content %}
+<h2>Nuovo ordine {{ number }}</h2>
+<p><b>Cliente:</b> {{ name }}<br>
+<b>Totale:</b> € {{ total }}<br>
+<b>Opzione:</b> {{ option }}<br>
+<b>Consegna:</b> {{ delivery }}<br>
+<b>Articoli:</b> {{ items }}</p>
+{% endblock %}

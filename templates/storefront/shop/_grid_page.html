@@ -1,2 +1,2 @@
-{% load i18n storefront_tags %}{% for sc in result.cards %}{% include "catalogue/partials/product_card.html" with card=sc.card mode="shop" slug=sc.slug sold_out=sc.sold_out %}
+{% load i18n storefront_tags %}{% for sc in result.cards %}{% include "catalogue/partials/product_card.html" with card=sc.card mode="shop" slug=sc.slug sold_out=sc.sold_out add_variant=sc.single_variant_id %}
 {% endfor %}{% if result.has_next %}<div class="more-wrap"><a class="btn btn-line" data-more href="{% qs_with page=next_page more=None %}" hx-get="{% qs_with page=next_page more=1 %}" hx-target="closest .more-wrap" hx-swap="outerHTML" hx-replace-url="{% qs_with page=next_page more=None %}">{% translate "Show more" %}</a></div>{% endif %}
