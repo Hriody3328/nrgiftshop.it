@@ -1,7 +1,7 @@
 {% extends "storefront/base.html" %}
 {% load static i18n shop_format %}
 {% block title %}{% translate "NR Gift Shop Firenze — Italian gifts, hand-picked" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/pages.css' %}"><script src="{% static 'storefront/js/countdown.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="preload" as="image" href="{% static 'storefront/img/hero-sm.webp' %}" media="(max-width: 640px)"><link rel="preload" as="image" href="{% static 'storefront/img/hero.webp' %}" media="(min-width: 641px)"><link rel="stylesheet" href="{% static 'storefront/css/pages.css' %}"><script src="{% static 'storefront/js/countdown.js' %}" defer></script>{% endblock %}
 {% block page_key %}home{% endblock %}
 {% block content %}{% get_current_language as LANGUAGE_CODE %}
 {% url 'storefront:shop' as shop_url %}
@@ -51,11 +51,11 @@
 <section class="sec u-pt-8">
   <div class="wrap promos">
     <a class="promo promo-a" href="{% if s.gift_box %}{{ shop_url }}?cat={{ s.gift_box.slug }}{% else %}{{ shop_url }}{% endif %}">
-      <img src="{% static 'storefront/img/promo-boxes.jpg' %}" alt="" width="1000" height="640" loading="lazy" decoding="async">
+      <img src="{% static 'storefront/img/promo-boxes.webp' %}" alt="" width="1000" height="640" loading="lazy" decoding="async">
       <div><h3>{% translate "Ready-made gift boxes" %}</h3><p>{% translate "Put together by us, wrapped and ready to give." %}</p><span class="btn">{% translate "Choose a box" %}</span></div>
     </a>
     <a class="promo promo-b" href="{{ shop_url }}?new=1">
-      <img src="{% static 'storefront/img/promo-new.jpg' %}" alt="" width="1000" height="640" loading="lazy" decoding="async">
+      <img src="{% static 'storefront/img/promo-new.webp' %}" alt="" width="1000" height="640" loading="lazy" decoding="async">
       <div><h3>{% translate "Just in" %}</h3><p>{% translate "See what has arrived in the shop this month." %}</p><span class="btn">{% translate "See the new arrivals" %}</span></div>
     </a>
   </div>
@@ -80,7 +80,7 @@
 
 <section class="sec u-pt-8">
   <div class="wrap about">
-    <div class="ph about-logo"><img src="{% static 'storefront/img/logo.jpg' %}" alt="NR Gift Shop Firenze" width="320" height="320" loading="lazy"></div>
+    <div class="ph about-logo"><img src="{% static 'storefront/img/logo-640.webp' %}" alt="NR Gift Shop Firenze" width="320" height="320" loading="lazy"></div>
     <div>
       <span class="eyebrow">{% translate "Our shop" %}</span>
       <h2>{% translate "A small gift shop in the heart of Florence" %}</h2>

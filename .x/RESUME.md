@@ -190,3 +190,10 @@ BRD v0.1 (docs/BRD/00–12) approved. Decisions 0001–0005 accepted. docs/ROADM
   owner-alert email/Telegram use the generic template (Build B adds real ones); `uv.lock` not refreshed after adding `hypothesis` (run `uv lock`).
 - Other PC: `git pull`, `uv sync` (add hypothesis), `manage.py migrate` (new migrations: accounts 0004, core 0002, shop 0004,
   stock 0004/0005, orders 0001-0004), set PICKUP_PIN_KEY in `.env`.
+
+## 2026-12-15 — Lighthouse image fixes (plan-003)
+- Storefront images now WebP: `logo-120.webp` (header/footer/menu/portal/favicon), `logo-640.webp` (about/home), `hero(.-sm).webp`, `promo-*.webp`; old .jpg hero/promo deleted; hero preload in home.html.
+- Lighthouse mobile (1 run, dev server; gzip on in a throwaway run): home 75 -> 80 (83 with gzip), shop 88 -> 91, product 76 -> 78. Gate is perf >= 85, a11y >= 90 (a11y 94-98 everywhere). Home and product still below the gate: 5 render-blocking CSS files, term/occasion images have no small variant (needs model + migration). Re-measure after Build B pages exist, in CI (`lhci`) or behind Caddy.
+- NEXT: plan-005 Build B (cart, checkout, tracking, emails, rate-limit views). Owner approved the order "Lighthouse first, then Build B".
+- Still open for the owner: add `PICKUP_PIN_KEY=` to `.env.example`; Express free shipping decision.
+- Other PC: `git pull`, `uv sync`, `uv lock` (hypothesis), `manage.py migrate` (content 0001, shop 0005 are new), `runserver`.

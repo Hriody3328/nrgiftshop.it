@@ -1,7 +1,7 @@
 {% load static i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}
 <footer class="footer"><div class="wrap">
   <div class="f-grid">
-    <div class="f-brand"><img src="{% static 'storefront/img/logo.jpg' %}" alt="NR Gift Shop Firenze" width="96" height="96" loading="lazy"><p>{% translate "Italian gifts hand-picked and wrapped in our shop in Florence, shipped across Italy." %}</p>
+    <div class="f-brand"><img src="{% static 'storefront/img/logo-120.webp' %}" alt="NR Gift Shop Firenze" width="96" height="96" loading="lazy"><p>{% translate "Italian gifts hand-picked and wrapped in our shop in Florence, shipped across Italy." %}</p>
       {% if sf.shop.instagram_url or sf.shop.facebook_url %}
       <p class="f-social">
         {% if sf.shop.instagram_url %}<a href="{{ sf.shop.instagram_url }}" rel="noopener" target="_blank">Instagram</a>{% endif %}
