@@ -4,6 +4,7 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [ ] plan-011 Coupons: owner answers Q1–Q7 (docs/plan-011/plan.md), then build C1 orders seams → C2 marketing app → C3 storefront ∥ C4 portal → C5 i18n/mobile/docs
 - [x] plan-005 Build A built + reviewed + committed (2026-12-14)
 - [ ] Owner: add `PICKUP_PIN_KEY=` to .env.example (Claude is denied)
 - [ ] plan-003 Storefront, then plan-005 Build B

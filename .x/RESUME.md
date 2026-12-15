@@ -1,7 +1,17 @@
 # Resume
-_Last updated: 2026-12-15 (plan-005 Build B built, reviewed, verified; NOT committed)_
+_Last updated: 2026-12-15 (plan-005 Build B committed + pushed; plan-011 Coupons planned v1.1, waiting for owner answers)_
 
-## 2026-12-15 — plan-005 Build B (storefront side), uncommitted
+## 2026-12-15 (late) — where to continue
+- plan-005 Build B is committed (24ecf91, ROADMAP fbe491c) and pushed with this commit.
+- **plan-011 Coupons** written: docs/plan-011/plan.md (v1.1). Architect design + independent adversarial review ("approve with amendments", R1–R17 folded into the "Review amendments v1.1" section, which overrides the text above it). Nothing built yet.
+- NEXT on any PC:
+  1. `git pull`, `uv sync`, `uv run python manage.py migrate`.
+  2. Owner answers plan-011 Q1–Q7. Recommended defaults are in the plan: re-auth yes except Pause/End now; Express free yes; generic "Not valid"; minimum on the whole subtotal; recipients by email + account; staff sorry coupon later; coupon below the free-ship threshold still applies, with a note.
+  3. Then `/orchestrate plan-011` (C1 orders seams → C2 apps.marketing → C3 storefront ∥ C4 portal → C5 i18n/mobile/docs).
+  4. The user also planned plan-006 PayPal work (needs sandbox keys in .env, set by the user; plan-006 v2.2 alignment + adversarial review first). Ask which comes first.
+- No servers left running from this project. Never `git add` `docs/user pass.txt`.
+
+## 2026-12-15 — plan-005 Build B (storefront side), committed 24ecf91
 - Breakdown: docs/plan-005/build-b.md (B1 cart domain + checkout keys + gate + URLs, B2 emails, B3 cart UI, B4 checkout/done/tracking/resend-link).
 - New: orders migration 0005_cart (applied on nrgift_dev and nrgift_e2e_run). Settings: LEGAL_VERSION, ORDERS_CHECKOUT_DEV_PREVIEW (dev only; prod refuses it), dev.py STOREFRONT_CART_ENABLED = True. Prod checkout stays closed (ORDERS_CHECKOUT_OPEN False, E002 unchanged).
 - URLs (IT): /it/carrello/, /it/cassa/, /it/cassa/fatto/<n>/, /it/ordine/<n>/, /it/ordine/nuovo-link/.
