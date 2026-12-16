@@ -1,11 +1,11 @@
 # Resume
-_Last updated: 2026-12-16 (plan-006 PayPal built, reviewed twice, tested; NOT committed)_
+_Last updated: 2026-12-16 (plan-006 PayPal built, reviewed twice, tested; committed a823d25, not pushed)_
 
 ## Current goal
-plan-006 PayPal integration (docs/plan-006/plan.md v2.3): built and verified. Waiting for the user to say commit / push, and for the owner's sandbox keys for the manual run.
+plan-006 PayPal integration (docs/plan-006/plan.md v2.3): built, verified, committed (a823d25, not pushed). Next: the user picks the next plan (ROADMAP order: plan-007 Customer accounts, then plan-008 Portal operations; plan-011 Coupons is written and waits for owner Q1-Q7).
 
 ## Where it stopped (2026-12-16)
-- **Built WP1-WP9 (all uncommitted):**
+- **Built WP1-WP9 (committed a823d25):**
   - `integrations/paypal/` holds the Protocol, the HTTP client, the fake client and redaction.
   - `apps/payments/` holds the models (migrations 0001-0002) and these services:
     - gate (the only writer through `apps/orders/services/ledger_paypal.py`), attempts, refunds, webhooks, reconcile, sweep, summary, alerts;
@@ -38,7 +38,7 @@ plan-006 PayPal integration (docs/plan-006/plan.md v2.3): built and verified. Wa
 - Nothing is running. The e2e server on 8001 is stopped.
 
 ## Next steps
-1. When the user asks: commit + push plan-006 (see `git status`). Never add `docs/user pass.txt` or `.env*`.
+1. Push a823d25 + the docs commit when the user asks. Then `/plan-new 007 Customer accounts` (ROADMAP order) unless the user picks another plan.
 2. Owner: add the empty keys `PAYPAL_MODE`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_MERCHANT_ID`, `PAYPAL_WEBHOOK_ID` and `PICKUP_PIN_KEY` to `.env.example`. This fixes the only failing unit test; Claude is denied that file.
 3. Owner: sandbox app keys in `.env` (runbook §3), then the manual run `.x/.test/plan-006-sandbox.md` with a cloudflared tunnel for webhooks (§4).
 4. Next plan in ROADMAP order (plan-011 Coupons needs the owner's Q1-Q7 answers), when the user says go.

@@ -6,7 +6,7 @@
 ## Next
 - [x] plan-006 v2.3 written + adversarially reviewed (2026-12-15)
 - [x] plan-006 built WP1-WP9, reviewer + security-auditor x2, fix rounds 1-2, ui checks (e2e 50, portal 24/24), Lighthouse (2026-12-16)
-- [ ] plan-006: commit + push when the user asks (all uncommitted, many files; never `docs/user pass.txt`)
+- [x] plan-006 committed a823d25 (2026-12-16); push when the user asks
 - [ ] Owner: add PAYPAL_MODE, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_MERCHANT_ID, PAYPAL_WEBHOOK_ID and PICKUP_PIN_KEY (empty) to .env.example (the only failing unit test)
 - [ ] Owner (later): PayPal sandbox app keys in .env, then the manual run `.x/.test/plan-006-sandbox.md` (runbook docs/ops/paypal.md §3-5, cloudflared tunnel for webhooks)
 - [ ] Owner: confirm Italian wording (Acconto vs caparra, "Togli" for Clear, "Storno", tu-form in the portal)
