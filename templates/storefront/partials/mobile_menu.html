@@ -18,7 +18,25 @@
     <a href="{% url 'storefront:about' %}">{% translate "About us" %}</a>
     <a href="{% url 'storefront:contact' %}">{% translate "Contact" %}</a>
     <a href="{% url 'storefront:wishlist' %}">{% translate "Wishlist" %}</a>
+    {% if sf.account_enabled %}
+    {% if request.user.is_authenticated %}
+    {% if request.user.role == "customer" %}
+    <a href="{% url 'storefront:account' %}">{% translate "My account" %}</a>
+    <a href="{% url 'storefront:account_orders' %}">{% translate "My orders" %}</a>
+    {% else %}
+    <a href="/portal/">{% translate "Staff portal" %}</a>
+    {% endif %}
+    {% else %}
+    <a href="{% url 'storefront:login' %}">{% translate "Log in" %}</a>
+    {% endif %}
+    {% endif %}
   </nav>
+  {% if sf.account_enabled and request.user.is_authenticated and request.user.role == "customer" %}
+  <form class="mm-logout" method="post" action="{% url 'account_logout' %}">
+    {% csrf_token %}
+    <button class="btn btn-line btn-block" type="submit">{% translate "Log out" %}</button>
+  </form>
+  {% endif %}
   {% include "storefront/partials/language_switch.html" %}
   {% if sf.shop.phone or sf.whatsapp_digits %}
   <div class="mm-actions">

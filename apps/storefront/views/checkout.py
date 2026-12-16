@@ -10,14 +10,24 @@ from typing import Any
 
 from allauth.core.internal.httpkit import get_client_ip
 from django.conf import settings
+from django.contrib import messages
 from django.http import Http404, HttpRequest, HttpResponse
 from django.middleware.csp import get_nonce
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.http import urlencode
 from django.utils.translation import get_language, gettext
 from django.views.decorators.http import require_http_methods, require_POST
 
-from apps.accounts.selectors import customer_level
+from apps.accounts.customer_services import ADDRESS_LIMIT, save_checkout_address
+from apps.accounts.models import User
+from apps.accounts.selectors import (
+    AddressSnapshot,
+    address_snapshot,
+    addresses_of,
+    customer_level,
+    profile_status,
+)
 from apps.audit.context import ip_key as make_ip_key
 from apps.core import ratelimit
 from apps.orders import gate, tokens
@@ -36,7 +46,7 @@ from apps.orders.errors import (
 from apps.orders.fingerprint import make_fingerprint
 from apps.orders.models import Cart, Order
 from apps.orders.pricing import QuoteItem
-from apps.orders.rules import OPTION_REASONS, Denied
+from apps.orders.rules import NEEDS_ACCOUNT, NEEDS_VERIFIED, OPTION_REASONS, Denied
 from apps.orders.selectors import can_view
 from apps.orders.services.checkout import submit_checkout
 from apps.orders.services.placement import Address, Contact, PlaceOrderInput
@@ -96,8 +106,38 @@ def _msg(exc: Exception) -> str:
     return text % params if params else text
 
 
+def _customer(request: HttpRequest) -> User | None:
+    """The logged-in customer account, else None (anonymous visitors and staff)."""
+    user = request.user
+    if user.is_authenticated and getattr(user, "role", "") == "customer":
+        return user  # type: ignore[return-value]
+    return None
+
+
+def _checkout_login_url() -> str:
+    return f"{reverse('storefront:login')}?{urlencode({'next': reverse('storefront:checkout')})}"
+
+
+def _saved_cap(request: HttpRequest, delivery: str, raw_id: Any, posted_cap: str) -> str:
+    """The postcode to price with. A saved address brings its own CAP from the account (R10).
+    A foreign, deleted or garbled id gives "" - the same as a missing one, so a quote tells
+    nothing about other accounts' addresses."""
+    user = _customer(request)
+    raw = str(raw_id or "").strip()
+    if user is None or not raw or delivery == "pickup":
+        return posted_cap
+    snap = (
+        address_snapshot(user.pk, int(raw))
+        if raw.isascii() and raw.isdigit() and len(raw) < 10
+        else None
+    )
+    return snap.cap if snap else ""
+
+
 # --- page context ------------------------------------------------------------------------------
-def _option_cards(cv: CartView, option: str) -> list[dict[str, Any]]:
+def _option_cards(
+    cv: CartView, option: str, *, request: HttpRequest | None = None
+) -> list[dict[str, Any]]:
     titles = {
         "A": gettext("Pay in full (PayPal)"),
         "B": gettext("Deposit"),
@@ -109,12 +149,24 @@ def _option_cards(cv: CartView, option: str) -> list[dict[str, Any]]:
         "C": gettext("Pay when you receive or collect your order."),
     }
     cards = []
+    missing = profile_status(_customer(request))[1] if request is not None else ()  # type: ignore[arg-type]
     for code in ("A", "B", "C"):
         verdict = cv.quote.options.get(code)
         denied = verdict is None or isinstance(verdict, Denied)
         reason = ""
+        link_url = link_text = ""
         if isinstance(verdict, Denied):
             reason = gettext(OPTION_REASONS.get(verdict.reason, OPTION_REASONS["option_disabled"]))
+            if verdict.reason in (NEEDS_ACCOUNT, NEEDS_VERIFIED) and request is not None:
+                if not request.user.is_authenticated:
+                    if verdict.reason == NEEDS_ACCOUNT and settings.CUSTOMER_ACCOUNTS_ENABLED:
+                        link_url, link_text = _checkout_login_url(), gettext("Log in")
+                elif missing:
+                    reason = gettext(
+                        "Complete your profile (mobile and an address) to use this payment option."
+                    )
+                    link_url = reverse("storefront:account_profile")
+                    link_text = gettext("Complete your profile")
         cards.append(
             {
                 "code": code,
@@ -122,6 +174,8 @@ def _option_cards(cv: CartView, option: str) -> list[dict[str, Any]]:
                 "text": texts[code],
                 "enabled": not denied,
                 "reason": reason,
+                "link_url": link_url,
+                "link_text": link_text,
                 "checked": code == option and not denied,
             }
         )
@@ -187,7 +241,7 @@ def _page_context(
         "delivery": delivery,
         "cap": cap,
         "option": option,
-        "options": _option_cards(cv, option),
+        "options": _option_cards(cv, option, request=request),
         "deliveries": _delivery_cards(delivery),
         "fingerprint": make_fingerprint(q),
         "shipping_note": shipping_note,
@@ -197,11 +251,55 @@ def _page_context(
     }
 
 
+def _saved_addresses(request: HttpRequest, customer: User) -> list[Any]:
+    """The customer's saved addresses, read once per request."""
+    cached = getattr(request, "_co_saved", None)
+    if cached is None:
+        cached = request._co_saved = addresses_of(customer.pk)  # type: ignore[attr-defined]
+    return cached  # type: ignore[no-any-return]
+
+
 def _prefill(request: HttpRequest) -> dict[str, str]:
     user = request.user
     if not user.is_authenticated:
         return {}
-    return {"email": user.email, "name": getattr(user, "full_name", "") or ""}  # type: ignore[union-attr]
+    data = {"email": user.email, "name": getattr(user, "full_name", "") or ""}  # type: ignore[union-attr]
+    customer = _customer(request)
+    if customer is not None:
+        profile = getattr(customer, "customer_profile", None)  # absent row -> None
+        data["phone"] = profile.phone if profile is not None else ""
+        saved = _saved_addresses(request, customer)
+        if saved:
+            data["saved_address"] = str(saved[0].pk)  # the default address comes first
+    return data
+
+
+def _address_context(request: HttpRequest, form: CheckoutForm) -> dict[str, Any]:
+    """Saved-address cards for a customer; the radio shows the posted choice, else the default."""
+    customer = _customer(request)
+    if customer is None:
+        return {"customer": None, "saved_addresses": [], "can_save_address": False}
+    saved = _saved_addresses(request, customer)
+    chosen = str(form["saved_address"].value() or "")
+    cards = [
+        {
+            "id": a.pk,
+            "label": a.label,
+            "recipient": a.recipient_name,
+            "street": a.street,
+            "cap": a.cap,
+            "city": a.city,
+            "province": a.province,
+            "checked": str(a.pk) == chosen,
+        }
+        for a in saved
+    ]
+    return {
+        "customer": customer,
+        "saved_addresses": cards,
+        "new_checked": not any(c["checked"] for c in cards),
+        "can_save_address": len(saved) < ADDRESS_LIMIT,
+    }
 
 
 # --- views -------------------------------------------------------------------------------------
@@ -239,7 +337,12 @@ def _render_page(
     delivery_option: tuple[str, str, str] | None = None,
 ) -> HttpResponse:
     outcome = outcome or _Outcome()
-    delivery, cap, option = delivery_option or quote_values(form.data if form.is_bound else {})
+    if delivery_option is None:
+        data = form.data if form.is_bound else form.initial
+        delivery, cap, option = quote_values(data)
+        cap = _saved_cap(request, delivery, data.get("saved_address"), cap)
+    else:
+        delivery, cap, option = delivery_option
     ctx = _page_context(request, cart, delivery=delivery, cap=cap, option=option)
     if not ctx["lines"]:
         return _empty(request, (outcome.notices or []) + ctx["notices"], status=outcome.status)
@@ -250,6 +353,8 @@ def _render_page(
             "checkout_key": key,
             "notices": (outcome.notices or []) + ctx["notices"],
             "legal_version": settings.LEGAL_VERSION,
+            "login_url": _checkout_login_url(),
+            **_address_context(request, form),
         }
     )
     response = render(request, "storefront/checkout/checkout.html", ctx, status=outcome.status)
@@ -286,9 +391,13 @@ def _input(
 ) -> PlaceOrderInput:
     d = form.cleaned_data
     user = request.user if request.user.is_authenticated else None
+    customer = _customer(request)
+    # a customer's email is the account email: a posted one is never read
+    email = customer.email if customer is not None else d["email"]
+    saved = d.get("saved_address")
     return PlaceOrderInput(
         items=_items(cv),
-        contact=Contact(email=d["email"], name=d["name"], phone=d["phone"]),
+        contact=Contact(email=email, name=d["name"], phone=d["phone"]),
         address=Address(
             recipient=d["recipient"],
             street=d["street"],
@@ -298,6 +407,7 @@ def _input(
             phone=d["address_phone"],
             notes=d["notes"],
         ),
+        saved_address_id=int(saved) if saved and customer is not None else None,
         delivery_method=d["delivery_method"],
         payment_option=d["payment_option"],
         language=_lang(),
@@ -312,25 +422,27 @@ def _input(
 
 
 def _apply_errors(form: CheckoutForm, exc: ValidationFailed) -> None:
-    for field, messages in exc.errors.items():
+    for field, texts in exc.errors.items():
         target = "street" if field == "address" else field
-        for message in messages:
+        for message in texts:
             text = gettext(str(message))
             form.add_error(target if target in form.fields else None, text)
 
 
 def _place(request: HttpRequest, cart: Cart) -> HttpResponse:
-    form = CheckoutForm(request.POST)
+    form = CheckoutForm(request.POST, user=_customer(request))
     posted_key = request.POST.get("checkout_key", "")
     key = _binding_key(request, posted_key)  # what the page shows again after a refusal
     if not form.is_valid():
         return _render_page(request, cart, form, key=key, outcome=_Outcome(422))
     d = form.cleaned_data
     # price and total fields posted by a browser are never read: the server re-quotes
+    cap = _saved_cap(request, d["delivery_method"], d.get("saved_address"), d["cap"])
+    cap = "" if d["delivery_method"] == "pickup" else cap
     cv = cart_view(
         cart,
         delivery=d["delivery_method"],
-        cap="" if d["delivery_method"] == "pickup" else d["cap"],
+        cap=cap,
         option=d["payment_option"],
         level=_level(request),
     )
@@ -343,7 +455,7 @@ def _place(request: HttpRequest, cart: Cart) -> HttpResponse:
     except OptionNotAllowed as exc:
         text = OPTION_REASONS.get(exc.reason)
         notice = gettext(text) if text else _msg(exc)
-        fallback = (d["delivery_method"], "" if d["delivery_method"] == "pickup" else d["cap"], "A")
+        fallback = (d["delivery_method"], cap, "A")
         return _render_page(
             request, cart, form, key=key, outcome=_Outcome(400, [notice]), delivery_option=fallback
         )
@@ -370,7 +482,39 @@ def _place(request: HttpRequest, cart: Cart) -> HttpResponse:
         )
     order = placed.order
     tokens.set_grant(request.session, order.pk, order.access_token_hash)  # also on a replay
+    _keep_address(request, d)
     return _see_other(reverse("storefront:checkout_done", args=[order.number]))
+
+
+def _keep_address(request: HttpRequest, d: dict[str, Any]) -> None:
+    """After the order is placed: save a hand-typed address to the account when asked. Never
+    fails the order; tells the customer when it could not be saved (e.g. the limit)."""
+    customer = _customer(request)
+    if (
+        customer is None
+        or not d.get("save_address")
+        or d.get("saved_address")
+        or d["delivery_method"] == "pickup"
+    ):
+        return
+    snapshot = AddressSnapshot(
+        recipient=d["recipient"] or d["name"],
+        street=d["street"],
+        cap=d["cap"],
+        city=d["city"],
+        province=d["province"],
+        phone=d["address_phone"],
+        notes=d["notes"],
+    )
+    if not save_checkout_address(customer, snapshot):
+        if len(addresses_of(customer.pk)) >= ADDRESS_LIMIT:
+            text = gettext(
+                "Your order was placed, but the address was not saved to your account "
+                "(you can keep up to %(n)s addresses)."
+            ) % {"n": ADDRESS_LIMIT}
+        else:
+            text = gettext("Your order was placed, but the address was not saved to your account.")
+        messages.warning(request, text)
 
 
 def _see_other(url: str) -> HttpResponse:
@@ -391,7 +535,7 @@ def checkout(request: HttpRequest) -> HttpResponse:
             response = _render_page(
                 request,
                 cart,
-                CheckoutForm(request.POST),
+                CheckoutForm(request.POST, user=_customer(request)),
                 key=_binding_key(request, request.POST.get("checkout_key", "")),
                 outcome=_Outcome(
                     429,
@@ -405,7 +549,7 @@ def checkout(request: HttpRequest) -> HttpResponse:
             return _render_page(
                 request,
                 None,
-                CheckoutForm(request.POST),
+                CheckoutForm(request.POST, user=_customer(request)),
                 key=_binding_key(request, request.POST.get("checkout_key", "")),
                 outcome=_Outcome(422),
             )
@@ -413,14 +557,20 @@ def checkout(request: HttpRequest) -> HttpResponse:
 
     cart = current_cart(request)
     notices = cart_services.drop_unbuyable(cart) if cart is not None else []
-    form = CheckoutForm(initial={"delivery_method": "standard", **_prefill(request)})
+    form = CheckoutForm(
+        initial={"delivery_method": "standard", **_prefill(request)}, user=_customer(request)
+    )
     return _render_page(
         request,
         cart,
         form,
         key=_binding_key(request),
         outcome=_Outcome(200, notices),
-        delivery_option=("standard", "", "A"),
+        delivery_option=(
+            "standard",
+            _saved_cap(request, "standard", form.initial.get("saved_address"), ""),
+            "A",
+        ),
     )
 
 
@@ -432,6 +582,7 @@ def checkout_quote(request: HttpRequest) -> HttpResponse:
     if not verdict.allowed:
         return too_many(verdict)
     delivery, cap, option = QuoteForm(request.POST).values()
+    cap = _saved_cap(request, delivery, request.POST.get("saved_address"), cap)
     ctx = _page_context(
         request, current_cart(request), delivery=delivery, cap=cap, option=option, oob=True
     )

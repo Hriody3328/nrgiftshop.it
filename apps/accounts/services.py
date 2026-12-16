@@ -615,15 +615,16 @@ def grant_verified(user: User, source: str, *, actor: Actor | None = None) -> bo
         profile.save(update_fields=["verified", "verified_at", "verified_source"])
         log_activity(
             "customer.verified_granted",
-            actor=None,
+            actor=actor if source == VerifiedSource.OWNER and isinstance(actor, User) else None,
             obj=user,
             data={"source": source},
         )
     return True
 
 
-def revoke_verified(user: User, reason: str) -> bool:
-    """Clear Verified (delivery refused, reversal). Idempotent: True only when it changed."""
+def revoke_verified(user: User, reason: str, *, actor: Actor | None = None) -> bool:
+    """Clear Verified (delivery refused, reversal, or by hand). Idempotent: True only when it
+    changed. A user `actor` is logged; None / SYSTEM log as the system."""
     with transaction.atomic():
         profile = _locked_profile(user)
         if not profile.verified:
@@ -634,7 +635,7 @@ def revoke_verified(user: User, reason: str) -> bool:
         profile.save(update_fields=["verified", "verified_at", "verified_source"])
         log_activity(
             "customer.verified_revoked",
-            actor=None,
+            actor=actor if isinstance(actor, User) else None,
             obj=user,
             data={"reason": reason[:200]},
         )

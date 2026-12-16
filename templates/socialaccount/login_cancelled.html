@@ -1,0 +1,8 @@
+{% extends "socialaccount/base_entrance.html" %}
+{% load i18n allauth %}
+{% block head_title %}{% translate "Login cancelled" %}{% endblock head_title %}
+{% block content %}
+    {% element h1 %}{% translate "Login cancelled" %}{% endelement %}
+    {% element p %}{% translate "You cancelled the login with Google. Nothing was changed." %}{% endelement %}
+    <p class="p-actions"><a class="btn btn-primary" href="{% url 'storefront:login' %}">{% translate "Back to log in" %}</a></p>
+{% endblock content %}

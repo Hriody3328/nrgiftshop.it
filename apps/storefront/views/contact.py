@@ -17,6 +17,7 @@ from apps.catalogue.public_selectors import find_public_product
 from apps.content.errors import ContactInvalid
 from apps.content.services.contact import submit_contact_message
 from apps.core import ratelimit
+from apps.orders.models import Order
 from apps.storefront.forms_contact import ContactForm, make_token
 
 HOUR, DAY = 3600, 86400
@@ -65,6 +66,27 @@ def _product_prefill(request: HttpRequest) -> str:
     return _("Product: %(name)s") % {"name": name} + "\n\n"
 
 
+def _order_prefill(request: HttpRequest) -> str:
+    """`?order=<number>` quotes the order only when it belongs to the logged-in customer."""
+    number = (request.GET.get("order") or "")[:40]
+    user = request.user
+    if not number or not user.is_authenticated:
+        return ""
+    if not Order.objects.filter(number=number, user_id=user.pk).exists():
+        return ""
+    return _("Order: %(number)s") % {"number": number} + "\n\n"
+
+
+def _initial(request: HttpRequest) -> dict[str, str]:
+    """Customers get name and email filled in; the message starts with the product or order."""
+    initial = {"message": _product_prefill(request) or _order_prefill(request)}
+    user = request.user
+    if user.is_authenticated and getattr(user, "role", "") == "customer" and user.erased_at is None:
+        initial["name"] = user.full_name[:100]
+        initial["email"] = user.email
+    return initial
+
+
 def _render(
     request: HttpRequest,
     form: ContactForm,
@@ -98,7 +120,7 @@ def contact(request: HttpRequest) -> HttpResponse:
             )
             response["Cache-Control"] = "no-store"
             return response
-        return _render(request, ContactForm(initial={"message": _product_prefill(request)}))
+        return _render(request, ContactForm(initial=_initial(request)))
 
     form = ContactForm(request.POST)
     if form.honeypot_filled():

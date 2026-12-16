@@ -7,8 +7,12 @@ class NotifyConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
+        from apps.accounts import privacy
+
+        from .privacy import NotifySection
         from .tasks import register_tasks
 
+        privacy.register_section(NotifySection())
         register_tasks()
 
         from apps.shop import hooks

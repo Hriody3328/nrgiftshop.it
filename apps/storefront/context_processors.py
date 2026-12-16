@@ -74,7 +74,7 @@ class StorefrontShell:
 
     @property
     def account_enabled(self) -> bool:
-        return False  # plan-007
+        return bool(settings.CUSTOMER_ACCOUNTS_ENABLED)
 
     @property
     def offers_active(self) -> bool:

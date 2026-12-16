@@ -18,7 +18,8 @@ from django.utils import timezone
 from django.utils.translation import gettext_noop
 
 from apps.accounts.models import User
-from apps.accounts.selectors import customer_level
+from apps.accounts.selectors import address_snapshot, customer_level
+from apps.core.privacy import ERASED_DOMAIN
 from apps.shop import selectors as shop_selectors
 from apps.stock.errors import ShortStockError
 from apps.stock.services import reservations
@@ -82,6 +83,7 @@ class PlaceOrderInput:
     placed_ip_key: str  # `apps.audit.context.ip_key(client ip)`: IPv4 whole, IPv6 /64, salted
     placed_session_hash: str
     user: User | None = None
+    saved_address_id: int | None = None  # a saved account address; resolved inside the transaction
 
 
 @dataclass(frozen=True)
@@ -105,7 +107,7 @@ def _clean(inp: PlaceOrderInput) -> tuple[str, Address]:
         validate_email(email)
     except ValidationError:
         raise _bad("email", gettext_noop("Enter a valid email address.")) from None
-    if len(email) > 254:
+    if len(email) > 254 or email.endswith(ERASED_DOMAIN):
         raise _bad("email", gettext_noop("Enter a valid email address."))
     if not inp.contact.name.strip():
         raise _bad("name", gettext_noop("Enter your name."))
@@ -136,11 +138,47 @@ def _clean(inp: PlaceOrderInput) -> tuple[str, Address]:
         raise _bad("checkout_key", gettext_noop("This form expired. Reload the page."))
     if inp.delivery_method == "pickup":
         return email, Address()
-    if not (a.street.strip() and a.city.strip() and a.cap.isdigit() and len(a.cap) == 5):
+    if inp.saved_address_id is not None:
+        # resolved and checked inside the transaction (`_saved_address`), after the locks
+        return email, Address()
+    _check_address(a)
+    return email, a
+
+
+def _check_address(a: Address) -> None:
+    if not (
+        a.street.strip()
+        and a.city.strip()
+        and a.cap.isascii()
+        and a.cap.isdigit()
+        and len(a.cap) == 5
+    ):
         raise _bad("address", gettext_noop("Enter the delivery address."))
     if len(a.province.strip()) != 2:
         raise _bad("province", gettext_noop("Enter the province (two letters)."))
-    return email, a
+
+
+def _saved_address(inp: PlaceOrderInput) -> Address:
+    """The account's saved address as the placement snapshot. A missing, foreign or anonymous
+    id gives the same field error (S06: no oracle)."""
+    snap = (
+        address_snapshot(inp.user.pk, inp.saved_address_id)
+        if inp.user is not None and inp.saved_address_id is not None
+        else None
+    )
+    if snap is None:
+        raise _bad("saved_address", gettext_noop("Enter the delivery address."))
+    a = Address(
+        recipient=snap.recipient,
+        street=snap.street,
+        cap=snap.cap,
+        city=snap.city,
+        province=snap.province,
+        phone=snap.phone,
+        notes=snap.notes,
+    )
+    _check_address(a)
+    return a
 
 
 def _advisory_locks(keys: Iterable[str], prefix: str = "ordlim:") -> None:
@@ -148,6 +186,16 @@ def _advisory_locks(keys: Iterable[str], prefix: str = "ordlim:") -> None:
     with connection.cursor() as cur:
         for key in sorted(set(keys)):
             cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", [prefix + key])
+
+
+def lock_placement_keys(*, user_id: int | None = None, emails: Iterable[str] = ()) -> None:
+    """Take the same advisory locks as `place_order` (`usr:<id>`, `mail:<email>`; lock-order step
+    0, sorted) so another service (GDPR erasure) serialises with a placement. Call it first in
+    the transaction; the emails are lower-cased here."""
+    keys = [f"mail:{e.strip().lower()}" for e in emails if e and e.strip()]
+    if user_id is not None:
+        keys.append(f"usr:{user_id}")
+    _advisory_locks(keys)
 
 
 def _limit_keys(inp: PlaceOrderInput, email: str) -> list[str]:
@@ -259,10 +307,23 @@ def place_order(inp: PlaceOrderInput) -> Placed:
     with transaction.atomic():
         _advisory_locks(_limit_keys(inp, email))  # step 0 (V18)
         _advisory_locks([inp.checkout_key], prefix="ck:")
+        if inp.user is not None:
+            # a placement racing an erasure or a deactivation (R11): read under the `usr:` lock
+            live = User.objects.filter(pk=inp.user.pk).values("is_active", "erased_at").first()
+            if live is None or not live["is_active"] or live["erased_at"] is not None:
+                raise LimitReached(
+                    Msg(
+                        gettext_noop(
+                            "We cannot take a new order right now. Please try again later."
+                        )
+                    )
+                )
         replay = _replay(inp)
         if replay is not None:
             return replay
 
+        if inp.delivery_method != "pickup" and inp.saved_address_id is not None:
+            address = _saved_address(inp)
         cap = address.cap if inp.delivery_method != "pickup" else ""
         ctx = build_context(
             inp.items,
@@ -350,4 +411,11 @@ def place_order(inp: PlaceOrderInput) -> Placed:
         return Placed(order, raw)
 
 
-__all__ = ["Address", "Contact", "PlaceOrderInput", "Placed", "place_order"]
+__all__ = [
+    "Address",
+    "Contact",
+    "PlaceOrderInput",
+    "Placed",
+    "lock_placement_keys",
+    "place_order",
+]

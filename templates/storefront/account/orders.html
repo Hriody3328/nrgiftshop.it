@@ -1,0 +1,36 @@
+{% extends "storefront/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "My orders" %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}account{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/account.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap acct">
+  <div class="page-head">
+    <div class="crumbs"><a href="{% url 'storefront:account' %}">{% translate "My account" %}</a><span>/</span><span>{% translate "My orders" %}</span></div>
+    <h1>{% translate "My orders" %}</h1>
+  </div>
+  {% if rows %}
+  <ul class="acct-orders">
+    {% for item in rows %}{% with r=item.row %}
+    <li class="acct-card acct-order-card">
+      <a class="acct-order-link" href="{% url 'storefront:order' r.number %}">
+        <span class="acct-order-top"><b class="co-num">{{ r.number }}</b><span class="co-chip st-{{ r.status }}">{{ item.status_label }}</span></span>
+        <span class="muted">{{ r.created_at|date:"d/m/Y" }} · {% blocktranslate count n=r.items %}{{ n }} item{% plural %}{{ n }} items{% endblocktranslate %}</span>
+        <span class="acct-order-bottom"><span class="acct-total">{{ r.total|money }}</span><span class="acct-pay {{ r.payment_badge }}">{% if r.payment_badge == "paid" %}{% translate "Paid" %}{% elif r.payment_badge == "deposit" %}{% translate "Deposit paid" %}{% else %}{% translate "Unpaid" %}{% endif %}</span></span>
+        {% if r.thumbs %}<span class="acct-thumbs">{% for t in r.thumbs %}<img src="{{ t }}" alt="" width="48" height="48" loading="lazy">{% endfor %}</span>{% endif %}
+      </a>
+    </li>
+    {% endwith %}{% endfor %}
+  </ul>
+  {% if orders.num_pages > 1 %}
+  <nav class="acct-pager" aria-label="{% translate 'Pages' %}">
+    {% if orders.has_previous %}<a class="btn btn-line" rel="prev" href="?page={{ orders.page|add:'-1' }}">{% translate "Previous" %}</a>{% else %}<span></span>{% endif %}
+    <span class="muted">{{ orders.page }} / {{ orders.num_pages }}</span>
+    {% if orders.has_next %}<a class="btn btn-line" rel="next" href="?page={{ orders.page|add:'1' }}">{% translate "Next" %}</a>{% else %}<span></span>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <section class="acct-card"><p class="muted">{% translate "No orders yet." %}</p><a class="btn btn-red btn-block" href="{% url 'storefront:shop' %}">{% translate "Start shopping" %}</a></section>
+  {% endif %}
+</div>
+{% endblock %}

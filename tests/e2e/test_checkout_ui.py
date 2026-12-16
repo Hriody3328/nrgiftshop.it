@@ -1,6 +1,6 @@
 """Checkout in a real browser (plan-005 Build B4): layout at 360 / 390 / 768 / 1280 px, a guest
-sees only option A, pickup hides the address, an A order ends on the "Payment is not available
-yet" page without any pay button.
+sees only option A, pickup hides the address, an A order ends on the "Order received" page with
+the pay section (the e2e server has PayPal configured with dummy keys since plan-006).
 
 Needs the e2e server (dev settings: cart on, checkout dev preview on) seeded with
 `seed_demo_catalogue` and `seed_demo_stock`. Run with `-m mobile`. Placing an order uses up the
@@ -104,8 +104,18 @@ def test_pickup_hides_the_address_block(shopper, e2e_base_url: str):
     expect(page.locator("#co-address")).to_be_visible()
 
 
-def test_zz_an_a_order_ends_without_a_pay_button(shopper, e2e_base_url: str, screenshot_dir: Path):
+def test_zz_an_a_order_ends_on_the_pay_section(shopper, e2e_base_url: str, screenshot_dir: Path):
+    # Since plan-006 the e2e server runs with PayPal "configured" (dummy keys, fake client), so
+    # an A order ends on "Order received" with the pay section. The not-configured page is
+    # covered by the unit tests. Every PayPal host is aborted: no real PayPal call may happen.
     page = shopper(PHONE)
+    paypal_hits: list[str] = []
+
+    def _block(route) -> None:
+        paypal_hits.append(route.request.url)
+        route.abort()
+
+    page.route(re.compile(r"^https://([a-z0-9-]+\.)*paypal(objects)?\.com/"), _block)
     open_checkout(page, e2e_base_url)
     page.fill("#id_email", "e2e-buyer@example.it")
     page.fill("#id_name", "Mario Rossi")
@@ -120,8 +130,8 @@ def test_zz_an_a_order_ends_without_a_pay_button(shopper, e2e_base_url: str, scr
     assert "/cassa/fatto/" in page.url, (
         f"{page.url} ({shot(page, screenshot_dir, 'checkout-done')})"
     )
-    expect(page.locator("main")).to_contain_text("Pagamento non ancora disponibile")
-    html = page.content().lower()
-    assert "paypal" not in html
-    assert page.locator("main form, main button[type=submit]").count() == 0
+    expect(page.locator("main h1")).to_contain_text("Ordine ricevuto")
+    expect(page.locator("main [data-paypal]")).to_have_count(1)
+    assert page.locator("main form").count() == 0
+    assert all("/sdk/js" in url for url in paypal_hits), paypal_hits
     shot(page, screenshot_dir, "checkout-done-360")

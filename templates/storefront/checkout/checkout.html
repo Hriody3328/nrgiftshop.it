@@ -17,6 +17,7 @@
     {% csrf_token %}
     <input type="hidden" name="checkout_key" value="{{ checkout_key }}">
     <input type="hidden" name="quote_fingerprint" id="id_quote_fingerprint" value="{{ fingerprint }}">
+    {% if sf.account_enabled and not request.user.is_authenticated %}<p class="cbanner ok co-login">{% translate "Have an account?" %} <a href="{{ login_url }}">{% translate "Log in" %}</a></p>{% endif %}
     {% for n in notices %}<p class="cbanner err" role="alert">{{ n }}</p>{% endfor %}
     {% if form.non_field_errors %}<p class="cbanner err" role="alert">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</p>{% endif %}
 
@@ -24,7 +25,8 @@
       <h2 id="h-contact">{% translate "Contact" %}</h2>
       <div class="f{% if form.email.errors %} err{% endif %}">
         <label for="id_email">{% translate "Email" %} <span class="req">*</span></label>
-        <input id="id_email" name="email" type="email" maxlength="254" autocomplete="email" required value="{{ form.email.value|default_if_none:'' }}"{% if form.email.errors %} aria-invalid="true" aria-describedby="err_email"{% endif %}>
+        {% if customer %}<input id="id_email" name="email" type="email" autocomplete="email" readonly value="{{ customer.email }}" aria-describedby="hint_email">
+        <p class="fhint" id="hint_email">{% translate "Your account email. Order updates are sent here." %}</p>{% else %}<input id="id_email" name="email" type="email" maxlength="254" autocomplete="email" required value="{{ form.email.value|default_if_none:'' }}"{% if form.email.errors %} aria-invalid="true" aria-describedby="err_email"{% endif %}>{% endif %}
         {% if form.email.errors %}<p class="fmsg" id="err_email">{{ form.email.errors.0 }}</p>{% endif %}
       </div>
       <div class="f{% if form.name.errors %} err{% endif %}">
@@ -53,6 +55,8 @@
 
     <section class="co-card" id="co-address" aria-labelledby="h-address"{% if delivery == "pickup" %} hidden{% endif %}>
       <h2 id="h-address">{% translate "Delivery address" %}</h2>
+      {% include "storefront/checkout/_address_pick.html" %}
+      <div id="co-manual">
       <div class="f{% if form.recipient.errors %} err{% endif %}">
         <label for="id_recipient">{% translate "Recipient" %}</label>
         <input id="id_recipient" name="recipient" type="text" maxlength="150" autocomplete="shipping name" value="{{ form.recipient.value|default_if_none:'' }}"{% if form.recipient.errors %} aria-invalid="true" aria-describedby="err_recipient"{% endif %}>
@@ -87,6 +91,10 @@
       <div class="f">
         <label for="id_notes">{% translate "Notes" %}</label>
         <textarea id="id_notes" name="notes" rows="3" maxlength="300">{{ form.notes.value|default_if_none:'' }}</textarea>
+      </div>
+      {% if customer and can_save_address %}
+      <label class="opt" for="id_save_address"><input type="checkbox" id="id_save_address" name="save_address"{% if form.save_address.value %} checked{% endif %}><span>{% translate "Save this address to my account" %}</span></label>
+      {% endif %}
       </div>
     </section>
 

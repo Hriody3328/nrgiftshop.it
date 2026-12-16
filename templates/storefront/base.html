@@ -1,4 +1,4 @@
-{% load static i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+{% load static i18n shop_format wishlist_tags %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
@@ -16,7 +16,8 @@
   {% if sf.cart_enabled %}<link rel="stylesheet" href="{% static 'storefront/css/cart.css' %}">{% endif %}
   {% block extra_head %}{% endblock %}
 </head>
-<body data-page="{% block page_key %}home{% endblock %}">
+{% wish_owner as wish_owner_id %}{% if wish_owner_id %}{% url 'storefront:wishlist_sync' as wish_sync_url %}{% url 'storefront:wishlist_items' as wish_items_url %}{% endif %}
+<body data-page="{% block page_key %}home{% endblock %}"{% if wish_owner_id %} data-wish-sync="{{ wish_sync_url }}" data-wish-items="{{ wish_items_url }}" data-wish-owner="{{ wish_owner_id }}" data-csrf="{{ csrf_token }}"{% endif %}>
   <a class="skip" href="#main">{% translate "Skip to content" %}</a>
   <div class="topbar">{% if sf.free_shipping_threshold %}{% blocktranslate with amount=sf.free_shipping_threshold|money:LANGUAGE_CODE %}<b>Free</b> shipping across Italy over {{ amount }} · Gift wrapping always included{% endblocktranslate %}{% else %}{% translate "Gift wrapping always included" %}{% endif %}</div>
   {% include "storefront/partials/header.html" %}
@@ -29,6 +30,7 @@
   </aside>
   {% endif %}
   <main id="main">
+    {% if messages %}<div class="wrap"><ul class="flash-msgs" role="status" aria-live="polite">{% for message in messages %}<li class="flash-msg {{ message.tags }}">{{ message }}</li>{% endfor %}</ul></div>{% endif %}
     {% block content %}{% endblock %}
   </main>
   {% include "storefront/partials/footer.html" %}

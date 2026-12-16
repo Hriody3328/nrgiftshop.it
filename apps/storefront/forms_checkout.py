@@ -5,7 +5,12 @@ import re
 from typing import Any
 
 from django import forms
+from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+
+from apps.accounts.models import User
+from apps.accounts.selectors import addresses_of
+from apps.core.validators import normalize_cap, normalize_province
 
 DELIVERIES = ("standard", "express", "pickup")
 OPTIONS = ("A", "B", "C")
@@ -32,20 +37,57 @@ class CheckoutForm(forms.Form):
     )
     checkout_key = forms.CharField(max_length=64, required=False)
     quote_fingerprint = forms.CharField(max_length=4000, required=False)
+    # Customers only (plan-007 S2): one of their saved addresses, and "keep this new address".
+    saved_address = forms.ChoiceField(
+        required=False,
+        choices=[],
+        error_messages={"invalid_choice": _("Enter the delivery address.")},
+    )
+    save_address = forms.BooleanField(required=False)
+
+    def __init__(self, *args: Any, user: User | None = None, **kwargs: Any) -> None:
+        """`user` is a logged-in customer: the email is the account email (never read from the
+        post) and `saved_address` accepts only that user's address ids. Anyone else has no
+        choices, so any posted id fails with the same error as a deleted one (no oracle)."""
+        super().__init__(*args, **kwargs)
+        self.user = user
+        ids = [str(a.pk) for a in addresses_of(user.pk)] if user is not None else []
+        self.address_ids = ids
+        self.fields["saved_address"].choices = [("", "")] + [(i, i) for i in ids]  # type: ignore[attr-defined]
+        if user is not None:
+            self.fields["email"] = forms.CharField(required=False)
 
     def clean(self) -> dict[str, Any]:
         data: dict[str, Any] = super().clean() or {}
+        if self.user is not None:
+            data["email"] = self.user.email
         if data.get("delivery_method") == "pickup":
+            return data
+        if data.get("saved_address"):
+            # the saved address is used as stored: the manual fields are ignored
+            for name in (
+                "recipient",
+                "street",
+                "cap",
+                "city",
+                "province",
+                "address_phone",
+                "notes",
+            ):
+                data[name] = ""
+            data["save_address"] = False
             return data
         if not data.get("street"):
             self.add_error("street", _("Enter the street and number."))
-        cap = data.get("cap", "")
-        if not (cap.isdigit() and len(cap) == 5):
+        try:
+            data["cap"] = normalize_cap(data.get("cap", ""))
+        except ValidationError:
             self.add_error("cap", _("Enter a five-digit postcode."))
         if not data.get("city"):
             self.add_error("city", _("Enter the city."))
-        province = data.get("province", "")
-        if len(province) != 2 or not province.isalpha():
+        try:
+            data["province"] = normalize_province(data.get("province", ""))
+        except ValidationError:
             self.add_error("province", _("Enter the province (two letters)."))
         if not data.get("recipient") and data.get("name"):
             data["recipient"] = data["name"]

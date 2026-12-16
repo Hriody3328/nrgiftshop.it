@@ -30,3 +30,19 @@ PAYPAL_CLIENT_ID = "test-client-id"
 PAYPAL_CLIENT_SECRET = "test-client-secret"  # noqa: S105
 PAYPAL_MERCHANT_ID = "MERCHANT123"  # = integrations.paypal.fake.DEFAULT_MERCHANT_ID
 PAYPAL_WEBHOOK_ID = "TESTWEBHOOK01"
+
+# Customer accounts on; fake Google keys so the provider exists (no network call is made).
+CUSTOMER_ACCOUNTS_ENABLED = True
+GOOGLE_OAUTH_CLIENT_ID = "test-google-client-id.apps.googleusercontent.com"
+GOOGLE_OAUTH_CLIENT_SECRET = "test-google-client-secret"  # noqa: S105
+GOOGLE_OAUTH_CONFIGURED = True
+SOCIALACCOUNT_PROVIDERS = {
+    "google": {
+        **SOCIALACCOUNT_PROVIDERS["google"],  # noqa: F405
+        "APP": {
+            "client_id": GOOGLE_OAUTH_CLIENT_ID,
+            "secret": GOOGLE_OAUTH_CLIENT_SECRET,
+            "key": "",
+        },
+    }
+}

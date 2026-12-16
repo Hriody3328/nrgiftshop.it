@@ -1,0 +1,1 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% if LANGUAGE_CODE == "it" %}Accedi a NR Gift Shop con Google{% else %}Log in to NR Gift Shop with Google{% endif %}

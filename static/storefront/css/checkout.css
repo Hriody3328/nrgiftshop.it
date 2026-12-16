@@ -23,6 +23,14 @@
 .co-opt:has(input:checked) { border-color: var(--ink); background: var(--soft); }
 .co-opt.off { opacity: .65; cursor: not-allowed; }
 .co-opt .why { color: var(--red); }
+.co-pick { margin: 12px 0 16px; }
+.co-addr { min-height: 56px; width: 100%; }
+#co-manual[hidden] { display: none; }
+.co .fhint { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.co .f input[readonly] { background: var(--soft); }
+.co-pick-err { color: var(--red); font-size: 14px; }
+.co-login { margin-top: 12px; }
+.co-login a, .co-opt .why a { text-decoration: underline; display: inline-block; min-width: 44px; text-align: center; min-height: 44px; line-height: 44px; }
 .co-lines { list-style: none; margin: 8px 0 0; padding: 0; }
 .co-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .co-lines li.bad { color: var(--red); }

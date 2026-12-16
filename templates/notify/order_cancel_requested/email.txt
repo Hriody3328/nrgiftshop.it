@@ -1,0 +1,3 @@
+{% extends "emails/base.txt" %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Abbiamo ricevuto la tua richiesta di annullare l'ordine {{ number }}. Il nostro team la esaminerà e ti scriveremo. Fino ad allora l'ordine resta invariato.{% else %}We received your request to cancel order {{ number }}. Our team will review it and get back to you. Until then the order stays as it is.{% endif %}{% endautoescape %}{% endblock %}

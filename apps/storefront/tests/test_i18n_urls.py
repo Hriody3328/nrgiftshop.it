@@ -13,6 +13,63 @@ ROUTES = {
     "wishlist_cards": ({}, "/it/preferiti/schede/", "/en/wishlist/cards/"),
     "privacy": ({}, "/it/privacy/", "/en/privacy/"),
     "terms": ({}, "/it/condizioni-di-vendita/", "/en/terms-of-sale/"),
+    "login": ({}, "/it/accedi/", "/en/login/"),
+    "account": ({}, "/it/account/", "/en/account/"),
+    "account_profile": ({}, "/it/account/profilo/", "/en/account/profile/"),
+    "account_addresses": ({}, "/it/account/indirizzi/", "/en/account/addresses/"),
+    "account_address_new": ({}, "/it/account/indirizzi/nuovo/", "/en/account/addresses/new/"),
+    "account_address_edit": (
+        {"pk": 5},
+        "/it/account/indirizzi/5/",
+        "/en/account/addresses/5/",
+    ),
+    "account_address_delete": (
+        {"pk": 5},
+        "/it/account/indirizzi/5/elimina/",
+        "/en/account/addresses/5/delete/",
+    ),
+    "account_address_default": (
+        {"pk": 5},
+        "/it/account/indirizzi/5/predefinito/",
+        "/en/account/addresses/5/default/",
+    ),
+    "account_orders": ({}, "/it/account/ordini/", "/en/account/orders/"),
+    "account_settings": ({}, "/it/account/impostazioni/", "/en/account/settings/"),
+    "account_language": (
+        {},
+        "/it/account/impostazioni/lingua/",
+        "/en/account/settings/language/",
+    ),
+    "account_newsletter": (
+        {},
+        "/it/account/impostazioni/newsletter/",
+        "/en/account/settings/newsletter/",
+    ),
+    "account_signout_all": (
+        {},
+        "/it/account/impostazioni/esci-ovunque/",
+        "/en/account/settings/sign-out-everywhere/",
+    ),
+    "account_confirm": ({}, "/it/account/conferma/", "/en/account/confirm/"),
+    "account_export": ({}, "/it/account/privacy/esporta/", "/en/account/privacy/export/"),
+    "account_delete": ({}, "/it/account/privacy/elimina/", "/en/account/privacy/delete/"),
+    "order_reorder": (
+        {"number": "NR-1"},
+        "/it/ordine/NR-1/riordina/",
+        "/en/order/NR-1/reorder/",
+    ),
+    "order_cancel_request": (
+        {"number": "NR-1"},
+        "/it/ordine/NR-1/richiesta-annullamento/",
+        "/en/order/NR-1/cancel-request/",
+    ),
+    "order_receipt": (
+        {"number": "NR-1"},
+        "/it/ordine/NR-1/ricevuta/",
+        "/en/order/NR-1/receipt/",
+    ),
+    "wishlist_sync": ({}, "/it/preferiti/sincronizza/", "/en/wishlist/sync/"),
+    "wishlist_items": ({}, "/it/preferiti/articoli/", "/en/wishlist/items/"),
 }
 
 
@@ -66,3 +123,9 @@ def test_other_language_path_is_not_found(client):
 def test_shop_accepts_language_neutral_query_keys(client):
     assert client.get("/it/negozio/?cat=box-regalo&sort=price").status_code == 200
     assert client.get("/en/shop/?cat=box-regalo&sort=price").status_code == 200
+
+
+def test_new_account_strings_have_italian():
+    with translation.override("it"):
+        assert translation.gettext("Log in") != "Log in"
+        assert translation.gettext("My orders") != "My orders"

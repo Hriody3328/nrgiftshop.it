@@ -8,6 +8,7 @@ which order numbers exist. Read-only: nothing here changes an order.
 import hashlib
 import time
 
+from django.conf import settings
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
@@ -16,9 +17,12 @@ from django.views.decorators.http import require_http_methods
 
 from apps.core import ratelimit
 from apps.orders import tokens
+from apps.orders.customer_selectors import owner_extras
 from apps.orders.models import Order
-from apps.orders.selectors import can_view, tracking_view
+from apps.orders.selectors import can_view, may_see_pickup_pin, tracking_view
 from apps.payments.selectors import pay_link
+from apps.storefront.decorators import is_customer
+from apps.storefront.forms_account import CancelRequestForm
 from apps.storefront.forms_checkout import ORDER_NUMBER, ResendLinkForm
 
 from .checkout import client_ip, harden, too_many
@@ -55,6 +59,7 @@ EVENT_LABELS = {
     "rejected": "Rejected",
     "delivery_refused": "Delivery refused",
     "deposit_received": "Deposit received",
+    "cancel_requested": "Cancellation requested",
 }
 
 
@@ -83,11 +88,30 @@ def order(request: HttpRequest, number: str) -> HttpResponse:
     found = Order.objects.filter(number=number).first()
     if found is None or not can_view(request, found):
         raise Http404
-    view = tracking_view(found)
+    return render_order(request, found)
+
+
+def render_order(
+    request: HttpRequest,
+    found: Order,
+    *,
+    status: int = 200,
+    cancel_form: CancelRequestForm | None = None,
+    cancel_error: str = "",
+) -> HttpResponse:
+    """The order page. The owning account also gets its extras and actions (plan-007 F11)."""
+    view = tracking_view(found, pin_allowed=may_see_pickup_pin(request, found))
     timeline = [
         {"label": _label(EVENT_LABELS, e["type"]), "at": e["at"], "type": e["type"]}
         for e in view["timeline"]
     ]
+    user = request.user
+    # the extras belong to the account pages: their actions answer 404 / redirect otherwise
+    extras = (
+        owner_extras(found, user.pk)
+        if settings.CUSTOMER_ACCOUNTS_ENABLED and is_customer(request)
+        else None
+    )
     ctx = {
         "page_key": "tracking",
         "order": found,
@@ -97,8 +121,13 @@ def order(request: HttpRequest, number: str) -> HttpResponse:
         "link_url": reverse("storefront:order_link"),
         "pay_link": pay_link(found, request),
         "pay_url": reverse("storefront:order_pay", args=[found.number]),
+        "extras": extras,
+        "cancel_form": cancel_form or CancelRequestForm(),
+        "cancel_error": cancel_error,
+        "cancel_open": cancel_form is not None or bool(cancel_error),
+        "contact_url": f"{reverse('storefront:contact')}?order={found.number}",
     }
-    return harden(render(request, "storefront/orders/tracking.html", ctx))
+    return harden(render(request, "storefront/orders/tracking.html", ctx, status=status))
 
 
 def _link_page(

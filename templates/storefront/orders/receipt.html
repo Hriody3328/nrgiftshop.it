@@ -1,0 +1,50 @@
+{% extends "storefront/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "Order summary" %} {{ r.number }} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}receipt{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/receipt.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block extra_body %}<script src="{% static 'storefront/js/print.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="wrap">
+  <article class="rcp" aria-labelledby="rcp-title">
+    <header class="rcp-head">
+      <div class="rcp-shop">
+        <b>{% if r.shop.legal_name %}{{ r.shop.legal_name }}{% else %}{{ r.shop.name }}{% endif %}</b>
+        {% if r.shop.street %}<span>{{ r.shop.street }}</span>{% endif %}
+        {% if r.shop.cap or r.shop.city %}<span>{{ r.shop.cap }} {{ r.shop.city }}{% if r.shop.province %} ({{ r.shop.province }}){% endif %}</span>{% endif %}
+        {% if r.shop.vat_number %}<span>{% translate "VAT no." %} {{ r.shop.vat_number }}</span>{% endif %}
+        {% if r.shop.phone %}<span>{{ r.shop.phone }}</span>{% endif %}
+        {% if r.shop.email %}<span>{{ r.shop.email }}</span>{% endif %}
+      </div>
+      <button class="btn btn-red rcp-print" type="button" data-print>{% translate "Print / Save as PDF" %}</button>
+    </header>
+    <h1 id="rcp-title">{% translate "Order summary" %} <span class="co-num">{{ r.number }}</span></h1>
+    <p class="muted">{{ r.created_at|date:"d/m/Y H:i" }}{% if r.name %} · {{ r.name }}{% endif %}</p>
+    <p class="rcp-note"><b>{% translate "Order summary – not a tax document" %}</b></p>
+    <ul class="rcp-lines">
+      {% for ln in r.lines %}
+      <li>
+        <span class="rcp-name">{{ ln.name }}{% if ln.variant %} <small>{{ ln.variant }}</small>{% endif %}{% if ln.gift_wrap %} <small>{% translate "Gift wrap" %}</small>{% endif %}</span>
+        <span class="rcp-calc"><span>{{ ln.qty }} × {{ ln.unit_price|money }}</span><b>{{ ln.line_total|money }}</b></span>
+      </li>
+      {% endfor %}
+    </ul>
+    <dl class="co-totals">
+      <div><dt>{% translate "Subtotal" %}</dt><dd>{{ r.subtotal|money }}</dd></div>
+      {% if r.coupon_discount %}<div class="save"><dt>{% translate "Discount" %}</dt><dd>−{{ r.coupon_discount|money }}</dd></div>{% endif %}
+      <div><dt>{% translate "Shipping" %}</dt><dd>{{ r.shipping_fee|money }}</dd></div>
+      <div class="tot"><dt>{% translate "Total" %}</dt><dd>{{ r.total|money }}</dd></div>
+    </dl>
+    {% if r.payments %}
+    <h2>{% translate "Payments" %}</h2>
+    {% include "storefront/orders/_payment_rows.html" with payments=r.payments %}
+    {% endif %}
+    <dl class="co-totals">
+      {% if r.credits %}<div class="save"><dt>{% translate "Credits" %}</dt><dd>−{{ r.credits|money }}</dd></div>{% endif %}
+      <div><dt>{% translate "Paid" %}</dt><dd>{{ r.paid|money }}</dd></div>
+      <div class="tot"><dt>{% translate "To pay" %}</dt><dd>{{ r.balance|money }}</dd></div>
+    </dl>
+    <p class="muted co-small rcp-back"><a href="{% url 'storefront:order' r.number %}">{% translate "Back to the order" %}</a></p>
+  </article>
+</div>
+{% endblock %}

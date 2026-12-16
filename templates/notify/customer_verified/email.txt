@@ -1,0 +1,5 @@
+{% extends "emails/base.txt" %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Grazie per il tuo ordine. Ora sei un cliente verificato: puoi ordinare senza anticipo e pagare alla consegna.{% else %}Thank you for your order. You are now a Verified customer: you can order without a deposit and pay on delivery.{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Vai al tuo account{% else %}Go to your account{% endif %}: {{ account_url }}{% endautoescape %}{% endblock %}

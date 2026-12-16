@@ -1,9 +1,24 @@
+import logging
+import time
 from typing import Any
 
 from allauth.account.adapter import get_adapter
 from allauth.account.forms import LoginForm as AllauthLoginForm
 from allauth.account.forms import ResetPasswordForm as AllauthResetPasswordForm
+from django.conf import settings
+from django.core.cache import cache
+from django.http import HttpRequest
+from django.urls import NoReverseMatch, reverse
+from django.utils import translation
 from django.utils.translation import gettext_lazy as _
+
+logger = logging.getLogger(__name__)
+
+# Every reset request takes at least this long (no timing oracle, S11). The reset mail is sent
+# inline over SMTP, so the floor sits above a normal SMTP send (fix round 2); a send failure is
+# swallowed, so a known address never answers differently (500) from an unknown one.
+RESET_MIN_SECONDS = 2.0
+GOOGLE_HINT_COOLDOWN = 60  # seconds between two "use Google" mails to one account (S11)
 
 
 class LoginForm(AllauthLoginForm):
@@ -34,3 +49,58 @@ class ResetPasswordForm(AllauthResetPasswordForm):
         email = get_adapter().clean_email(email)
         self.users = list(User.objects.filter(email__iexact=email, is_active=True)[:1])
         return self.cleaned_data["email"]
+
+    def save(self, request: HttpRequest, **kwargs: Any) -> str:
+        """A usable password (and every staff account) gets allauth's reset link. A customer
+        without a password gets the "use Continue with Google" mail instead. The screen is the
+        same either way (S11)."""
+        started = time.monotonic()
+        try:
+            return self._save(request, **kwargs)
+        finally:
+            remaining = RESET_MIN_SECONDS - (time.monotonic() - started)
+            if remaining > 0:  # a known and an unknown email take the same time
+                time.sleep(remaining)
+
+    def _save(self, request: HttpRequest, **kwargs: Any) -> str:
+        from .models import Role
+
+        everyone = self.users
+        link_users = [u for u in everyone if u.role != Role.CUSTOMER or u.has_usable_password()]
+        google_only = [u for u in everyone if u not in link_users]
+        self.users = link_users
+        email = self.cleaned_data["email"]
+        try:
+            email = super().save(request, **kwargs)
+        except Exception as exc:
+            _log_send_failure(exc)
+        finally:
+            self.users = everyone
+        for user in google_only:
+            try:
+                _send_google_hint(user)
+            except Exception as exc:
+                _log_send_failure(exc)
+        return email
+
+
+def _log_send_failure(exc: Exception) -> None:
+    """The class name only: SMTP errors can carry the recipient address."""
+    logger.warning("password reset mail not sent: %s", type(exc).__name__)
+
+
+def _send_google_hint(user: Any) -> None:
+    """One mail per customer per minute; a second request inside it sends nothing."""
+    if not cache.add(f"pwreset:g:{user.pk}", 1, GOOGLE_HINT_COOLDOWN):
+        return
+    language = user.language if user.language in dict(settings.LANGUAGES) else "it"
+    with translation.override(language):
+        try:
+            login_url = settings.SITE_URL.rstrip("/") + reverse("storefront:login")
+        except NoReverseMatch:  # the shop login route is not mounted
+            login_url = settings.SITE_URL
+        get_adapter().send_mail(
+            "account/email/google_only",
+            user.email,
+            {"user": user, "login_url": login_url, "SITE_URL": settings.SITE_URL},
+        )

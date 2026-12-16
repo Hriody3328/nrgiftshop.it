@@ -78,6 +78,9 @@ if ALLAUTH_TRUSTED_PROXY_COUNT < 1:
     # Without a trusted proxy count every client IP is the proxy's: IP limits would be useless.
     raise ImproperlyConfigured("ALLAUTH_TRUSTED_PROXY_COUNT must be at least 1 in production.")
 
+# Behind Caddy the request is plain HTTP: allauth builds the Google redirect URI with https.
+ACCOUNT_DEFAULT_HTTP_PROTOCOL = "https"
+
 # --- Security -----------------------------------------------------------
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = True

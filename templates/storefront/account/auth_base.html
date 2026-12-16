@@ -1,0 +1,6 @@
+{% extends "storefront/base.html" %}
+{% load static %}
+{% comment %}Layout of the allauth pages for customers (reset, password, reauthenticate, cancel, error).
+The URLs have no language prefix, so the language switch is hidden by account.css. `main` is the card.{% endcomment %}
+{% block page_key %}auth{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/account.css' %}"><meta name="robots" content="noindex">{% block auth_head %}{% endblock %}{% endblock %}

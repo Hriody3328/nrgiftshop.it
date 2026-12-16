@@ -1,7 +1,18 @@
+import contextlib
+
+from allauth.socialaccount.models import SocialApp, SocialToken
 from django.contrib import admin
+from django.contrib.admin.sites import NotRegistered
 from django.http import HttpRequest
 
 from .models import User
+
+# Google keys come from settings; a second SocialApp row would break allauth's `get_app` (R26),
+# and no token is ever stored. allauth.socialaccount is listed before this app, so its admin
+# module has already registered these by now. SocialAccount stays (stale links, R8).
+for _model in (SocialApp, SocialToken):
+    with contextlib.suppress(NotRegistered):
+        admin.site.unregister(_model)
 
 
 @admin.register(User)

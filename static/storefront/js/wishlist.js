@@ -1,4 +1,6 @@
-/* Wishlist: product ids in localStorage ("nr-wish"), nothing on the server.
+/* Wishlist: product ids in localStorage ("nr-wish", oldest first, new ones pushed at the end).
+   Logged-in customers (<body data-wish-sync data-wish-items data-wish-owner data-csrf>) also
+   mirror it to their account; the server lists ids newest first, so we reverse both ways.
    - Hearts: any [data-wish="<product id>"] button toggles aria-pressed.
    - Header count: [data-wish-count] gets the number (class "has" when > 0).
    - Wishlist page: a [data-wishlist][data-src] container is filled from `<src>?ids=1,2,3`
@@ -9,6 +11,11 @@
 
   const KEY = "nr-wish";
   const MAX = 100;
+  const OWNER_KEY = "nr-wish-owner";
+  const SESSION_KEY = "nr-wish-synced";
+  const body = document.body;
+  const OWNER = body.dataset.wishOwner || "";
+  const CSRF = body.dataset.csrf || "";
 
   function read() {
     let raw = null;
@@ -40,6 +47,69 @@
     });
   }
 
+  function localOwner() {
+    try { return localStorage.getItem(OWNER_KEY) || ""; } catch (_) { return ""; }
+  }
+
+  function setOwner(owner) {
+    try {
+      if (owner) localStorage.setItem(OWNER_KEY, owner);
+      else localStorage.removeItem(OWNER_KEY);
+    } catch (_) { /* blocked */ }
+  }
+
+  // POST JSON to the account endpoints; resolves {status, data}, never throws.
+  function send(url, payload) {
+    return fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF },
+      body: JSON.stringify(payload),
+    }).then((r) => r.json().catch(() => ({})).then((data) => ({ status: r.status, data })))
+      .catch(() => ({ status: 0, data: {} }));
+  }
+
+  function fetchState() {
+    return fetch(body.dataset.wishSync, { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+  }
+
+  // The server list replaces the local one (server order is newest first).
+  function mirror(data) {
+    if (!data || !Array.isArray(data.ids)) return;
+    write(data.ids.slice().reverse());
+    setOwner(OWNER);
+    paint();
+  }
+
+  let syncing = null;
+  function sync(force) {
+    if (!OWNER) return Promise.resolve();
+    if (syncing) return syncing;
+    const fresh = localOwner() === OWNER;
+    let done = false;
+    try { done = sessionStorage.getItem(SESSION_KEY) === OWNER; } catch (_) { /* blocked */ }
+    if (fresh && done && !force) return Promise.resolve();
+    let first;
+    if (localOwner() === "") {
+      // First login on this browser: merge the guest list (newest first), then mirror.
+      const guest = read().reverse();
+      first = guest.length && body.dataset.wishSync
+        ? send(body.dataset.wishSync, { ids: guest }).then((r) => (r.status === 200 ? r.data : null))
+        : fetchState();
+    } else {
+      first = fetchState();
+    }
+    syncing = first.then((data) => {
+      if (data) {
+        mirror(data);
+        try { sessionStorage.setItem(SESSION_KEY, OWNER); } catch (_) { /* blocked */ }
+      }
+    }).finally(() => { syncing = null; });
+    return syncing;
+  }
+
   function toggle(id) {
     const ids = read();
     const at = ids.indexOf(id);
@@ -48,6 +118,21 @@
     write(ids);
     paint();
     return at < 0;
+  }
+
+  // Tell the account about a toggle; undo the local change when the server refuses it for good.
+  function remote(id, on) {
+    if (!OWNER || localOwner() !== OWNER) return;
+    send(body.dataset.wishItems, { product_id: id, on: on }).then((r) => {
+      if (r.status === 200) return;
+      if (r.status === 404 || r.status === 409) {
+        const ids = read().filter((n) => n !== id);
+        if (!on) ids.push(id);
+        write(ids);
+        paint();
+        if (document.querySelector("[data-wishlist][data-src]")) fill();
+      }
+    });
   }
 
   function toggleEmpty(box, empty) {
@@ -79,6 +164,7 @@
     const id = parseInt(btn.dataset.wish, 10);
     if (!Number.isInteger(id) || id <= 0) return;
     const added = toggle(id);
+    remote(id, added);
     const box = btn.closest("[data-wishlist]");
     if (box && !added) {
       const card = btn.closest(".pc");
@@ -92,5 +178,20 @@
   document.addEventListener("htmx:afterSettle", paint);
   document.addEventListener("htmx:historyRestore", paint); // the restored body has unpainted hearts
   paint();
-  fill();
+
+  // A different owner than the one stored (logout, or another account on a shared device):
+  // the old list is not theirs.
+  if (localOwner() !== OWNER && localOwner() !== "") {
+    write([]);
+    setOwner("");
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (_) { /* blocked */ }
+    paint();
+  }
+
+  if (!OWNER) { fill(); return; }
+  // Logged in: one sync per tab session (after load), always on the wishlist page.
+  const onPage = !!document.querySelector("[data-wishlist][data-src]");
+  const start = () => sync(onPage).then(() => { if (onPage) fill(); });
+  if (onPage || document.readyState === "complete") start();
+  else window.addEventListener("load", start, { once: true });
 })();

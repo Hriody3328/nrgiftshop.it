@@ -2,12 +2,12 @@
 {% load static i18n shop_format %}
 {% block title %}{% translate "Your order" %} {{ view.number }} — NR Gift Shop Firenze{% endblock %}
 {% block page_key %}tracking{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}">{% if extras %}<link rel="stylesheet" href="{% static 'storefront/css/account.css' %}">{% endif %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
 <div class="wrap">
   <div class="page-head">
     <h1>{% translate "Your order" %} <span class="co-num">{{ view.number }}</span></h1>
-    <p><span class="co-chip st-{{ view.status }}">{{ status_label }}</span></p>
+    <p><span class="co-chip st-{{ view.status }}">{{ status_label }}</span>{% if extras.cancel_requested_at %} <span class="co-chip st-cancel_requested">{% translate "Cancellation requested" %}</span>{% endif %}</p>
   </div>
   {% if view.pickup_pin %}
   <section class="co-card co-pin" aria-labelledby="h-pin">
@@ -33,6 +33,7 @@
     <p class="co-paid">{% blocktranslate with paid=view.ledger.paid|money due=view.ledger.balance|money %}Paid {{ paid }} · To pay {{ due }}{% endblocktranslate %}</p>
   </section>
   {% include "storefront/orders/_pay_slot.html" %}
+  {% if extras %}{% include "storefront/orders/_owner_extras.html" %}{% endif %}
   <p class="muted co-small"><a href="{{ link_url }}">{% translate "Lost your order link? Get a new one." %}</a></p>
 </div>
 {% endblock %}

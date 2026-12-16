@@ -1,0 +1,8 @@
+{% extends "account/base_entrance.html" %}
+{% load i18n allauth %}
+{% block head_title %}{% translate "New accounts are paused" %}{% endblock head_title %}
+{% block content %}
+    {% element h1 %}{% translate "New accounts are paused" %}{% endelement %}
+    {% element p %}{% translate "We are not opening new accounts right now. Existing customers can log in." %}{% endelement %}
+    <p class="p-actions"><a class="btn btn-primary" href="{% url 'storefront:login' %}">{% translate "Back to log in" %}</a></p>
+{% endblock content %}

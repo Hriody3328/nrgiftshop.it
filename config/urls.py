@@ -2,10 +2,29 @@ from django.conf import settings
 from django.conf.urls.i18n import i18n_patterns
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import URLResolver, include, path, re_path
+from django.urls.resolvers import RoutePattern
+from django.views.decorators.csrf import csrf_exempt
 
 from apps.accounts.views import signup_closed
 from apps.core.views.private_media import private_media
+
+
+class _GoogleOffPattern(RoutePattern):
+    """Matches `accounts/google/` only while Google sign-in is NOT configured. The check runs per
+    request (not at import), so tests can flip `GOOGLE_OAUTH_CONFIGURED` with override_settings.
+    Without an `APP`, allauth's `get_app` raises (500) on every Google URL (R13)."""
+
+    def match(self, path: str):  # type: ignore[no-untyped-def]
+        if settings.GOOGLE_OAUTH_CONFIGURED:
+            return None
+        return super().match(path)
+
+
+_google_off = URLResolver(
+    _GoogleOffPattern("accounts/google/", is_endpoint=False),
+    [re_path(r"", signup_closed)],
+)
 
 urlpatterns = [
     path("i18n/", include("django.conf.urls.i18n")),  # POST /i18n/setlang/
@@ -13,6 +32,15 @@ urlpatterns = [
     path("accounts/signup/", signup_closed),
     # No self-service email change (plan-017 A1): the owner edits staff emails. Same 404 view.
     path("accounts/email/", signup_closed),
+    # Customers join and sign in through Google on the shop login page only (plan-007 F02): the
+    # allauth signup, connections and One Tap routes answer 404. One Tap is csrf_exempt upstream,
+    # so its 404 must not turn into a CSRF 403.
+    path("accounts/3rdparty/", signup_closed),
+    path("accounts/3rdparty/signup/", signup_closed),
+    path("accounts/social/signup/", signup_closed),
+    path("accounts/social/connections/", signup_closed),
+    path("accounts/google/login/token/", csrf_exempt(signup_closed)),
+    _google_off,
     path("accounts/", include("allauth.urls")),
     path("payments/", include("apps.payments.urls")),  # JSON only, outside i18n_patterns
     path("portal/telegram/", include("apps.notify.urls")),

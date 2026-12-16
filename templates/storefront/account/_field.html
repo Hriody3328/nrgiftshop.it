@@ -1,0 +1,6 @@
+<div class="f{% if f.errors %} err{% endif %}">
+  <label for="{{ f.id_for_label }}">{{ label }}{% if f.field.required %} <span class="req">*</span>{% endif %}</label>
+  {{ f }}
+  {% if hint %}<p class="help">{{ hint }}</p>{% endif %}
+  {% if f.errors %}<p class="fmsg" role="alert">{{ f.errors.0 }}</p>{% endif %}
+</div>

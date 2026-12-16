@@ -2,6 +2,7 @@
 
 import uuid
 
+from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
@@ -239,3 +240,22 @@ class Variant(models.Model):
 
     def __str__(self) -> str:
         return self.sku
+
+
+class WishlistItem(models.Model):
+    """A product a logged-in customer hearted (F16). Lives here: accounts sits below catalogue."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="wishlist_items"
+    )
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="+")
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "product"], name="cat_wish_unique"),
+        ]
+        indexes = [models.Index(fields=["user", "-added_at"], name="cat_wish_user_added_idx")]
+
+    def __str__(self) -> str:
+        return f"{self.user_id}:{self.product_id}"

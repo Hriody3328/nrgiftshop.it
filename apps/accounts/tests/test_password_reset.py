@@ -91,7 +91,7 @@ def test_u12_public_reset_same_answer_known_and_unknown(client, staff, mailoutbo
     assert known["Location"] == unknown["Location"]
 
     def body(response):  # the CSRF token differs per request
-        return re.sub(r'content="[A-Za-z0-9]{64}"', "", response.content.decode())
+        return re.sub(r'(?:content|value)="[A-Za-z0-9]{64}"', "", response.content.decode())
 
     assert body(client.get(known["Location"])) == body(client.get(unknown["Location"]))
     assert User.objects.get(pk=staff.pk).email == staff.email

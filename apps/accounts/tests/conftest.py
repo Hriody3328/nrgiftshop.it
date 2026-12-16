@@ -29,3 +29,11 @@ def staff(make_user):
 @pytest.fixture
 def customer(make_user):
     return make_user("customer@example.test", "customer")
+
+
+@pytest.fixture(autouse=True)
+def no_reset_padding(monkeypatch):
+    """The reset form pads every request to a minimum time; tests need not wait for it."""
+    from apps.accounts import forms
+
+    monkeypatch.setattr(forms, "RESET_MIN_SECONDS", 0)

@@ -1,7 +1,23 @@
 from django.urls import URLPattern, URLResolver, path
 from django.utils.translation import gettext_lazy as _
 
-from .views import cart, checkout, contact, home, pages, pay, product, shop, tracking, wishlist
+from .views import (
+    account,
+    account_auth,
+    account_orders,
+    account_privacy,
+    account_settings,
+    cart,
+    checkout,
+    contact,
+    home,
+    pages,
+    pay,
+    product,
+    shop,
+    tracking,
+    wishlist,
+)
 
 app_name = "storefront"
 
@@ -16,6 +32,8 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path(_("contact/"), contact.contact, name="contact"),
     path(_("wishlist/"), wishlist.wishlist, name="wishlist"),
     path(_("wishlist/cards/"), wishlist.wishlist_cards, name="wishlist_cards"),
+    path(_("wishlist/sync/"), wishlist.wishlist_sync, name="wishlist_sync"),
+    path(_("wishlist/items/"), wishlist.wishlist_items, name="wishlist_items"),
     path(_("privacy/"), pages.privacy, name="privacy"),
     path(_("terms-of-sale/"), pages.terms, name="terms"),
     path(_("cart/"), cart.cart, name="cart"),
@@ -28,4 +46,44 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path(_("order/resend-link/"), tracking.order_link, name="order_link"),
     path(_("order/<str:number>/"), tracking.order, name="order"),
     path(_("order/<str:number>/pay/"), pay.pay, name="order_pay"),
+    path(_("order/<str:number>/reorder/"), account_orders.reorder, name="order_reorder"),
+    path(
+        _("order/<str:number>/cancel-request/"),
+        account_orders.cancel_request,
+        name="order_cancel_request",
+    ),
+    path(_("order/<str:number>/receipt/"), account_orders.receipt, name="order_receipt"),
+    # customer accounts (plan-007)
+    path(_("login/"), account_auth.login, name="login"),
+    path(_("account/"), account.home, name="account"),
+    path(_("account/profile/"), account.profile, name="account_profile"),
+    path(_("account/addresses/"), account.addresses, name="account_addresses"),
+    path(_("account/addresses/new/"), account.address_new, name="account_address_new"),
+    path(_("account/addresses/<int:pk>/"), account.address_edit, name="account_address_edit"),
+    path(
+        _("account/addresses/<int:pk>/delete/"),
+        account.address_delete,
+        name="account_address_delete",
+    ),
+    path(
+        _("account/addresses/<int:pk>/default/"),
+        account.address_default,
+        name="account_address_default",
+    ),
+    path(_("account/orders/"), account_orders.orders, name="account_orders"),
+    path(_("account/settings/"), account_settings.settings_page, name="account_settings"),
+    path(_("account/settings/language/"), account_settings.language, name="account_language"),
+    path(
+        _("account/settings/newsletter/"),
+        account_settings.newsletter,
+        name="account_newsletter",
+    ),
+    path(
+        _("account/settings/sign-out-everywhere/"),
+        account_settings.signout_all,
+        name="account_signout_all",
+    ),
+    path(_("account/confirm/"), account_auth.confirm, name="account_confirm"),
+    path(_("account/privacy/export/"), account_privacy.export, name="account_export"),
+    path(_("account/privacy/delete/"), account_privacy.delete, name="account_delete"),
 ]

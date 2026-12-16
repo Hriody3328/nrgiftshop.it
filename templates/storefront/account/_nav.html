@@ -1,0 +1,8 @@
+{% load i18n %}
+<nav class="acct-nav" aria-label="{% translate 'My account' %}">
+  <a href="{% url 'storefront:account_profile' %}"{% if nav == "profile" %} aria-current="page"{% endif %}><span>{% translate "Profile" %}</span></a>
+  <a href="{% url 'storefront:account_addresses' %}"{% if nav == "addresses" %} aria-current="page"{% endif %}><span>{% translate "Addresses" %}</span></a>
+  <a href="{% url 'storefront:account_orders' %}"{% if nav == "orders" %} aria-current="page"{% endif %}><span>{% translate "My orders" %}</span></a>
+  <a href="{% url 'storefront:wishlist' %}"><span>{% translate "Wishlist" %}</span></a>
+  <a href="{% url 'storefront:account_settings' %}"{% if nav == "settings" %} aria-current="page"{% endif %}><span>{% translate "Settings" %}</span></a>
+</nav>

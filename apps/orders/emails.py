@@ -9,10 +9,11 @@ from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 from django.utils import timezone, translation
 
 from apps.accounts.models import Role, User
+from apps.core.privacy import ERASED_DOMAIN
 from apps.notify import selectors as notify_selectors
 from apps.notify.models import Channel
 from apps.notify.services import notify
@@ -40,6 +41,14 @@ def _absolute(name: str, language: str, args: list[str] | None = None) -> str:
     with translation.override(language):
         path = reverse(f"storefront:{name}", args=args)
     return f"{settings.SITE_URL.rstrip('/')}{path}"
+
+
+def account_url(language: str) -> str:
+    """The customer's account home; the shop home while the account pages do not exist."""
+    try:
+        return _absolute("account", language)
+    except NoReverseMatch:
+        return settings.SITE_URL.rstrip("/") + "/"
 
 
 def _tracking_url(order: Order, raw_token: str) -> str:
@@ -71,7 +80,8 @@ def _base_context(order: Order) -> dict[str, Any]:
 
 
 def _email_of(order: Order) -> str:
-    return (order.email or "").strip().lower()
+    email = (order.email or "").strip().lower()
+    return "" if email.endswith(ERASED_DOMAIN) else email
 
 
 def _queue(order: Order, template: str, context: dict[str, Any], dedupe_key: str) -> None:
@@ -173,6 +183,10 @@ def on_event(order: Order, event: OrderEvent) -> None:
     if kind == "deposit_received":
         raw = _fresh_token(order)
         order_placed(order, raw, dedupe_key=f"order-{order.pk}-{kind}-{event.pk}", cap=False)
+        return
+    if kind == "cancel_requested":
+        # customer-initiated, so it is answered even when `_told` would keep the order silent (R12)
+        _queue(order, "order_cancel_requested", _base_context(order), f"order-{order.pk}-{kind}")
         return
     template = LIFECYCLE_TEMPLATES.get(kind)
     if template is None or not _told(order):

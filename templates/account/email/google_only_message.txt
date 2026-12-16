@@ -1,0 +1,21 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao{% if user.full_name %} {{ user.full_name }}{% endif %},
+
+hai chiesto di reimpostare la password del tuo account NR Gift Shop, ma questo account non ha una password: accedi con Google.
+
+Apri la pagina di accesso e tocca "Continua con Google":
+
+{{ login_url }}
+
+Se non hai fatto tu la richiesta, puoi ignorare questo messaggio.
+
+Messaggio automatico di NR Gift Shop.{% if SITE_URL %} {{ SITE_URL }}{% endif %}{% else %}Hello{% if user.full_name %} {{ user.full_name }}{% endif %},
+
+you asked to reset the password of your NR Gift Shop account, but this account has no password: you log in with Google.
+
+Open the login page and tap "Continue with Google":
+
+{{ login_url }}
+
+If you did not ask for this, you can ignore this message.
+
+Automatic message from NR Gift Shop.{% if SITE_URL %} {{ SITE_URL }}{% endif %}{% endif %}{% endautoescape %}

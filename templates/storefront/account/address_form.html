@@ -1,0 +1,21 @@
+{% extends "storefront/base.html" %}
+{% load i18n static %}
+{% block title %}{% if address_id %}{% translate "Edit address" %}{% else %}{% translate "New address" %}{% endif %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}account{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/account.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap acct">
+  <div class="page-head">
+    <div class="crumbs"><a href="{% url 'storefront:account' %}">{% translate "My account" %}</a><span>/</span><a href="{% url 'storefront:account_addresses' %}">{% translate "Addresses" %}</a><span>/</span><span>{% if address_id %}{% translate "Edit" %}{% else %}{% translate "New" %}{% endif %}</span></div>
+    <h1>{% if address_id %}{% translate "Edit address" %}{% else %}{% translate "New address" %}{% endif %}</h1>
+  </div>
+  <form class="acct-card acct-form" method="post" action="{% if address_id %}{% url 'storefront:account_address_edit' address_id %}{% else %}{% url 'storefront:account_address_new' %}{% endif %}" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<p class="cbanner err" role="alert">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</p>{% endif %}
+    {% include "storefront/account/_address_fields.html" with with_label=True with_extras=True %}
+    <label class="chk" for="{{ form.make_default.id_for_label }}">{{ form.make_default }}<span>{% translate "Use as my default address" %}</span></label>
+    <button class="btn btn-red btn-block" type="submit">{% translate "Save address" %}</button>
+    <a class="btn btn-line btn-block" href="{% url 'storefront:account_addresses' %}">{% translate "Cancel" %}</a>
+  </form>
+</div>
+{% endblock %}

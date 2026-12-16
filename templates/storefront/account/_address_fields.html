@@ -1,0 +1,13 @@
+{% load i18n %}
+{% if with_label %}{% translate "Label (for example Home)" as l_label %}{% include "storefront/account/_field.html" with f=form.label label=l_label %}{% endif %}
+{% translate "Recipient" as l_recipient %}{% include "storefront/account/_field.html" with f=form.recipient_name label=l_recipient %}
+{% translate "Street and number" as l_street %}{% include "storefront/account/_field.html" with f=form.street label=l_street %}
+<div class="acct-pair">
+  {% translate "CAP" as l_cap %}{% include "storefront/account/_field.html" with f=form.cap label=l_cap %}
+  {% translate "Province" as l_prov %}{% translate "e.g. FI" as h_prov %}{% include "storefront/account/_field.html" with f=form.province label=l_prov hint=h_prov %}
+</div>
+{% translate "City" as l_city %}{% include "storefront/account/_field.html" with f=form.city label=l_city %}
+{% if with_extras %}
+{% translate "Phone for the courier (optional)" as l_phone %}{% include "storefront/account/_field.html" with f=form.phone label=l_phone %}
+{% translate "Delivery notes (optional)" as l_notes %}{% include "storefront/account/_field.html" with f=form.notes label=l_notes %}
+{% endif %}

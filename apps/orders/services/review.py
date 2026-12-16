@@ -2,10 +2,15 @@
 blocked. Only the owner clears it, and clearing it never writes money (V14)."""
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils.translation import gettext_noop
 
+from apps.accounts.models import CustomerProfile, Role, User
+from apps.accounts.services import revoke_verified
+
 from ..errors import Msg, ValidationFailed
-from ..models import Order
+from ..models import Channel, Order, OrderStatus
+from ..selectors import balance
 from ._common import (
     SYSTEM,
     Actor,
@@ -65,3 +70,52 @@ def clear_review(order: Order | int, *, actor: Actor, reason: str) -> Order:
         log(who, "order.review_cleared", locked, {})
         try_auto_confirm(locked)
         return locked
+
+
+def _placed_by_holder(order: Order) -> bool:
+    """The account holder placed it: online while logged in, or in person at the counter."""
+    return order.placed_while_logged_in or order.channel == Channel.STORE
+
+
+def _has_own_basis(user_id: int, exclude_pk: int) -> bool:
+    """True when the customer completed a paid order of their own besides `exclude_pk`, so their
+    Verified does not rest on guest orders that were linked to the account later."""
+    own = (
+        Order.objects.filter(
+            Q(placed_while_logged_in=True) | Q(channel=Channel.STORE),
+            user_id=user_id,
+            status__in=(OrderStatus.DELIVERED, OrderStatus.PARTIALLY_RETURNED),
+        )
+        .exclude(pk=exclude_pk)
+        .order_by("-pk")[:50]
+    )
+    return any(balance(o).paid > 0 for o in own)
+
+
+def revoke_verified_or_flag(order: Order, cause: str) -> None:
+    """A refusal or a reversal takes Verified away (O15), with one exception (M1, round 2).
+
+    A guest order that was linked to the account later may have been placed by anyone who typed
+    the email. When the customer also completed a paid order of their own, Verified stays, the
+    order is flagged, and the owners get their own alert (the flag may already be set by a
+    PayPal risk, which keeps its first reason). Without such an order Verified rests only on
+    linked orders and is taken away, so the account holder cannot keep it through a guest order
+    of their own. Staff accounts are never touched (no profile is created for them)."""
+    if order.user_id is None:
+        return
+    user = User.objects.filter(pk=order.user_id).first()
+    if user is None or user.role != Role.CUSTOMER:
+        return
+    if _placed_by_holder(order) or not _has_own_basis(user.pk, order.pk):
+        revoke_verified(user, cause)
+        return
+    if not CustomerProfile.objects.filter(user_id=user.pk, verified=True).exists():
+        return
+    flag_review(order, f"{cause} on a linked guest order: check Verified by hand")
+    alert_owners(
+        f"order-{order.pk}-verified-check",
+        "Check a Verified customer",
+        f"Order {order.number}: {cause} on a guest order that was linked to a Verified customer "
+        "later. Verified was kept because the customer has completed orders of their own. "
+        "Check whether the customer placed this order.",
+    )

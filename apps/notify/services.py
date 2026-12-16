@@ -10,6 +10,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.models import Language, Role, User
+from apps.core.privacy import ERASED_DOMAIN
 from integrations.mail import MailError, get_mail_client
 from integrations.telegram import TelegramError, Update, get_telegram_client
 
@@ -58,6 +59,9 @@ def notify(
         to_address = user.email if user else settings.OWNER_ALERT_EMAIL
     if not to_address:
         raise ValueError("notify() needs a recipient (user, to_address or OWNER_ALERT_EMAIL)")
+    if channel == Channel.EMAIL and to_address.strip().lower().endswith(ERASED_DOMAIN):
+        logger.info("notify skipped: erased address (template=%s)", template)  # R15
+        return None
     row = NotificationOutbox(
         channel=channel,
         to_user=user,

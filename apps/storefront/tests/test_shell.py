@@ -90,7 +90,7 @@ def test_context_processor_is_lazy(django_assert_num_queries):
     with django_assert_num_queries(0):
         sf = storefront(RequestFactory().get("/it/"))["sf"]
         assert sf.cart_enabled is False
-        assert sf.account_enabled is False
+        assert sf.account_enabled is True  # test settings switch customer accounts on
         assert sf.offers_active is False
 
 

@@ -16,4 +16,5 @@
         {% endslot %}
     {% endelement %}
     <p class="p-forgot"><a class="btn btn-link" href="{% url 'account_reset_password' %}">{% trans "Forgot password?" %}</a></p>
+    {% if sf.account_enabled %}<p class="p-forgot"><a class="btn btn-link" href="{% url 'storefront:login' %}">{% trans "Are you a customer? Log in to the shop" %}</a></p>{% endif %}
 {% endblock content %}

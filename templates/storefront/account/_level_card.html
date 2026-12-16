@@ -1,0 +1,25 @@
+{% load i18n %}
+{% if overview.missing %}
+<section class="acct-card acct-prompt" aria-labelledby="h-prompt">
+  <h2 id="h-prompt">{% translate "Complete your profile" %}</h2>
+  <p>{% translate "To order with your account we still need:" %}</p>
+  <ul class="acct-missing">
+    {% for m in overview.missing %}<li>{% if m == "name" %}{% translate "your name" %}{% elif m == "phone" %}{% translate "your mobile number" %}{% else %}{% translate "a delivery address" %}{% endif %}</li>{% endfor %}
+  </ul>
+  <a class="btn btn-red btn-block" href="{% url 'storefront:account_profile' %}">{% translate "Complete my profile" %}</a>
+</section>
+{% elif overview.verified %}
+<section class="acct-card acct-level verified" aria-labelledby="h-level">
+  <p class="acct-badge" id="h-level">{% translate "Verified customer" %}</p>
+  <p>{% translate "You are a verified customer ✔ — you can now order without a deposit and pay on delivery" %}</p>
+</section>
+{% else %}
+<section class="acct-card acct-level" aria-labelledby="h-level">
+  <p class="acct-badge" id="h-level">{% translate "Registered customer" %}</p>
+  {% if overview.verified_revoked %}
+  <p>{% translate "Pay on delivery is not available for your account. Please contact us." %} <a href="{% url 'storefront:contact' %}">{% translate "Contact us" %}</a></p>
+  {% else %}
+  <p class="muted">{% translate "After your first paid delivery you become a verified customer and can pay on delivery." %}</p>
+  {% endif %}
+</section>
+{% endif %}

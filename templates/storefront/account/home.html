@@ -1,0 +1,37 @@
+{% extends "storefront/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "My account" %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}account{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/account.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap acct">
+  <div class="page-head acct-head">
+    <span class="acct-avatar" aria-hidden="true">{{ request.user.full_name|default:request.user.email|slice:":1"|upper }}</span>
+    <div>
+      <h1>{% if request.user.full_name %}{% blocktranslate with name=request.user.full_name %}Hello, {{ name }}{% endblocktranslate %}{% else %}{% translate "Hello" %}{% endif %}</h1>
+      <p class="muted acct-email">{{ request.user.email }}</p>
+    </div>
+  </div>
+  {% if welcome %}<p class="acct-msg success" role="status">{% translate "Welcome! Your account is ready." %}</p>{% endif %}
+  {% include "storefront/account/_level_card.html" %}
+  <section class="acct-card" aria-labelledby="h-recent">
+    <h2 id="h-recent">{% translate "Recent orders" %}</h2>
+    {% if recent %}
+    <ul class="acct-orders">
+      {% for r in recent %}
+      <li><a class="acct-order" href="{% url 'storefront:order' r.number %}"><b class="co-num">{{ r.number }}</b><span class="muted">{{ r.created_at|date:"d/m/Y" }}</span><span class="acct-total">{{ r.total|money }}</span></a></li>
+      {% endfor %}
+    </ul>
+    <a class="btn btn-line btn-block" href="{% url 'storefront:account_orders' %}">{% translate "All my orders" %}</a>
+    {% else %}
+    <p class="muted">{% translate "No orders yet." %}</p>
+    <a class="btn btn-red btn-block" href="{% url 'storefront:shop' %}">{% translate "Start shopping" %}</a>
+    {% endif %}
+  </section>
+  {% include "storefront/account/_nav.html" %}
+  <form method="post" action="{% url 'account_logout' %}" class="acct-logout">
+    {% csrf_token %}
+    <button class="btn btn-line btn-block" type="submit">{% translate "Log out" %}</button>
+  </form>
+</div>
+{% endblock %}

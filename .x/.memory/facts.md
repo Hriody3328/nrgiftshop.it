@@ -2,6 +2,15 @@
 
 Conventions, gotchas and decisions learned while working. One bullet each, newest first.
 
+- 2026-12-16: Agents running pytest in parallel must each get their own `TEST_DB_NAME`: two runs sharing one test DB break the `transaction=True` tests (`test_races`, `assert not self._finalizers`). Run the final full suite alone (about 8.5 min on a quiet machine, 20+ min when loaded).
+- 2026-12-16: Storefront `templates/storefront/base.html` renders Django messages once (`ul.flash-msgs`, `role="status"`); page templates must not include messages again.
+- 2026-12-16: Google OIDC (checked 2026-12-16): `prompt` is documented only as none|consent|select_account (no `login`), `max_age` is not documented, `auth_time` comes only when requested through `claims`. allauth keeps neither `auth_params` nor `action` in the OAuth state (they come from the query string).
+- 2026-12-16: allauth 65.23.1: `clean_username(None)` raises TypeError, so customer sign-up sets `username=""` in `populate_user` and None in `save_user`; `{% provider_login_url %}` raises when no Google app is configured (guard with `GOOGLE_OAUTH_CONFIGURED`).
+- 2026-12-16: Tests that need orders AND payments (or several upper apps) live in `apps/payments/tests/` (import-linter layers also cover tests).
+- 2026-12-16: e2e customer (plan-007): `.x/.tmp/seed_customer.py` seeds `e2e-customer@example.it` / `E2e-Customer-Pass-12345` (+ owner `E2e-Owner-Pass-12345`); pass `E2E_CUSTOMER_EMAIL/PASSWORD` to pytest. Lighthouse with a customer session: `.x/.tmp/lh/login_customer.py <out.json>` then `--extra-headers=<out.json>`.
+- 2026-12-16: The e2e settings have PayPal configured (dummy keys, fake client): an A order ends on "Ordine ricevuto" with the pay section. The "Pagamento non ancora disponibile" page is only covered by unit tests.
+- 2026-12-16: A PostToolUse formatter hook runs ruff after each edit and deletes an import that is not used yet: add an import and its first use in the same edit.
+
 - 2026-12-16: Any page with a POST form must send `Referrer-Policy: same-origin` (header AND `<meta name="referrer">`), never `no-referrer`: browsers then post `Origin: null` and Django CSRF answers 403. The Django test client sends no Origin, so only a real-browser e2e catches it (hit twice: plan-005 storefront, plan-006 portal QR collect).
 - 2026-12-16: sentry-sdk is 3.x: `send_default_pii` no longer exists and an unknown `init()` option is a TypeError at start-up. Privacy is set with `data_collection=` (`config/logging_filters.SENTRY_DATA_COLLECTION`); `tests: test_prod_starts_with_sentry_on`.
 - 2026-12-16: This PC has no `uv` on PATH: use `.venv/Scripts/python -m pytest`, `.venv/Scripts/ruff|mypy|lint-imports`. A scratch uv for `uv lock` is in `.x/.tmp/uvtool/bin/uv.exe`; polib for .po/.mo in `.x/.tmp/pylib`.

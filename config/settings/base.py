@@ -20,6 +20,8 @@ INSTALLED_APPS = [
     "allauth",
     "allauth.account",
     "allauth.mfa",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
     # Project apps. Layers: core, audit, accounts, shop, notify, catalogue, stock, orders, portal.
     "apps.core",
     "apps.audit",
@@ -46,6 +48,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "apps.accounts.middleware.PortalLanguageMiddleware",
+    "apps.accounts.middleware.SessionPolicyMiddleware",
+    "apps.accounts.middleware.CustomerAuthGuardMiddleware",
     "apps.portal.middleware.PageStateMiddleware",
     "apps.audit.middleware.AuditContextMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -69,6 +73,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.storefront.context_processors.storefront",
+                "apps.accounts.context_processors.auth_layout",
             ],
         },
     },
@@ -155,7 +160,38 @@ ACCOUNT_REAUTHENTICATION_METHODS = ("password", "mfa")
 ACCOUNT_RATE_LIMITS = {
     "login": "30/m/ip",
     "login_failed": "10/m/ip,5/5m/key",
+    "reset_password": "20/m/ip,1/m/key",  # one reset mail per minute per address
 }
+ACCOUNT_USER_DISPLAY = "apps.accounts.adapters.user_display"  # no "user#12" in the login message
+
+# --- Customer accounts (plan-007) ---------------------------------------
+# Google sign-in is for customers only. The APP entry exists only when both keys are set; without
+# it allauth cannot find the app (500), so config/urls.py answers 404 for /accounts/google/.
+GOOGLE_OAUTH_CLIENT_ID = env.str("GOOGLE_OAUTH_CLIENT_ID", default="").strip()
+GOOGLE_OAUTH_CLIENT_SECRET = env.str("GOOGLE_OAUTH_CLIENT_SECRET", default="").strip()
+GOOGLE_OAUTH_CONFIGURED = bool(GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET)
+_google: dict[str, object] = {
+    "SCOPE": ["profile", "email"],
+    "AUTH_PARAMS": {"access_type": "online"},
+    "OAUTH_PKCE_ENABLED": True,
+}
+if GOOGLE_OAUTH_CONFIGURED:
+    _google["APP"] = {
+        "client_id": GOOGLE_OAUTH_CLIENT_ID,
+        "secret": GOOGLE_OAUTH_CLIENT_SECRET,
+        "key": "",
+    }
+SOCIALACCOUNT_PROVIDERS = {"google": _google}
+SOCIALACCOUNT_STORE_TOKENS = False
+SOCIALACCOUNT_LOGIN_ON_GET = False  # login starts by POST (CSRF)
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = False  # we connect explicitly, customers only (social.py)
+SOCIALACCOUNT_ADAPTER = "apps.accounts.social.CustomerSocialAdapter"
+CUSTOMER_ACCOUNTS_ENABLED = env.bool("CUSTOMER_ACCOUNTS_ENABLED", default=False)
+CUSTOMER_SIGNUP_OPEN = env.bool("CUSTOMER_SIGNUP_OPEN", default=True)
+CUSTOMER_SESSION_AGE = int(timedelta(days=7).total_seconds())  # idle; staff keep 12 h
+CUSTOMER_REAUTH_SECONDS = 300
+CUSTOMER_HOME_URL_NAME = "storefront:account"
+
 # Number of reverse proxies we control (Caddy = 1 in prod). 0 = ignore X-Forwarded-For.
 ALLAUTH_TRUSTED_PROXY_COUNT = env.int("ALLAUTH_TRUSTED_PROXY_COUNT", default=0)
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]

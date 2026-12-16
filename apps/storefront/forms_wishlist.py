@@ -28,3 +28,39 @@ class WishlistQueryForm(forms.Form):
                 if len(out) == MAX_IDS:
                     break
         return out
+
+
+def _is_id(value: object) -> bool:
+    """A positive JSON integer (booleans are not ids)."""
+    return isinstance(value, int) and not isinstance(value, bool) and 0 < value < 10**18
+
+
+class WishlistSyncForm(forms.Form):
+    """JSON body of `wishlist_sync` POST: `{"ids": [...]}`, newest first, at most MAX_IDS."""
+
+    ids = forms.Field(required=False)  # raw JSON value, checked in clean_*
+
+    def clean_ids(self) -> list[int]:
+        ids = self.cleaned_data["ids"]
+        if not isinstance(ids, list) or len(ids) > MAX_IDS or not all(_is_id(i) for i in ids):
+            raise forms.ValidationError("invalid ids")
+        return list(ids)
+
+
+class WishlistItemForm(forms.Form):
+    """JSON body of `wishlist_items` POST: `{"product_id": n, "on": bool}`."""
+
+    product_id = forms.Field(required=False)  # raw JSON value, checked in clean_*
+    on = forms.Field(required=False)  # raw JSON value, checked in clean_*
+
+    def clean_product_id(self) -> int:
+        value = self.cleaned_data["product_id"]
+        if not _is_id(value):
+            raise forms.ValidationError("invalid product_id")
+        return int(value)
+
+    def clean_on(self) -> bool:
+        value = self.cleaned_data["on"]
+        if not isinstance(value, bool):
+            raise forms.ValidationError("invalid on")
+        return value

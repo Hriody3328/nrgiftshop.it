@@ -1,0 +1,57 @@
+{% extends "storefront/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Settings" %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}account{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/account.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap acct">
+  <div class="page-head">
+    <div class="crumbs"><a href="{% url 'storefront:account' %}">{% translate "My account" %}</a><span>/</span><span>{% translate "Settings" %}</span></div>
+    <h1>{% translate "Settings" %}</h1>
+  </div>
+  <section class="acct-card" aria-labelledby="h-login">
+    <h2 id="h-login">{% translate "Login methods" %}</h2>
+    <p class="acct-row"><span>Google</span><span class="muted">{% if google_connected %}✔ {% translate "Connected" %}{% else %}{% translate "Not connected" %}{% endif %}</span></p>
+    <p class="muted acct-email">{{ request.user.email }}</p>
+    <p class="acct-row"><span>{% translate "Password" %}</span><span class="muted">{% if has_password %}{% translate "Set" %}{% else %}{% translate "Not set" %}{% endif %}</span></p>
+    {% if has_password %}
+    <a class="btn btn-line btn-block" href="{% url 'account_change_password' %}">{% translate "Change password" %}</a>
+    {% else %}
+    <a class="btn btn-line btn-block" href="{% url 'account_set_password' %}">{% translate "Set a password" %}</a>
+    {% endif %}
+  </section>
+  <section class="acct-card" aria-labelledby="h-lang">
+    <h2 id="h-lang">{% translate "Language" %}</h2>
+    <p class="muted">{% translate "Used for our emails and as your default site language." %}</p>
+    <form method="post" action="{% url 'storefront:account_language' %}">
+      {% csrf_token %}
+      <label class="acct-radio" for="lang-it"><input id="lang-it" type="radio" name="language" value="it"{% if request.user.language == "it" %} checked{% endif %}><span>Italiano</span></label>
+      <label class="acct-radio" for="lang-en"><input id="lang-en" type="radio" name="language" value="en"{% if request.user.language == "en" %} checked{% endif %}><span>English</span></label>
+      <button class="btn btn-line btn-block" type="submit">{% translate "Save language" %}</button>
+    </form>
+  </section>
+  <section class="acct-card" aria-labelledby="h-news">
+    <h2 id="h-news">{% translate "Newsletter" %}</h2>
+    <form method="post" action="{% url 'storefront:account_newsletter' %}">
+      {% csrf_token %}
+      <label class="chk" for="news-on"><input id="news-on" type="checkbox" name="on"{% if newsletter %} checked{% endif %}><span>{% translate "Send me news and offers by email" %}</span></label>
+      <button class="btn btn-line btn-block" type="submit">{% translate "Save" %}</button>
+    </form>
+  </section>
+  <section class="acct-card" aria-labelledby="h-dev">
+    <h2 id="h-dev">{% translate "Devices" %}</h2>
+    <details class="acct-confirm">
+      <summary>{% translate "Log out of all devices" %}</summary>
+      <p class="muted">{% translate "You will be logged out here too and will need to log in again everywhere." %}</p>
+      <form method="post" action="{% url 'storefront:account_signout_all' %}">{% csrf_token %}<button class="btn btn-line btn-danger-line btn-block" type="submit">{% translate "Log out of all devices" %}</button></form>
+    </details>
+  </section>
+  <section class="acct-card" aria-labelledby="h-priv">
+    <h2 id="h-priv">{% translate "Privacy" %}</h2>
+    <nav class="acct-nav acct-nav-flat" aria-label="{% translate 'Privacy' %}">
+      <a href="{% url 'storefront:account_export' %}"><span>{% translate "Download my data" %}</span></a>
+      <a href="{% url 'storefront:account_delete' %}"><span>{% translate "Delete my account" %}</span></a>
+    </nav>
+  </section>
+</div>
+{% endblock %}

@@ -8,6 +8,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
+from apps.accounts.models import Address as SavedAddress
 from apps.accounts.models import CustomerProfile, User
 from apps.accounts.selectors import customer_level
 from apps.catalogue.models import Product, Variant
@@ -62,6 +63,16 @@ def make_customer(*, verified: bool = False, registered: bool = True) -> User:
         user.full_name = "Maria Rossi"
         user.save(update_fields=["full_name"])
         CustomerProfile.objects.update_or_create(user=user, defaults={"phone": "+39 333 1234567"})
+        # Registered needs a saved address too (plan-007).
+        SavedAddress.objects.create(
+            user=user,
+            recipient_name="Maria Rossi",
+            street="Via Roma 1",
+            cap="50100",
+            city="Firenze",
+            province="FI",
+            is_default=True,
+        )
     if verified:
         from apps.accounts.actors import SYSTEM
         from apps.accounts.services import grant_verified

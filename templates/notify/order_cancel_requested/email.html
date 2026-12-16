@@ -1,0 +1,7 @@
+{% extends "emails/base.html" %}
+{% block title %}{% if LANGUAGE_CODE == "it" %}Richiesta di annullamento ricevuta{% else %}Cancellation request received{% endif %}{% endblock %}
+{% block content %}
+<h2>{% if LANGUAGE_CODE == "it" %}Richiesta di annullamento ricevuta{% else %}Cancellation request received{% endif %}</h2>
+<p>{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}</p>
+<p>{% if LANGUAGE_CODE == "it" %}Abbiamo ricevuto la tua richiesta di annullare l'ordine {{ number }}. Il nostro team la esaminerà e ti scriveremo. Fino ad allora l'ordine resta invariato.{% else %}We received your request to cancel order {{ number }}. Our team will review it and get back to you. Until then the order stays as it is.{% endif %}</p>
+{% endblock %}

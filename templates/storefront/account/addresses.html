@@ -1,0 +1,40 @@
+{% extends "storefront/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Addresses" %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}account{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/account.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap acct">
+  <div class="page-head">
+    <div class="crumbs"><a href="{% url 'storefront:account' %}">{% translate "My account" %}</a><span>/</span><span>{% translate "Addresses" %}</span></div>
+    <h1>{% translate "Addresses" %}</h1>
+  </div>
+  {% if addresses %}
+  <ul class="acct-addrs">
+    {% for a in addresses %}
+    <li class="acct-card acct-addr">
+      <p class="acct-addr-head"><b>{{ a.label|default:a.recipient_name }}</b>{% if a.is_default %} <span class="acct-badge">{% translate "Default" %}</span>{% endif %}</p>
+      <p>{{ a.recipient_name }}<br>{{ a.street }}<br>{{ a.cap }} {{ a.city }} ({{ a.province }}){% if a.phone %}<br>{{ a.phone }}{% endif %}</p>
+      <div class="acct-actions">
+        <a class="btn btn-line" href="{% url 'storefront:account_address_edit' a.pk %}">{% translate "Edit" %}</a>
+        {% if not a.is_default %}
+        <form method="post" action="{% url 'storefront:account_address_default' a.pk %}">{% csrf_token %}<button class="btn btn-line" type="submit">{% translate "Make default" %}</button></form>
+        {% endif %}
+        {% if addresses|length > 1 %}
+        <form method="post" action="{% url 'storefront:account_address_delete' a.pk %}">{% csrf_token %}<button class="btn btn-line btn-danger-line" type="submit">{% translate "Delete" %}</button></form>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <section class="acct-card"><p class="muted">{% translate "You have no saved address yet." %}</p></section>
+  {% endif %}
+  {% if at_limit %}
+  <p class="muted">{% blocktranslate with n=limit %}You can save up to {{ n }} addresses. Delete one to add another.{% endblocktranslate %}</p>
+  {% else %}
+  <a class="btn btn-red btn-block" href="{% url 'storefront:account_address_new' %}">{% if addresses %}{% translate "Add address" %}{% else %}{% translate "Add your first address" %}{% endif %}</a>
+  {% endif %}
+  {% include "storefront/account/_nav.html" with nav="addresses" %}
+</div>
+{% endblock %}

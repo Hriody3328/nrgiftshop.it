@@ -726,6 +726,14 @@ def test_auth_pages_render_in_the_portal_layout(client, owner, staff):
     from allauth.account.utils import user_pk_to_url_str
 
     key = f"{user_pk_to_url_str(staff)}-{default_token_generator.make_token(staff)}"
+    # Plan-007 section 2.3: anonymous visitors on the staff login and 2FA get the portal layout ...
+    for url in ["/accounts/login/", "/accounts/2fa/"]:
+        response = client.get(url, follow=True)
+        assert response.status_code == 200, url
+        html = response.content.decode()
+        assert "portal.css" in html and "<h1" in html, url
+        assert not INLINE_SCRIPT.search(html) and not STYLE_ATTR.search(html), url
+    # ... and on the reset pages the storefront one.
     anon = [
         "/accounts/password/reset/",
         "/accounts/password/reset/done/",
@@ -736,7 +744,8 @@ def test_auth_pages_render_in_the_portal_layout(client, owner, staff):
         response = client.get(url, follow=True)
         assert response.status_code == 200, url
         html = response.content.decode()
-        assert "portal.css" in html and "<h1" in html, url
+        assert "storefront/css/account.css" in html and "<h1" in html, url
+        assert "portal.css" not in html, url
         assert not INLINE_SCRIPT.search(html) and not STYLE_ATTR.search(html), url
     client.force_login(owner)
     html = client.get("/accounts/reauthenticate/").content.decode()

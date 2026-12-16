@@ -203,6 +203,7 @@ CUSTOMER_EVENTS = frozenset(
         "rejected",
         "delivery_refused",
         "deposit_received",
+        "cancel_requested",
     }
 )
 
@@ -243,8 +244,10 @@ def staff_order_view(order_id: int) -> OrderView | None:
     )
 
 
-def tracking_view(order: Order) -> dict[str, Any]:
-    """What the tracking page shows the customer: timeline, lines, money, the pickup PIN."""
+def tracking_view(order: Order, *, pin_allowed: bool = True) -> dict[str, Any]:
+    """What the tracking page shows the customer: timeline, lines, money, the pickup PIN.
+    `pin_allowed` is False for a viewer who only reaches a linked guest order through the account
+    link (L3): the PIN goes to the email link, not to whoever typed the email at checkout."""
     timeline = list(
         OrderEvent.objects.filter(order_id=order.pk, type__in=CUSTOMER_EVENTS)
         .order_by("at", "id")
@@ -257,7 +260,8 @@ def tracking_view(order: Order) -> dict[str, Any]:
         )
     )  # fmt: skip
     show_pin = (
-        order.delivery_method == "pickup"
+        pin_allowed
+        and order.delivery_method == "pickup"
         and order.status in (OrderStatus.NEW, OrderStatus.CONFIRMED, OrderStatus.READY_FOR_PICKUP)
         and order.pin_failures < settings.PICKUP_PIN_MAX_FAILURES
     )
@@ -284,7 +288,17 @@ def can_view(request: Any, order: Order) -> bool:
         and order.user_id == user.pk
     ):
         return True
+    return has_session_grant(request, order)
+
+
+def has_session_grant(request: Any, order: Order) -> bool:
+    """True when the session holds a live token grant for this order (the email link)."""
     session = getattr(request, "session", None)
     if session is None:
         return False
     return tokens.has_grant(session, order.pk, order.access_token_hash, order.token_expires_at)
+
+
+def may_see_pickup_pin(request: Any, order: Order) -> bool:
+    """L3: the account that placed the order, or any viewer holding the email-link grant."""
+    return order.placed_while_logged_in or has_session_grant(request, order)

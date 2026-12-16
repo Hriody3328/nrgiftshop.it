@@ -1,0 +1,43 @@
+{% load i18n shop_format %}
+{# Only the account that owns the order sees this block (plan-007 F11). #}
+{% if extras.address %}
+<section class="co-card" aria-labelledby="h-addr">
+  <h2 id="h-addr">{% translate "Delivery address" %}</h2>
+  <p class="acct-address">{{ extras.address.recipient }}<br>{{ extras.address.street }}<br>{{ extras.address.cap }} {{ extras.address.city }} ({{ extras.address.province }}){% if extras.address.phone %}<br>{{ extras.address.phone }}{% endif %}</p>
+  {% if extras.address.notes %}<p class="muted co-small">{{ extras.address.notes }}</p>{% endif %}
+</section>
+{% endif %}
+{% if extras.payments %}
+<section class="co-card" aria-labelledby="h-pays">
+  <h2 id="h-pays">{% translate "Payments" %}</h2>
+    {% include "storefront/orders/_payment_rows.html" with payments=extras.payments %}
+</section>
+{% endif %}
+<section class="co-card acct-actions-card" aria-labelledby="h-act">
+  <h2 id="h-act">{% translate "What you can do" %}</h2>
+  {% if cancel_error %}<p class="cbanner err" role="alert">{{ cancel_error }}</p>{% endif %}
+  <div class="acct-stack">
+    {% if sf.cart_enabled %}
+    <form method="post" action="{% url 'storefront:order_reorder' view.number %}">{% csrf_token %}<button class="btn btn-line btn-block" type="submit">{% translate "Order again" %}</button></form>
+    {% endif %}
+    <a class="btn btn-line btn-block" href="{% url 'storefront:order_receipt' view.number %}">{% translate "Receipt" %}</a>
+    <a class="btn btn-line btn-block" href="{{ contact_url }}">{% translate "Contact us" %}</a>
+    {% if extras.cancel_requested_at %}
+    <p class="muted co-small" role="status">{% translate "You asked to cancel this order. We will confirm by email." %}</p>
+    {% elif extras.can_request_cancel %}
+    <details class="acct-confirm"{% if cancel_open %} open{% endif %}>
+      <summary>{% translate "Request cancellation" %}</summary>
+      <form method="post" action="{% url 'storefront:order_cancel_request' view.number %}" novalidate>
+        {% csrf_token %}
+        <div class="f{% if cancel_form.reason.errors %} err{% endif %}">
+          <label for="id_reason">{% translate "Reason (optional)" %}</label>
+          <textarea id="id_reason" name="reason" rows="3" maxlength="300">{{ cancel_form.reason.value|default_if_none:'' }}</textarea>
+          {% if cancel_form.reason.errors %}<p class="fmsg" role="alert">{{ cancel_form.reason.errors.0 }}</p>{% endif %}
+        </div>
+        <p class="muted co-small">{% translate "We will review your request. The order stays as it is until we confirm." %}</p>
+        <button class="btn btn-line btn-danger-line btn-block" type="submit">{% translate "Send cancellation request" %}</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</section>

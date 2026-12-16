@@ -1,0 +1,15 @@
+{% load i18n %}{% if saved_addresses %}
+{% if form.saved_address.errors %}<p class="fmsg co-pick-err" role="alert">{{ form.saved_address.errors.0 }}</p>{% endif %}
+<div class="co-opts co-pick" role="radiogroup" aria-label="{% translate 'Saved addresses' %}">
+  {% for a in saved_addresses %}
+  <label class="co-opt co-addr" for="id_saved_{{ a.id }}">
+    <input type="radio" name="saved_address" id="id_saved_{{ a.id }}" value="{{ a.id }}" data-quote data-saved{% if a.checked %} checked{% endif %}>
+    <span><b>{% if a.label %}{{ a.label }}{% else %}{{ a.recipient }}{% endif %}</b><small>{{ a.recipient }}, {{ a.street }}</small><small>{{ a.cap }} {{ a.city }} ({{ a.province }})</small></span>
+  </label>
+  {% endfor %}
+  <label class="co-opt co-addr" for="id_saved_new">
+    <input type="radio" name="saved_address" id="id_saved_new" value="" data-quote data-saved{% if new_checked %} checked{% endif %}>
+    <span><b>{% translate "Use a new address" %}</b></span>
+  </label>
+</div>
+{% endif %}

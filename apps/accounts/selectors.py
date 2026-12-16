@@ -1,12 +1,14 @@
 import hashlib
+from dataclasses import dataclass
 from datetime import timedelta
 
-from django.db.models import Case, IntegerField, QuerySet, Value, When
+from allauth.account.models import EmailAddress
+from django.db.models import Case, Exists, IntegerField, OuterRef, QuerySet, Value, When
 from django.utils import timezone
 
 from apps.audit.models import ActivityLog
 
-from .models import CustomerProfile, Role, User
+from .models import Address, CustomerProfile, Role, User
 
 RESET_LINK_INTERVAL_SECONDS = 60
 
@@ -81,15 +83,127 @@ class CustomerLevel:
     VERIFIED = "verified"
 
 
+def _active_customer(user: User | None) -> bool:
+    return (
+        user is not None
+        and user.is_authenticated
+        and user.is_active
+        and user.role == Role.CUSTOMER
+        and user.erased_at is None
+    )
+
+
+def _profile_row(user: User) -> tuple[CustomerProfile | None, bool]:
+    """(profile or None, has at least one address): two queries at most."""
+    profile = (
+        CustomerProfile.objects.filter(user_id=user.pk)
+        .annotate(has_address=Exists(Address.objects.filter(user_id=OuterRef("user_id"))))
+        .first()
+    )
+    if profile is None:
+        return None, False
+    return profile, bool(getattr(profile, "has_address", False))
+
+
+def profile_status(user: User | None) -> tuple[str, tuple[str, ...], bool]:
+    """(level, missing items in order name/phone/address, verified).
+
+    A customer who is not Registered yet is a guest here; staff and anonymous have nothing
+    missing to show (they get `("guest", (), False)`)."""
+    if user is None or not _active_customer(user):
+        return CustomerLevel.GUEST, (), False
+    profile, has_address = _profile_row(user)
+    missing: list[str] = []
+    if not user.full_name.strip():
+        missing.append("name")
+    if profile is None or not profile.phone.strip():
+        missing.append("phone")
+    if not has_address:
+        missing.append("address")
+    verified = bool(profile and profile.verified)
+    if missing:
+        return CustomerLevel.GUEST, tuple(missing), verified
+    return (CustomerLevel.VERIFIED if verified else CustomerLevel.REGISTERED), (), verified
+
+
 def customer_level(user: User | None) -> str:
     """guest / registered / verified. Anyone who is not a customer account is a guest here
-    (staff and owners buy as guests, V30). Registered = a name and a mobile on the profile
-    (plan-007 adds "at least one address")."""
-    if user is None or not user.is_authenticated or not user.is_active:
-        return CustomerLevel.GUEST
-    if user.role != Role.CUSTOMER:
-        return CustomerLevel.GUEST
-    profile = CustomerProfile.objects.filter(user_id=user.pk).first()
-    if profile is None or not user.full_name.strip() or not profile.phone.strip():
-        return CustomerLevel.GUEST
-    return CustomerLevel.VERIFIED if profile.verified else CustomerLevel.REGISTERED
+    (staff and owners buy as guests, V30). Registered = a name, a mobile and at least one
+    saved address (plan-007). At most two queries."""
+    return profile_status(user)[0]
+
+
+@dataclass(frozen=True)
+class CustomerOverview:
+    level: str
+    missing: tuple[str, ...]
+    verified: bool
+    address_count: int
+    verified_revoked: bool = False
+
+
+def customer_overview(user: User) -> CustomerOverview:
+    """What the account home needs. `verified_revoked`: Verified was taken away (F20), so the
+    card tells the customer pay on delivery is closed; one extra query, only when not verified."""
+    level, missing, verified = profile_status(user)
+    count = Address.objects.filter(user_id=user.pk).count()
+    revoked = (
+        not verified
+        and ActivityLog.objects.filter(
+            action="customer.verified_revoked", object_type="accounts.user", object_id=str(user.pk)
+        ).exists()
+    )
+    return CustomerOverview(level, missing, verified, count, revoked)
+
+
+def addresses_of(user_id: int) -> list[Address]:
+    """The customer's addresses, default first."""
+    return list(Address.objects.filter(user_id=user_id))
+
+
+def address_of(user_id: int, pk: int) -> Address | None:
+    """One address of this user; another user's id is the same as a missing one."""
+    return Address.objects.filter(user_id=user_id, pk=pk).first()
+
+
+@dataclass(frozen=True)
+class AddressSnapshot:
+    """The `Order.addr_*` values of one saved address."""
+
+    recipient: str
+    street: str
+    cap: str
+    city: str
+    province: str
+    phone: str
+    notes: str
+
+
+def address_snapshot(user_id: int, address_id: int) -> AddressSnapshot | None:
+    row = (
+        Address.objects.filter(user_id=user_id, pk=address_id)
+        .values("recipient_name", "street", "cap", "city", "province", "phone", "notes")
+        .first()
+    )
+    if row is None:
+        return None
+    return AddressSnapshot(
+        recipient=row["recipient_name"],
+        street=row["street"],
+        cap=row["cap"],
+        city=row["city"],
+        province=row["province"],
+        phone=row["phone"],
+        notes=row["notes"],
+    )
+
+
+def verified_login_email(user: User) -> str | None:
+    """The lower-case account email, only for an active, non-erased customer whose email is
+    a verified allauth address (S07)."""
+    if not _active_customer(user) or not user.email:
+        return None
+    ok = EmailAddress.objects.filter(
+        user_id=user.pk, email__iexact=user.email, verified=True
+    ).exists()
+    return user.email.lower() if ok else None

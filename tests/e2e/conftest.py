@@ -84,3 +84,40 @@ def make_page(browser: Browser, e2e_base_url: str, owner_credentials) -> Iterato
     yield _make
     for context in contexts:
         context.close()
+
+
+@pytest.fixture(scope="session")
+def customer_credentials() -> tuple[str, str]:
+    email = os.environ.get("E2E_CUSTOMER_EMAIL")
+    password = os.environ.get("E2E_CUSTOMER_PASSWORD")
+    if not email or not password:
+        pytest.skip("set E2E_CUSTOMER_EMAIL / E2E_CUSTOMER_PASSWORD (seed: create_demo_customer)")
+    return email, password
+
+
+@pytest.fixture
+def make_customer_page(browser: Browser, e2e_base_url: str, customer_credentials) -> Iterator:
+    """Factory: a page logged in as the demo customer through the SHOP password form."""
+    contexts: list[BrowserContext] = []
+
+    def _make(width: int, height: int = 900) -> Page:
+        context = browser.new_context(
+            viewport={"width": width, "height": height},
+            has_touch=width < 768,
+            is_mobile=width < 768,
+        )
+        contexts.append(context)
+        page = context.new_page()
+        page.goto(f"{e2e_base_url}/it/accedi/", wait_until="networkidle")
+        if page.locator("details.auth-email[open]").count() == 0:
+            page.locator("details.auth-email > summary").click()
+        page.fill("#id_login", customer_credentials[0])
+        page.fill("#id_password", customer_credentials[1])
+        with page.expect_navigation():
+            page.locator("details.auth-email form button[type='submit']").click()
+        assert "/accedi/" not in page.url, f"customer login failed: {page.url}"
+        return page
+
+    yield _make
+    for context in contexts:
+        context.close()

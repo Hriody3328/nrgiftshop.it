@@ -1,0 +1,43 @@
+{% extends "storefront/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Delete my account" %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}account{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/account.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap acct">
+  <div class="page-head">
+    <div class="crumbs"><a href="{% url 'storefront:account' %}">{% translate "My account" %}</a><span>/</span><a href="{% url 'storefront:account_settings' %}">{% translate "Settings" %}</a><span>/</span><span>{% translate "Delete my account" %}</span></div>
+    <h1>{% translate "Delete my account" %}</h1>
+  </div>
+  {% if blockers %}
+  <section class="acct-card" aria-labelledby="h-block">
+    <h2 id="h-block">{% translate "We cannot delete your account yet" %}</h2>
+    <ul class="acct-blockers">
+      {% for b in blockers %}<li><b>{{ b.what }}</b><span class="muted">{{ b.todo }}</span></li>{% endfor %}
+    </ul>
+    <a class="btn btn-line btn-block" href="{% url 'storefront:contact' %}">{% translate "Contact us" %}</a>
+  </section>
+  {% else %}
+  <section class="acct-card">
+    <h2>{% translate "What will be deleted" %}</h2>
+    <ul class="acct-list">
+      <li>{% translate "Your name, email, mobile number and saved addresses" %}</li>
+      <li>{% translate "Your login, wishlist and newsletter choice" %}</li>
+      <li>{% translate "Names, phone numbers and addresses on your past orders" %}</li>
+    </ul>
+    <h2>{% translate "What we must keep" %}</h2>
+    <ul class="acct-list">
+      <li>{% translate "The items, amounts and dates of your orders, without your personal details (accounting and tax rules)" %}</li>
+    </ul>
+    <form method="post" action="{% url 'storefront:account_delete' %}" novalidate>
+      {% csrf_token %}
+      <div class="f{% if form.understand.errors %} err{% endif %}">
+        <label class="chk" for="{{ form.understand.id_for_label }}">{{ form.understand }}<span>{% translate "I understand that this cannot be undone" %}</span></label>
+        {% if form.understand.errors %}<p class="fmsg" role="alert">{% translate "Please tick the box to continue." %}</p>{% endif %}
+      </div>
+      <button class="btn btn-danger btn-block" type="submit">{% translate "Delete my account" %}</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -18,6 +18,7 @@ PUBLIC_PAGES = [
     "/it/",
     "/en/",
     "/accounts/login/",
+    "/it/accedi/",
     "/it/negozio/",
     "/it/negozio/?cat=box-regalo&sort=price",
     # no seeded product has options; the product with variants is checked in test_storefront_ui.py

@@ -1,0 +1,1 @@
+{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Sei un cliente verificato{% else %}You are now Verified{% endif %}{% endautoescape %}

@@ -7,10 +7,13 @@ class PaymentsConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
+        from apps.accounts import privacy
         from apps.orders import hooks as orders_hooks
 
         from . import checks, emails, hooks
+        from .privacy import PaymentsSection
 
+        privacy.register_section(PaymentsSection())
         orders_hooks.register_has_payment_in_flight(hooks.has_payment_in_flight)
         orders_hooks.register_void_open_attempts(hooks.void_open_attempts)
         orders_hooks.register_on_event(emails.on_event)

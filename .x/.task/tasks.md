@@ -12,6 +12,16 @@
 - [ ] Owner: confirm Italian wording (Acconto vs caparra, "Togli" for Clear, "Storno", tu-form in the portal)
 - [ ] BRD 02 §7 still mentions a "PDF receipt" (plan-006 decided no PDF): align the BRD
 - [ ] plan-006 follow-ups: .x/.ai-suggest-me/plan-006-followups.md (webhook verify cap / local signature check, session_hash, fake fee/net, Lighthouse footer h5 + chip contrast)
+- [x] plan-007 v1.0 written by architect (2026-12-16), saved to docs/plan-007/plan.md
+- [x] plan-007: adversarial review done, R1–R26 folded in (v1.1, 2026-12-16)
+- [x] plan-007: owner approved with every default Q1–Q7 (2026-12-16)
+- [ ] Owner: Google Cloud OAuth web client + consent screen; add GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, CUSTOMER_ACCOUNTS_ENABLED, CUSTOMER_SIGNUP_OPEN to .env.example / .env
+- [x] plan-007 built A1 W1 A2 O1 S3 P1 S1 S2 F0 I1; reviewer + security-auditor x2, fix rounds 1-2; unit 5073 passed (1 known .env.example fail); e2e account 51 + checkout 7; Lighthouse 6 pages ≥ 97/98 (2026-12-16)
+- [ ] plan-007: commit when the user asks (uncommitted); push with a823d25 + ce1dfa9
+- [ ] plan-007: manual Google tests M1–M5 (docs/plan-007/manual-test.md) after the owner gives the OAuth keys
+- [ ] plan-007 follow-ups → plan-008: owner revoke Verified, erasure override, FAILED webhook resolve, unlink Google, Google email change check (.x/.ai-suggest-me/plan-007-followups.md)
+- [ ] Owner/accountant: may erased customers' names be wiped from finished orders (Q7 default = wiped)
+- [x] plan-011: its trigger migration becomes orders 0007_coupon_guards on top of plan-007's 0006 body (noted in plan-011 change log by I1)
 - [ ] plan-011 Coupons: owner answers Q1–Q7 (docs/plan-011/plan.md), then build C1 orders seams → C2 marketing app → C3 storefront ∥ C4 portal → C5 i18n/mobile/docs
 - [x] plan-005 Build A built + reviewed + committed (2026-12-14)
 - [ ] Owner: add `PICKUP_PIN_KEY=` to .env.example (Claude is denied)
@@ -37,7 +47,7 @@
 - [ ] plan-001: verify Docker build/compose/Caddy/backup-restore and GitHub Actions on first push
 - [ ] plan-001: run makemessages/compilemessages on a PC with gettext
 - [x] plan-001 owner decisions P1–P6 answered (Django 6.1→6.2 LTS, Google Drive backup, Sentry EU, UptimeRobot, anonymise, customer 7 days)
-- [ ] plan-007: GDPR delete = anonymise (P5); customer session 7 days (P6)
+- [x] plan-007: GDPR delete = anonymise (P5); customer session 7 days (P6) — both in docs/plan-007/plan.md §2.4, §2.17
 - [ ] plan-015: UptimeRobot on /healthz (P4); Google Drive backup account + rclone token; monthly restore test
 - [ ] plan-001: confirm Django 6 CSP setting names and allauth trusted-proxy / rate-limit settings with context7 at build time
 - [ ] plan-005 v2.1: shop_tick/JobRun now live in core (plan-001); plan-005 only registers expiry

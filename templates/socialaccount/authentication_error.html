@@ -1,0 +1,8 @@
+{% extends "socialaccount/base_entrance.html" %}
+{% load i18n allauth %}
+{% block head_title %}{% translate "Login failed" %}{% endblock head_title %}
+{% block content %}
+    {% element h1 %}{% translate "Login failed" %}{% endelement %}
+    {% element p %}{% translate "Something went wrong while logging in with Google. Please try again." %}{% endelement %}
+    <p class="p-actions"><a class="btn btn-primary" href="{% url 'storefront:login' %}">{% translate "Back to log in" %}</a></p>
+{% endblock content %}

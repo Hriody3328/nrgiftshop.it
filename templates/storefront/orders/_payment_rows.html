@@ -1,0 +1,6 @@
+{% load i18n shop_format %}
+<ul class="acct-pays">
+  {% for p in payments %}
+  <li><time datetime="{{ p.created_at|date:'c' }}">{{ p.created_at|date:"d/m/Y" }}</time><span>{% if p.kind == "refund" %}{% translate "Refund" %}{% elif p.method == "paypal" %}PayPal{% elif p.method == "cash" %}{% translate "Cash" %}{% elif p.method == "card_terminal" %}{% translate "Card" %}{% elif p.method == "bank_transfer" %}{% translate "Bank transfer" %}{% endif %}</span><b>{% if p.kind == "refund" %}−{% endif %}{{ p.amount|money }}</b></li>
+  {% endfor %}
+</ul>

@@ -1,0 +1,24 @@
+{% extends "storefront/base.html" %}
+{% load i18n static socialaccount %}
+{% block title %}{% translate "Confirm it's you" %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}account{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/account.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap acct">
+  <div class="auth-card">
+    <h1>{% translate "Confirm it's you" %}</h1>
+    <p class="muted">{% translate "For your security, please confirm your identity before we continue." %}</p>
+    {% if google_enabled %}
+    <form method="post" action="{% provider_login_url 'google' process='login' action='reauthenticate' next=next auth_params='max_age=0' %}">
+      {% csrf_token %}
+      <button class="btn btn-dark btn-block" type="submit">{% translate "Confirm with Google" %}</button>
+    </form>
+    {% endif %}
+    {% if has_password %}
+    <a class="btn btn-line btn-block" href="{% url 'account_reauthenticate' %}?next={{ next|urlencode }}">{% translate "Use my password" %}</a>
+    {% endif %}
+    {% if not google_enabled and not has_password %}<p class="cbanner err" role="alert">{% translate "No way to confirm is available. Please contact us." %}</p>{% endif %}
+    <p class="auth-forgot"><a href="{% url 'storefront:account_settings' %}">{% translate "Cancel" %}</a></p>
+  </div>
+</div>
+{% endblock %}

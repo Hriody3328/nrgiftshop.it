@@ -11,18 +11,21 @@ class OrdersConfig(AppConfig):
 
         from django.contrib.auth.signals import user_logged_in
 
+        from apps.accounts import privacy
         from apps.catalogue import hooks as catalogue_hooks
         from apps.core import tick_registry
 
-        from . import checks, emails, hooks  # noqa: F401  (registers the system checks)
+        from . import account_signals, checks, emails, hooks  # noqa: F401  (registers the system checks)
         from .cart import signals as cart_signals
         from .cart.services import prune_stale
         from .catalogue_hooks import variants_on_orders
+        from .privacy import OrdersSection
         from .services.expiry import expire_due
         from .services.handlers import grant_verified_on_delivery, revoke_verified_on_reversal
         from .services.maintenance import blank_hashes, redact_sent_order_links
         from .transitions import on_ledger_changed
 
+        privacy.register_section(OrdersSection())
         hooks.register_on_ledger_changed(on_ledger_changed)
         hooks.register_on_delivered(grant_verified_on_delivery)
         hooks.register_on_reversal(revoke_verified_on_reversal)
@@ -59,4 +62,7 @@ class OrdersConfig(AppConfig):
         )
         user_logged_in.connect(
             cart_signals.on_user_logged_in, dispatch_uid="orders.cart.merge_on_login"
+        )
+        user_logged_in.connect(
+            account_signals.on_user_logged_in, dispatch_uid="orders.link_guest_orders_on_login"
         )

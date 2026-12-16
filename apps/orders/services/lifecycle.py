@@ -14,8 +14,6 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_noop
 
-from apps.accounts.models import User
-from apps.accounts.services import revoke_verified
 from apps.core.money import quantize_money
 from apps.shop import selectors as shop_selectors
 from apps.stock.services import reservations
@@ -52,7 +50,7 @@ from ._common import (
     stock_for,
 )
 from .ledger import insert_staff_payment, parse_amount, parse_method, parse_reference
-from .review import flag_review
+from .review import flag_review, revoke_verified_or_flag
 
 S = OrderStatus
 PIN_MAX_FAILURES = settings.PICKUP_PIN_MAX_FAILURES
@@ -314,10 +312,7 @@ def refuse_delivery(
         apply_transition(locked, S.DELIVERY_REFUSED, who, reason=text, data={"deposit": choice})
         release_stock(locked)
         close_with_credit(locked, "delivery_refused")
-        if locked.user_id is not None:
-            user = User.objects.filter(pk=locked.user_id).first()
-            if user is not None:
-                revoke_verified(user, "delivery refused")
+        revoke_verified_or_flag(locked, "delivery refused")
         # Always tell the owners: a refused delivery costs the shop money (V30, O17).
         paid = balance(locked).paid
         note = f" Refund the {paid} EUR deposit." if choice == "refund" and paid > 0 else ""

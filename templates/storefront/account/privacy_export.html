@@ -1,0 +1,21 @@
+{% extends "storefront/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Download my data" %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}account{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/account.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap acct">
+  <div class="page-head">
+    <div class="crumbs"><a href="{% url 'storefront:account' %}">{% translate "My account" %}</a><span>/</span><a href="{% url 'storefront:account_settings' %}">{% translate "Settings" %}</a><span>/</span><span>{% translate "Download my data" %}</span></div>
+    <h1>{% translate "Download my data" %}</h1>
+  </div>
+  <section class="acct-card">
+    <p>{% translate "You get one file (JSON) with the personal data we hold about you: your profile, addresses, orders, payments, wishlist and messages." %}</p>
+    <p class="muted">{% translate "You can download your data up to three times a day." %}</p>
+    <form method="post" action="{% url 'storefront:account_export' %}">
+      {% csrf_token %}
+      <button class="btn btn-red btn-block" type="submit">{% translate "Download my data" %}</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

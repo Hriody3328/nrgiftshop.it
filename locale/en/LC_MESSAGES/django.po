@@ -5114,3 +5114,777 @@ msgstr ""
 
 msgid "attempt is waiting for the owner"
 msgstr ""
+
+#: templates/storefront/account/addresses.html
+msgid "Addresses"
+msgstr ""
+
+#: templates/storefront/account/addresses.html
+msgid "My account"
+msgstr ""
+
+#: templates/storefront/account/addresses.html
+msgid "You have no saved address yet."
+msgstr ""
+
+#: templates/storefront/account/addresses.html
+msgid "Add address"
+msgstr ""
+
+#: templates/storefront/account/addresses.html
+msgid "Add your first address"
+msgstr ""
+
+#: templates/storefront/account/addresses.html
+msgid "You can save up to %(n)s addresses. Delete one to add another."
+msgstr ""
+
+#: templates/storefront/account/address_form.html
+msgid "Edit address"
+msgstr ""
+
+#: templates/storefront/account/address_form.html
+msgid "New address"
+msgstr ""
+
+#: templates/storefront/account/address_form.html
+msgid "Use as my default address"
+msgstr ""
+
+#: templates/storefront/account/address_form.html
+msgid "Save address"
+msgstr ""
+
+#: templates/storefront/account/confirm.html
+msgid "Confirm it's you"
+msgstr ""
+
+#: templates/storefront/account/confirm.html
+msgid "For your security, please confirm your identity before we continue."
+msgstr ""
+
+#: templates/storefront/account/confirm.html
+msgid "Confirm with Google"
+msgstr ""
+
+#: templates/storefront/account/confirm.html
+msgid "Use my password"
+msgstr ""
+
+#: templates/storefront/account/confirm.html
+msgid "No way to confirm is available. Please contact us."
+msgstr ""
+
+#: templates/storefront/account/home.html
+msgid "Hello"
+msgstr ""
+
+#: templates/storefront/account/home.html
+msgid "Welcome! Your account is ready."
+msgstr ""
+
+#: templates/storefront/account/home.html
+msgid "Recent orders"
+msgstr ""
+
+#: templates/storefront/account/home.html
+msgid "All my orders"
+msgstr ""
+
+#: templates/storefront/account/home.html
+msgid "No orders yet."
+msgstr ""
+
+#: templates/storefront/account/home.html
+msgid "Start shopping"
+msgstr ""
+
+#: templates/storefront/account/home.html
+msgid "Hello, %(name)s"
+msgstr ""
+
+#: templates/storefront/account/login.html
+msgid "Log in"
+msgstr ""
+
+#: templates/storefront/account/login.html
+msgid "Welcome back. Log in to see your orders and check out faster."
+msgstr ""
+
+#: templates/storefront/account/login.html
+msgid "New accounts are paused for now. Existing customers can log in."
+msgstr ""
+
+#: templates/storefront/account/login.html
+msgid "Continue with Google"
+msgstr ""
+
+#: templates/storefront/account/login.html
+msgid "Log in with email and password"
+msgstr ""
+
+#: templates/storefront/account/login.html
+msgid "Password"
+msgstr ""
+
+#: templates/storefront/account/login.html
+msgid "Keep me signed in"
+msgstr ""
+
+#: templates/storefront/account/login.html
+msgid ""
+"By continuing you accept that we store your name and email to manage your "
+"account. See the <a href=\"%(privacy_url)s\">privacy policy</a>."
+msgstr ""
+
+#: templates/storefront/account/orders.html
+msgid "My orders"
+msgstr ""
+
+#: templates/storefront/account/orders.html
+msgid "Deposit paid"
+msgstr ""
+
+#: templates/storefront/account/orders.html
+msgid "Unpaid"
+msgstr ""
+
+#: templates/storefront/account/orders.html
+msgid "%(n)s item"
+msgid_plural "%(n)s items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/storefront/account/privacy_delete.html
+msgid "Delete my account"
+msgstr ""
+
+#: templates/storefront/account/privacy_delete.html
+msgid "We cannot delete your account yet"
+msgstr ""
+
+#: templates/storefront/account/privacy_delete.html
+msgid "What will be deleted"
+msgstr ""
+
+#: templates/storefront/account/privacy_delete.html
+msgid "Your name, email, mobile number and saved addresses"
+msgstr ""
+
+#: templates/storefront/account/privacy_delete.html
+msgid "Your login, wishlist and newsletter choice"
+msgstr ""
+
+#: templates/storefront/account/privacy_delete.html
+msgid "Names, phone numbers and addresses on your past orders"
+msgstr ""
+
+#: templates/storefront/account/privacy_delete.html
+msgid "What we must keep"
+msgstr ""
+
+#: templates/storefront/account/privacy_delete.html
+msgid ""
+"The items, amounts and dates of your orders, without your personal details "
+"(accounting and tax rules)"
+msgstr ""
+
+#: templates/storefront/account/privacy_delete.html
+msgid "I understand that this cannot be undone"
+msgstr ""
+
+#: templates/storefront/account/privacy_delete.html
+msgid "Please tick the box to continue."
+msgstr ""
+
+#: templates/storefront/account/privacy_export.html
+msgid "Download my data"
+msgstr ""
+
+#: templates/storefront/account/privacy_export.html
+msgid ""
+"You get one file (JSON) with the personal data we hold about you: your "
+"profile, addresses, orders, payments, wishlist and messages."
+msgstr ""
+
+#: templates/storefront/account/privacy_export.html
+msgid "You can download your data up to three times a day."
+msgstr ""
+
+#: templates/storefront/account/profile.html
+msgid ""
+"Welcome! Add your mobile number and a delivery address to order with your "
+"account."
+msgstr ""
+
+#: templates/storefront/account/profile.html
+msgid "Your email comes from your login and cannot be changed."
+msgstr ""
+
+#: templates/storefront/account/profile.html
+msgid "Mobile number"
+msgstr ""
+
+#: templates/storefront/account/profile.html
+msgid "We use it only for your orders. Example: +39 333 123 4567"
+msgstr ""
+
+#: templates/storefront/account/profile.html
+msgid "Manage my addresses"
+msgstr ""
+
+#: templates/storefront/account/settings.html
+msgid "Login methods"
+msgstr ""
+
+#: templates/storefront/account/settings.html
+msgid "Connected"
+msgstr ""
+
+#: templates/storefront/account/settings.html
+msgid "Not connected"
+msgstr ""
+
+#: templates/storefront/account/settings.html
+msgid "Set"
+msgstr ""
+
+#: templates/storefront/account/settings.html
+msgid "Not set"
+msgstr ""
+
+#: templates/storefront/account/settings.html
+msgid "Set a password"
+msgstr ""
+
+#: templates/storefront/account/settings.html
+msgid "Used for our emails and as your default site language."
+msgstr ""
+
+#: templates/storefront/account/settings.html
+msgid "Save language"
+msgstr ""
+
+#: templates/storefront/account/settings.html
+msgid "Newsletter"
+msgstr ""
+
+#: templates/storefront/account/settings.html
+msgid "Send me news and offers by email"
+msgstr ""
+
+#: templates/storefront/account/settings.html
+msgid "Devices"
+msgstr ""
+
+#: templates/storefront/account/settings.html
+msgid "Log out of all devices"
+msgstr ""
+
+#: templates/storefront/account/settings.html
+msgid ""
+"You will be logged out here too and will need to log in again everywhere."
+msgstr ""
+
+#: templates/storefront/account/_address_fields.html
+msgid "Label (for example Home)"
+msgstr ""
+
+#: templates/storefront/account/_address_fields.html
+msgid "e.g. FI"
+msgstr ""
+
+#: templates/storefront/account/_address_fields.html
+msgid "Phone for the courier (optional)"
+msgstr ""
+
+#: templates/storefront/account/_address_fields.html
+msgid "Delivery notes (optional)"
+msgstr ""
+
+#: templates/storefront/account/_level_card.html
+msgid "Complete your profile"
+msgstr ""
+
+#: templates/storefront/account/_level_card.html
+msgid "To order with your account we still need:"
+msgstr ""
+
+#: templates/storefront/account/_level_card.html
+msgid "your name"
+msgstr ""
+
+#: templates/storefront/account/_level_card.html
+msgid "your mobile number"
+msgstr ""
+
+#: templates/storefront/account/_level_card.html
+msgid "a delivery address"
+msgstr ""
+
+#: templates/storefront/account/_level_card.html
+msgid "Complete my profile"
+msgstr ""
+
+#: templates/storefront/account/_level_card.html
+msgid "Verified customer"
+msgstr ""
+
+#: templates/storefront/account/_level_card.html
+msgid ""
+"You are a verified customer ✔ — you can now order without a deposit and pay "
+"on delivery"
+msgstr ""
+
+#: templates/storefront/account/_level_card.html
+msgid "Registered customer"
+msgstr ""
+
+#: templates/storefront/account/_level_card.html
+msgid ""
+"After your first paid delivery you become a verified customer and can pay on"
+" delivery."
+msgstr ""
+
+#: templates/storefront/orders/receipt.html
+msgid "Print / Save as PDF"
+msgstr ""
+
+#: templates/storefront/orders/receipt.html
+msgid "Order summary – not a tax document"
+msgstr ""
+
+#: templates/storefront/orders/receipt.html
+msgid "Discount"
+msgstr ""
+
+#: templates/storefront/orders/receipt.html
+msgid "To pay"
+msgstr ""
+
+#: templates/storefront/orders/receipt.html
+msgid "Back to the order"
+msgstr ""
+
+#: templates/storefront/orders/tracking.html
+msgid "Cancellation requested"
+msgstr ""
+
+#: templates/storefront/orders/_owner_extras.html
+msgid "What you can do"
+msgstr ""
+
+#: templates/storefront/orders/_owner_extras.html
+msgid "Order again"
+msgstr ""
+
+#: templates/storefront/orders/_owner_extras.html
+msgid "Receipt"
+msgstr ""
+
+#: templates/storefront/orders/_owner_extras.html
+msgid "You asked to cancel this order. We will confirm by email."
+msgstr ""
+
+#: templates/storefront/orders/_owner_extras.html
+msgid "Request cancellation"
+msgstr ""
+
+#: templates/storefront/orders/_owner_extras.html
+msgid "Reason (optional)"
+msgstr ""
+
+#: templates/storefront/orders/_owner_extras.html
+msgid ""
+"We will review your request. The order stays as it is until we confirm."
+msgstr ""
+
+#: templates/storefront/orders/_owner_extras.html
+msgid "Send cancellation request"
+msgstr ""
+
+#: templates/storefront/orders/_payment_rows.html
+msgid "Card"
+msgstr ""
+
+#: templates/storefront/partials/mobile_menu.html
+msgid "Staff portal"
+msgstr ""
+
+#: templates/account/login.html
+msgid "Are you a customer? Log in to the shop"
+msgstr ""
+
+#: templates/account/signup_closed.html
+msgid "New accounts are paused"
+msgstr ""
+
+#: templates/account/signup_closed.html
+msgid ""
+"We are not opening new accounts right now. Existing customers can log in."
+msgstr ""
+
+#: templates/account/signup_closed.html
+msgid "Back to log in"
+msgstr ""
+
+#: templates/storefront/privacy.html
+msgid ""
+"Your wishlist is stored in your browser; when you are logged in, also in "
+"your account so it follows you."
+msgstr ""
+
+#: templates/socialaccount/authentication_error.html
+msgid "Login failed"
+msgstr ""
+
+#: templates/socialaccount/authentication_error.html
+msgid "Something went wrong while logging in with Google. Please try again."
+msgstr ""
+
+#: templates/socialaccount/login.html
+msgid "You are about to log in with your Google account."
+msgstr ""
+
+#: templates/socialaccount/login.html
+msgid "Continue"
+msgstr ""
+
+#: templates/socialaccount/login_cancelled.html
+msgid "Login cancelled"
+msgstr ""
+
+#: templates/socialaccount/login_cancelled.html
+msgid "You cancelled the login with Google. Nothing was changed."
+msgstr ""
+
+#: apps/storefront/views/account.py
+msgid "Your profile has been saved."
+msgstr ""
+
+#: apps/storefront/views/account.py
+msgid "Address saved."
+msgstr ""
+
+#: apps/storefront/views/account.py
+msgid "Address deleted."
+msgstr ""
+
+#: apps/storefront/views/account.py
+msgid "You can save up to %(n)d addresses. Delete one to add another."
+msgstr ""
+
+#: apps/storefront/views/account.py
+msgid "Default address updated."
+msgstr ""
+
+#: apps/storefront/views/account.py
+msgid "You have reached the limit of saved addresses."
+msgstr ""
+
+#: apps/storefront/views/account.py
+msgid ""
+"You need at least one saved address. Add another one before deleting this."
+msgstr ""
+
+#: apps/storefront/views/account_orders.py
+msgid "The items are in your cart at today's prices."
+msgstr ""
+
+#: apps/storefront/views/account_orders.py
+msgid "Your cart is full, so some items were left out."
+msgstr ""
+
+#: apps/storefront/views/account_orders.py
+msgid "You have already asked to cancel this order."
+msgstr ""
+
+#: apps/storefront/views/account_orders.py
+msgid "We have received your request. We will confirm by email."
+msgstr ""
+
+#: apps/storefront/views/account_orders.py
+msgid "The cart is not available right now."
+msgstr ""
+
+#: apps/storefront/views/account_orders.py
+msgid "Fewer units than before were added for: %(names)s."
+msgstr ""
+
+#: apps/storefront/views/account_orders.py
+msgid "Not available right now, so not added: %(names)s."
+msgstr ""
+
+#: apps/storefront/views/account_orders.py
+msgid "This order can no longer be cancelled from here. Please contact us."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "Something on your account is still open."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "Please contact us and we will help you."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "You have an order that is not finished yet."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "Wait until it is delivered or cancelled, then try again."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "One of your orders is being checked by our team."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "Try again when the check is finished, or contact us."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "An order was delivered recently and can still be returned."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "You can delete your account once the return period has passed."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "A payment or refund is still being processed."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "Try again in a few minutes."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "The shop still owes you a refund or a credit."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "We will settle it with you. Contact us if you have not heard from us."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "A delivered order still has an amount to pay."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "Pay the balance from the order page, then try again."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "A recent PayPal payment is still within the dispute period."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid ""
+"We must keep the delivery data until that period ends. Try again later."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "A payment could not be confirmed yet."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "Our team is checking it. Contact us if it takes long."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "A refund is still on its way."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "Wait until it arrives, then try again."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "PayPal has not finished reporting a payment."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "Try again in a little while."
+msgstr ""
+
+#: apps/storefront/views/account_privacy.py
+msgid "Your account has been deleted. Thank you for shopping with us."
+msgstr ""
+
+#: apps/storefront/views/account_settings.py
+msgid "You have been logged out of all devices."
+msgstr ""
+
+#: apps/storefront/views/account_settings.py
+msgid "Choose a language from the list."
+msgstr ""
+
+#: apps/storefront/views/account_settings.py
+msgid "Language saved."
+msgstr ""
+
+#: apps/storefront/views/account_settings.py
+msgid "You will receive our newsletter."
+msgstr ""
+
+#: apps/storefront/views/account_settings.py
+msgid "You will not receive our newsletter."
+msgstr ""
+
+#: apps/storefront/forms_account.py
+msgid "Enter a 5-digit CAP."
+msgstr ""
+
+#: apps/storefront/forms_account.py
+msgid "Enter the 2-letter province."
+msgstr ""
+
+#: apps/storefront/forms_account.py
+msgid "Enter a valid mobile number."
+msgstr ""
+
+#: apps/storefront/forms_account.py
+msgid "Control characters are not allowed."
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "wishlist/sync/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "wishlist/items/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "order/<str:number>/reorder/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "order/<str:number>/cancel-request/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "order/<str:number>/receipt/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "login/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/profile/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/addresses/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/addresses/new/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/addresses/<int:pk>/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/addresses/<int:pk>/delete/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/addresses/<int:pk>/default/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/orders/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/settings/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/settings/language/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/settings/newsletter/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/settings/sign-out-everywhere/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/confirm/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/privacy/export/"
+msgstr ""
+
+#: apps/storefront/urls.py
+msgid "account/privacy/delete/"
+msgstr ""
+
+#: apps/storefront/views/contact.py
+msgid "Order: %(number)s"
+msgstr ""
+
+#: apps/orders/account_signals.py
+msgid "We added %(count)d earlier order to your account."
+msgid_plural "We added %(count)d earlier orders to your account."
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/storefront/views/checkout.py
+msgid ""
+"Complete your profile (mobile and an address) to use this payment option."
+msgstr ""
+
+#: apps/storefront/views/checkout.py
+msgid "Have an account?"
+msgstr ""
+
+#: apps/storefront/views/checkout.py
+msgid "Your account email. Order updates are sent here."
+msgstr ""
+
+#: templates/storefront/checkout/_address_pick.html
+msgid "Saved addresses"
+msgstr ""
+
+#: templates/storefront/checkout/_address_pick.html
+msgid "Use a new address"
+msgstr ""
+
+#: apps/storefront/views/checkout.py
+msgid "Save this address to my account"
+msgstr ""
+
+#: apps/storefront/views/checkout.py
+#, python-format
+msgid ""
+"Your order was placed, but the address was not saved to your account (you "
+"can keep up to %(n)s addresses)."
+msgstr ""
+
+#: templates/storefront/account/_level_card.html
+msgid "Pay on delivery is not available for your account. Please contact us."
+msgstr ""
+
+msgid ""
+"We could not sign you in with Google. Please try again or contact the shop."
+msgstr ""
+
+msgid "This request cannot be completed for this account."
+msgstr ""
+
+#: apps/storefront/views/checkout.py
+msgid "Your order was placed, but the address was not saved to your account."
+msgstr ""
