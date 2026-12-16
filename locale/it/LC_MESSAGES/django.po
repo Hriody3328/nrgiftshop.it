@@ -4863,3 +4863,535 @@ msgid ""
 msgstr ""
 "Accetto le <a href=\"%(terms)s\">condizioni di vendita</a> e ho letto l'<a "
 "href=\"%(url)s\">informativa sulla privacy</a>. *"
+
+msgid "Pay your order"
+msgstr "Paga il tuo ordine"
+
+msgid ""
+"A payment for this order is being processed. Check again in a few minutes."
+msgstr ""
+"Un pagamento per questo ordine è in corso di elaborazione. Ricontrolla tra "
+"qualche minuto."
+
+msgid "Check again"
+msgstr "Ricontrolla"
+
+msgid "Nothing to pay for this order."
+msgstr "Per questo ordine non c'è nulla da pagare."
+
+msgid "Online payment is not available for this order right now."
+msgstr "Al momento il pagamento online non è disponibile per questo ordine."
+
+msgid "Loading the payment buttons…"
+msgstr "Caricamento dei pulsanti di pagamento…"
+
+msgid "Confirming your payment, please wait…"
+msgstr "Stiamo confermando il tuo pagamento, attendi…"
+
+msgid "Payment cancelled, you can try again."
+msgstr "Pagamento annullato, puoi riprovare."
+
+msgid "Payment received, thank you!"
+msgstr "Pagamento ricevuto, grazie!"
+
+msgid "Payment received. A balance is still to be paid."
+msgstr "Pagamento ricevuto. Resta ancora un saldo da pagare."
+
+msgid "Payment under verification, we will write to you."
+msgstr "Pagamento in verifica, ti scriveremo."
+
+msgid "We received your payment, the shop is checking it."
+msgstr "Abbiamo ricevuto il tuo pagamento, il negozio lo sta verificando."
+
+msgid "The payment was declined. Please try another payment method."
+msgstr ""
+"Il pagamento è stato rifiutato. Prova con un altro metodo di pagamento."
+
+msgid "The order changed while you were paying. Please try again."
+msgstr "L'ordine è cambiato mentre pagavi. Riprova."
+
+msgid ""
+"A payment for this order is already being processed. Please wait a moment."
+msgstr ""
+"Un pagamento per questo ordine è già in corso di elaborazione. Attendi un "
+"momento."
+
+msgid "This order can no longer be paid online."
+msgstr "Questo ordine non si può più pagare online."
+
+msgid "Nothing more can be paid online for this order."
+msgstr "Per questo ordine non si può pagare altro online."
+
+msgid "PayPal is not available right now. Please try again in a few minutes."
+msgstr "PayPal non è disponibile al momento. Riprova tra qualche minuto."
+
+msgid ""
+"Connection problem. If you approved the payment, do not pay again: we are "
+"checking it. Contact us if in doubt."
+msgstr ""
+"Problema di connessione. Se hai approvato il pagamento, non pagare di nuovo:"
+" lo stiamo verificando. Contattaci in caso di dubbi."
+
+msgid "Something went wrong. Please try again or contact us."
+msgstr "Qualcosa è andato storto. Riprova o contattaci."
+
+msgid ""
+"The PayPal buttons could not be loaded. Please reload the page or contact "
+"us."
+msgstr ""
+"Non è stato possibile caricare i pulsanti PayPal. Ricarica la pagina o "
+"contattaci."
+
+msgid "Pay online"
+msgstr "Paga online"
+
+msgid "Need help? Contact us"
+msgstr "Serve aiuto? Contattaci"
+
+msgid "Pay now %(now)s · on delivery %(rest)s"
+msgstr "Paghi ora %(now)s · alla consegna %(rest)s"
+
+msgid "Balance to pay: %(amount)s"
+msgstr "Saldo da pagare: %(amount)s"
+
+msgid "Amount to pay: %(amount)s"
+msgstr "Importo da pagare: %(amount)s"
+
+msgid ""
+"We have reserved your items. Your order is confirmed once the payment is "
+"received."
+msgstr ""
+"Abbiamo riservato i tuoi articoli. L'ordine sarà confermato appena riceviamo"
+" il pagamento."
+
+msgid "Payment received"
+msgstr "Pagamento ricevuto"
+
+msgid "Thank you! You can follow your order below."
+msgstr "Grazie! Puoi seguire il tuo ordine qui sotto."
+
+msgid "Payment in progress"
+msgstr "Pagamento in corso"
+
+msgid "Your payment is being checked. We will write to you."
+msgstr "Il tuo pagamento è in verifica. Ti scriveremo."
+
+msgid "Pay the balance %(amount)s"
+msgstr "Paga il saldo di %(amount)s"
+
+msgid "QR code to pay"
+msgstr "Codice QR per pagare"
+
+msgid "Show QR"
+msgstr "Mostra QR"
+
+msgid ""
+"The customer scans it and pays with PayPal. The code works for 15 minutes."
+msgstr "Il cliente lo inquadra e paga con PayPal. Il codice vale 15 minuti."
+
+msgid "Collect %(n)s"
+msgstr "Incassa %(n)s"
+
+msgid "Needs review"
+msgstr "Da verificare"
+
+msgid "QR expired"
+msgstr "QR scaduto"
+
+msgid "New QR"
+msgstr "Nuovo QR"
+
+msgid "Nothing to collect on this order now."
+msgstr "Su questo ordine non c'è nulla da incassare ora."
+
+msgid "Waiting for payment…"
+msgstr "In attesa del pagamento…"
+
+msgid "Valid until %(t)s"
+msgstr "Valido fino alle %(t)s"
+
+msgid "This order needs review"
+msgstr "Questo ordine richiede una verifica"
+
+msgid ""
+"Shipping, ready and delivery are blocked until you clear it. Clearing writes"
+" no money."
+msgstr ""
+"Spedizione, pronto per il ritiro e consegna restano bloccati finché non "
+"togli il segnale. Toglierlo non registra denaro."
+
+msgid ""
+"Classifying a PayPal dashboard refund does not clear this flag: use Clear "
+"once you have checked everything."
+msgstr ""
+"Classificare un rimborso fatto dalla dashboard PayPal non toglie questo "
+"segnale: usa Togli dopo aver controllato tutto."
+
+msgid "Reason for clearing"
+msgstr "Motivo"
+
+msgid "Clear"
+msgstr "Togli"
+
+msgid "Refunds with an unknown outcome"
+msgstr "Rimborsi con esito sconosciuto"
+
+msgid "A refund may or may not have happened"
+msgstr "Un rimborso potrebbe essere stato fatto oppure no"
+
+msgid ""
+"PayPal did not tell us whether these refunds were made. Check the PayPal "
+"dashboard first. If the money did not leave, mark the refund as not made so "
+"it can be tried again. If it did, leave it: PayPal will tell us."
+msgstr ""
+"PayPal non ci ha detto se questi rimborsi sono stati fatti. Controlla prima "
+"la dashboard PayPal. Se il denaro non è uscito, segna il rimborso come non "
+"fatto così si può riprovare. Se è uscito, lascialo: ce lo comunicherà "
+"PayPal."
+
+msgid "Refund did not happen"
+msgstr "Rimborso non avvenuto"
+
+msgid "Balance"
+msgstr "Saldo"
+
+msgid "Order total"
+msgstr "Totale ordine"
+
+msgid "Credits"
+msgstr "Crediti"
+
+msgid "Amount due"
+msgstr "Importo dovuto"
+
+msgid "Paid (net of refunds)"
+msgstr "Pagato (al netto dei rimborsi)"
+
+msgid "PayPal fees"
+msgstr "Commissioni PayPal"
+
+msgid "PayPal net received"
+msgstr "Netto ricevuto da PayPal"
+
+msgid "Ledger"
+msgstr "Registro"
+
+msgid "Type"
+msgstr "Tipo"
+
+msgid "Amount"
+msgstr "Importo"
+
+msgid "Method"
+msgstr "Metodo"
+
+msgid "PayPal id"
+msgstr "ID PayPal"
+
+msgid "Verified"
+msgstr "Verificato"
+
+msgid "Fee / net"
+msgstr "Commissione / netto"
+
+msgid "Refund"
+msgstr "Rimborso"
+
+msgid "Reversal"
+msgstr "Storno"
+
+msgid "Reinstatement"
+msgstr "Ripristino"
+
+msgid "No money rows yet."
+msgstr "Ancora nessuna riga di denaro."
+
+msgid "PayPal dashboard refunds"
+msgstr "Rimborsi dalla dashboard PayPal"
+
+msgid "Refunds made in the PayPal dashboard"
+msgstr "Rimborsi fatti nella dashboard PayPal"
+
+msgid "Say why each one was made. This adds the matching credit once."
+msgstr ""
+"Indica il motivo di ciascuno. Così si aggiunge il relativo credito, una sola"
+" volta."
+
+msgid "Classify"
+msgstr "Classifica"
+
+msgid "Refund through PayPal"
+msgstr "Rimborsa tramite PayPal"
+
+msgid "Amount (EUR)"
+msgstr "Importo (EUR)"
+
+msgid "up to"
+msgstr "fino a"
+
+msgid "Nothing can be refunded on this payment now."
+msgstr "Su questo pagamento ora non si può rimborsare nulla."
+
+msgid "This order has no PayPal payment."
+msgstr "Questo ordine non ha pagamenti PayPal."
+
+msgid "PayPal attempts"
+msgstr "Tentativi PayPal"
+
+msgid "PayPal payment attempts"
+msgstr "Tentativi di pagamento PayPal"
+
+msgid "Created"
+msgstr "Creato"
+
+msgid "No attempts."
+msgstr "Nessun tentativo."
+
+msgid "Refund attempts"
+msgstr "Tentativi di rimborso"
+
+msgid "No refund attempts."
+msgstr "Nessun tentativo di rimborso."
+
+msgid "Money of %(n)s"
+msgstr "Denaro dell'ordine %(n)s"
+
+msgid "captured %(a)s, refundable %(r)s"
+msgstr "incassato %(a)s, rimborsabile %(r)s"
+
+msgid "Paid"
+msgstr "Pagato"
+
+msgid "Open money panel"
+msgstr "Apri il pannello denaro"
+
+msgid "Nothing to review"
+msgstr "Niente da verificare"
+
+msgid "No order is flagged right now."
+msgstr "Al momento nessun ordine è segnalato."
+
+msgid "Only a dashboard refund is classified."
+msgstr "Si classifica solo un rimborso fatto dalla dashboard."
+
+msgid "Bad reversal resource."
+msgstr "Risorsa di storno non valida."
+
+msgid "Not a PayPal capture row."
+msgstr "Non è una riga di incasso PayPal."
+
+msgid "Only a PayPal payment of this order can be refunded."
+msgstr "Si può rimborsare solo un pagamento PayPal di questo ordine."
+
+msgid "This refund reason does not fit the order now."
+msgstr "Questo motivo di rimborso ora non è adatto all'ordine."
+
+msgid "The amount is more than can be refunded."
+msgstr "L'importo supera quanto si può rimborsare."
+
+msgid "Only a refund with an unknown outcome can be released."
+msgstr "Si può sbloccare solo un rimborso con esito sconosciuto."
+
+msgid "Choose a valid refund reason."
+msgstr "Scegli un motivo di rimborso valido."
+
+msgid "A pay link is only for a shipped or ready order."
+msgstr "Il link di pagamento è solo per un ordine spedito o pronto."
+
+msgid "Nothing is due on this order."
+msgstr "Su questo ordine non c'è nulla da pagare."
+
+msgid "Only a PayPal refund row can be classified."
+msgstr "Si può classificare solo una riga di rimborso PayPal."
+
+msgid "This refund was already classified."
+msgstr "Questo rimborso è già stato classificato."
+
+msgid "A refund is still pending: finish the cancel."
+msgstr "Un rimborso è ancora in sospeso: completa l'annullamento."
+
+msgid "A refund was made in the PayPal dashboard"
+msgstr "Un rimborso è stato fatto nella dashboard PayPal"
+
+msgid "PayPal opened a dispute"
+msgstr "PayPal ha aperto una contestazione"
+
+msgid "PayPal reported a reversal we could not verify"
+msgstr "PayPal ha segnalato uno storno che non abbiamo potuto verificare"
+
+msgid "A payment could not be verified with PayPal"
+msgstr "Non è stato possibile verificare un pagamento con PayPal"
+
+msgid "A refund appeared after a failed one"
+msgstr "È comparso un rimborso dopo uno fallito"
+
+msgid "A late PayPal payment is still pending"
+msgstr "Un pagamento PayPal in ritardo è ancora in sospeso"
+
+msgid "A PayPal payment has been pending too long"
+msgstr "Un pagamento PayPal è in sospeso da troppo tempo"
+
+msgid "A PayPal refund has been pending too long"
+msgstr "Un rimborso PayPal è in sospeso da troppo tempo"
+
+msgid "PayPal and our records disagree"
+msgstr "PayPal e i nostri registri non coincidono"
+
+msgid "A credit was capped at the amount due"
+msgstr "Un credito è stato limitato all'importo dovuto"
+
+msgid "PayPal captured a currency other than EUR"
+msgstr "PayPal ha incassato in una valuta diversa dall'EUR"
+
+msgid "The order expired while it held money"
+msgstr "L'ordine è scaduto mentre aveva del denaro registrato"
+
+msgid "The order could not be expired"
+msgstr "Non è stato possibile far scadere l'ordine"
+
+msgid "amount differs"
+msgstr "l'importo è diverso"
+
+msgid "order reference differs"
+msgstr "il riferimento dell'ordine è diverso"
+
+msgid "attempt already paid"
+msgstr "tentativo già pagato"
+
+msgid "order not payable"
+msgstr "ordine non pagabile"
+
+msgid "overpaid"
+msgstr "pagato in eccesso"
+
+msgid "more than the capture"
+msgstr "più dell'incasso"
+
+msgid "more than was paid"
+msgstr "più di quanto è stato pagato"
+
+msgid "refund while the order is not cancelling"
+msgstr "rimborso mentre l'ordine non è in annullamento"
+
+msgid "refund seen twice"
+msgstr "rimborso visto due volte"
+
+msgid "reversal"
+msgstr "storno"
+
+msgid "PayPal payment does not fit the order"
+msgstr "Il pagamento PayPal non corrisponde all'ordine"
+
+msgid "PayPal refund does not fit the order"
+msgstr "Il rimborso PayPal non corrisponde all'ordine"
+
+msgid "PayPal reversal"
+msgstr "Storno PayPal"
+
+msgid "attempt is %(state)s"
+msgstr "il tentativo è %(state)s"
+
+msgid "PayPal"
+msgstr "PayPal"
+
+msgid "Cash"
+msgstr "Contanti"
+
+msgid "Card terminal"
+msgstr "POS"
+
+msgid "Bank transfer"
+msgstr "Bonifico"
+
+msgid "Paid in full"
+msgstr "Pagato per intero"
+
+msgid "Started"
+msgstr "Avviato"
+
+msgid "Being captured"
+msgstr "In acquisizione"
+
+msgid "Pending"
+msgstr "In sospeso"
+
+msgid "Declined"
+msgstr "Rifiutato"
+
+msgid "Failed"
+msgstr "Fallito"
+
+msgid "Needs the owner"
+msgstr "Serve il titolare"
+
+msgid "Completed"
+msgstr "Completato"
+
+msgid "Outcome unknown"
+msgstr "Esito sconosciuto"
+
+msgid "Return"
+msgstr "Reso"
+
+msgid "Order cancelled"
+msgstr "Ordine annullato"
+
+msgid "Payment arrived late"
+msgstr "Pagamento arrivato in ritardo"
+
+msgid "Correction (overpaid)"
+msgstr "Correzione (pagato in eccesso)"
+
+msgid "PayPal dashboard"
+msgstr "Dashboard PayPal"
+
+msgid "The review flag was cleared."
+msgstr "Il segnale di verifica è stato tolto."
+
+msgid "The PayPal refund was classified."
+msgstr "Il rimborso PayPal è stato classificato."
+
+msgid "The refund was marked as not made."
+msgstr "Il rimborso è stato segnato come non fatto."
+
+msgid "Not allowed now."
+msgstr "Non consentito ora."
+
+msgid "Not allowed."
+msgstr "Non consentito."
+
+msgid "The refund was completed."
+msgstr "Il rimborso è stato completato."
+
+msgid "The refund was sent. PayPal has not confirmed it yet."
+msgstr "Il rimborso è stato inviato. PayPal non l'ha ancora confermato."
+
+msgid "PayPal did not make the refund."
+msgstr "PayPal non ha fatto il rimborso."
+
+msgid "order/<str:number>/pay/"
+msgstr "ordine/<str:number>/paga/"
+
+msgid "A PayPal payment had an amount we cannot book"
+msgstr "Un pagamento PayPal aveva un importo che non possiamo registrare"
+
+msgid "A PayPal payment could not be matched to an order"
+msgstr "Un pagamento PayPal non è stato collegato a nessun ordine"
+
+msgid "A PayPal refund is not in euro"
+msgstr "Un rimborso PayPal non è in euro"
+
+msgid "A PayPal refund has an amount we cannot book"
+msgstr "Un rimborso PayPal ha un importo che non possiamo registrare"
+
+msgid "A PayPal refund belongs to another payment"
+msgstr "Un rimborso PayPal appartiene a un altro pagamento"
+
+msgid "A PayPal payment is %(state)s and was not booked"
+msgstr "Un pagamento PayPal è %(state)s e non è stato registrato"
+
+msgid "refund appeared after a failed one"
+msgstr "rimborso comparso dopo uno fallito"
+
+msgid "attempt is waiting for the owner"
+msgstr "il tentativo attende il titolare"

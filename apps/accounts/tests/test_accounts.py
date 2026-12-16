@@ -139,6 +139,36 @@ def test_prod_starts_with_all_keys():
     assert result.returncode == 0, result.stderr
 
 
+PAYPAL_LIVE = {
+    "PAYPAL_MODE": "live",
+    "PAYPAL_CLIENT_ID": "live-client-id",
+    "PAYPAL_CLIENT_SECRET": "live-secret",
+    "PAYPAL_MERCHANT_ID": "LIVEMERCHANT1",
+    "PAYPAL_WEBHOOK_ID": "LIVEWEBHOOK1",
+}
+
+
+def test_prod_starts_with_live_paypal_keys():
+    result = _run_prod({**PROD_ENV, **PAYPAL_LIVE})
+    assert result.returncode == 0, result.stderr
+
+
+def test_prod_refuses_sandbox_mode_even_with_checkout_closed():
+    """`ORDERS_CHECKOUT_OPEN` is False here, but a closed checkout still serves the pay page, the
+    QR collect screen and the attempt endpoints for existing orders: sandbox keys there would let
+    a sandbox buyer "pay" a real balance."""
+    result = _run_prod({**PROD_ENV, **PAYPAL_LIVE, "PAYPAL_MODE": "sandbox"})
+    assert result.returncode != 0
+    assert "ImproperlyConfigured" in result.stderr and "PAYPAL_MODE" in result.stderr
+
+
+def test_prod_starts_with_sentry_on():
+    """sentry-sdk 3.x refuses unknown options (it once crashed on `send_default_pii`). The DSN
+    points at a closed local port, so nothing leaves the machine."""
+    result = _run_prod({**PROD_ENV, "SENTRY_DSN": "http://public@127.0.0.1:9/0"})
+    assert result.returncode == 0, result.stderr
+
+
 # T20 (partial)
 @pytest.mark.django_db
 def test_admin_not_at_default_path(client):

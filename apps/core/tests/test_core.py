@@ -344,3 +344,77 @@ def test_log_filter_redacts_email_in_exception_text():
     }
     cleaned = sentry_before_send(event, {})
     assert "a@b.it" not in str(cleaned)
+
+
+def test_sentry_before_send_drops_the_query_string_with_pay_tokens():
+    from config.logging_filters import sentry_before_send
+
+    event = {
+        "request": {
+            "url": "https://shop.example/pay/ORDER1/?t=secret-token&x=1",
+            "query_string": "t=secret-token&x=1",
+        },
+        "breadcrumbs": {
+            "values": [{"data": {"url": "https://shop.example/pay/ORDER1/?t=secret-token"}}]
+        },
+        "message": "mail a@b.it",
+    }
+    cleaned = sentry_before_send(event, {})
+    assert "secret-token" not in str(cleaned)
+    assert cleaned["request"]["url"] == "https://shop.example/pay/ORDER1/"
+    assert cleaned["request"]["query_string"] == ""
+    assert "a@b.it" not in str(cleaned)
+
+
+def test_sentry_before_send_scrubs_tokens_and_emails_at_any_depth():
+    from config.logging_filters import sentry_before_send
+
+    event = {
+        "exception": {
+            "values": [
+                {
+                    "value": "DB down on GET '/it/ordine/NR-1/?t=raw-access-tok'",
+                    "stacktrace": {
+                        "frames": [
+                            {
+                                "vars": {
+                                    "request": "<WSGIRequest: GET '/it/ordine/NR-1/?t=raw2'>",
+                                    "url": "/it/ordine/NR-1/paga/?x=1&p=raw-pay-tok",
+                                    "payer": ["buyer@example.it"],
+                                }
+                            }
+                        ]
+                    },
+                }
+            ]
+        },
+        "extra": {"note": "see https://s.example/?p=raw3#top"},
+    }
+    text = str(sentry_before_send(event, {}))
+    for secret in ("raw-access-tok", "raw2", "raw-pay-tok", "raw3", "buyer@example.it"):
+        assert secret not in text
+    assert "?t=[Filtered]" in text and "&p=[Filtered]" in text and "#top" in text
+
+
+def test_sentry_client_takes_the_prod_options_and_collects_nothing_personal():
+    import sentry_sdk
+
+    from config.logging_filters import SENTRY_DATA_COLLECTION, sentry_before_send
+
+    client = sentry_sdk.Client(
+        dsn="http://public@127.0.0.1:9/0",  # closed local port: nothing is sent
+        data_collection=SENTRY_DATA_COLLECTION,
+        before_send=sentry_before_send,
+        max_request_body_size="never",
+        traces_sample_rate=0.0,
+    )
+    try:
+        resolved = client.options["data_collection"]
+        assert resolved["user_info"] is False
+        assert resolved["stack_frame_variables"] is False
+        assert resolved["http_bodies"] == []
+        assert resolved["cookies"]["mode"] == "off"
+        assert resolved["url_query_params"]["mode"] == "off"
+        assert resolved["http_headers"]["request"]["mode"] == "off"
+    finally:
+        client.close()

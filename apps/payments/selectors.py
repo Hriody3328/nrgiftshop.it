@@ -1,0 +1,146 @@
+"""What the storefront may show about paying (plan-006 WP6). Reads only: nothing here writes.
+
+The purpose rules live in `attempts.expected_amount`; these selectors ask it instead of
+repeating them, so the page and the create endpoint can never disagree about what is payable.
+"""
+
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any
+from urllib.parse import urlencode
+
+from django.conf import settings
+from django.http import HttpRequest
+from django.utils import timezone
+from django.utils.translation import get_language
+
+from apps.orders.models import Order, OrderStatus
+from apps.orders.selectors import balance
+from integrations.paypal import is_configured
+
+from .errors import AttemptRefused
+from .hooks import has_payment_in_flight
+from .models import AttemptPurpose, PaymentAttempt
+from .services.attempts import expected_amount
+
+SDK_URL = "https://www.paypal.com/sdk/js"
+CURRENCY = "EUR"
+LOCALES = {"it": "it_IT", "en": "en_GB"}
+# Q3: PayPal + card + Pay Later ("Paga in 3 rate")
+FUNDING = "paylater,card"
+_BALANCE_STATUSES = (OrderStatus.CONFIRMED, OrderStatus.SHIPPED, OrderStatus.READY_FOR_PICKUP)
+
+
+@dataclass(frozen=True)
+class PaySlot:
+    """Buttons to show: which purpose and the amount the server will charge."""
+
+    order_number: str
+    purpose: str
+    amount: Decimal
+    rest: Decimal | None = None  # B: what is left for the delivery
+
+
+@dataclass(frozen=True)
+class PayLink:
+    """Tracking page: `due` = a link to the pay page, `in_progress` = a note."""
+
+    state: str
+    amount: Decimal
+    order_number: str
+
+
+def order_by_number(number: str) -> Order | None:
+    """The order with this number, or None. Reads only."""
+    return Order.objects.filter(number=number).first()
+
+
+def order_for_paypal_order(paypal_order_id: str) -> Order | None:
+    """The order a PayPal order id (an attempt) belongs to, or None. One query."""
+    return Order.objects.filter(
+        pk=PaymentAttempt.objects.filter(paypal_order_id=paypal_order_id).values("order_id")[:1]
+    ).first()
+
+
+def _amount_or_none(order: Order, purpose: str) -> Decimal | None:
+    try:
+        return expected_amount(order, purpose, timezone.now(), creating=True)
+    except AttemptRefused:
+        return None
+
+
+def pay_slot(order: Order, request: HttpRequest) -> PaySlot | None:
+    """A / B done page: `full` for New A, `deposit` for New B, nothing otherwise (not configured,
+    flagged, in flight, terminal, paid, or less than 2 minutes to expiry)."""
+    purpose = {"A": AttemptPurpose.FULL, "B": AttemptPurpose.DEPOSIT}.get(
+        order.payment_option or ""
+    )
+    if purpose is None or not is_configured() or has_payment_in_flight(order):
+        return None
+    amount = _amount_or_none(order, purpose)
+    if amount is None:
+        return None
+    rest = order.total - amount if purpose == AttemptPurpose.DEPOSIT else None
+    return PaySlot(order.number, purpose, amount, rest)
+
+
+def payment_state(order: Order) -> str:
+    """For the done page text when there are no buttons: `in_progress`, `received` or `none`."""
+    if has_payment_in_flight(order):
+        return "in_progress"
+    return "received" if balance(order).paid > 0 else "none"
+
+
+def pay_link(order: Order, request: HttpRequest) -> PayLink | None:
+    """Tracking page: the link while Confirmed / Shipped / Ready with a balance and nothing in
+    flight; a note while a payment is in flight."""
+    b = balance(order)
+    if has_payment_in_flight(order):
+        if order.status == OrderStatus.NEW or order.status in _BALANCE_STATUSES:
+            return PayLink("in_progress", b.balance, order.number)
+        return None
+    if not is_configured():
+        return None
+    # the same rule the create endpoint applies (review flag, status, balance > 0)
+    due = _amount_or_none(order, AttemptPurpose.BALANCE)
+    if due is None:
+        return None
+    return PayLink("due", due, order.number)
+
+
+def pay_page_context(order: Order, request: HttpRequest) -> dict[str, Any]:
+    """The pay page (purpose `balance`). `state`: pay | in_progress | nothing | unavailable."""
+    base: dict[str, Any] = {"order_number": order.number, "slot": None, "amount": None}
+    if has_payment_in_flight(order):
+        return {**base, "state": "in_progress"}
+    try:
+        amount = expected_amount(order, AttemptPurpose.BALANCE, timezone.now(), creating=False)
+    except AttemptRefused as exc:
+        state = "unavailable" if exc.code == "review" else "nothing"
+        return {**base, "state": state}
+    if not is_configured():
+        return {**base, "state": "unavailable", "amount": amount}
+    slot = PaySlot(order.number, AttemptPurpose.BALANCE, amount)
+    return {**base, "state": "pay", "slot": slot, "amount": amount}
+
+
+def sdk_config(order: Order, language: str | None = None) -> dict[str, str]:
+    """Public values for the SDK tag. The client id is public by design; the secret never
+    leaves `integrations.paypal`."""
+    lang = (language or get_language() or order.language or "it")[:2]
+    params = {
+        "client-id": settings.PAYPAL_CLIENT_ID,
+        "currency": CURRENCY,
+        "intent": "capture",
+        "components": "buttons",
+        "locale": LOCALES.get(lang, LOCALES["it"]),
+        "enable-funding": FUNDING,
+    }
+    return {
+        "client_id": settings.PAYPAL_CLIENT_ID,
+        "currency": CURRENCY,
+        "intent": "capture",
+        "locale": params["locale"],
+        "funding": FUNDING,
+        "src": f"{SDK_URL}?{urlencode(params, safe=',')}",
+    }

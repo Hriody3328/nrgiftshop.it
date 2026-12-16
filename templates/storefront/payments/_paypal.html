@@ -1,0 +1,43 @@
+{% load static i18n shop_format %}
+{# PayPal buttons. Included ONLY by the A/B done page and the pay page (their response carries the PayPal CSP, S21). #}
+{# The browser sends the order number and the purpose; the server fixes the amount (S1). Strings are translated here, never in JS. #}
+<section class="co-card pay-box" data-paypal
+  data-create-url="{% url 'payments:create_attempt' %}"
+  data-capture-url="{% url 'payments:capture_attempt' '__id__' %}"
+  data-csrf="{{ csrf_token }}"
+  data-order="{{ slot.order_number }}"
+  data-purpose="{{ slot.purpose }}"
+  data-reload="{% if reload_after_pay %}1{% endif %}"
+  data-msg-loading="{% translate 'Loading the payment buttons…' %}"
+  data-msg-verifying="{% translate 'Confirming your payment, please wait…' %}"
+  data-msg-cancelled="{% translate 'Payment cancelled, you can try again.' %}"
+  data-msg-paid="{% translate 'Payment received, thank you!' %}"
+  data-msg-partly="{% translate 'Payment received. A balance is still to be paid.' %}"
+  data-msg-pending="{% translate 'Payment under verification, we will write to you.' %}"
+  data-msg-review="{% translate 'We received your payment, the shop is checking it.' %}"
+  data-msg-declined="{% translate 'The payment was declined. Please try another payment method.' %}"
+  data-msg-restart="{% translate 'The order changed while you were paying. Please try again.' %}"
+  data-msg-busy="{% translate 'A payment for this order is already being processed. Please wait a moment.' %}"
+  data-msg-expired="{% translate 'This order can no longer be paid online.' %}"
+  data-msg-closed="{% translate 'Nothing more can be paid online for this order.' %}"
+  data-msg-limit="{% translate 'Too many requests. Please wait a moment and try again.' %}"
+  data-msg-unavailable="{% translate 'PayPal is not available right now. Please try again in a few minutes.' %}"
+  data-msg-network="{% translate 'Connection problem. If you approved the payment, do not pay again: we are checking it. Contact us if in doubt.' %}"
+  data-msg-error="{% translate 'Something went wrong. Please try again or contact us.' %}"
+  data-msg-sdk="{% translate 'The PayPal buttons could not be loaded. Please reload the page or contact us.' %}">
+  <h2>{% translate "Pay online" %}</h2>
+  <p class="pp-amount">
+    {% if slot.purpose == "deposit" %}
+      {% blocktranslate with now=slot.amount|money rest=slot.rest|money %}Pay now {{ now }} · on delivery {{ rest }}{% endblocktranslate %}
+    {% elif slot.purpose == "balance" %}
+      {% blocktranslate with amount=slot.amount|money %}Balance to pay: {{ amount }}{% endblocktranslate %}
+    {% else %}
+      {% blocktranslate with amount=slot.amount|money %}Amount to pay: {{ amount }}{% endblocktranslate %}
+    {% endif %}
+  </p>
+  <p class="pp-status" data-pp-status role="status" aria-live="polite">{% translate 'Loading the payment buttons…' %}</p>
+  <div class="pp-buttons" data-pp-buttons></div>
+  <p class="pp-help muted co-small"><a href="{% url 'storefront:contact' %}">{% translate "Need help? Contact us" %}</a></p>
+</section>
+<script src="{{ sdk.src }}" nonce="{{ csp_nonce }}" data-csp-nonce="{{ csp_nonce }}" defer></script>
+<script src="{% static 'storefront/js/paypal.js' %}" nonce="{{ csp_nonce }}" defer></script>

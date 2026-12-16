@@ -4,6 +4,14 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [x] plan-006 v2.3 written + adversarially reviewed (2026-12-15)
+- [x] plan-006 built WP1-WP9, reviewer + security-auditor x2, fix rounds 1-2, ui checks (e2e 50, portal 24/24), Lighthouse (2026-12-16)
+- [ ] plan-006: commit + push when the user asks (all uncommitted, many files; never `docs/user pass.txt`)
+- [ ] Owner: add PAYPAL_MODE, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_MERCHANT_ID, PAYPAL_WEBHOOK_ID and PICKUP_PIN_KEY (empty) to .env.example (the only failing unit test)
+- [ ] Owner (later): PayPal sandbox app keys in .env, then the manual run `.x/.test/plan-006-sandbox.md` (runbook docs/ops/paypal.md §3-5, cloudflared tunnel for webhooks)
+- [ ] Owner: confirm Italian wording (Acconto vs caparra, "Togli" for Clear, "Storno", tu-form in the portal)
+- [ ] BRD 02 §7 still mentions a "PDF receipt" (plan-006 decided no PDF): align the BRD
+- [ ] plan-006 follow-ups: .x/.ai-suggest-me/plan-006-followups.md (webhook verify cap / local signature check, session_hash, fake fee/net, Lighthouse footer h5 + chip contrast)
 - [ ] plan-011 Coupons: owner answers Q1–Q7 (docs/plan-011/plan.md), then build C1 orders seams → C2 marketing app → C3 storefront ∥ C4 portal → C5 i18n/mobile/docs
 - [x] plan-005 Build A built + reviewed + committed (2026-12-14)
 - [ ] Owner: add `PICKUP_PIN_KEY=` to .env.example (Claude is denied)
@@ -43,18 +51,11 @@
 - [ ] plan-004 Stock & purchases
 - [ ] plan-005 v2.1 revision: product → variant (D0007), flat ship fee, no COD fee, PDF receipt + all items in docs/architecture/data-model.md §13 (channel/counter sale row, closing credit, expire/reject guard, record_manual_refund, Cancelling→New, return rows, related_payment, total>0, OrderLineCost, pay token, cancel request fields)
 - [ ] plan-005 v2.1 also: D1 (B/C only Express or Pickup), D2 (staff cancel unpaid only), D4 (release on refused), D6 counter sale, D7 owner override to C
-- [ ] plan-006 v2.2: related_capture → related_payment; register reconcile in core tick registry with max_age 30 min (watchdog per task, plan-001 v1.1); move PayPal client from payments/paypal/ to integrations/paypal/ (D0008); per-view CSP override for the PayPal SDK
 - [ ] plan-007 … plan-015 + plan-016 AI chat bot (see docs/ROADMAP.md)
 - [ ] Owner: AI provider API for plan-016
 - [x] First git commit (user asked 2026-12-09; overrides Q17)
-- [ ] plan-006 WP1 PayPal client
-- [ ] plan-006 WP2 Models & migrations
-- [ ] plan-006 WP3 Services: verification gate
-- [ ] plan-006 WP4 API
-- [ ] plan-006 WP5 Storefront UI (delete simulated paypalFlow)
-- [ ] plan-006 WP6 Portal refunds & review
-- [ ] plan-006 WP7 Reconcile job & alerts
-- [ ] plan-006 WP8 Security test suite T01–T36
+- [x] plan-006 WP1-WP9 (adapter, models, gate, API, storefront, portal, reconcile/sweep/alerts, security tests, docs + e2e)
+- [ ] VPS (Contabo 173.249.14.4) is hardened (.x/.memory/vps.md); Docker + deploy come with plan-015
 
 - [x] Full e2e after the 2026-12-11 UI changes: 71 passed
 - [x] reviewer + security-auditor on sidebar v2 and product edit page v3 (2026-12-11, fixes applied)

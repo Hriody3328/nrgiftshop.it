@@ -2,6 +2,14 @@
 
 Conventions, gotchas and decisions learned while working. One bullet each, newest first.
 
+- 2026-12-16: Any page with a POST form must send `Referrer-Policy: same-origin` (header AND `<meta name="referrer">`), never `no-referrer`: browsers then post `Origin: null` and Django CSRF answers 403. The Django test client sends no Origin, so only a real-browser e2e catches it (hit twice: plan-005 storefront, plan-006 portal QR collect).
+- 2026-12-16: sentry-sdk is 3.x: `send_default_pii` no longer exists and an unknown `init()` option is a TypeError at start-up. Privacy is set with `data_collection=` (`config/logging_filters.SENTRY_DATA_COLLECTION`); `tests: test_prod_starts_with_sentry_on`.
+- 2026-12-16: This PC has no `uv` on PATH: use `.venv/Scripts/python -m pytest`, `.venv/Scripts/ruff|mypy|lint-imports`. A scratch uv for `uv lock` is in `.x/.tmp/uvtool/bin/uv.exe`; polib for .po/.mo in `.x/.tmp/pylib`.
+- 2026-12-16: Never run `npx @playwright/mcp install-browser` here: its clean-up deleted this project's Playwright Chromium (1255). Restore with `.venv/Scripts/python -m playwright install chromium`. pytest e2e can also use system Chrome: `--browser-channel chrome`.
+- 2026-12-16: e2e PayPal: `.x/.tmp/e2e_settings.py` uses the FAKE client with merchant id `E2EDUMMYMERCHANT`, but the fake answers with `MERCHANT123`, so the gate (rightly) refuses its captures. Seed scripts that pay through the gate must set `settings.PAYPAL_MERCHANT_ID = integrations.paypal.fake.DEFAULT_MERCHANT_ID` (see `.x/.tmp/seed_portal.py`).
+- 2026-12-16: Do not assert "a number is absent" on JSON that also carries row ids (id 250 contains "50"): ids depend on how many rows earlier tests created.
+- 2026-12-16: Selectors that take a `lang` argument must translate inside `translation.override(lang)`. A bare `gettext` follows the active language and breaks once the msgid gets a translation.
+
 - 2026-12-14: Storefront footer is the one storefront exception to 44 px (owner wants it compact): link rows 28 px (36 px in the phone accordion); the e2e checker allows 24 px in the footer at every width (footerMinTap). Max 5 links per column, then "View all".
 - 2026-12-14: Parallel test runs need their own DB: `TEST_DB_NAME=<name> uv run pytest ...` (config/settings/test.py reads it from os.environ). No pytest-xdist installed.
 - 2026-12-14: e2e (port 8001, DB nrgift_e2e_run): `PYTHONPATH=".x/.tmp;."` (both, else `config` is not found), clear RateBucket rows first, pass E2E_OWNER_PASSWORD from .x/.tmp/e2e_pw.txt. Portal login flakes = rate buckets; re-run after clearing.

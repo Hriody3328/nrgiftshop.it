@@ -14,6 +14,7 @@ InFlight = Callable[["Order"], bool]
 Void = Callable[["Order", str], None]
 OrderHook = Callable[["Order"], None]
 OnEvent = Callable[["Order", "OrderEvent"], None]
+GoLiveCheck = Callable[[], list[str]]
 
 _in_flight: list[InFlight] = []
 _void: list[Void] = []
@@ -21,6 +22,7 @@ _ledger_changed: list[OrderHook] = []
 _delivered: list[OrderHook] = []
 _reversal: list[OrderHook] = []
 _on_event: list[OnEvent] = []
+_go_live: list[GoLiveCheck] = []
 
 
 def _add(registry: list, fn: Callable) -> None:
@@ -50,6 +52,10 @@ def register_on_reversal(fn: OrderHook) -> None:
 
 def register_on_event(fn: OnEvent) -> None:
     _add(_on_event, fn)
+
+
+def register_go_live_check(fn: GoLiveCheck) -> None:
+    _add(_go_live, fn)
 
 
 def fire_has_payment_in_flight(order: "Order") -> bool:
@@ -83,6 +89,18 @@ def fire_on_event(order: "Order", event: "OrderEvent") -> None:
         fn(order, event)
 
 
+def fire_go_live_checks() -> list[str]:
+    """The go-live gaps (V28) every registered check reports; empty when all pass."""
+    gaps: list[str] = []
+    for fn in list(_go_live):
+        gaps.extend(fn())
+    return gaps
+
+
+def has_go_live_checks() -> bool:
+    return bool(_go_live)
+
+
 def has_in_flight_handlers() -> bool:
     return bool(_in_flight) and bool(_void)
 
@@ -94,6 +112,7 @@ _REGISTRIES: tuple[list[Any], ...] = (
     _delivered,
     _reversal,
     _on_event,
+    _go_live,
 )
 
 

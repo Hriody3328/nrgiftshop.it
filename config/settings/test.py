@@ -23,3 +23,10 @@ MAIL_CLIENT = "integrations.mail.fake.FakeMailClient"
 TELEGRAM_CLIENT = "integrations.telegram.fake.FakeTelegramClient"
 OWNER_ALERT_EMAIL = "owner-alerts@example.test"
 TELEGRAM_BOT_USERNAME = "nr_test_bot"
+PAYPAL_CLIENT = "integrations.paypal.fake.FakePayPalClient"
+PAYPAL_FAKE_ALLOWED = True
+PAYPAL_MODE = "sandbox"
+PAYPAL_CLIENT_ID = "test-client-id"
+PAYPAL_CLIENT_SECRET = "test-client-secret"  # noqa: S105
+PAYPAL_MERCHANT_ID = "MERCHANT123"  # = integrations.paypal.fake.DEFAULT_MERCHANT_ID
+PAYPAL_WEBHOOK_ID = "TESTWEBHOOK01"

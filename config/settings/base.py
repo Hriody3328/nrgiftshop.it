@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "apps.catalogue",
     "apps.stock",
     "apps.orders",
+    "apps.payments",
     "apps.content",
     "apps.portal",
     "apps.storefront",
@@ -206,6 +207,14 @@ SILENCED_SYSTEM_CHECKS = ["auth.W004"]
 # Client factories: swapped for fakes in tests (integrations/*/__init__.py).
 MAIL_CLIENT = "integrations.mail.client.DjangoMailClient"
 TELEGRAM_CLIENT = "integrations.telegram.client.TelegramBotClient"
+PAYPAL_CLIENT = "integrations.paypal.client.HttpPayPalClient"
+# Only the test settings turn this on: the system check refuses the fake client otherwise (S13).
+PAYPAL_FAKE_ALLOWED = False
+PAYPAL_MODE = env.str("PAYPAL_MODE", default="")  # "sandbox" | "live"
+PAYPAL_CLIENT_ID = env.str("PAYPAL_CLIENT_ID", default="")
+PAYPAL_CLIENT_SECRET = env.str("PAYPAL_CLIENT_SECRET", default="")
+PAYPAL_MERCHANT_ID = env.str("PAYPAL_MERCHANT_ID", default="")
+PAYPAL_WEBHOOK_ID = env.str("PAYPAL_WEBHOOK_ID", default="")
 OUTBOX_MAX_ATTEMPTS = 5
 OUTBOX_BATCH_SIZE = 20
 OUTBOX_STALE_CLAIM_MINUTES = 15  # a row stuck in "sending" this long is retried

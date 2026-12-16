@@ -1,2 +1,14 @@
-{# Reserved for plan-006 (PayPal): intentionally empty. Nothing here pays or confirms an order. #}
-<div id="pay-slot" data-pay-slot></div>
+{% load i18n shop_format %}
+{# Tracking page only: a link or a note. This page never loads the PayPal SDK (S21). #}
+<div id="pay-slot" data-pay-slot>
+{% if pay_link %}
+<section class="co-card" aria-labelledby="h-pay">
+  <h2 id="h-pay">{% translate "Payment" %}</h2>
+  {% if pay_link.state == "due" %}
+  <a class="btn btn-red" href="{{ pay_url }}">{% blocktranslate with amount=pay_link.amount|money %}Pay the balance {{ amount }}{% endblocktranslate %}</a>
+  {% else %}
+  <p role="status">{% translate "Payment in progress" %}</p>
+  {% endif %}
+</section>
+{% endif %}
+</div>

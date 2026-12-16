@@ -1,0 +1,8 @@
+{% extends "emails/base.html" %}
+{% load shop_format %}
+{% block title %}{% if LANGUAGE_CODE == "it" %}Rimborso emesso per l'ordine {{ number }}{% else %}Refund issued for order {{ number }}{% endif %}{% endblock %}
+{% block content %}
+<h2>{% if LANGUAGE_CODE == "it" %}Rimborso emesso per l'ordine {{ number }}{% else %}Refund issued for order {{ number }}{% endif %}</h2>
+<p>{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}</p>
+<p>{% if LANGUAGE_CODE == "it" %}Abbiamo emesso un rimborso di {{ amount|money }} per l'ordine {{ number }}. L'importo arriva sul tuo conto PayPal.{% else %}We issued a refund of {{ amount|money }} for order {{ number }}. The amount goes back to your PayPal account.{% endif %}</p>
+{% endblock %}

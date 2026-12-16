@@ -14,6 +14,7 @@ urlpatterns = [
     # No self-service email change (plan-017 A1): the owner edits staff emails. Same 404 view.
     path("accounts/email/", signup_closed),
     path("accounts/", include("allauth.urls")),
+    path("payments/", include("apps.payments.urls")),  # JSON only, outside i18n_patterns
     path("portal/telegram/", include("apps.notify.urls")),
     path("portal/media/<path:path>", private_media, name="private_media"),
     path("portal/", include("apps.portal.urls")),

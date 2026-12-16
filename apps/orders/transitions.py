@@ -165,6 +165,8 @@ def _abort_allowed(order: Order, role: str) -> None:
     )
     if last is None or since_payment.exists() or since_credit.exists():
         raise _refuse(gettext_noop("Refunds were already made: finish the cancel."))
+    if hooks.fire_has_payment_in_flight(order):  # A10: a cancel refund is still pending
+        raise _refuse(gettext_noop("A refund is still pending: finish the cancel."))
 
 
 GUARDS: dict[str, Guard] = {

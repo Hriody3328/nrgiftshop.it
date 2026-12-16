@@ -1,5 +1,6 @@
 # 02 — Orders and payments
 
+_Updated 2026-12-16 (plan-006 build): §4 formula with reinstatement; §7 owner alerts._
 _Status: draft v0.1 · links: [overview](00-overview.md) · [decision 0004](../decisions/0004-payments-ledger.md) · PayPal technical plan: `web-demo-templates/paypal.html`_
 
 ## 1. Payment options at checkout
@@ -55,7 +56,7 @@ New ──► Confirmed ──► Ready / Shipped ──► Delivered
 
 ## 4. Payments are a ledger
 - An order has **many payments**. Each one stores: amount, method (PayPal, cash, card terminal, bank transfer), date, who recorded it, and the PayPal capture id if any.
-- `balance due = (order total − credits) − (payments − refunds − reversals)`. A refund for a return or cancellation always comes with a credit of the same amount, so it never re-opens a balance ([D0004](../decisions/0004-payments-ledger.md)).
+- `balance due = (order total − credits) − (payments + reinstatements − refunds − reversals)`. A reinstatement is money PayPal gives back to us after a lost dispute. A refund for a return or cancellation always comes with a credit of the same amount, so it never re-opens a balance ([D0004](../decisions/0004-payments-ledger.md)).
 - Payments are **never edited or deleted**. A mistake is fixed with a reversal entry (owner only). This keeps the money trail honest.
 
 ## 5. PayPal
@@ -81,7 +82,7 @@ Customer: **email** in the customer's language (IT/EN). Shop: **Telegram bot** t
 | Shipped / ready | ✔ with courier tracking link (Sendcloud) or pickup PIN | — |
 | Delivered | ✔ thank you | — |
 | Cancelled / refunded | ✔ | ✔ |
-| Needs review (late / odd PayPal money), webhook failure | — | ✔ owner |
+| Needs review (late / odd PayPal money), reversal or dispute, refund failed, webhook failure | — | ✔ owner (Telegram; email if Telegram fails) |
 | Low stock (daily digest) | ✔ | ✔ |
 
 ## 8. Counter sale (if Q5 = yes)

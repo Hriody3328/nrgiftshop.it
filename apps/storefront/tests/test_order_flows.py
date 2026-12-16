@@ -12,6 +12,7 @@ from apps.orders.tests.svc import make_customer
 from apps.storefront.tests.test_checkout_views import (
     COST_SENTINEL,
     INLINE_SCRIPT,
+    PAYPAL_UNCONFIGURED,
     STYLE_ATTR,
     _env,
     cart_for,
@@ -33,6 +34,7 @@ def staff(make_user):
     return make_user("staff@example.test", "staff")
 
 
+@PAYPAL_UNCONFIGURED
 def test_a_order_done_page_has_no_pay_button_and_no_payment_form(client, stocked):
     cart_for(client, stocked)
     r = client.post(u("checkout"), form_data(client, stocked))
@@ -53,6 +55,7 @@ def test_a_order_done_page_has_no_pay_button_and_no_payment_form(client, stocked
     assert Order.objects.get().status == "new"  # nothing marks it paid or confirmed
 
 
+@PAYPAL_UNCONFIGURED
 def test_b_order_done_page_is_the_same_waiting_page(client, stocked):
     user = make_customer()
     cart_for(client, stocked, user=user)

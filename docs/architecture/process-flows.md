@@ -118,7 +118,7 @@ sequenceDiagram
 ## 4. Option B: deposit + pay at delivery
 ```mermaid
 flowchart LR
-  A["Order New B<br/>deposit frozen: 30 %, min € 10"] --> B[PayPal deposit attempt<br/>same gate as §3]
+  A["Order New B<br/>deposit frozen: default 30 %, min € 10 (configurable, plan-017)"] --> B[PayPal deposit attempt<br/>same gate as §3]
   B --> V{"verified PayPal ≥ deposit<br/>and no review flag?"}
   V -->|no| NR["needs_review → owner"]
   V -->|yes| E[Partly paid, still New<br/>staff confirms<br/>guard: verified deposit]

@@ -4603,3 +4603,514 @@ msgid ""
 msgstr ""
 "I accept the <a href=\"%(terms)s\">terms of sale</a> and have read the <a "
 "href=\"%(url)s\">privacy notice</a>. *"
+
+msgid "Pay your order"
+msgstr ""
+
+msgid ""
+"A payment for this order is being processed. Check again in a few minutes."
+msgstr ""
+
+msgid "Check again"
+msgstr ""
+
+msgid "Nothing to pay for this order."
+msgstr ""
+
+msgid "Online payment is not available for this order right now."
+msgstr ""
+
+msgid "Loading the payment buttons…"
+msgstr ""
+
+msgid "Confirming your payment, please wait…"
+msgstr ""
+
+msgid "Payment cancelled, you can try again."
+msgstr ""
+
+msgid "Payment received, thank you!"
+msgstr ""
+
+msgid "Payment received. A balance is still to be paid."
+msgstr ""
+
+msgid "Payment under verification, we will write to you."
+msgstr ""
+
+msgid "We received your payment, the shop is checking it."
+msgstr ""
+
+msgid "The payment was declined. Please try another payment method."
+msgstr ""
+
+msgid "The order changed while you were paying. Please try again."
+msgstr ""
+
+msgid ""
+"A payment for this order is already being processed. Please wait a moment."
+msgstr ""
+
+msgid "This order can no longer be paid online."
+msgstr ""
+
+msgid "Nothing more can be paid online for this order."
+msgstr ""
+
+msgid "PayPal is not available right now. Please try again in a few minutes."
+msgstr ""
+
+msgid ""
+"Connection problem. If you approved the payment, do not pay again: we are "
+"checking it. Contact us if in doubt."
+msgstr ""
+
+msgid "Something went wrong. Please try again or contact us."
+msgstr ""
+
+msgid ""
+"The PayPal buttons could not be loaded. Please reload the page or contact "
+"us."
+msgstr ""
+
+msgid "Pay online"
+msgstr ""
+
+msgid "Need help? Contact us"
+msgstr ""
+
+msgid "Pay now %(now)s · on delivery %(rest)s"
+msgstr ""
+
+msgid "Balance to pay: %(amount)s"
+msgstr ""
+
+msgid "Amount to pay: %(amount)s"
+msgstr ""
+
+msgid ""
+"We have reserved your items. Your order is confirmed once the payment is "
+"received."
+msgstr ""
+
+msgid "Payment received"
+msgstr ""
+
+msgid "Thank you! You can follow your order below."
+msgstr ""
+
+msgid "Payment in progress"
+msgstr ""
+
+msgid "Your payment is being checked. We will write to you."
+msgstr ""
+
+msgid "Pay the balance %(amount)s"
+msgstr ""
+
+msgid "QR code to pay"
+msgstr ""
+
+msgid "Show QR"
+msgstr ""
+
+msgid ""
+"The customer scans it and pays with PayPal. The code works for 15 minutes."
+msgstr ""
+
+msgid "Collect %(n)s"
+msgstr ""
+
+msgid "Needs review"
+msgstr ""
+
+msgid "QR expired"
+msgstr ""
+
+msgid "New QR"
+msgstr ""
+
+msgid "Nothing to collect on this order now."
+msgstr ""
+
+msgid "Waiting for payment…"
+msgstr ""
+
+msgid "Valid until %(t)s"
+msgstr ""
+
+msgid "This order needs review"
+msgstr ""
+
+msgid ""
+"Shipping, ready and delivery are blocked until you clear it. Clearing writes"
+" no money."
+msgstr ""
+
+msgid ""
+"Classifying a PayPal dashboard refund does not clear this flag: use Clear "
+"once you have checked everything."
+msgstr ""
+
+msgid "Reason for clearing"
+msgstr ""
+
+msgid "Clear"
+msgstr ""
+
+msgid "Refunds with an unknown outcome"
+msgstr ""
+
+msgid "A refund may or may not have happened"
+msgstr ""
+
+msgid ""
+"PayPal did not tell us whether these refunds were made. Check the PayPal "
+"dashboard first. If the money did not leave, mark the refund as not made so "
+"it can be tried again. If it did, leave it: PayPal will tell us."
+msgstr ""
+
+msgid "Refund did not happen"
+msgstr ""
+
+msgid "Balance"
+msgstr ""
+
+msgid "Order total"
+msgstr ""
+
+msgid "Credits"
+msgstr ""
+
+msgid "Amount due"
+msgstr ""
+
+msgid "Paid (net of refunds)"
+msgstr ""
+
+msgid "PayPal fees"
+msgstr ""
+
+msgid "PayPal net received"
+msgstr ""
+
+msgid "Ledger"
+msgstr ""
+
+msgid "Type"
+msgstr ""
+
+msgid "Amount"
+msgstr ""
+
+msgid "Method"
+msgstr ""
+
+msgid "PayPal id"
+msgstr ""
+
+msgid "Verified"
+msgstr ""
+
+msgid "Fee / net"
+msgstr ""
+
+msgid "Refund"
+msgstr ""
+
+msgid "Reversal"
+msgstr ""
+
+msgid "Reinstatement"
+msgstr ""
+
+msgid "No money rows yet."
+msgstr ""
+
+msgid "PayPal dashboard refunds"
+msgstr ""
+
+msgid "Refunds made in the PayPal dashboard"
+msgstr ""
+
+msgid "Say why each one was made. This adds the matching credit once."
+msgstr ""
+
+msgid "Classify"
+msgstr ""
+
+msgid "Refund through PayPal"
+msgstr ""
+
+msgid "Amount (EUR)"
+msgstr ""
+
+msgid "up to"
+msgstr ""
+
+msgid "Nothing can be refunded on this payment now."
+msgstr ""
+
+msgid "This order has no PayPal payment."
+msgstr ""
+
+msgid "PayPal attempts"
+msgstr ""
+
+msgid "PayPal payment attempts"
+msgstr ""
+
+msgid "Created"
+msgstr ""
+
+msgid "No attempts."
+msgstr ""
+
+msgid "Refund attempts"
+msgstr ""
+
+msgid "No refund attempts."
+msgstr ""
+
+msgid "Money of %(n)s"
+msgstr ""
+
+msgid "captured %(a)s, refundable %(r)s"
+msgstr ""
+
+msgid "Paid"
+msgstr ""
+
+msgid "Open money panel"
+msgstr ""
+
+msgid "Nothing to review"
+msgstr ""
+
+msgid "No order is flagged right now."
+msgstr ""
+
+msgid "Only a dashboard refund is classified."
+msgstr ""
+
+msgid "Bad reversal resource."
+msgstr ""
+
+msgid "Not a PayPal capture row."
+msgstr ""
+
+msgid "Only a PayPal payment of this order can be refunded."
+msgstr ""
+
+msgid "This refund reason does not fit the order now."
+msgstr ""
+
+msgid "The amount is more than can be refunded."
+msgstr ""
+
+msgid "Only a refund with an unknown outcome can be released."
+msgstr ""
+
+msgid "Choose a valid refund reason."
+msgstr ""
+
+msgid "A pay link is only for a shipped or ready order."
+msgstr ""
+
+msgid "Nothing is due on this order."
+msgstr ""
+
+msgid "Only a PayPal refund row can be classified."
+msgstr ""
+
+msgid "This refund was already classified."
+msgstr ""
+
+msgid "A refund is still pending: finish the cancel."
+msgstr ""
+
+msgid "A refund was made in the PayPal dashboard"
+msgstr ""
+
+msgid "PayPal opened a dispute"
+msgstr ""
+
+msgid "PayPal reported a reversal we could not verify"
+msgstr ""
+
+msgid "A payment could not be verified with PayPal"
+msgstr ""
+
+msgid "A refund appeared after a failed one"
+msgstr ""
+
+msgid "A late PayPal payment is still pending"
+msgstr ""
+
+msgid "A PayPal payment has been pending too long"
+msgstr ""
+
+msgid "A PayPal refund has been pending too long"
+msgstr ""
+
+msgid "PayPal and our records disagree"
+msgstr ""
+
+msgid "A credit was capped at the amount due"
+msgstr ""
+
+msgid "PayPal captured a currency other than EUR"
+msgstr ""
+
+msgid "The order expired while it held money"
+msgstr ""
+
+msgid "The order could not be expired"
+msgstr ""
+
+msgid "amount differs"
+msgstr ""
+
+msgid "order reference differs"
+msgstr ""
+
+msgid "attempt already paid"
+msgstr ""
+
+msgid "order not payable"
+msgstr ""
+
+msgid "overpaid"
+msgstr ""
+
+msgid "more than the capture"
+msgstr ""
+
+msgid "more than was paid"
+msgstr ""
+
+msgid "refund while the order is not cancelling"
+msgstr ""
+
+msgid "refund seen twice"
+msgstr ""
+
+msgid "reversal"
+msgstr ""
+
+msgid "PayPal payment does not fit the order"
+msgstr ""
+
+msgid "PayPal refund does not fit the order"
+msgstr ""
+
+msgid "PayPal reversal"
+msgstr ""
+
+msgid "attempt is %(state)s"
+msgstr ""
+
+msgid "PayPal"
+msgstr ""
+
+msgid "Cash"
+msgstr ""
+
+msgid "Card terminal"
+msgstr ""
+
+msgid "Bank transfer"
+msgstr ""
+
+msgid "Paid in full"
+msgstr ""
+
+msgid "Started"
+msgstr ""
+
+msgid "Being captured"
+msgstr ""
+
+msgid "Pending"
+msgstr ""
+
+msgid "Declined"
+msgstr ""
+
+msgid "Failed"
+msgstr ""
+
+msgid "Needs the owner"
+msgstr ""
+
+msgid "Completed"
+msgstr ""
+
+msgid "Outcome unknown"
+msgstr ""
+
+msgid "Return"
+msgstr ""
+
+msgid "Order cancelled"
+msgstr ""
+
+msgid "Payment arrived late"
+msgstr ""
+
+msgid "Correction (overpaid)"
+msgstr ""
+
+msgid "PayPal dashboard"
+msgstr ""
+
+msgid "The review flag was cleared."
+msgstr ""
+
+msgid "The PayPal refund was classified."
+msgstr ""
+
+msgid "The refund was marked as not made."
+msgstr ""
+
+msgid "Not allowed now."
+msgstr ""
+
+msgid "Not allowed."
+msgstr ""
+
+msgid "The refund was completed."
+msgstr ""
+
+msgid "The refund was sent. PayPal has not confirmed it yet."
+msgstr ""
+
+msgid "PayPal did not make the refund."
+msgstr ""
+
+msgid "order/<str:number>/pay/"
+msgstr ""
+
+msgid "A PayPal payment had an amount we cannot book"
+msgstr ""
+
+msgid "A PayPal payment could not be matched to an order"
+msgstr ""
+
+msgid "A PayPal refund is not in euro"
+msgstr ""
+
+msgid "A PayPal refund has an amount we cannot book"
+msgstr ""
+
+msgid "A PayPal refund belongs to another payment"
+msgstr ""
+
+msgid "A PayPal payment is %(state)s and was not booked"
+msgstr ""
+
+msgid "refund appeared after a failed one"
+msgstr ""
+
+msgid "attempt is waiting for the owner"
+msgstr ""

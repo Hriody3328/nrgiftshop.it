@@ -249,6 +249,16 @@ def reverse_staff_payment(
         return rev
 
 
+def refund_credit_amounts(
+    total: Decimal, credits: Decimal, balance_before: Decimal, value: Decimal
+) -> tuple[Decimal, Decimal]:
+    """(wanted, credit) of a refund of `value`, from the balance BEFORE the refund row (V15).
+    The refund first absorbs any overpayment (balance < 0); only the rest is equalled by a
+    credit, capped at what the total still allows. `wanted > credit` means the cap bit."""
+    wanted = min(value, max(Decimal("0"), value + balance_before))
+    return wanted, min(wanted, total - credits)
+
+
 def record_manual_refund(payment_id: int, *, amount: Decimal, reason: str, actor: Actor) -> Payment:
     """Owner only; money handed back for a non-PayPal payment. Always with an equal credit, so
     the balance does not move (V15); the credit is capped at `total - Σ credits` and the order
@@ -276,10 +286,7 @@ def record_manual_refund(payment_id: int, *, amount: Decimal, reason: str, actor
             initiated_by=who if hasattr(who, "pk") else None,
             note=text[:300],
         )
-        # The refund first absorbs any overpayment (balance < 0); only the rest is equalled by a
-        # credit, capped at what the total still allows (V15).
-        wanted = min(value, max(Decimal("0"), value + before.balance))
-        credit = min(wanted, locked.total - before.credits)
+        wanted, credit = refund_credit_amounts(locked.total, before.credits, before.balance, value)
         if credit > 0:
             OrderCredit.objects.create(order=locked, amount=credit, reason="refund", created_by=who)
         if credit < wanted:

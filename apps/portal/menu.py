@@ -84,6 +84,14 @@ GROUPS: tuple[MenuGroup, ...] = (
             MenuItem("customers", _("Customers"), plan="plan-008"),
             MenuItem("reviews", _("Reviews"), plan="plan-013"),
             MenuItem("counter-sale", _("Counter sale"), plan="plan-008"),
+            MenuItem(
+                "payments-review",
+                _("Needs review"),
+                OWNER_ONLY,
+                plan="plan-006",
+                path="/portal/payments/review/",
+                icon="alert",
+            ),
         ),
     ),
     MenuGroup(

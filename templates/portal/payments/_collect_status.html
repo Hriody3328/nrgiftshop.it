@@ -1,0 +1,14 @@
+{% load i18n shop_format %}{% if oob and state != "waiting" %}<div id="pay-qr" hx-swap-oob="true"></div>{% endif %}
+<div id="pay-status" class="pm-box pm-collect" role="status" aria-live="polite"{% if state == "waiting" %} hx-get="{{ status_url }}" hx-trigger="every {{ poll_seconds }}s" hx-swap="outerHTML"{% endif %}>
+{% if state == "paid" %}
+  <p class="pm-state pm-paid">{% translate "Paid" %} ✔</p>
+{% elif state == "expired" %}
+  <p class="pm-state">{% translate "QR expired" %}</p>
+  <form method="post" action="{{ collect_url }}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% translate "New QR" %}</button></form>
+{% elif state == "closed" %}
+  <p class="pm-state">{% translate "Nothing to collect on this order now." %}</p>
+{% else %}
+  <p class="pm-state">{% translate "Waiting for payment…" %}</p>
+  {% if order.pay_token_expires_at %}<p class="pm-hint">{% blocktranslate with t=order.pay_token_expires_at|time:"H:i" %}Valid until {{ t }}{% endblocktranslate %}</p>{% endif %}
+{% endif %}
+</div>

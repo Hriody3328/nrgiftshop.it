@@ -18,6 +18,7 @@ from apps.core import ratelimit
 from apps.orders import tokens
 from apps.orders.models import Order
 from apps.orders.selectors import can_view, tracking_view
+from apps.payments.selectors import pay_link
 from apps.storefront.forms_checkout import ORDER_NUMBER, ResendLinkForm
 
 from .checkout import client_ip, harden, too_many
@@ -94,6 +95,8 @@ def order(request: HttpRequest, number: str) -> HttpResponse:
         "status_label": _label(STATUS_LABELS, found.status),
         "timeline": timeline,
         "link_url": reverse("storefront:order_link"),
+        "pay_link": pay_link(found, request),
+        "pay_url": reverse("storefront:order_pay", args=[found.number]),
     }
     return harden(render(request, "storefront/orders/tracking.html", ctx))
 

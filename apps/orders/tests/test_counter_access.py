@@ -236,7 +236,8 @@ def test_system_check_needs_handlers_once_payments_is_installed():
     saved = hooks.registered_hooks()
     hooks.clear_hooks()
     try:
-        assert checks.check_payment_hooks(None) == []
+        with mock.patch.object(checks, "_payments_installed", return_value=False):
+            assert checks.check_payment_hooks(None) == []
         with mock.patch.object(checks, "_payments_installed", return_value=True):
             assert [e.id for e in checks.check_payment_hooks(None)] == ["orders.E001"]
             hooks.register_has_payment_in_flight(lambda order: False)
@@ -252,5 +253,16 @@ def test_checkout_gate_fails_while_things_are_missing(settings):
     settings.ORDERS_CHECKOUT_OPEN = True
     errors = checks.check_checkout_gate(None)
     assert errors and {e.id for e in errors} == {"orders.E002"}
-    assert any("apps.payments is not installed" in e.msg for e in errors)
-    assert any("not built yet" in e.msg for e in errors)
+    assert any("plan-008" in e.msg for e in errors)  # stays until plan-008 is built
+
+
+def test_go_live_gaps_keep_the_payments_lines_without_registered_checks():
+    saved = hooks.registered_hooks()
+    hooks.clear_hooks()
+    try:
+        gaps = checks.go_live_gaps()
+        assert any("PayPal" in g for g in gaps) and any("staff-money" in g for g in gaps)
+        hooks.register_go_live_check(lambda: ["x is missing"])
+        assert "x is missing" in checks.go_live_gaps()
+    finally:
+        hooks.restore_hooks(saved)

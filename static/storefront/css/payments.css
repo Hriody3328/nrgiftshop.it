@@ -1,0 +1,17 @@
+/* PayPal pay states (plan-006 WP6). Mobile first: 360 px, taps >= 44 px. */
+/* Not `.pp`: style.css keeps the demo modal `.pp { display: none }` from the design. */
+.pay-box { text-align: center; }
+.pay-box h2 { margin-bottom: 4px; }
+.pp-amount { font-size: 17px; font-weight: 600; margin: 6px 0 14px; overflow-wrap: anywhere; }
+.pp-buttons { min-height: 56px; max-width: 420px; margin: 0 auto; }
+.pp-buttons[hidden] { display: none; }
+.pp-status { min-height: 24px; margin: 0 0 12px; font-size: 15px; }
+.pp-status:empty { display: none; }
+.pp-status.pp-error { background: #fff7f7; border: 1px solid var(--red); color: var(--red); border-radius: var(--r-s); padding: 12px 14px; }
+.pp-status.pp-ok { background: #e6f3ea; border: 1px solid var(--green); color: var(--green); border-radius: var(--r-s); padding: 12px 14px; }
+.pp-status.pp-info, .pp-status.pp-wait { background: var(--gold-l); border-radius: var(--r-s); padding: 12px 14px; }
+.pp-help { margin: 14px 0 0; }
+.pp-help a { display: inline-block; min-height: 44px; line-height: 44px; padding: 0 8px; text-decoration: underline; }
+.pp-head .pp-logo { width: 60px; height: 60px; border-radius: 50%; }
+.pp-total { font-family: var(--serif); font-size: 32px; font-weight: 600; margin: 0; }
+@media (min-width: 640px) { .pp-buttons { min-height: 60px; } }

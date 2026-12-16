@@ -10,3 +10,4 @@ All Claude memory for this project lives in this folder and travels with git. On
 - [feedback-pagination.md](feedback-pagination.md): numbered pager on lists; scroll-loading only inside dropdowns
 - [feedback-amounts.md](feedback-amounts.md): all amounts English + €, one formatter
 - [feedback-font-size.md](feedback-font-size.md) — same font size on every desktop screen, no big-screen scaling
+- [vps.md](vps.md) — Contabo VPS: IP, key-only SSH, users, firewall, fail2ban (hardened 2026-12-16)

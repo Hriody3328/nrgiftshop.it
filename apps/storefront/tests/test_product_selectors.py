@@ -238,8 +238,13 @@ def test_json_has_no_sku_cost_or_threshold_and_no_stock_number_unless_low(cat):
     )  # fmt: skip
     page = page_for(b, lang="en")
     blob = json.dumps(page.variants_json)
-    for forbidden in ("sku", "SKU-", "cost", "threshold", "available", "50"):
+    for forbidden in ("sku", "SKU-", "cost", "threshold", "available"):
         assert forbidden not in blob
+    # The stock number (50) must not show. Row ids are left out of this check: an id such as 250
+    # contains "50" once earlier tests have used up the sequence (an order-dependent false alarm).
+    ids = ("id", "v1", "v2")
+    shown = json.dumps([{k: v for k, v in d.items() if k not in ids} for d in page.variants_json])
+    assert "50" not in shown
     by = {v.id: v for v in page.variants}
     s, m, ll = (by[b.variants[(k, None)].pk] for k in ("S", "M", "L"))
     assert (s.state, s.state_label) == ("ok", "In stock")

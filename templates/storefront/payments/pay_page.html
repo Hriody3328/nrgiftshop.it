@@ -1,0 +1,25 @@
+{% extends "storefront/base.html" %}
+{% load static i18n shop_format %}
+{# Nothing personal on this page: no items, address, PIN, email or name (A11). #}
+{% block title %}{% translate "Pay your order" %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}checkout{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/payments.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap">
+  <section class="co-card co-center pp-head">
+    <img class="pp-logo" src="{% static 'storefront/img/logo-120.webp' %}" alt="NR Gift Shop" width="60" height="60">
+    <p class="co-num">{{ order_number }}</p>
+    <h1>{% translate "Pay your order" %}</h1>
+    {% if amount %}<p class="pp-total">{{ amount|money }}</p>{% endif %}
+  </section>
+  {% if state == "pay" %}
+    {% include "storefront/payments/_paypal.html" %}
+  {% elif state == "in_progress" %}
+    <section class="co-card" role="status"><p>{% translate "A payment for this order is being processed. Check again in a few minutes." %}</p><a class="btn btn-line" href="">{% translate "Check again" %}</a></section>
+  {% elif state == "nothing" %}
+    <section class="co-card" role="status"><p>{% translate "Nothing to pay for this order." %}</p></section>
+  {% else %}
+    <section class="co-card" role="status"><p>{% translate "Online payment is not available for this order right now." %}</p><a class="btn btn-line" href="{% url 'storefront:contact' %}">{% translate "Contact us about this order" %}</a></section>
+  {% endif %}
+</div>
+{% endblock %}

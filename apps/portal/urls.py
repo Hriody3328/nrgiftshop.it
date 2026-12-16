@@ -2,6 +2,7 @@ from django.urls import URLPattern, URLResolver, path
 
 from . import views
 from .catalogue.urls import urlpatterns as catalogue_urlpatterns
+from .payments.urls import urlpatterns as payments_urlpatterns
 from .shopsettings.urls import urlpatterns as shopsettings_urlpatterns
 from .stock.urls import urlpatterns as stock_urlpatterns
 from .team.urls import urlpatterns as team_urlpatterns
@@ -15,6 +16,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     *shopsettings_urlpatterns,
     *team_urlpatterns,
     *stock_urlpatterns,
+    *payments_urlpatterns,
     # Keep last: one empty page per menu item (slug is looked up in menu.py, unknown -> 404).
     path("<slug:slug>/", views.PortalSectionView.as_view(), name="section"),
 ]

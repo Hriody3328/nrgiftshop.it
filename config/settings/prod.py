@@ -1,10 +1,17 @@
 import sentry_sdk
 from django.core.exceptions import ImproperlyConfigured
 
-from config.logging_filters import sentry_before_send
+from config.logging_filters import SENTRY_DATA_COLLECTION, sentry_before_send
 
 from .base import *  # noqa: F403
-from .base import ORDERS_CHECKOUT_DEV_PREVIEW, PICKUP_PIN_KEY_DEFAULT, SENTRY_DSN, SITE_URL, env
+from .base import (
+    ORDERS_CHECKOUT_DEV_PREVIEW,
+    ORDERS_CHECKOUT_OPEN,
+    PICKUP_PIN_KEY_DEFAULT,
+    SENTRY_DSN,
+    SITE_URL,
+    env,
+)
 
 DEBUG = False
 IS_PRODUCTION = True  # dev-only tools (seed_demo_stock) refuse to run here
@@ -30,6 +37,32 @@ if ORDERS_CHECKOUT_DEV_PREVIEW:
 _pin_key = env.str("PICKUP_PIN_KEY", default="")
 if _pin_key in ("", PICKUP_PIN_KEY_DEFAULT) or len(_pin_key) < 16:
     raise ImproperlyConfigured("PICKUP_PIN_KEY must be set to a secret of at least 16 characters.")
+
+if ORDERS_CHECKOUT_OPEN:
+    _paypal_missing = [
+        key
+        for key in (
+            "PAYPAL_MODE",
+            "PAYPAL_CLIENT_ID",
+            "PAYPAL_CLIENT_SECRET",
+            "PAYPAL_MERCHANT_ID",
+            "PAYPAL_WEBHOOK_ID",
+        )
+        if not env.str(key, default="").strip()
+    ]
+    if _paypal_missing:
+        raise ImproperlyConfigured(
+            f"ORDERS_CHECKOUT_OPEN needs these PayPal settings: {', '.join(_paypal_missing)}"
+        )
+    if env.str("PAYPAL_MODE", default="").strip() != "live":
+        raise ImproperlyConfigured("ORDERS_CHECKOUT_OPEN needs PAYPAL_MODE=live in production.")
+
+# Never sandbox keys in production, even with checkout closed: the pay page, the QR collect screen
+# and the attempt endpoints still serve existing orders, and a free sandbox buyer account would
+# "pay" a real balance. Sandbox runs on a dev machine (docs/ops/paypal.md sections 3-4).
+_paypal_mode = env.str("PAYPAL_MODE", default="").strip()
+if _paypal_mode and _paypal_mode != "live":
+    raise ImproperlyConfigured("PAYPAL_MODE must be live in production (sandbox is for dev only).")
 
 if not SITE_URL.startswith("https://"):
     raise ImproperlyConfigured("SITE_URL must start with https:// in production.")
@@ -79,7 +112,7 @@ MAILERS = {
 if SENTRY_DSN:
     sentry_sdk.init(
         dsn=SENTRY_DSN,
-        send_default_pii=False,
+        data_collection=SENTRY_DATA_COLLECTION,  # sentry-sdk 3.x (no `send_default_pii`)
         before_send=sentry_before_send,
         max_request_body_size="never",
         traces_sample_rate=0.0,

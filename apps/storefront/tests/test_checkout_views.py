@@ -287,6 +287,16 @@ def test_pickup_hides_the_address_block_on_a_pickup_rerender(client, stocked):
 
 
 # --- placing -----------------------------------------------------------------------------------
+# plan-006: with PayPal configured the done page shows the buttons (apps/storefront/tests/
+# test_paypal_pages.py); these plan-005 tests keep checking the page without PayPal keys.
+PAYPAL_UNCONFIGURED = override_settings(
+    PAYPAL_CLIENT="integrations.paypal.client.HttpPayPalClient",
+    PAYPAL_CLIENT_ID="",
+    PAYPAL_CLIENT_SECRET="",
+)
+
+
+@PAYPAL_UNCONFIGURED
 def test_place_a_order_redirects_to_done_and_clears_the_cart(client, stocked):
     cart = cart_for(client, stocked)
     r = client.post(u("checkout"), form_data(client, stocked))

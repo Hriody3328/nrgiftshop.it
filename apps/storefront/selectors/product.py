@@ -207,7 +207,11 @@ def _shipping_rows(methods: list[ShippingMethod], lang: str) -> list[ShippingRow
     for m in methods:
         if not m.active:
             continue
-        fee = money(m.fee, lang) if m.fee > 0 else gettext("Free")
+        if m.fee > 0:
+            fee = money(m.fee, lang)
+        else:
+            with override(lang):  # `lang`, not whatever language happens to be active
+                fee = gettext("Free")
         rows.append(ShippingRow(name=_pick(m, "name", lang), fee_text=fee))
     return rows
 

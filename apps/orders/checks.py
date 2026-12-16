@@ -35,10 +35,13 @@ def go_live_gaps() -> list[str]:
         gaps.append("apps.payments is not installed")
     elif not hooks.has_in_flight_handlers():
         gaps.append("the payments in-flight / void handlers are not registered")
-    # Not built yet (plan-006 / plan-008): reported as failures on purpose.
-    gaps.append("no passing PayPal settings_check (not built yet)")
+    if _payments_installed() and hooks.has_go_live_checks():
+        gaps.extend(hooks.fire_go_live_checks())
+    else:  # never shorter by uninstalling payments: its two checks are then simply missing
+        gaps.append("no passing PayPal check (apps.payments checks are not registered)")
+        gaps.append("the staff-money daily summary task is not registered")
+    # Not built yet (plan-008): reported as a failure on purpose.
     gaps.append("the plan-008 order screens (not built yet)")
-    gaps.append("the staff-money daily summary task (not built yet)")
     return gaps
 
 

@@ -11,6 +11,7 @@ from typing import Any
 from allauth.core.internal.httpkit import get_client_ip
 from django.conf import settings
 from django.http import Http404, HttpRequest, HttpResponse
+from django.middleware.csp import get_nonce
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.translation import get_language, gettext
@@ -39,6 +40,8 @@ from apps.orders.rules import OPTION_REASONS, Denied
 from apps.orders.selectors import can_view
 from apps.orders.services.checkout import submit_checkout
 from apps.orders.services.placement import Address, Contact, PlaceOrderInput
+from apps.payments.csp import COOP, paypal_csp
+from apps.payments.selectors import pay_slot, payment_state, sdk_config
 from apps.shop import selectors as shop_selectors
 from apps.stock.errors import ShortStockError
 from apps.storefront.forms_checkout import ORDER_NUMBER, CheckoutForm, QuoteForm, quote_values
@@ -460,4 +463,13 @@ def checkout_done(request: HttpRequest, number: str) -> HttpResponse:
         "expires_at": order.expires_at,
         "tracking_url": reverse("storefront:order", args=[order.number]),
     }
-    return harden(render(request, template, ctx))
+    slot = pay_slot(order, request) if waiting else None
+    if waiting:
+        ctx.update({"slot": slot, "pay_state": payment_state(order)})
+    if slot is not None:  # only this response may load PayPal's SDK (S21)
+        ctx.update({"csp_nonce": get_nonce(request), "sdk": sdk_config(order)})
+    response = harden(render(request, template, ctx))
+    if slot is not None:
+        response._csp_config = paypal_csp()  # type: ignore[attr-defined]
+        response["Cross-Origin-Opener-Policy"] = COOP
+    return response

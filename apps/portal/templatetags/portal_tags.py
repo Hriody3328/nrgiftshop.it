@@ -5,6 +5,7 @@ from django import template
 from apps.accounts.models import Role
 
 from .. import menu
+from ..payments.selectors import choice_label
 
 register = template.Library()
 
@@ -46,3 +47,9 @@ def portal_nav(context: template.Context) -> dict[str, Any]:
         "active": active,
         "is_owner": role == Role.OWNER,
     }
+
+
+@register.filter
+def pay_label(value: Any, kind: str) -> str:
+    """`{{ attempt.status|pay_label:"attempt_status" }}`: a stored choice value, translated."""
+    return choice_label(kind, str(value))

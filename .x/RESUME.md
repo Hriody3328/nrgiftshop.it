@@ -1,6 +1,67 @@
 # Resume
-_Last updated: 2026-12-15 (plan-005 Build B committed + pushed; plan-011 Coupons planned v1.1, waiting for owner answers)_
+_Last updated: 2026-12-16 (plan-006 PayPal built, reviewed twice, tested; NOT committed)_
 
+## Current goal
+plan-006 PayPal integration (docs/plan-006/plan.md v2.3): built and verified. Waiting for the user to say commit / push, and for the owner's sandbox keys for the manual run.
+
+## Where it stopped (2026-12-16)
+- **Built WP1-WP9 (all uncommitted):**
+  - `integrations/paypal/` holds the Protocol, the HTTP client, the fake client and redaction.
+  - `apps/payments/` holds the models (migrations 0001-0002) and these services:
+    - gate (the only writer through `apps/orders/services/ledger_paypal.py`), attempts, refunds, webhooks, reconcile, sweep, summary, alerts;
+    - the `paypal_check` command, the JSON views and CSP;
+    - system checks payments.E001-E003, go-live gaps, and ticks (webhooks 1 min, reconcile 5 min, daily sweep / purge / staff summary).
+  - Storefront: `views/pay.py`, the pay page plus the PayPal box on the A done page (`.pay-box`), and the tracking pay slot.
+  - Portal: `apps/portal/payments/` (Needs review list, owner money panel with refund / clear / classify / release-unknown, QR collect for staff).
+  - Emails: `payment_received` and `order_refunded`.
+  - IT/EN translations, docs: `docs/ops/paypal.md` (runbook) and `.x/.test/plan-006-sandbox.md` (manual list).
+- **Reviews (all findings fixed with tests written to fail first):**
+  - Round 1: reviewer + security-auditor.
+  - Round 2: reviewer (3 Major, 7 Minor, 2 Nit) and security-auditor (no gate bypass; Medium Sentry, Low sandbox-in-prod, Low QR attempt lock).
+  - Left as residual: the shared webhook verify cap. See `.x/.ai-suggest-me/plan-006-followups.md`.
+- **Found in a real browser and fixed:**
+  - Design CSS `.pp {display:none}` hid the pay box, so it was renamed `.pay-box`.
+  - The portal QR collect "Show QR" got a CSRF 403 because `Referrer-Policy: no-referrer` makes browsers send `Origin: null`. It is now `same-origin`, guarded by e2e `test_collect_screen_shows_the_qr_and_polls`.
+- **Also fixed on the way:**
+  - Production crashed at start with `SENTRY_DSN` set: sentry-sdk 3.x has no `send_default_pii`. Now `data_collection=` is used, and `before_send` scrubs `?t=`/`?p=` tokens and emails everywhere.
+  - Production refuses `PAYPAL_MODE=sandbox` even with checkout closed.
+  - The storefront shipping "Free" label now follows `lang`.
+  - The order-dependent test `test_json_has_no_sku...` is fixed.
+- **Other work this session:**
+  - Contabo VPS hardened (`.x/.memory/vps.md`).
+  - Playwright Chromium 1255 reinstalled after an MCP installer removed it.
+- **Scratch tools in `.x/.tmp/`:**
+  - `seed_portal.py` seeds the portal money screens.
+  - `ui_portal_money.py` runs the portal layout check at 4 widths, with a chrome channel argument.
+  - `ui_collect_qr.py`.
+  - `lh/` holds the Lighthouse JSON.
+- Nothing is running. The e2e server on 8001 is stopped.
+
+## Next steps
+1. When the user asks: commit + push plan-006 (see `git status`). Never add `docs/user pass.txt` or `.env*`.
+2. Owner: add the empty keys `PAYPAL_MODE`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_MERCHANT_ID`, `PAYPAL_WEBHOOK_ID` and `PICKUP_PIN_KEY` to `.env.example`. This fixes the only failing unit test; Claude is denied that file.
+3. Owner: sandbox app keys in `.env` (runbook §3), then the manual run `.x/.test/plan-006-sandbox.md` with a cloudflared tunnel for webhooks (§4).
+4. Next plan in ROADMAP order (plan-011 Coupons needs the owner's Q1-Q7 answers), when the user says go.
+
+## Open questions for the user
+- Italian wording: "Acconto" vs "caparra", "Togli" for Clear review, "Storno", tu-form in the portal.
+- BRD 02 §7 still says "PDF receipt" (plan-006 decided no PDF): OK to align the BRD?
+- Webhook verify cap (residual Low): verify signatures locally later? (follow-ups file)
+
+## How to verify (last real results, 2026-12-16, this PC: no `uv`, use `.venv/Scripts/...`)
+- **Static checks:** `ruff check .` clean; `ruff format --check .` 580 files formatted; `mypy` 127 files clean; `lint-imports` 4 kept; `manage.py check` clean; `makemigrations --check` no changes.
+- **Unit:** `TEST_DB_NAME=nrgift_test_final .venv/Scripts/python -m pytest -q --ignore=tests/e2e -p no:cacheprovider` gave 4540 passed, 2 failed, 1 skipped:
+  - fail 1: the known `.env.example` keys test;
+  - fail 2: `test_json_has_no_sku...` (an id-collision test bug, fixed after the run).
+  - After the fix, `apps/storefront` gave 354 passed.
+  - Final full re-run: 4541 passed, 1 failed (only the `.env.example` keys test, owner action), 1 skipped.
+- **e2e:**
+  - Start the server: `PYTHONPATH=".x/.tmp;." DJANGO_SETTINGS_MODULE=e2e_settings .venv/Scripts/python manage.py runserver 8001 --noreload`.
+  - Run: `PYTHONPATH=".x/.tmp;." E2E_BASE_URL=http://localhost:8001 .venv/Scripts/python -m pytest tests/e2e/test_paypal_ui.py -m mobile -p no:cacheprovider`. Result: 50 passed.
+  - Portal layout check `.venv/Scripts/python .x/.tmp/ui_portal_money.py chrome` (after `.x/.tmp/seed_portal.py`): 24/24 OK at 360/390/768/1280.
+- **Lighthouse mobile** (dev server, PayPal hosts blocked): QR pay page perf 98 / a11y 98; tracking page 99 / 95 (gate 85 / 90).
+
+# History (older sessions)
 ## 2026-12-15 (late) — where to continue
 - plan-005 Build B is committed (24ecf91, ROADMAP fbe491c) and pushed with this commit.
 - **plan-011 Coupons** written: docs/plan-011/plan.md (v1.1). Architect design + independent adversarial review ("approve with amendments", R1–R17 folded into the "Review amendments v1.1" section, which overrides the text above it). Nothing built yet.
@@ -26,7 +87,7 @@ _Last updated: 2026-12-15 (plan-005 Build B committed + pushed; plan-011 Coupons
 - NEXT: user decides commit/push. Still owner: PICKUP_PIN_KEY in .env.example, terms + privacy text approval, Express free shipping.
 
 
-## Current goal
+## 2026-12-14 — plan-003 Storefront (was the current goal)
 plan-003 Storefront (docs/plan-003/plan.md), approved 2026-12-14 with all 17 owner-question defaults. Built, reviewed, committed and pushed (3b5cefa). The user continues on the home PC.
 
 ## Where it stopped (2026-12-14)
@@ -59,7 +120,6 @@ plan-003 Storefront (docs/plan-003/plan.md), approved 2026-12-14 with all 17 own
 - `TEST_DB_NAME=test_nrgift_main uv run pytest apps tests --ignore=tests/e2e -q`: 3690 passed, 1 skipped, 2 failed before the m2 revert (the reverted test + the known PICKUP_PIN_KEY .env.example test). After the revert, apps/stock + storefront + content: 677 passed.
 - e2e: DB nrgift_e2e_run, server `PYTHONPATH=".x/.tmp;." DJANGO_SETTINGS_MODULE=e2e_settings uv run python manage.py runserver 8001 --noreload`; clear buckets with `.x/.tmp/e2e_clear_cache.py` (same env); run `E2E_OWNER_PASSWORD="$(tr -d '\r\n' < .x/.tmp/e2e_pw.txt)" E2E_BASE_URL=http://localhost:8001 uv run pytest tests/e2e -m mobile -q -p no:randomly`: 269 passed, 4 failed (portal login rate-limit flakes) -> those 4 passed on re-run after clearing buckets.
 
-# History (older sessions)
 ## Where it stopped
 - Project made self-contained (root CLAUDE.md, .claude/skills+agents, memory in .x/.memory, git init on main; first commit done 2026-12-09 at the user's request; remote origin = https://github.com/Hriody3328/nrgiftshop.it (private), main pushed).
 - plan-005 v2 and plan-006 v2.1 written and adversarially reviewed. Owner confirmed P1–P4 (keep deposit on refused delivery, C expires after 48h, counter sale in plan-008, cancel request plan-007/008).
