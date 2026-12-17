@@ -1,5 +1,5 @@
 # Resume
-_Last updated: 2026-12-17 evening (office PC): plan-008 Build B part 1 (B3 Customers + B4 Activity log) built, reviewed, fixed, committed + pushed_
+_Last updated: 2026-12-17 night: VPS preview live at https://173.249.14.4 (main 68cae5a, includes Build B part 1; runbook docs/ops/deploy.md). Earlier the same evening: plan-008 Build B part 1 (B3 Customers + B4 Activity log) built, reviewed, fixed, committed + pushed_
 
 ## 2026-12-17 evening — plan-008 Build B part 1 (office PC)
 - Built with agents (2 implementers in parallel), then reviewer + security-auditor (no Blocker/Critical/High), 1 fix round (11 items), all fixed with tests.
@@ -13,7 +13,7 @@ _Last updated: 2026-12-17 evening (office PC): plan-008 Build B part 1 (B3 Custo
 - NEXT (home PC): plan-008 Build B part 2 = B1 Sendcloud adapter → B2 fulfilment Sendcloud (labels, webhook, purge) → B5 portal label UI + "Carrier delivered" filter → B6 i18n/e2e test_customers_activity_ui.py/docs (docs/ops/sendcloud.md, data-model, ROADMAP). Not done yet: Lighthouse on customers/activity pages. Then plan-011 Coupons (Q1–Q7 still open).
 
 ## Current goal
-plan-008 Portal operations (docs/plan-008/plan.md v1.1 + change log). Build A is built, reviewed twice, verified, committed and pushed (the commit "feat: plan-008 Build A portal operations ..." on main). Build B (Sendcloud, customers + Verified, activity log) waits for the user's go.
+plan-008 Portal operations (docs/plan-008/plan.md v1.1 + change log). Build A is built, reviewed twice, verified, committed and pushed (the commit "feat: plan-008 Build A portal operations ..." on main). Build B part 1 (B3 customers + Verified, B4 activity log) is done in e7c6356 (see the section above). Build B part 2 (Sendcloud: B1 → B2 → B5 → B6) is next. The VPS preview at https://173.249.14.4 runs main up to 68cae5a, which includes Build B part 1.
 
 ## Where it stopped (2026-12-17)
 - **The owner approved plan-008 v1.1 with every Q1–Q11 default.** Build A was built with `/orchestrate`: A0 → A1 → A2 → A3 ∥ A4 → A5.
@@ -72,7 +72,7 @@ plan-008 Portal operations (docs/plan-008/plan.md v1.1 + change log). Build A is
    4. `runserver`.
    5. For e2e, also migrate that PC's e2e DB, then seed with `tests/e2e/ops_seed.py`. It runs from the e2e tests.
 2. To show new work to the client: push to main, then `ssh -i ~/.ssh/nrgiftshop_vps -o IdentitiesOnly=yes deploy@173.249.14.4 /srv/apps/nrgift/deploy/update.sh` (docs/ops/deploy.md). Another PC needs its own SSH key in the server's authorized_keys first.
-3. Build B on the user's go: B1 Sendcloud adapter ∥ B3 customers + Verified ∥ B4 activity log → B2 → B5 → B6. Check the Sendcloud API with context7 first.
+3. Build B part 2 (B1 Sendcloud adapter → B2 → B5 → B6; B3 + B4 are done in e7c6356). Check the Sendcloud API with context7 first.
 4. Owner:
    - add the `.env.example` keys (the only failing unit test);
    - Google OAuth keys;
