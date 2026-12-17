@@ -12,6 +12,9 @@ type: project
 - Host key fingerprint (ED25519): `SHA256:0lpmfCiNpGR7PXHzYdtYSma2UcsP3MxtRKMgFOichSg`.
 - Firewall `ufw`: deny incoming except 22, 80, 443. Note for plan-015: Docker-published ports bypass ufw; publish only on 127.0.0.1 behind Caddy.
 - `fail2ban` sshd jail (systemd backend): 5 tries / 10 min → 1 h ban. `unattended-upgrades` enabled.
-- Docker not installed yet (plan-015).
+- 2026-12-17: Docker 29.10 + Compose v5.8 installed (Docker apt repo; log rotation in /etc/docker/daemon.json; deploy in group docker).
+- 2026-12-17: Layout (D0010, runbook docs/ops/deploy.md): shared edge proxy `/srv/edge` (Caddy 2.11, the only thing on 80/443, external docker network `edge`) + one compose project per app in `/srv/apps/<app>`. NR Gift Shop = `/srv/apps/nrgift` (git clone via read-only deploy key `~deploy/.ssh/github_nrgift`, ssh host alias `github-nrgift`), served at https://173.249.14.4 with a Let's Encrypt short-lived IP certificate (default_sni = the IP). Never delete the edge volumes (LE: 5 certs / 7 days).
+- 2026-12-17: Update = `ssh deploy@173.249.14.4 /srv/apps/nrgift/deploy/update.sh` (dump, pull, rebuild, restart). Nightly dump cron 03:15 (server TZ Europe/Berlin) to /srv/backups/nrgift (keep 14). Media is not backed up yet.
+- 2026-12-17: Data on the server = copy of this PC's dev DB + media (52 products, 0 orders). Owner `admin` + 1 staff user got new random passwords; they are only in `.x/.tmp/vps_logins.txt` on the PC that deployed (git-ignored). Email (SMTP), Sentry, Telegram, PayPal, Google login not configured; OWNER_ALERT_EMAIL is a placeholder.
 - Connect test: `ssh -i ~/.ssh/nrgiftshop_vps -o IdentitiesOnly=yes root@173.249.14.4`.
 - Never ask for or store the root password; the owner keeps it for the VNC console.

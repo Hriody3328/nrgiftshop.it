@@ -26,6 +26,8 @@
 - [x] plan-008 Build A built (A0–A5), reviewer + security-auditor x2, fix rounds FX1/FX2/FX3; unit 5614 passed (1 known .env.example fail); e2e 12 passed; Lighthouse a11y 100 / perf 96–98 (2026-12-17)
 - [x] plan-008 Build A committed + pushed; dev DB `nrgift_dev` backed up and migrated (orders 0007, fulfilment 0001) (2026-12-17)
 - [x] plan-006 a823d25, ce1dfa9, plan-007 2c299b9 pushed (2026-12-17)
+- [x] VPS preview: Docker, shared edge proxy (D0010), NR Gift Shop at https://173.249.14.4 (LE IP cert), dev data copied, nightly dump cron (2026-12-17)
+- [ ] VPS: media backup + off-server backup (plan-015 restic/gdrive); SMTP keys for mail; real OWNER_ALERT_EMAIL; hide `Server: gunicorn` header
 - [ ] Owner: plan-008 manual checks M1–M4 (`.x/.test/plan-008-manual.md`; M3 = real tracking number per carrier)
 - [ ] plan-008 follow-ups: `.x/.ai-suggest-me/plan-008-followups.md` (shop settings / team form-age token, access-log PII, carrier URLs, query budgets, ...)
 - [ ] plan-008 Build B: B1 Sendcloud adapter ∥ B3 customers + Verified ∥ B4 activity log → B2 fulfilment Sendcloud → B5 portal Sendcloud UI → B6 integration

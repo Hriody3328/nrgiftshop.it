@@ -2,6 +2,9 @@
 
 Conventions, gotchas and decisions learned while working. One bullet each, newest first.
 
+- 2026-12-17: Caddy: a bare `respond @m 404` sorts AFTER `handle` blocks, so it never fires when a catch-all `handle` exists; wrap it as `handle @m { respond 404 }`. Single-file bind mounts keep the old inode after `git pull`: restart the container (deploy/update.sh does).
+- 2026-12-17: Over SSH, the first `docker compose exec -T` in one remote command eats the stdin meant for a later one; give earlier commands `</dev/null` or run them separately. `crontab -l | grep -v x` exits 1 on an empty crontab (breaks under `set -e`).
+- 2026-12-17: Prod settings require SITE_URL (https) and PICKUP_PIN_KEY (>= 16 chars) at import time: the Docker build stage passes dummies for both (it did not build before).
 - 2026-12-17: Order numbers are `NR-YYYY-NNNNNN+`: the sequence is global and never reset, so tests reach 7 digits. Regexes and URL converters must use `\d{6,}`, never `\d{6}`.
 - 2026-12-17: Tests that migrate an app backwards must `call_command("migrate")` for ALL apps in `finally`, or later tests miss tables (e.g. `fulfilment_shipment`). Create the rows they need before migrating down (the ORM at an old migration state breaks).
 - 2026-12-17: Transactional (`transaction=True`) fulfilment tests flush ShopSettings: fixtures that place orders there must depend on `shop_ready`.

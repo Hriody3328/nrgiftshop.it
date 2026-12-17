@@ -57,6 +57,13 @@ plan-008 Portal operations (docs/plan-008/plan.md v1.1 + change log). Build A is
 - **Servers:** the user's dev server is on 8000 (started by Claude, `--noreload`). The e2e server on 8001 is stopped.
 - **Git:** a823d25, ce1dfa9, 2c299b9 and the plan-008 Build A commit are pushed to origin/main.
 
+- **VPS preview deployed (2026-12-17, user asked: client must see the work; bare IP, no domain).** The shop and portal run at https://173.249.14.4 with a Let's Encrypt IP certificate. Layout D0010: shared edge proxy `/srv/edge` + app `/srv/apps/nrgift`. Runbook: `docs/ops/deploy.md`.
+  - Data: copy of this PC's dev DB + media.
+  - Logins: `.x/.tmp/vps_logins.txt` on this PC only.
+  - Checked from this PC: valid cert; owner and staff log in over HTTPS; portal pages 200; shop images load; at 360 and 1280 px no console errors and no horizontal scroll; `/healthz/live` 404 publicly.
+  - `deploy/update.sh` was run once and works.
+  - Commits 94386da and 68cae5a (deploy files) are pushed.
+
 ## Next steps
 1. **On another PC:**
    1. `git pull`.
@@ -64,8 +71,9 @@ plan-008 Portal operations (docs/plan-008/plan.md v1.1 + change log). Build A is
    3. `uv run python manage.py migrate`, which brings orders 0007_portal_ops and fulfilment 0001_initial.
    4. `runserver`.
    5. For e2e, also migrate that PC's e2e DB, then seed with `tests/e2e/ops_seed.py`. It runs from the e2e tests.
-2. Build B on the user's go: B1 Sendcloud adapter ∥ B3 customers + Verified ∥ B4 activity log → B2 → B5 → B6. Check the Sendcloud API with context7 first.
-3. Owner:
+2. To show new work to the client: push to main, then `ssh -i ~/.ssh/nrgiftshop_vps -o IdentitiesOnly=yes deploy@173.249.14.4 /srv/apps/nrgift/deploy/update.sh` (docs/ops/deploy.md). Another PC needs its own SSH key in the server's authorized_keys first.
+3. Build B on the user's go: B1 Sendcloud adapter ∥ B3 customers + Verified ∥ B4 activity log → B2 → B5 → B6. Check the Sendcloud API with context7 first.
+4. Owner:
    - add the `.env.example` keys (the only failing unit test);
    - Google OAuth keys;
    - run the plan-008 manual checks M1–M4 (M3: click a real tracking number per carrier).
