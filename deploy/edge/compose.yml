@@ -1,0 +1,41 @@
+# Shared edge proxy: the ONLY container on this server that publishes ports 80/443
+# (D0010, docs/ops/deploy.md). Every app runs as its own compose project, joins the external
+# docker network "edge" and publishes nothing. One site file per app in ./sites/.
+#
+# Lives on the server in /srv/edge (copied from this folder of the nrgiftshop.it repo).
+#   docker network create edge            # once per server
+#   docker compose up -d                  # start / update the proxy
+#   docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile   # after a site file change
+name: edge
+
+services:
+  caddy:
+    image: caddy:2.11
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sites:/etc/caddy/sites:ro
+      # Certificates and ACME account: keep these volumes. Let's Encrypt allows only
+      # 5 certificates per identical name set per 7 days, so never delete them casually.
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+networks:
+  edge:
+    name: edge
+    external: true
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -42,6 +42,7 @@ services:
       SITE_DOMAIN: ${SITE_DOMAIN:-nrgiftshop.it}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./app.caddy:/etc/caddy/app.caddy:ro
       - static:/srv/static:ro
       - media_public:/srv/media/public:ro # the private media volume is deliberately NOT mounted
       - caddy_data:/data

@@ -1,0 +1,15 @@
+# The app's Caddy behind the server's shared edge proxy (docs/ops/deploy.md, D0010).
+# The edge proxy terminates HTTPS and forwards plain HTTP here over the docker network "edge".
+# It sets X-Forwarded-For / X-Forwarded-Proto; trusting private ranges passes them through,
+# so Django sees https (SECURE_PROXY_SSL_HEADER) and the real client IP.
+
+{
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	import app.caddy
+}

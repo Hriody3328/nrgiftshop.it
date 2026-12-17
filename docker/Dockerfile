@@ -47,6 +47,8 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.prod \
     ALLOWED_HOSTS=localhost \
     IP_HASH_SALT=build-only-dummy-salt \
     OWNER_ALERT_EMAIL=build@example.invalid \
+    SITE_URL=https://build.invalid \
+    PICKUP_PIN_KEY=build-only-dummy-pin-key-0000 \
     /opt/venv/bin/python manage.py compilemessages \
     && DJANGO_SETTINGS_MODULE=config.settings.prod \
     DJANGO_READ_DOTENV=0 \
@@ -55,6 +57,8 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.prod \
     ALLOWED_HOSTS=localhost \
     IP_HASH_SALT=build-only-dummy-salt \
     OWNER_ALERT_EMAIL=build@example.invalid \
+    SITE_URL=https://build.invalid \
+    PICKUP_PIN_KEY=build-only-dummy-pin-key-0000 \
     /opt/venv/bin/python manage.py collectstatic --noinput
 
 # ---------------------------------------------------------------------------

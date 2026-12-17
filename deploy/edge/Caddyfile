@@ -1,0 +1,9 @@
+# Edge proxy: HTTPS for every app on this server, one site file per app in sites/.
+# No access log here on purpose: each app's own Caddy logs (without query strings / cookies).
+
+{
+	# Browsers that open the bare IP send no SNI: answer them with the IP's certificate.
+	default_sni 173.249.14.4
+}
+
+import sites/*.caddy

@@ -1,0 +1,21 @@
+# Override for a shared server: the app publishes no ports; the server's edge proxy
+# (deploy/edge/, docs/ops/deploy.md, D0010) owns 80/443, terminates HTTPS and forwards
+# plain HTTP to this app's Caddy over the external docker network "edge".
+#
+#   docker compose -f docker/compose.prod.yml -f docker/compose.edge.yml up -d --build
+#
+# EDGE_ALIAS (default nrgift-app) is the name the edge proxy's site file points at.
+services:
+  caddy:
+    ports: !reset []
+    volumes:
+      - ./Caddyfile.edge:/etc/caddy/Caddyfile:ro
+    networks:
+      default: {}
+      edge:
+        aliases:
+          - ${EDGE_ALIAS:-nrgift-app}
+
+networks:
+  edge:
+    external: true

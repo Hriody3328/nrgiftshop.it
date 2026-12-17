@@ -1,0 +1,13 @@
+# NR Gift Shop, served on the bare server IP until the domain goes live (plan-015).
+# A Let's Encrypt certificate for an IP address must use the "shortlived" profile
+# (about 6 days); Caddy renews it on its own. When the domain is live, replace the address
+# with the domain names and drop the tls block (normal certificates).
+https://173.249.14.4 {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	# The app's own Caddy (docker/compose.edge.yml, alias EDGE_ALIAS) on the "edge" network.
+	reverse_proxy nrgift-app:80
+}
