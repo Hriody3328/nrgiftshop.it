@@ -1,0 +1,40 @@
+{% load i18n shop_format %}{% comment %}
+Customer cards and the prev / next links. Context: `rows`, `pager`, `query`, `list_url`. Also the
+HTMX partial of the list search.
+{% endcomment %}{% if oob %}<span id="c-count" class="p-count" hx-swap-oob="true">{{ pager.total }}</span>{% endif %}
+<nav class="p-chips o-tabs" aria-label="{% translate 'Level' %}">
+  {% for t in chips %}<a href="{{ t.url }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}
+</nav>
+{% if rows %}
+<ul class="c-rows">
+  {% for r in rows %}
+  <li class="c-row">
+    <a class="c-link" href="{{ r.url }}">
+      <span class="c-name">{{ r.name }}{% if r.email %}<span class="o-small">{{ r.email }}</span>{% endif %}</span>
+      <span class="c-level"><span class="p-pill {{ r.level_class }}">{{ r.level_label }}</span>{% if not r.active %} <span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</span>
+      <span class="c-stats">
+        <span>{% blocktranslate count n=r.orders %}{{ n }} order{% plural %}{{ n }} orders{% endblocktranslate %}</span>
+        <span>{% blocktranslate with a=r.paid|money %}Paid {{ a }}{% endblocktranslate %}</span>
+        {% if r.open_balance %}<span class="o-flag warn">{% blocktranslate with a=r.open_balance|money %}Open {{ a }}{% endblocktranslate %}</span>{% endif %}
+      </span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% if pager.show %}<nav class="c-pager" aria-label="{% translate 'Pages' %}">
+  {% if pager.prev %}<a class="btn btn-line" href="{{ pager.prev }}" rel="prev">{% translate "Previous" %}</a>{% else %}<span class="btn btn-line c-off" aria-disabled="true">{% translate "Previous" %}</span>{% endif %}
+  <p class="p-pager-info">{% blocktranslate with first=pager.first last=pager.last total=pager.total %}{{ first }}–{{ last }} of {{ total }}{% endblocktranslate %}</p>
+  {% if pager.next %}<a class="btn btn-line" href="{{ pager.next }}" rel="next">{% translate "Next" %}</a>{% else %}<span class="btn btn-line c-off" aria-disabled="true">{% translate "Next" %}</span>{% endif %}
+</nav>{% endif %}
+{% elif query.has_filters %}
+<div class="p-empty">
+  <h2 class="p-h2">{% translate "Nothing matches" %}</h2>
+  <p class="p-text">{% translate "Try other words or remove a filter." %}</p>
+  <a class="btn btn-primary" href="{{ list_url }}">{% translate "Clear filters" %}</a>
+</div>
+{% else %}
+<div class="p-empty">
+  <h2 class="p-h2">{% translate "No customers yet" %}</h2>
+  <p class="p-text">{% translate "Customers with an account will show up in this list." %}</p>
+</div>
+{% endif %}

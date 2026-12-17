@@ -18,6 +18,8 @@ PREFIX_LEN = 16
 FINAL_STATUSES = frozenset(
     {"delivered", "cancelled", "expired", "rejected", "delivery_refused", "returned"}
 )
+# Done: nothing is left to pay or deliver (a partial return was refunded, so no open balance).
+DONE_STATUSES = FINAL_STATUSES | {"partially_returned"}
 
 # The statuses of a PayPal `late` refund AND of the manual `late` code: one tuple, so they cannot
 # drift. A refund after a delivery waits for the plan-012 return flow.

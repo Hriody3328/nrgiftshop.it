@@ -106,6 +106,14 @@ def _profile_row(user: User) -> tuple[CustomerProfile | None, bool]:
     return profile, bool(getattr(profile, "has_address", False))
 
 
+def level_of(*, complete: bool, verified: bool) -> str:
+    """The level from two facts: a name, a mobile and an address are all there (`complete`), and
+    the Verified flag. An incomplete profile is a guest even when the flag is set (plan-007)."""
+    if not complete:
+        return CustomerLevel.GUEST
+    return CustomerLevel.VERIFIED if verified else CustomerLevel.REGISTERED
+
+
 def profile_status(user: User | None) -> tuple[str, tuple[str, ...], bool]:
     """(level, missing items in order name/phone/address, verified).
 
@@ -122,9 +130,7 @@ def profile_status(user: User | None) -> tuple[str, tuple[str, ...], bool]:
     if not has_address:
         missing.append("address")
     verified = bool(profile and profile.verified)
-    if missing:
-        return CustomerLevel.GUEST, tuple(missing), verified
-    return (CustomerLevel.VERIFIED if verified else CustomerLevel.REGISTERED), (), verified
+    return level_of(complete=not missing, verified=verified), tuple(missing), verified
 
 
 def customer_level(user: User | None) -> str:

@@ -1,0 +1,39 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Activity log" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/activity.css' %}">{% endblock %}
+{% block content %}
+<div class="p-head">
+  <h1 class="p-h1">{% translate "Activity log" %}</h1>
+</div>
+<details class="al-filters"{% if filters_on %} open{% endif %}>
+  <summary class="btn btn-line">{% include "portal/partials/icon.html" with name="filter" %}<span>{% translate "Filters" %}</span></summary>
+  <form class="al-body" method="get" action="{{ list_url }}">
+    <div class="fld"><label for="al-actor">{% translate "Person" %}</label>
+      <select id="al-actor" name="actor"><option value="">{% translate "Anyone" %}</option>{% for p in people %}<option value="{{ p.id }}"{% if p.on %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+    <div class="fld"><label for="al-area">{% translate "Area" %}</label>
+      <select id="al-area" name="area"><option value="">{% translate "Everything" %}</option>{% for key, label, on in areas %}<option value="{{ key }}"{% if on %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="fld{% if order_error %} has-error{% endif %}"><label for="al-order">{% translate "Order number" %}</label>
+      <input id="al-order" type="text" name="order" value="{{ number }}" maxlength="30" placeholder="NR-2026-000123" autocomplete="off" autocapitalize="characters"{% if order_error %} aria-invalid="true" aria-describedby="al-order-err"{% endif %}>
+      {% if order_error %}<p class="al-error" id="al-order-err" role="alert">{{ order_error }}</p>{% endif %}</div>
+    <div class="p-filter-actions">
+      <button class="btn btn-primary" type="submit">{% translate "Apply" %}</button>
+      <a class="btn btn-line" href="{{ list_url }}">{% translate "Clear filters" %}</a>
+    </div>
+  </form>
+</details>
+{% if rows %}
+<ul class="al-list">
+  {% for r in rows %}
+  <li class="al-item">
+    <p class="al-meta"><time datetime="{{ r.at|date:'c' }}">{{ r.at|date:"d/m/Y H:i" }}</time> · {{ r.who }}</p>
+    <p class="al-what">{{ r.what }}</p>
+    {% if r.object %}<p class="al-obj">{% if r.object.url %}<a href="{{ r.object.url }}">{{ r.object.label }}</a>{% else %}{{ r.object.label }}{% endif %}</p>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% if next_url %}<p class="p-load"><a class="btn btn-line" href="{{ next_url }}">{% translate "Older" %}</a></p>{% endif %}
+{% else %}
+<div class="p-empty"><h2 class="p-h2">{% translate "Nothing to show." %}</h2></div>
+{% endif %}
+{% endblock %}

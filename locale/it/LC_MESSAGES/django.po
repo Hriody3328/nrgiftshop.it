@@ -7001,3 +7001,266 @@ msgstr "%(n)s: %(why)s"
 #, python-format
 msgid "Paid by %(m)s"
 msgstr "Pagato con %(m)s"
+
+msgid "Name, email or phone"
+msgstr "Nome, email o telefono"
+
+msgid "Search customers"
+msgstr "Cerca clienti"
+
+msgid "Level"
+msgstr "Livello"
+
+msgid "Guest"
+msgstr "Ospite"
+
+msgid "Registered"
+msgstr "Registrato"
+
+msgid "Paid %(a)s"
+msgstr "Pagato %(a)s"
+
+msgid "Open %(a)s"
+msgstr "Aperto %(a)s"
+
+msgid "No customers yet"
+msgstr "Ancora nessun cliente"
+
+msgid "Customers with an account will show up in this list."
+msgstr "I clienti con un account compariranno in questo elenco."
+
+msgid "All customers"
+msgstr "Tutti i clienti"
+
+msgid "Verified since %(d)s"
+msgstr "Verificato dal %(d)s"
+
+msgid "Customer since %(d)s"
+msgstr "Cliente dal %(d)s"
+
+msgid "Mark as Verified"
+msgstr "Segna come Verificato"
+
+msgid "Verified history"
+msgstr "Cronologia Verificato"
+
+msgid "Marked as Verified"
+msgstr "Segnato come Verificato"
+
+msgid "Verified removed"
+msgstr "Verificato rimosso"
+
+msgid "after a paid delivery"
+msgstr "dopo una consegna pagata"
+
+msgid "by hand"
+msgstr "a mano"
+
+msgid "Reason: %(r)s"
+msgstr "Motivo: %(r)s"
+
+msgid "Back to the customer"
+msgstr "Torna al cliente"
+
+msgid ""
+"The customer can pay later (on delivery or pickup) and gets a confirmation "
+"mail."
+msgstr ""
+"Il cliente può pagare dopo (alla consegna o al ritiro) e riceve una email di"
+" conferma."
+
+msgid ""
+"The customer loses the Verified badge and cannot pay later until it is given"
+" again. No mail is sent."
+msgstr ""
+"Il cliente perde il badge Verificato e non può pagare dopo finché non viene "
+"assegnato di nuovo. Non viene inviata nessuna email."
+
+msgid "The customer is now Verified."
+msgstr "Il cliente è ora Verificato."
+
+msgid "%(n)s order"
+msgid_plural "%(n)s orders"
+msgstr[0] "%(n)s ordine"
+msgstr[1] "%(n)s ordini"
+
+msgid "Shipments"
+msgstr "Spedizioni"
+
+msgid "Shop settings"
+msgstr "Impostazioni del negozio"
+
+msgid "Team"
+msgstr "Team"
+
+msgid "Sign-in"
+msgstr "Accesso"
+
+msgid "Signed in"
+msgstr "Accesso effettuato"
+
+msgid "Signed out"
+msgstr "Uscita effettuata"
+
+msgid "Failed sign-in"
+msgstr "Accesso non riuscito"
+
+msgid "Customer signed up"
+msgstr "Cliente registrato"
+
+msgid "Customer connected Google"
+msgstr "Cliente ha collegato Google"
+
+msgid "Google sign-in error"
+msgstr "Errore di accesso con Google"
+
+msgid "Customer sign-in refused"
+msgstr "Accesso del cliente rifiutato"
+
+msgid "Customer completed the profile"
+msgstr "Cliente ha completato il profilo"
+
+msgid "Customer changed language"
+msgstr "Cliente ha cambiato lingua"
+
+msgid "Customer changed the newsletter choice"
+msgstr "Cliente ha cambiato la scelta sulla newsletter"
+
+msgid "Customer signed out everywhere"
+msgstr "Cliente disconnesso da tutti i dispositivi"
+
+msgid "Customer added an address"
+msgstr "Cliente ha aggiunto un indirizzo"
+
+msgid "Customer changed an address"
+msgstr "Cliente ha modificato un indirizzo"
+
+msgid "Customer deleted an address"
+msgstr "Cliente ha eliminato un indirizzo"
+
+msgid "Customer set a default address"
+msgstr "Cliente ha impostato un indirizzo predefinito"
+
+msgid "Orders linked to the customer"
+msgstr "Ordini collegati al cliente"
+
+msgid "Customer data erased"
+msgstr "Dati del cliente cancellati"
+
+msgid "Verified granted"
+msgstr "Verificato assegnato"
+
+msgid "Verified link skipped"
+msgstr "Collegamento Verificato saltato"
+
+msgid "Owner created"
+msgstr "Titolare creato"
+
+msgid "Staff member created"
+msgstr "Collaboratore creato"
+
+msgid "Username changed"
+msgstr "Nome utente modificato"
+
+msgid "Role changed"
+msgstr "Ruolo modificato"
+
+msgid "User deactivated"
+msgstr "Utente disattivato"
+
+msgid "User reactivated"
+msgstr "Utente riattivato"
+
+msgid "Profile updated"
+msgstr "Profilo aggiornato"
+
+msgid "Language changed"
+msgstr "Lingua modificata"
+
+msgid "Password reset requested"
+msgstr "Reimpostazione password richiesta"
+
+msgid "Password reset failed"
+msgstr "Reimpostazione password non riuscita"
+
+msgid "Shop settings changed"
+msgstr "Impostazioni del negozio modificate"
+
+msgid "Stock adjusted"
+msgstr "Giacenza rettificata"
+
+msgid "Stock written off"
+msgstr "Giacenza svalutata"
+
+msgid "Marked as damaged"
+msgstr "Segnato come danneggiato"
+
+msgid "Damaged goods sent to the supplier"
+msgstr "Merce danneggiata inviata al fornitore"
+
+msgid "Purchase recorded"
+msgstr "Acquisto registrato"
+
+msgid "Purchase changed"
+msgstr "Acquisto modificato"
+
+msgid "Purchase voided"
+msgstr "Acquisto annullato"
+
+msgid "Supplier added"
+msgstr "Fornitore aggiunto"
+
+msgid "Supplier changed"
+msgstr "Fornitore modificato"
+
+msgid "Refund started"
+msgstr "Rimborso avviato"
+
+msgid "Customer #%(id)s"
+msgstr "Cliente n. %(id)s"
+
+msgid "Order #%(id)s"
+msgstr "Ordine n. %(id)s"
+
+msgid "Product #%(id)s"
+msgstr "Prodotto n. %(id)s"
+
+msgid "Variant #%(id)s"
+msgstr "Variante n. %(id)s"
+
+msgid "Supplier #%(id)s"
+msgstr "Fornitore n. %(id)s"
+
+msgid "Purchase #%(id)s"
+msgstr "Acquisto n. %(id)s"
+
+msgid "Enter an order number like NR-2026-000123."
+msgstr "Inserisci un numero d'ordine come NR-2026-000123."
+
+msgid "No order with this number."
+msgstr "Nessun ordine con questo numero."
+
+msgid "Person"
+msgstr "Persona"
+
+msgid "Anyone"
+msgstr "Chiunque"
+
+msgid "Area"
+msgstr "Area"
+
+msgid "Everything"
+msgstr "Tutto"
+
+msgid "Nothing to show."
+msgstr "Niente da mostrare."
+
+msgid "Verified (profile incomplete)"
+msgstr "Verificato (profilo incompleto)"
+
+msgid ""
+"The profile is incomplete: the customer cannot pay later until it is "
+"complete."
+msgstr ""
+"Il profilo è incompleto: il cliente non potrà pagare più tardi finché non "
+"sarà completo."

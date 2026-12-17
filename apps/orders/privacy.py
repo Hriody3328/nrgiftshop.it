@@ -27,10 +27,10 @@ from .models import (
 from .models_cart import Cart
 from .selectors import balance
 from .services.placement import lock_placement_keys
-from .tokens import FINAL_STATUSES
+from .tokens import DONE_STATUSES
 
 RANK = 10
-_DONE = FINAL_STATUSES | {OrderStatus.PARTIALLY_RETURNED}
+_DONE = DONE_STATUSES
 _NO_MONEY_BACK = {OrderStatus.CANCELLED, OrderStatus.EXPIRED, OrderStatus.REJECTED}
 
 

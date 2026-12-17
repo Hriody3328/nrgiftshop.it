@@ -1,0 +1,20 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Customers" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><link rel="stylesheet" href="{% static 'portal/customers.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="o-page o-list c-list">
+  <div class="p-head">
+    <h1 class="p-h1">{% translate "Customers" %} <span id="c-count" class="p-count">{{ pager.total }}</span></h1>
+  </div>
+  <form id="c-form" class="o-search" method="get" action="{{ list_url }}" role="search">
+    {% if query.level %}<input type="hidden" name="level" value="{{ query.level }}">{% endif %}
+    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ query.q }}" maxlength="100" placeholder="{% translate 'Name, email or phone' %}" aria-label="{% translate 'Search customers' %}" enterkeyhint="search" autocomplete="off"
+      hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="#c-form" hx-sync="this:replace"
+      hx-target="#p-list" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
+  </form>
+  <div id="p-list" class="p-list" aria-live="polite">
+    {% include "portal/customers/_rows.html" %}
+  </div>
+</div>
+{% endblock %}

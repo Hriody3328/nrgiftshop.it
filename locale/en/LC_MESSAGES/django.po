@@ -6658,3 +6658,266 @@ msgstr ""
 #, python-format
 msgid "Paid by %(m)s"
 msgstr ""
+
+msgid "Name, email or phone"
+msgstr "Name, email or phone"
+
+msgid "Search customers"
+msgstr "Search customers"
+
+msgid "Level"
+msgstr "Level"
+
+msgid "Guest"
+msgstr "Guest"
+
+msgid "Registered"
+msgstr "Registered"
+
+msgid "Paid %(a)s"
+msgstr "Paid %(a)s"
+
+msgid "Open %(a)s"
+msgstr "Open %(a)s"
+
+msgid "No customers yet"
+msgstr "No customers yet"
+
+msgid "Customers with an account will show up in this list."
+msgstr "Customers with an account will show up in this list."
+
+msgid "All customers"
+msgstr "All customers"
+
+msgid "Verified since %(d)s"
+msgstr "Verified since %(d)s"
+
+msgid "Customer since %(d)s"
+msgstr "Customer since %(d)s"
+
+msgid "Mark as Verified"
+msgstr "Mark as Verified"
+
+msgid "Verified history"
+msgstr "Verified history"
+
+msgid "Marked as Verified"
+msgstr "Marked as Verified"
+
+msgid "Verified removed"
+msgstr "Verified removed"
+
+msgid "after a paid delivery"
+msgstr "after a paid delivery"
+
+msgid "by hand"
+msgstr "by hand"
+
+msgid "Reason: %(r)s"
+msgstr "Reason: %(r)s"
+
+msgid "Back to the customer"
+msgstr "Back to the customer"
+
+msgid ""
+"The customer can pay later (on delivery or pickup) and gets a confirmation "
+"mail."
+msgstr ""
+"The customer can pay later (on delivery or pickup) and gets a confirmation "
+"mail."
+
+msgid ""
+"The customer loses the Verified badge and cannot pay later until it is given"
+" again. No mail is sent."
+msgstr ""
+"The customer loses the Verified badge and cannot pay later until it is given"
+" again. No mail is sent."
+
+msgid "The customer is now Verified."
+msgstr "The customer is now Verified."
+
+msgid "%(n)s order"
+msgid_plural "%(n)s orders"
+msgstr[0] "%(n)s order"
+msgstr[1] "%(n)s orders"
+
+msgid "Shipments"
+msgstr "Shipments"
+
+msgid "Shop settings"
+msgstr "Shop settings"
+
+msgid "Team"
+msgstr "Team"
+
+msgid "Sign-in"
+msgstr "Sign-in"
+
+msgid "Signed in"
+msgstr "Signed in"
+
+msgid "Signed out"
+msgstr "Signed out"
+
+msgid "Failed sign-in"
+msgstr "Failed sign-in"
+
+msgid "Customer signed up"
+msgstr "Customer signed up"
+
+msgid "Customer connected Google"
+msgstr "Customer connected Google"
+
+msgid "Google sign-in error"
+msgstr "Google sign-in error"
+
+msgid "Customer sign-in refused"
+msgstr "Customer sign-in refused"
+
+msgid "Customer completed the profile"
+msgstr "Customer completed the profile"
+
+msgid "Customer changed language"
+msgstr "Customer changed language"
+
+msgid "Customer changed the newsletter choice"
+msgstr "Customer changed the newsletter choice"
+
+msgid "Customer signed out everywhere"
+msgstr "Customer signed out everywhere"
+
+msgid "Customer added an address"
+msgstr "Customer added an address"
+
+msgid "Customer changed an address"
+msgstr "Customer changed an address"
+
+msgid "Customer deleted an address"
+msgstr "Customer deleted an address"
+
+msgid "Customer set a default address"
+msgstr "Customer set a default address"
+
+msgid "Orders linked to the customer"
+msgstr "Orders linked to the customer"
+
+msgid "Customer data erased"
+msgstr "Customer data erased"
+
+msgid "Verified granted"
+msgstr "Verified granted"
+
+msgid "Verified link skipped"
+msgstr "Verified link skipped"
+
+msgid "Owner created"
+msgstr "Owner created"
+
+msgid "Staff member created"
+msgstr "Staff member created"
+
+msgid "Username changed"
+msgstr "Username changed"
+
+msgid "Role changed"
+msgstr "Role changed"
+
+msgid "User deactivated"
+msgstr "User deactivated"
+
+msgid "User reactivated"
+msgstr "User reactivated"
+
+msgid "Profile updated"
+msgstr "Profile updated"
+
+msgid "Language changed"
+msgstr "Language changed"
+
+msgid "Password reset requested"
+msgstr "Password reset requested"
+
+msgid "Password reset failed"
+msgstr "Password reset failed"
+
+msgid "Shop settings changed"
+msgstr "Shop settings changed"
+
+msgid "Stock adjusted"
+msgstr "Stock adjusted"
+
+msgid "Stock written off"
+msgstr "Stock written off"
+
+msgid "Marked as damaged"
+msgstr "Marked as damaged"
+
+msgid "Damaged goods sent to the supplier"
+msgstr "Damaged goods sent to the supplier"
+
+msgid "Purchase recorded"
+msgstr "Purchase recorded"
+
+msgid "Purchase changed"
+msgstr "Purchase changed"
+
+msgid "Purchase voided"
+msgstr "Purchase voided"
+
+msgid "Supplier added"
+msgstr "Supplier added"
+
+msgid "Supplier changed"
+msgstr "Supplier changed"
+
+msgid "Refund started"
+msgstr "Refund started"
+
+msgid "Customer #%(id)s"
+msgstr "Customer #%(id)s"
+
+msgid "Order #%(id)s"
+msgstr "Order #%(id)s"
+
+msgid "Product #%(id)s"
+msgstr "Product #%(id)s"
+
+msgid "Variant #%(id)s"
+msgstr "Variant #%(id)s"
+
+msgid "Supplier #%(id)s"
+msgstr "Supplier #%(id)s"
+
+msgid "Purchase #%(id)s"
+msgstr "Purchase #%(id)s"
+
+msgid "Enter an order number like NR-2026-000123."
+msgstr "Enter an order number like NR-2026-000123."
+
+msgid "No order with this number."
+msgstr "No order with this number."
+
+msgid "Person"
+msgstr "Person"
+
+msgid "Anyone"
+msgstr "Anyone"
+
+msgid "Area"
+msgstr "Area"
+
+msgid "Everything"
+msgstr "Everything"
+
+msgid "Nothing to show."
+msgstr "Nothing to show."
+
+msgid "Verified (profile incomplete)"
+msgstr "Verified (profile incomplete)"
+
+msgid ""
+"The profile is incomplete: the customer cannot pay later until it is "
+"complete."
+msgstr ""
+"The profile is incomplete: the customer cannot pay later until it is "
+"complete."

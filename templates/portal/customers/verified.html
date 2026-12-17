@@ -1,0 +1,23 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{{ title }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><link rel="stylesheet" href="{% static 'portal/customers.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="o-page o-confirm">
+  <div class="o-confirm-card">
+    <h1 class="p-h1">{{ title }}</h1>
+    <p class="o-strong">{{ c.name }}</p>
+    <p class="o-small">{{ c.email }}</p>
+    <p>{{ question }}</p>
+    {% if warn_incomplete %}<p class="o-flag warn" role="note">{% translate "The profile is incomplete: the customer cannot pay later until it is complete." %}</p>{% endif %}
+    <form class="o-form" method="post" action="{{ action_url }}">{% csrf_token %}
+      <input type="hidden" name="issued" value="{{ issued }}">
+      <div class="fld{% if error %} has-error{% endif %}"><label for="c-reason">{% translate "Reason" %}</label>
+        <textarea id="c-reason" name="reason" rows="3" required aria-describedby="c-reason-err">{{ posted }}</textarea>
+        {% if error %}<p id="c-reason-err" class="o-error" role="alert">{{ error }}</p>{% endif %}</div>
+      <button class="btn {% if grant %}btn-primary{% else %}btn-danger{% endif %} o-confirm-btn" type="submit">{{ button }}</button>
+      <a class="btn btn-line o-confirm-btn" href="{{ back_url }}">{% translate "Back to the customer" %}</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

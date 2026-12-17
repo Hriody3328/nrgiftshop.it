@@ -1,0 +1,13 @@
+/* Activity log (plan-008 F20): mobile first, 360 px. */
+.al-filters { margin-bottom: 12px; }
+.al-filters summary { list-style: none; cursor: pointer; min-height: 48px; }
+.al-filters summary::-webkit-details-marker { display: none; }
+.al-filters[open] summary { margin-bottom: 8px; }
+.al-body { display: grid; gap: 4px; }
+.al-error { margin: 6px 0 0; color: var(--danger); font-size: 14px; }
+.al-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.al-item { display: grid; gap: 4px; padding: 12px 14px; background: var(--card); border: 1px solid var(--bd); border-radius: 12px; overflow-wrap: anywhere; }
+.al-meta { margin: 0; color: var(--muted); font-size: 13px; }
+.al-what { margin: 0; font-weight: 600; }
+.al-obj { margin: 0; font-size: 14px; }
+.al-obj a { display: inline-flex; align-items: center; min-height: 44px; color: var(--red-t); text-decoration: underline; }

@@ -591,7 +591,9 @@ def _locked_profile(user: User) -> CustomerProfile:
     return CustomerProfile.objects.select_for_update().get(user_id=user.pk)
 
 
-def grant_verified(user: User, source: str, *, actor: Actor | None = None) -> bool:
+def grant_verified(
+    user: User, source: str, *, actor: Actor | None = None, reason: str = ""
+) -> bool:
     """Mark a customer Verified (`delivery`: real money was paid; `owner`: by hand).
 
     Idempotent: returns True only when the flag changed. Never raises for non-customers: only
@@ -617,7 +619,7 @@ def grant_verified(user: User, source: str, *, actor: Actor | None = None) -> bo
             "customer.verified_granted",
             actor=actor if source == VerifiedSource.OWNER and isinstance(actor, User) else None,
             obj=user,
-            data={"source": source},
+            data={"source": source, **({"reason": reason[:200]} if reason else {})},
         )
     return True
 

@@ -25,8 +25,9 @@ MAX_POSTED_LINES = 250  # more than any live purchase plus its removed lines: a 
 
 
 def clean_q(raw: str | None, limit: int = 100) -> str:
-    """A search box value: trimmed, one line, at most `limit` characters."""
-    return " ".join((raw or "").split())[:limit]
+    """A search box value: trimmed, one line, at most `limit` characters, no NUL (PostgreSQL
+    refuses it in a query)."""
+    return " ".join((raw or "").replace("\x00", " ").split())[:limit]
 
 
 def int_or_none(raw: str | None) -> int | None:

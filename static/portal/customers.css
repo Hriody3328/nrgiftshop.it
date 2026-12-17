@@ -1,0 +1,26 @@
+/* Customers screens (plan-008 B3). Mobile first: 360 px, one column, taps >= 44 px. */
+.c-rows { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.c-row { margin: 0; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.c-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name level" "stats stats"; gap: 6px 10px; align-items: center; padding: 10px 14px; min-height: 72px; color: inherit; text-decoration: none; }
+.c-name { grid-area: name; display: grid; font-weight: 600; overflow-wrap: anywhere; }
+.c-level { grid-area: level; justify-self: end; }
+.c-stats { grid-area: stats; display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.c-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+.c-pager .btn { min-height: 44px; }
+.c-pager .p-pager-info { margin: 0; text-align: center; font-size: 14px; color: var(--muted); }
+.p-pill.verified-incomplete { background: #fdf3dc; color: #7a5b17; white-space: normal; text-align: center; padding-top: 2px; padding-bottom: 2px; }
+html[data-theme=dark] .p-pill.verified-incomplete { background: #48391a; color: #e6c26b; }
+.c-off { opacity: .45; pointer-events: none; }
+.c-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.c-col { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.c-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.c-history li { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.c-history li:last-child { border-bottom: 0; padding-bottom: 0; }
+.c-reason { font-style: italic; }
+.c-contact-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.c-contact-acts .btn { min-height: 44px; }
+@media (min-width: 768px) {
+  .c-link { grid-template-columns: minmax(0, 2fr) auto minmax(0, 2fr); grid-template-areas: "name level stats"; }
+  .c-stats { justify-content: flex-end; }
+  .c-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

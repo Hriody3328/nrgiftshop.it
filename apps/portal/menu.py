@@ -86,7 +86,7 @@ GROUPS: tuple[MenuGroup, ...] = (
                 path="/portal/deliveries/",
             ),
             MenuItem("returns", _("Returns"), plan="plan-012"),
-            MenuItem("customers", _("Customers"), plan="plan-008"),
+            MenuItem("customers", _("Customers"), plan="plan-008", path="/portal/customers/"),
             MenuItem("reviews", _("Reviews"), plan="plan-013"),
             MenuItem(
                 "counter-sale", _("Counter sale"), plan="plan-008", path="/portal/counter-sale/"
@@ -184,7 +184,13 @@ GROUPS: tuple[MenuGroup, ...] = (
             # Built by plan-001 WP8 (notify app); the path is fixed by the plan.
             MenuItem("telegram", _("Telegram alerts"), path="/portal/telegram/", plan="plan-001"),
             MenuItem("ai-chat", _("AI chat bot"), OWNER_ONLY, plan="plan-016"),
-            MenuItem("activity-log", _("Activity log"), OWNER_ONLY, plan="plan-008"),
+            MenuItem(
+                "activity-log",
+                _("Activity log"),
+                OWNER_ONLY,
+                plan="plan-008",
+                path="/portal/activity-log/",
+            ),
         ),
     ),
 )

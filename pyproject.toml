@@ -97,6 +97,7 @@ files = [
     "apps/accounts/middleware.py",
     "apps/accounts/adapters.py",
     "apps/orders/customer_selectors.py",
+    "apps/orders/customer_list_selectors.py",
     "apps/orders/privacy.py",
     "apps/catalogue/wishlist_selectors.py",
     "apps/catalogue/privacy.py",

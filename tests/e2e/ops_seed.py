@@ -110,6 +110,7 @@ out = {{"tag": tag, "staff": STAFF[0], "staff_password": STAFF[1],
 
 c_new = c_order("express")
 out["c_new"] = c_new.number
+out["customer_id"] = c_new.user_id
 
 express_conf = lifecycle.confirm_c(c_order("express", 3), actor=owner)
 out["express_conf"] = express_conf.number

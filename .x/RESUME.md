@@ -1,5 +1,16 @@
 # Resume
-_Last updated: 2026-12-17 (plan-008 Build A built + 2 review rounds, committed and pushed to origin/main; dev DB migrated; next: Build B on the user's go)_
+_Last updated: 2026-12-17 evening (office PC): plan-008 Build B part 1 (B3 Customers + B4 Activity log) built, reviewed, fixed, committed + pushed_
+
+## 2026-12-17 evening — plan-008 Build B part 1 (office PC)
+- Built with agents (2 implementers in parallel), then reviewer + security-auditor (no Blocker/Critical/High), 1 fix round (11 items), all fixed with tests.
+- **B3 Customers** `/portal/customers/`: list (search, level chips Guest/Registered/Verified, orders, paid, open balance; 20/page), detail (orders, Verified history; reasons + actor owner-only), owner Mark/Remove Verified with reason + re-auth (signed formage token). New: apps/orders/customer_list_selectors.py, owner_grant_verified in apps/orders/services/verified.py, apps/portal/customers/*, templates/portal/customers/*, static/portal/customers.css. "Verified (profile incomplete)" badge when flagged but profile incomplete. `DONE_STATUSES` in apps/orders/tokens.py (partially_returned has no open balance).
+- **B4 Activity log** `/portal/activity-log/` (owner): filters person / area / order number (order filter also catches PayPal attempt/refund rows via data.order_id), keyset "Older" by id, labels + links (customer rows link to customer detail). The planned (at, id) index was dropped (paging is by id; plan change log updated). No new migration in Build B part 1.
+- Shared fix: apps/portal/stock/forms.py clean_q strips NUL (was a 500).
+- Menu: customers path /portal/customers/, activity-log path /portal/activity-log/; includes in apps/portal/urls.py.
+- e2e: tests/e2e/test_mobile_layout.py ops pages now include customers list/detail/revoke-confirm and activity log; ops_seed adds customer_id.
+- Checks (real): ruff, format, mypy 158 files, lint-imports 4 kept, makemigrations clean; unit (before fix round) 5658 passed, 1 known fail (.env.example); after fixes portal+orders+audit+accounts 3414 passed, 1 known fail; e2e ops mobile layout 8/8 passed twice (360/390/768/1280, owner + staff).
+- This PC: dev DB backed up (.x/.tmp/backup/nrgift_dev_2026-12-17_before_buildb.dump) and migrated to the latest (13 migrations); e2e DB migrated. Script .x/.tmp/backup_dev_db.py added here. e2e server was run on 127.0.0.1:8010 (port 8000 is used by another project here); stopped.
+- NEXT (home PC): plan-008 Build B part 2 = B1 Sendcloud adapter → B2 fulfilment Sendcloud (labels, webhook, purge) → B5 portal label UI + "Carrier delivered" filter → B6 i18n/e2e test_customers_activity_ui.py/docs (docs/ops/sendcloud.md, data-model, ROADMAP). Not done yet: Lighthouse on customers/activity pages. Then plan-011 Coupons (Q1–Q7 still open).
 
 ## Current goal
 plan-008 Portal operations (docs/plan-008/plan.md v1.1 + change log). Build A is built, reviewed twice, verified, committed and pushed (the commit "feat: plan-008 Build A portal operations ..." on main). Build B (Sendcloud, customers + Verified, activity log) waits for the user's go.

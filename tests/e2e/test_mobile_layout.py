@@ -235,12 +235,16 @@ def _ops_pages(day: dict, *, owner: bool) -> list[str]:
         f"/portal/orders/{n['counter']}/",
         f"/portal/orders/{n['standard_conf']}/slip/",
         f"/portal/orders/{n['counter']}/receipt/",
+        "/portal/customers/",
+        f"/portal/customers/{n['customer_id']}/",
     ]
     if owner:
         pages += [
             f"/portal/orders/{n['cancelling']}/",
             f"/portal/orders/{n['switch_c']}/",
             f"/portal/orders/{n['switch_c']}/owner/switch-to-c/",  # password first, then the card
+            f"/portal/customers/{n['customer_id']}/verified/revoke/",  # password first
+            "/portal/activity-log/",
         ]
     return pages
 

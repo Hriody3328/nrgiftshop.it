@@ -4,6 +4,8 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [x] plan-008 Build B part 1: B3 Customers + B4 Activity log (2026-12-17, office PC)
+- [ ] plan-008 Build B part 2: B1 Sendcloud adapter → B2 labels/webhook/purge → B5 portal label UI → B6 i18n/e2e/docs; Lighthouse customers + activity
 - [x] plan-006 v2.3 written + adversarially reviewed (2026-12-15)
 - [x] plan-006 built WP1-WP9, reviewer + security-auditor x2, fix rounds 1-2, ui checks (e2e 50, portal 24/24), Lighthouse (2026-12-16)
 - [x] plan-006 committed a823d25 (2026-12-16); push when the user asks
