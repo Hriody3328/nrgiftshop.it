@@ -22,6 +22,9 @@ echo "$before -> $after"
 
 echo "== build and restart"
 "${compose[@]}" up -d --build --remove-orphans
+# The Caddy files are single-file bind mounts: `git pull` writes new files (new inodes) that a
+# running container never sees, and `up` does not recreate it for a content change. Restart it.
+"${compose[@]}" restart caddy
 
 echo "== clean old images"
 docker image prune -f >/dev/null

@@ -39,8 +39,12 @@ handle_path /media/* {
 
 # Liveness probe is for the Docker healthcheck only (gunicorn directly); never public.
 # /healthz (DB + stale tasks, body {"status": ...}) stays public for the uptime monitor.
+# Inside a `handle` so it runs before the catch-all `handle` below: a bare `respond` sorts
+# AFTER `handle` in Caddy's directive order, so it never fired (found on the VPS 2026-12-17).
 @live path /healthz/live /healthz/live/*
-respond @live 404
+handle @live {
+	respond 404
+}
 
 # Portal uploads (product photos from the phone camera): allow up to 16 MB there.
 # Django enforces the real limits (12 MB per image).
