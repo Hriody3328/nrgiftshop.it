@@ -1,0 +1,3 @@
+{% extends "emails/base.txt" %}{% load shop_format %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Abbiamo registrato il tuo pagamento di {{ amount|money }} per l'ordine {{ number }}. Grazie!{% else %}We recorded your payment of {{ amount|money }} for order {{ number }}. Thank you!{% endif %}{% endautoescape %}{% endblock %}

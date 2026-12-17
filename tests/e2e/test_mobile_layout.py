@@ -205,3 +205,105 @@ def test_portal_home_layout(
         f"owner login did not land on {PORTAL_PAGE}: {page.url}"
     )
     _check_page(page, e2e_base_url, PORTAL_PAGE, width, screenshot_dir, portal=True)
+
+
+# --- plan-008 Build A: portal operations pages (T62 part) ---------------------------------
+
+
+@pytest.fixture(scope="module")
+def ops_day() -> dict:
+    from ops_seed import seed_day
+
+    return seed_day()
+
+
+def _ops_pages(day: dict, *, owner: bool) -> list[str]:
+    n = day
+    pages = [
+        "/portal/",
+        "/portal/orders/",
+        "/portal/orders/?tab=confirmed",
+        "/portal/deliveries/",
+        "/portal/counter-sale/",
+        "/portal/record-payment/",
+        f"/portal/counter-sale/done/{n['counter']}/",
+        f"/portal/orders/{n['c_new']}/",
+        f"/portal/orders/{n['express_conf']}/",
+        f"/portal/orders/{n['standard_conf']}/",
+        f"/portal/orders/{n['pickup_conf']}/",
+        f"/portal/orders/{n['cancel_decline']}/",
+        f"/portal/orders/{n['counter']}/",
+        f"/portal/orders/{n['standard_conf']}/slip/",
+        f"/portal/orders/{n['counter']}/receipt/",
+    ]
+    if owner:
+        pages += [
+            f"/portal/orders/{n['cancelling']}/",
+            f"/portal/orders/{n['switch_c']}/",
+            f"/portal/orders/{n['switch_c']}/owner/switch-to-c/",  # password first, then the card
+        ]
+    return pages
+
+
+def _walk_ops_pages(
+    page: Page, base_url: str, pages: list[str], width: int, shots: Path, password: str | None
+) -> list[str]:
+    from ops_checks import sticky_problems
+
+    problems: list[str] = []
+    errors = _watch_console(page)
+    for path in pages:
+        errors.clear()
+        page.goto(f"{base_url}{path}", wait_until="networkidle")
+        if "/accounts/reauthenticate" in page.url and password:
+            page.fill("input[name='password']", password)
+            with page.expect_navigation():
+                page.locator("form:has(input[name='password']) button[type='submit']").first.click()
+            page.wait_for_load_state("networkidle")
+        if page.url.rstrip("/").endswith("/accounts/login"):
+            problems.append(f"{path}: redirected to the login page")
+            continue
+        page.screenshot(path=str(shots / f"p8-{_slug(path)}-{width}.png"), full_page=True)
+        found = page.evaluate(CHECK_JS, limits(width, portal=True))
+        found += errors
+        found += sticky_problems(page) if width < 1024 else []
+        problems += [f"{path} @ {width}px: {p}" for p in found]
+    return problems
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_portal_ops_layout_staff(
+    make_context, e2e_base_url: str, screenshot_dir: Path, ops_day: dict, width: int
+) -> None:
+    from ops_seed import STAFF_EMAIL, STAFF_PASSWORD
+
+    page = make_context(width).new_page()
+    _login_as_owner(page, e2e_base_url, STAFF_EMAIL, STAFF_PASSWORD)
+    assert "/accounts/login" not in page.url, f"staff login failed: {page.url}"
+    problems = _walk_ops_pages(
+        page, e2e_base_url, _ops_pages(ops_day, owner=False), width, screenshot_dir, None
+    )
+    assert not problems, "\n  ".join(problems)
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_portal_ops_layout_owner(
+    make_context,
+    e2e_base_url: str,
+    owner_credentials: tuple[str, str],
+    screenshot_dir: Path,
+    ops_day: dict,
+    width: int,
+) -> None:
+    page = make_context(width).new_page()
+    _login_as_owner(page, e2e_base_url, *owner_credentials)
+    assert "/accounts/login" not in page.url, f"owner login failed: {page.url}"
+    problems = _walk_ops_pages(
+        page,
+        e2e_base_url,
+        _ops_pages(ops_day, owner=True),
+        width,
+        screenshot_dir,
+        owner_credentials[1],
+    )
+    assert not problems, "\n  ".join(problems)

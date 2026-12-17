@@ -18,7 +18,7 @@ from apps.catalogue.models import ProductImage
 from apps.shop import selectors as shop_selectors
 
 from .models import Order, OrderCredit, OrderLine, OrderStatus, Payment
-from .selectors import _SIGNED, balance
+from .selectors import SIGNED_AMOUNT, balance
 
 PAGE_SIZE = 10
 THUMBS = 3
@@ -109,7 +109,7 @@ def customer_orders(user_id: int, page: int = 1) -> OrdersPage:
         Payment.objects.filter(order_id=OuterRef("pk"))
         .order_by()
         .values("order_id")
-        .annotate(s=Sum(_SIGNED))
+        .annotate(s=Sum(SIGNED_AMOUNT))
         .values("s")
     )
     credit_sq = (
@@ -167,6 +167,7 @@ class OwnerExtras:
     credit_total: Decimal
     can_request_cancel: bool
     cancel_requested_at: datetime | None
+    cancel_request_outcome: str  # "" (open or none) / "approved" / "declined"
 
 
 def _visible_payments(order_id: int) -> list[dict[str, Any]]:
@@ -205,6 +206,7 @@ def owner_extras(order: Order, user_id: int) -> OwnerExtras | None:
             and order.cancel_requested_at is None
         ),
         cancel_requested_at=order.cancel_requested_at,
+        cancel_request_outcome=order.cancel_request_outcome,
     )
 
 

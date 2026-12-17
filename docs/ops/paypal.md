@@ -31,7 +31,7 @@ Set these in the server's `.env` (never in git, never in the portal):
 
 **All five or none.** A partial set stops Django at start (`payments.E002`). A mode other than `sandbox` / `live` is `payments.E001`. The fake client outside the test settings is `payments.E003`. The API address is derived from `PAYPAL_MODE`; there is no setting for it.
 
-Go-live gaps (`apps/payments/checks.py`, shown by `orders.E002` when `ORDERS_CHECKOUT_OPEN=True`): keys not set · mode is not `live` · no passing `paypal_check` for exactly the current settings · the `payments_staff_summary` task is not registered. Production (`config/settings/prod.py`) also refuses to start with `ORDERS_CHECKOUT_OPEN=True` unless all five settings are present and `PAYPAL_MODE=live`. The plan-008 gap is separate and stays until plan-008 is built.
+Go-live gaps (`apps/payments/checks.py`, shown by `orders.E002` when `ORDERS_CHECKOUT_OPEN=True`): keys not set · mode is not `live` · no passing `paypal_check` for exactly the current settings · the `payments_staff_summary` task is not registered. Production (`config/settings/prod.py`) also refuses to start with `ORDERS_CHECKOUT_OPEN=True` unless all five settings are present and `PAYPAL_MODE=live`. The plan-008 gap (`orders.checks._portal_gap`) is separate. The order screens are built now (plan-008 Build A); the gap closes by itself when `apps.portal` and `apps.fulfilment` are installed and the named order routes (orders, order detail, order act, deliveries, counter sale) no longer resolve to a placeholder view. While one still does, `orders.E002` names it.
 
 ## 3. Sandbox setup (step by step)
 
@@ -147,7 +147,7 @@ If the webhook id or merchant id changes: update `.env`, restart, run `paypal_ch
 4. Register a **live webhook** at `https://nrgiftshop.it/payments/paypal/webhook/` with the ten events; copy its id.
 5. Edit the **production** `.env`: `PAYPAL_MODE=live`, the four new values (client id, secret, merchant id, webhook id). Never copy sandbox values.
 6. Restart, then run `paypal_check` on the server. It must say `ok (live)`. It creates one uncaptured € 1.00 order; nothing is charged.
-7. Set `ORDERS_CHECKOUT_OPEN=True` only after all go-live gaps are gone (this also needs plan-008 and the staff-money summary task). Django refuses to start while a gap remains. Production refuses `PAYPAL_MODE=sandbox` at start even while checkout is closed (the pay page and the QR collect screen still serve existing orders); sandbox runs only on a dev machine (sections 3-4).
+7. Set `ORDERS_CHECKOUT_OPEN=True` only after all go-live gaps are gone (this also needs the plan-008 order screens, now built, and the staff-money summary task). Django refuses to start while a gap remains. Production refuses `PAYPAL_MODE=sandbox` at start even while checkout is closed (the pay page and the QR collect screen still serve existing orders); sandbox runs only on a dev machine (sections 3-4).
 8. Make one real small payment (a cheap product) and refund it from the portal. Check the ledger, the emails and the PayPal fee/net in the money panel.
 
 ## 10. Production notes

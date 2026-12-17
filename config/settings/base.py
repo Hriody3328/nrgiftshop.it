@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "apps.stock",
     "apps.orders",
     "apps.payments",
+    "apps.fulfilment",
     "apps.content",
     "apps.portal",
     "apps.storefront",

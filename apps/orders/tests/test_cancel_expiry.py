@@ -22,6 +22,7 @@ from apps.orders.selectors import balance
 from apps.orders.services import ledger, lifecycle
 from apps.orders.services._common import lock_order, release_stock
 from apps.orders.services.expiry import expire_due
+from apps.orders.tests.money_args import panel
 from apps.orders.tests.svc import (
     assert_stock_ok,
     confirmed_c,
@@ -99,7 +100,14 @@ def test_t18_cancelling_blocks_physical_steps_and_finishes_only_at_paid_zero(cor
             call()
     with pytest.raises(TransitionRefused):
         lifecycle.finish_cancel(corder)
-    ledger.record_manual_refund(row.pk, amount=D("20"), reason="cancelled", actor=owner)
+    ledger.record_manual_refund(
+        row.pk,
+        amount=D("20"),
+        reason="cancelled",
+        reason_code="cancel",
+        **panel(row.pk),
+        actor=owner,
+    )
     corder.refresh_from_db()
     assert corder.status == "cancelled"  # the ledger hook finished it
     b = balance(corder)
@@ -124,12 +132,17 @@ def test_t18d_hook_finish_waits_for_pending_refunds(corder, staff, owner, in_fli
     ledger.record_staff_payment(corder, method="cash", amount=D("20"), actor=staff)
     lifecycle.start_cancel(corder, actor=owner, reason="x")
     row = Payment.objects.get(order=corder)
-    in_flight["busy"] = True  # a refund attempt is pending
-    ledger.record_manual_refund(row.pk, amount=D("20"), reason="x", actor=owner)
+    in_flight["busy"] = True  # a refund attempt is pending: a manual refund waits too (R5)
+    with pytest.raises(PaymentInFlight):
+        ledger.record_manual_refund(
+            row.pk, amount=D("20"), reason="x", reason_code="cancel", **panel(row.pk), actor=owner
+        )
     corder.refresh_from_db()
     assert corder.status == "cancelling"
     in_flight["busy"] = False
-    lifecycle.finish_cancel(corder)
+    ledger.record_manual_refund(
+        row.pk, amount=D("20"), reason="x", reason_code="cancel", **panel(row.pk), actor=owner
+    )  # the ledger hook finishes the cancel once nothing is in flight
     corder.refresh_from_db()
     assert corder.status == "cancelled"
 
@@ -137,7 +150,9 @@ def test_t18d_hook_finish_waits_for_pending_refunds(corder, staff, owner, in_fli
 def test_t18b_abort_is_allowed_only_before_any_ledger_row_is_written(corder, staff, owner):
     row = ledger.record_staff_payment(corder, method="cash", amount=D("20"), actor=staff)
     lifecycle.start_cancel(corder, actor=owner, reason="x")
-    ledger.record_manual_refund(row.pk, amount=D("5"), reason="partial", actor=owner)
+    ledger.record_manual_refund(
+        row.pk, amount=D("5"), reason="partial", reason_code="cancel", **panel(row.pk), actor=owner
+    )
     with pytest.raises(TransitionRefused):
         lifecycle.abort_cancel(corder, actor=owner, reason="changed my mind")
     corder.refresh_from_db()
@@ -200,7 +215,9 @@ def test_t19_refund_choice_is_owner_only_and_the_refund_fits_under_the_credits(
         lifecycle.refuse_delivery(corder, actor=staff, reason="x", deposit="refund")
     lifecycle.refuse_delivery(corder, actor=owner, reason="x", deposit="refund")
     assert corder.events.get(type="delivery_refused").data == {"deposit": "refund"}
-    ledger.record_manual_refund(row.pk, amount=D("20"), reason="refund", actor=owner)
+    ledger.record_manual_refund(
+        row.pk, amount=D("20"), reason="refund", reason_code="refused", **panel(row.pk), actor=owner
+    )
     b = balance(corder)
     corder.refresh_from_db()
     assert (b.paid, b.credits, b.balance) == (0, D("50.00"), 0)

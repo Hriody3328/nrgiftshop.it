@@ -1,1 +1,2 @@
-Nuovo ordine {{ number }}: {{ name }}, € {{ total }}, opzione {{ option }}, {{ delivery }}, {{ items }} articoli.
+Nuovo ordine {{ number }}: {{ name }}, € {{ total }}, opzione {{ option }}, {{ delivery }}, {{ items }} articoli.{% if url %}
+{{ url }}{% endif %}

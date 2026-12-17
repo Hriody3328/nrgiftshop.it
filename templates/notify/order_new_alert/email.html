@@ -7,4 +7,5 @@
 <b>Opzione:</b> {{ option }}<br>
 <b>Consegna:</b> {{ delivery }}<br>
 <b>Articoli:</b> {{ items }}</p>
+{% if url %}<p><a href="{{ url }}">{{ url }}</a></p>{% endif %}
 {% endblock %}

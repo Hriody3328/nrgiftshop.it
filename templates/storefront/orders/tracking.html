@@ -7,13 +7,25 @@
 <div class="wrap">
   <div class="page-head">
     <h1>{% translate "Your order" %} <span class="co-num">{{ view.number }}</span></h1>
-    <p><span class="co-chip st-{{ view.status }}">{{ status_label }}</span>{% if extras.cancel_requested_at %} <span class="co-chip st-cancel_requested">{% translate "Cancellation requested" %}</span>{% endif %}</p>
+    <p><span class="co-chip st-{{ view.status }}">{{ status_label }}</span>{% if extras.cancel_requested_at and not extras.cancel_request_outcome %} <span class="co-chip st-cancel_requested">{% translate "Cancellation requested" %}</span>{% endif %}</p>
   </div>
   {% if view.pickup_pin %}
   <section class="co-card co-pin" aria-labelledby="h-pin">
     <h2 id="h-pin">{% translate "Pickup code" %}</h2>
     <p class="pin">{{ view.pickup_pin }}</p>
     <p class="muted co-small">{% translate "Show this code in the shop when you collect your order." %}</p>
+  </section>
+  {% endif %}
+  {% if shipment %}
+  <section class="co-card co-ship" aria-labelledby="h-ship">
+    <h2 id="h-ship">{% translate "Shipment" %}</h2>
+    <p>{% if shipment.carrier_name %}{% translate "Carrier" %}: {{ shipment.carrier_name }}<br>{% endif %}{% translate "Tracking number" %}: <b>{{ shipment.tracking_number }}</b></p>
+    {% if shipment.tracking_url %}<p><a class="btn btn-line btn-block" href="{{ shipment.tracking_url }}" target="_blank" rel="noopener noreferrer">{% translate "Track your parcel" %}</a></p>{% endif %}
+  </section>
+  {% elif view.delivery_method == "express" and view.status == "shipped" %}
+  <section class="co-card co-ship" aria-labelledby="h-ship">
+    <h2 id="h-ship">{% translate "Shipment" %}</h2>
+    <p>{% translate "Your order is out for delivery today." %}</p>
   </section>
   {% endif %}
   <section class="co-card" aria-labelledby="h-prog">

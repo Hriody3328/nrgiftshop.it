@@ -19,6 +19,7 @@ from apps.orders.selectors import balance
 from apps.orders.services import ledger, lifecycle
 from apps.orders.services.review import clear_review, flag_review
 from apps.orders.tests.factories import make_order
+from apps.orders.tests.money_args import panel
 from apps.orders.tests.svc import (
     assert_stock_ok,
     confirmed_c,
@@ -89,7 +90,7 @@ def test_t12e_capture_then_reversal_is_not_confirmed(stocked):
 def test_t12f_owner_credit_on_a_new_order_is_refused(stocked, owner):
     o = A(stocked)
     with pytest.raises(PaymentRefused):
-        ledger.record_credit(o, amount=D("5"), reason="goodwill", actor=owner)
+        ledger.record_credit(o, amount=D("5"), reason="goodwill", **panel(o), actor=owner)
     assert OrderCredit.objects.count() == 0
 
 
@@ -236,15 +237,25 @@ def test_payment_rows_cannot_be_updated_or_deleted(corder, staff):
 def test_reversal_rules(corder, staff, owner):
     row = ledger.record_staff_payment(corder, method="cash", amount=D("20"), actor=staff)
     with pytest.raises(PermissionDeniedError):
-        ledger.reverse_staff_payment(row.pk, amount=D("5"), reason="typo", actor=staff)
+        ledger.reverse_staff_payment(
+            row.pk, amount=D("5"), reason="typo", **panel(row.pk), actor=staff
+        )
     with pytest.raises(PaymentRefused):
-        ledger.reverse_staff_payment(row.pk, amount=D("20.01"), reason="typo", actor=owner)
-    rev = ledger.reverse_staff_payment(row.pk, amount=D("15"), reason="typo", actor=owner)
+        ledger.reverse_staff_payment(
+            row.pk, amount=D("20.01"), reason="typo", **panel(row.pk), actor=owner
+        )
+    rev = ledger.reverse_staff_payment(
+        row.pk, amount=D("15"), reason="typo", **panel(row.pk), actor=owner
+    )
     assert rev.kind == "reversal" and rev.related_payment_id == row.pk
     assert balance(corder).paid == D("5.00")
     with pytest.raises(PaymentRefused):  # only 5.00 of the row is left
-        ledger.reverse_staff_payment(row.pk, amount=D("5.01"), reason="typo", actor=owner)
-    ledger.reverse_staff_payment(row.pk, amount=D("5.00"), reason="typo", actor=owner)
+        ledger.reverse_staff_payment(
+            row.pk, amount=D("5.01"), reason="typo", **panel(row.pk), actor=owner
+        )
+    ledger.reverse_staff_payment(
+        row.pk, amount=D("5.00"), reason="typo", **panel(row.pk), actor=owner
+    )
     assert balance(corder).paid == 0
 
 
@@ -253,9 +264,13 @@ def test_owner_cannot_reverse_a_paypal_row(stocked, owner):
     paypal_in(o, o.total)
     row = Payment.objects.get(order=o, method="paypal")
     with pytest.raises(PaymentRefused):
-        ledger.reverse_staff_payment(row.pk, amount=D("1"), reason="no", actor=owner)
+        ledger.reverse_staff_payment(
+            row.pk, amount=D("1"), reason="no", **panel(row.pk), actor=owner
+        )
     with pytest.raises(PaymentRefused):
-        ledger.record_manual_refund(row.pk, amount=D("1"), reason="no", actor=owner)
+        ledger.record_manual_refund(
+            row.pk, amount=D("1"), reason="no", reason_code="late", **panel(row.pk), actor=owner
+        )
 
 
 def test_t17_balance_formula_over_every_row_kind(stocked):
@@ -287,19 +302,26 @@ def test_payment_status_is_computed(stocked, paid, credit, status):
 
 def test_credits_cannot_exceed_the_total(corder, owner, staff):
     with pytest.raises(PermissionDeniedError):
-        ledger.record_credit(corder, amount=D("1"), reason="x", actor=staff)
-    ledger.record_credit(corder, amount=D("49.99"), reason="goodwill", actor=owner)
+        ledger.record_credit(corder, amount=D("1"), reason="x", **panel(corder), actor=staff)
+    ledger.record_credit(corder, amount=D("49.99"), reason="goodwill", **panel(corder), actor=owner)
     with pytest.raises(PaymentRefused):
-        ledger.record_credit(corder, amount=D("0.02"), reason="goodwill", actor=owner)
-    ledger.record_credit(corder, amount=D("0.01"), reason="goodwill", actor=owner)
+        ledger.record_credit(
+            corder, amount=D("0.02"), reason="goodwill", **panel(corder), actor=owner
+        )
+    ledger.record_credit(corder, amount=D("0.01"), reason="goodwill", **panel(corder), actor=owner)
     assert balance(corder).balance == 0
 
 
 def test_manual_refund_writes_an_equal_credit_and_keeps_the_balance(corder, staff, owner):
     row = ledger.record_staff_payment(corder, method="cash", amount=D("50"), actor=staff)
-    ledger.record_manual_refund(row.pk, amount=D("20"), reason="returned", actor=owner)
+    Order.objects.filter(pk=corder.pk).update(status="cancelled")  # `late` needs a final status
+    ledger.record_manual_refund(
+        row.pk, amount=D("20"), reason="returned", reason_code="late", **panel(row.pk), actor=owner
+    )
     b = balance(corder)
     assert (b.paid, b.credits, b.balance) == (D("30.00"), D("20.00"), D("0.00"))
     with pytest.raises(PaymentRefused):  # more than what is left of the row
-        ledger.record_manual_refund(row.pk, amount=D("30.01"), reason="x", actor=owner)
+        ledger.record_manual_refund(
+            row.pk, amount=D("30.01"), reason="x", reason_code="late", **panel(row.pk), actor=owner
+        )
     assert_stock_ok()

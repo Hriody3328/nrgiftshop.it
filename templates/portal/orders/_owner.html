@@ -1,0 +1,33 @@
+{% load i18n shop_format %}{% comment %}
+Owner block: cost, profit, the money panel and the owner-only actions. `owner` is None for staff,
+so nothing of this reaches a staff page (S02).
+{% endcomment %}
+{% if owner %}
+<section class="o-sec o-box o-s-owner" id="owner" aria-label="{% translate 'Owner' %}">
+  <h2>{% translate "Owner" %}</h2>
+  {% if owner.has_costs %}
+  <ul class="o-rows-plain">
+    {% for r in owner.rows %}
+    <li><span class="o-strong">{{ r.name }}</span>{% if r.variant %} <span class="o-small">{{ r.variant }}</span>{% endif %}
+      {% if r.cost is not None %}<span class="o-small">{% translate "Cost" %} {{ r.cost|money }} · {% translate "Profit" %} {{ r.profit|money }}{% if r.mixed_vat %} · {% translate "mixed IVA" %}{% endif %}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  <dl class="o-sum"><dt class="o-strong">{% translate "Profit" %}</dt><dd class="o-strong">{{ owner.profit_total|money }}</dd>
+    {% if owner.shipping_cost is not None %}<dt>{% translate "Shipping cost to the shop" %}</dt><dd>{{ owner.shipping_cost|money }}</dd>{% endif %}</dl>
+  {% else %}<p class="o-small">{% translate "Cost and profit are fixed when the order is delivered." %}</p>{% endif %}
+  <a class="btn btn-line" href="{{ money_url }}">{% translate "Open the money panel" %}</a>
+  {% if owner_actions %}
+  <ul class="o-owner-actions">
+    {% for a in owner_actions %}<li><a class="btn btn-line" href="{{ a.url }}">{{ a.label }}</a></li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if activity %}
+  <h3 class="o-h3">{% translate "Activity" %}</h3>
+  <ul class="o-rows-plain o-activity" id="activity">
+    {% for a in activity %}
+    <li><span class="o-strong">{{ a.label }}</span> <span class="o-small">{% if a.actor %}{{ a.actor }} · {% endif %}{{ a.at|date:"j M, H:i" }}</span>{% if a.note %}<span class="o-small">{{ a.note }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}

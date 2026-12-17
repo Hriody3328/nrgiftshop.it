@@ -1,0 +1,18 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "Sale done" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/sales.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="sa-page sa-done">
+  <p class="sa-check" aria-hidden="true">✔</p>
+  <h1 class="p-h1">{% translate "Sale done" %}</h1>
+  {% if replay %}<p class="p-alert" role="status">{% blocktranslate with n=order.number %}This sale was already completed as {{ n }}.{% endblocktranslate %}</p>{% endif %}
+  <p class="sa-done-num">{{ order.number }}</p>
+  <p class="sa-done-total">{{ order.total|money }}</p>
+  {% if method_label %}<p class="sa-done-method">{% blocktranslate with m=method_label %}Paid by {{ m }}{% endblocktranslate %}</p>{% endif %}
+  <div class="sa-acts">
+    <a class="btn btn-line" href="{{ receipt_url }}">{% include "portal/partials/icon.html" with name="receipt" %}<span>{% translate "Receipt" %}</span></a>
+    <a class="btn btn-primary" href="{% url 'portal:counter_sale' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New sale" %}</span></a>
+  </div>
+</div>
+{% endblock %}

@@ -15,9 +15,12 @@ from django.utils.translation import gettext_noop
 from apps.accounts.models import Role, User
 from apps.core.validators import clean_line
 
+from .. import emails
+from ..emails import portal_order_url
 from ..errors import Msg, OrderError, TransitionRefused, ValidationFailed
-from ..models import Order, OrderStatus
-from ._common import add_event, alert_portal_users, lock_order, log
+from ..models import CancelRequestOutcome, Order, OrderStatus
+from ..selectors import cancel_request_is_open
+from ._common import Actor, add_event, alert_portal_users, fresh_actor, lock_order, log
 
 REASON_MAX = 300
 CANCELLABLE = (OrderStatus.NEW, OrderStatus.CONFIRMED)
@@ -65,5 +68,28 @@ def request_cancellation(*, order_id: int, customer: User, reason: str = "") -> 
             f"cancel_req:{order.pk}",
             "Cancellation requested",
             f"Order {order.number} - cancellation requested.",
+            url=portal_order_url(order),
         )
         return CancelRequest(order)
+
+
+def decline_cancellation(order: Order | int, *, actor: Actor, reason: str) -> Order:
+    """Staff or owner declines an open request: the order goes ahead. The staff text stays in the
+    timeline event (the privacy notice says so); the customer gets a neutral mail without it.
+    Raises CancelNotAllowed (not New / Confirmed, or no open request), ValidationFailed (reason),
+    PermissionDeniedError (actor)."""
+    text = (reason or "").strip()
+    if not text:
+        raise ValidationFailed(errors={"reason": [Msg(gettext_noop("Give a reason."))]})
+    with transaction.atomic():
+        locked = lock_order(order)
+        who = fresh_actor(actor)
+        if not cancel_request_is_open(locked):
+            raise CancelNotAllowed(Msg(gettext_noop("This status change is not allowed.")))
+        locked.cancel_request_closed_at = timezone.now()
+        locked.cancel_request_outcome = CancelRequestOutcome.DECLINED
+        locked.save(update_fields=["cancel_request_closed_at", "cancel_request_outcome"])
+        add_event(locked, "cancel_request_declined", actor=who, reason=text)
+        log(who, "order.cancel_request_declined", locked, {})
+        emails.cancel_declined(locked)
+        return locked

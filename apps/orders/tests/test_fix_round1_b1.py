@@ -16,6 +16,7 @@ from apps.orders.models import Order, OrderEvent
 from apps.orders.pricing import QuoteItem
 from apps.orders.services import ledger, lifecycle, review
 from apps.orders.services.counter import CounterPayment, create_counter_sale
+from apps.orders.tests.money_args import panel
 from apps.orders.tests.svc import make_customer, place, stock_up
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("shop_ready")]
@@ -95,7 +96,9 @@ def test_m1_reversal_on_linked_guest_order_keeps_verified_and_flags_review(stock
     own_counter_sale(stocked, owner, buyer)
     order = c_order(stocked, staff, buyer, linked_guest=True)
     row = ledger.record_staff_payment(order, method="cash", amount=D("10"), actor=staff)
-    ledger.reverse_staff_payment(row.pk, amount=D("10"), reason="bounced", actor=owner)
+    ledger.reverse_staff_payment(
+        row.pk, amount=D("10"), reason="bounced", **panel(row.pk), actor=owner
+    )
     order.refresh_from_db()
     assert verified(buyer)
     assert order.needs_review
@@ -110,7 +113,9 @@ def test_r2_reversal_on_linked_guest_order_without_own_orders_revokes(stocked, s
     buyer = make_customer(verified=True)
     order = c_order(stocked, staff, buyer, linked_guest=True)
     row = ledger.record_staff_payment(order, method="cash", amount=D("10"), actor=staff)
-    ledger.reverse_staff_payment(row.pk, amount=D("10"), reason="bounced", actor=owner)
+    ledger.reverse_staff_payment(
+        row.pk, amount=D("10"), reason="bounced", **panel(row.pk), actor=owner
+    )
     order.refresh_from_db()
     assert not verified(buyer)
     assert verified_alerts(order) == 0
@@ -131,7 +136,9 @@ def test_r2_counter_sale_reversal_revokes(stocked, staff, owner):
     sale = own_counter_sale(stocked, owner, buyer)
     assert verified(buyer)  # granted on delivery
     row = sale.payments.get()
-    ledger.reverse_staff_payment(row.pk, amount=row.amount, reason="bounced", actor=owner)
+    ledger.reverse_staff_payment(
+        row.pk, amount=row.amount, reason="bounced", **panel(row.pk), actor=owner
+    )
     sale.refresh_from_db()
     assert not verified(buyer)
     assert verified_alerts(sale) == 0
@@ -145,7 +152,9 @@ def test_r2_already_flagged_order_still_alerts_about_verified(stocked, staff, ow
     order = c_order(stocked, staff, buyer, linked_guest=True)
     row = ledger.record_staff_payment(order, method="cash", amount=D("10"), actor=staff)
     review.flag_review(order, "PayPal reversal / chargeback")
-    ledger.reverse_staff_payment(row.pk, amount=D("10"), reason="bounced", actor=owner)
+    ledger.reverse_staff_payment(
+        row.pk, amount=D("10"), reason="bounced", **panel(row.pk), actor=owner
+    )
     order.refresh_from_db()
     assert verified(buyer)
     assert order.review_reason == "PayPal reversal / chargeback"
@@ -158,7 +167,9 @@ def test_r2_linked_guest_order_of_an_unverified_customer_is_not_flagged(stocked,
     order = c_order(stocked, staff, buyer, linked_guest=True)
     row = ledger.record_staff_payment(order, method="cash", amount=D("10"), actor=staff)
     revoke_verified(buyer, "test")  # e.g. an earlier refusal took it away
-    ledger.reverse_staff_payment(row.pk, amount=D("10"), reason="bounced", actor=owner)
+    ledger.reverse_staff_payment(
+        row.pk, amount=D("10"), reason="bounced", **panel(row.pk), actor=owner
+    )
     order.refresh_from_db()
     assert not order.needs_review
     assert verified_alerts(order) == 0
@@ -176,7 +187,9 @@ def test_m1_reversal_on_account_placed_order_still_revokes(stocked, staff, owner
     buyer = make_customer(verified=True)
     order = c_order(stocked, staff, buyer, linked_guest=False)
     row = ledger.record_staff_payment(order, method="cash", amount=D("10"), actor=staff)
-    ledger.reverse_staff_payment(row.pk, amount=D("10"), reason="bounced", actor=owner)
+    ledger.reverse_staff_payment(
+        row.pk, amount=D("10"), reason="bounced", **panel(row.pk), actor=owner
+    )
     order.refresh_from_db()
     assert not verified(buyer)
     assert not order.needs_review
@@ -209,7 +222,7 @@ def test_f5_my_orders_badge_counts_credits(stocked, owner, staff):
     order = place((stocked, 2), option="C", delivery="pickup", user=buyer).order
     lifecycle.confirm_c(order, actor=staff)
     assert order.total == D("50.00")
-    ledger.record_credit(order, amount=D("20"), reason="gift", actor=owner)
+    ledger.record_credit(order, amount=D("20"), reason="gift", **panel(order), actor=owner)
     ledger.record_staff_payment(order, method="cash", amount=D("30"), actor=staff)
     row = customer_orders(buyer.pk).rows[0]
     assert row.paid == D("30.00") and row.payment_badge == "paid"

@@ -1,0 +1,10 @@
+{% load i18n %}{% if found %}
+<ul class="sa-chips">
+  {% for c in found %}
+  <li><button class="sa-chip" type="button" hx-post="{% url 'portal:counter_quote' %}" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML" hx-vals='{"customer":"{{ c.pk }}"}'>
+    <span class="sa-chip-name">{{ c.full_name|default:c.email }}</span>
+    <span class="sa-chip-meta">{{ c.email }}{% if c.customer_profile.phone %} · {{ c.customer_profile.phone }}{% endif %}</span>
+  </button></li>
+  {% endfor %}
+</ul>
+{% elif q %}<p class="sa-hint">{% translate "No customer matches." %}</p>{% endif %}

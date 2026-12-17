@@ -1,0 +1,391 @@
+"""Counter sale (plan-008 F12, A4): search variants, build a ticket, live server quote, one
+non-PayPal payment of exactly the total.
+
+Thin: `orders.services.counter` owns the price and the sale. The ticket is client state (hidden
+`variant[]` / `qty[]` inputs); every change posts the whole ticket to `counter_quote` and gets the
+server's quote back, so the screen never computes money. The sale POST carries a `sale_key` (a
+uuid4 rendered on GET: a double tap or a replay returns the same sale) and `expected_total`
+(what the screen showed: a different fresh quote answers 409 with the new quote and writes
+nothing). A coupon field does not exist until plan-011.
+"""
+
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any
+from urllib.parse import urlencode
+from uuid import uuid4
+
+from allauth.account.internal.flows.reauthentication import did_recently_reauthenticate
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.http import Http404, HttpRequest, HttpResponse
+from django.shortcuts import render
+from django.urls import reverse
+from django.utils import translation
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
+
+from apps.accounts.models import Role, User
+from apps.accounts.permissions import require_role
+from apps.accounts.selectors import search_customers
+from apps.catalogue.models import Variant
+from apps.orders import pricing
+from apps.orders.errors import (
+    OrderError,
+    PermissionDeniedError,
+    PriceChanged,
+    QuoteRefused,
+    ValidationFailed,
+)
+from apps.orders.models import Order, PaymentKind
+from apps.orders.portal_selectors import counter_variants
+from apps.orders.pricing import Quote, QuoteItem
+from apps.orders.services.counter import (
+    CounterPayment,
+    counter_quote,
+    place_counter_sale,
+    refusal_codes,
+)
+from apps.orders.services.ledger import StaffMethod
+from apps.portal.orders.texts import method_label
+from apps.portal.orders.views import see_other
+from apps.portal.stock.texts import translate
+from apps.portal.views import PORTAL_ROLES
+from apps.stock.errors import StockError
+from apps.stock.selectors.stock import available_for
+
+from .forms import CounterSaleForm, CustomerPick, posted_lines, private_page
+
+OWNER = Role.OWNER
+MAX_QUERY = 100
+
+# Why a line or the order cannot be sold, in words for the person at the counter.
+LINE_ERRORS = {
+    pricing.UNBUYABLE: gettext_lazy("This item cannot be sold."),
+    pricing.BAD_QTY: gettext_lazy("Enter a quantity from 1 to 999."),
+    pricing.LINE_QTY_CAP: gettext_lazy("Enter a quantity from 1 to 999."),
+    pricing.DUPLICATE: gettext_lazy("This item is in the ticket twice."),
+    pricing.SHORT_STOCK: gettext_lazy("Not enough stock."),
+}
+ORDER_ERRORS = {
+    pricing.ORDER_UNITS_CAP: gettext_lazy("There are too many units in this sale."),
+    pricing.EMPTY: gettext_lazy("Add at least one item."),
+}
+
+
+@dataclass(frozen=True)
+class TicketLine:
+    variant_id: int
+    qty: int
+    name: str
+    label: str
+    sku: str
+    available: int
+    unit_price: Decimal | None
+    line_total: Decimal | None
+    error: str
+
+
+def _is_owner(request: HttpRequest) -> bool:
+    return getattr(request.user, "role", "") == OWNER
+
+
+class LinkNeedsPassword(Exception):
+    """A customer was posted but the owner has not typed the password lately."""
+
+
+def _can_link(request: HttpRequest) -> bool:
+    """Linking a customer makes that customer Verified (S05), so it needs a fresh password:
+    owner only, and re-authenticated within allauth's window."""
+    return _is_owner(request) and did_recently_reauthenticate(request)
+
+
+def _variant_text(ids: list[int]) -> dict[int, tuple[str, str, str, int]]:
+    """(name, option label, SKU, free units) per variant id, in the active language."""
+    english = (translation.get_language() or "it").startswith("en")
+    rows = Variant.objects.filter(pk__in=ids).select_related("product", "value1", "value2")
+    free = available_for(ids)
+    out: dict[int, tuple[str, str, str, int]] = {}
+    for v in rows:
+        name = (v.product.name_en if english else "") or v.product.name_it
+        values = [v.value1, v.value2]
+        label = " / ".join(
+            ((x.value_en if english else "") or x.value_it) for x in values if x is not None
+        )
+        out[v.pk] = (name, label, v.sku, free.get(v.pk, 0))
+    return out
+
+
+def _ticket(items: list[QuoteItem], q: Quote) -> list[TicketLine]:
+    texts = _variant_text([i.variant_id for i in items])
+    by_variant = {ln.variant_id: ln for ln in q.lines}
+    lines: list[TicketLine] = []
+    for item in items:
+        name, label, sku, free = texts.get(item.variant_id, (_("Unknown item"), "", "", 0))
+        ln = by_variant.get(item.variant_id)
+        error = ""
+        if ln is not None and ln.error:
+            error = str(LINE_ERRORS.get(ln.error, _("This item cannot be sold.")))
+        lines.append(
+            TicketLine(
+                variant_id=item.variant_id,
+                qty=item.qty,
+                name=name,
+                label=label,
+                sku=sku,
+                available=free,
+                unit_price=ln.unit_price if ln is not None and not ln.error else None,
+                line_total=ln.line_total if ln is not None and not ln.error else None,
+                error=error,
+            )
+        )
+    return lines
+
+
+def _apply_op(items: list[QuoteItem], op: str, raw_variant: str) -> list[QuoteItem]:
+    """add / inc / dec / rm on one variant; anything else leaves the ticket as it is."""
+    try:
+        target = int(raw_variant)
+    except ValueError:
+        return items
+    qty = {i.variant_id: i.qty for i in items}
+    if op in ("add", "inc"):
+        qty[target] = min(999, qty.get(target, 0) + 1)
+    elif op == "dec" and target in qty:
+        qty[target] = max(1, qty[target] - 1)
+    elif op == "rm":
+        qty.pop(target, None)
+    return [QuoteItem(v, n) for v, n in qty.items()]
+
+
+def _picked_customer(request: HttpRequest) -> tuple[User | None, bool]:
+    """The owner's linked customer from the posted `customer` id, and whether the id was fine.
+    Staff may not link one (403)."""
+    if not request.POST.get("customer"):
+        return None, True
+    if not _is_owner(request):
+        raise PermissionDenied
+    if not _can_link(request):
+        raise LinkNeedsPassword
+    pick = CustomerPick(request.POST)
+    if not pick.is_valid():
+        return None, False
+    return pick.cleaned_data["customer"], True
+
+
+def _ticket_context(
+    request: HttpRequest,
+    items: list[QuoteItem],
+    *,
+    customer: User | None,
+    quote: Quote | None = None,
+    malformed: bool = False,
+) -> dict[str, Any]:
+    if not items and quote is None:  # an empty ticket needs no price (no queries)
+        return {
+            "ticket": [],
+            "total": Decimal("0.00"),
+            "savings": Decimal("0.00"),
+            "errors": [_("The ticket is not valid. Remove the item and add it again.")]
+            if malformed
+            else [],
+            "sellable": False,
+            "empty": True,
+            "customer": customer,
+            "is_owner": _is_owner(request),
+            "can_link": _can_link(request),
+        }
+    q = quote or counter_quote(items)
+    codes = refusal_codes(q)
+    errors = [str(ORDER_ERRORS[c]) for c in q.order_errors if c in ORDER_ERRORS] if items else []
+    if malformed:
+        errors.append(_("The ticket is not valid. Remove the item and add it again."))
+    return {
+        "ticket": _ticket(items, q),
+        "total": q.total,
+        "savings": q.savings,
+        "errors": errors,
+        "sellable": codes is None and not malformed,
+        "empty": not items,
+        "customer": customer,
+        "is_owner": _is_owner(request),
+        "can_link": _can_link(request),
+    }
+
+
+def _sale_context(request: HttpRequest, ticket: dict[str, Any], key: Any) -> dict[str, Any]:
+    return {
+        **ticket,
+        "sale_key": key,
+        "methods": [
+            (StaffMethod.CASH.value, _("Cash")),
+            (StaffMethod.CARD_TERMINAL.value, _("Card terminal")),
+            (StaffMethod.BANK_TRANSFER.value, _("Bank transfer")),
+        ],
+        "method": request.POST.get("method", StaffMethod.CASH.value),
+        "reference": request.POST.get("reference", ""),
+        "reauth_url": reverse("account_reauthenticate")
+        + "?"
+        + urlencode({"next": reverse("portal:counter_sale")}),
+    }
+
+
+@require_role(*PORTAL_ROLES)
+@require_http_methods(["GET", "POST"])
+@private_page
+def counter_sale(request: HttpRequest) -> HttpResponse:
+    if request.method == "GET":
+        ticket = _ticket_context(request, [], customer=None)
+        return render(request, "portal/counter/sale.html", _sale_context(request, ticket, uuid4()))
+    return _complete_sale(request)
+
+
+def _complete_sale(request: HttpRequest) -> HttpResponse:
+    items, shape_ok = posted_lines(request.POST)
+    needs_password = False
+    try:
+        customer, customer_ok = _picked_customer(request)
+    except LinkNeedsPassword:
+        customer, customer_ok, needs_password = None, True, True
+    form = CounterSaleForm(request.POST)
+    key = form.cleaned_data["sale_key"] if form.is_valid() else uuid4()
+
+    def again(status: int, **extra: Any) -> HttpResponse:
+        ticket = _ticket_context(request, items, customer=customer, **extra)
+        return render(
+            request, "portal/counter/sale.html", _sale_context(request, ticket, key), status=status
+        )
+
+    if needs_password:  # nothing is recorded and no POST is kept for a later replay
+        messages.error(request, _("Linking a customer needs your password. Link it again."))
+        return again(422)
+    if not form.is_valid() or not shape_ok or not items or not customer_ok:
+        if not customer_ok:
+            messages.error(request, _("Choose an active customer account."))
+        for texts in form.errors.values():
+            for text in texts:
+                messages.error(request, str(text))
+        if not items:
+            messages.error(request, _("Add at least one item."))
+        return again(422, malformed=not shape_ok)
+    data = form.cleaned_data
+    try:
+        sale = place_counter_sale(
+            items,
+            CounterPayment(data["method"], data["reference"]),
+            actor=request.user,  # type: ignore[arg-type]
+            customer=customer,
+            sale_key=str(key),
+            expected_total=data["expected_total"],
+        )
+    except PriceChanged as exc:
+        messages.error(
+            request, _("The price changed. Check the new total, then complete the sale.")
+        )
+        return again(409, quote=exc.extra["quote"])
+    except PermissionDeniedError as exc:
+        raise PermissionDenied from exc
+    except QuoteRefused:
+        messages.error(request, _("These items cannot be sold."))
+        return again(422)
+    except ValidationFailed as exc:
+        for texts in exc.errors.values():
+            for text in texts:
+                messages.error(request, translate(text))
+        return again(422)
+    except StockError as exc:
+        messages.error(request, _stock_text(exc, items))
+        return again(409)
+    except OrderError as exc:
+        messages.error(request, translate(exc.reasons[0]) if exc.reasons else _("Not allowed now."))
+        return again(409)
+    done_url = reverse("portal:counter_done", kwargs={"number": sale.order.number})
+    if sale.replayed:
+        # the sale key already made a sale (maybe with another ticket): say so, do not pretend
+        done_url += "?replay=1"
+    return see_other(done_url)
+
+
+def _stock_text(exc: StockError, items: list[QuoteItem]) -> str:
+    variant_id = getattr(exc, "variant_id", None)
+    available = getattr(exc, "available", None)
+    if variant_id is None or available is None:
+        return _("Not enough stock. Check the quantities.")
+    name = _variant_text([variant_id]).get(variant_id, ("", "", "", 0))[0]
+    return _("Not enough stock: only %(n)d left of %(name)s.") % {"n": available, "name": name}
+
+
+@require_role(*PORTAL_ROLES)
+@require_GET
+@private_page
+def counter_find(request: HttpRequest) -> HttpResponse:
+    q = request.GET.get("q", "").strip()[:MAX_QUERY]
+    english = (translation.get_language() or "it").startswith("en")
+    return render(
+        request,
+        "portal/counter/_find.html",
+        {"q": q, "found": counter_variants(q) if q else [], "english": english},
+    )
+
+
+@require_role(*PORTAL_ROLES)
+@require_POST
+@private_page
+def counter_quote_view(request: HttpRequest) -> HttpResponse:
+    """The ticket after one change (`op` + `v`) with the server quote: 200, or 422 when a line
+    or the order cannot be sold (the partial shows why)."""
+    items, shape_ok = posted_lines(request.POST)
+    items = _apply_op(items, request.POST.get("op", ""), request.POST.get("v", ""))
+    needs_password = False
+    try:
+        customer, _ok = (
+            (None, True)
+            if request.POST.get("op") == "clear_customer"
+            else _picked_customer(request)
+        )
+    except LinkNeedsPassword:
+        customer, needs_password = None, True
+    ctx = _ticket_context(request, items, customer=customer, malformed=not shape_ok)
+    status = 200 if (ctx["sellable"] or ctx["empty"]) and shape_ok and not needs_password else 422
+    if needs_password:
+        ctx["errors"] = [
+            *ctx["errors"],
+            _("Linking a customer needs your password. Link it again."),
+        ]
+    return render(request, "portal/counter/_quote.html", {**ctx, "oob": True}, status=status)
+
+
+@require_role(OWNER)
+@require_GET
+@private_page
+def counter_customers(request: HttpRequest) -> HttpResponse:
+    if not _can_link(request):  # the customer list is only for a fresh password (S05)
+        raise PermissionDenied
+    q = request.GET.get("q", "").strip()[:MAX_QUERY]
+    return render(request, "portal/counter/_customers.html", {"q": q, "found": search_customers(q)})
+
+
+@require_role(*PORTAL_ROLES)
+@require_GET
+@private_page
+def counter_done(request: HttpRequest, number: str) -> HttpResponse:
+    order = Order.objects.filter(number=number, channel="store").first()
+    if order is None:
+        raise Http404
+    first_method = (
+        order.payments.filter(kind=PaymentKind.PAYMENT)
+        .order_by("pk")
+        .values_list("method", flat=True)
+        .first()
+    )
+    return render(
+        request,
+        "portal/counter/done.html",
+        {
+            "order": order,
+            "receipt_url": reverse("portal:order_receipt", kwargs={"number": order.number}),
+            "replay": request.GET.get("replay") == "1",
+            "method_label": method_label(first_method) if first_method else "",
+        },
+    )

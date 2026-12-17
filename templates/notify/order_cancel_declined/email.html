@@ -1,0 +1,7 @@
+{% extends "emails/base.html" %}
+{% block title %}{% if LANGUAGE_CODE == "it" %}Richiesta di annullamento non accolta{% else %}Cancellation request not approved{% endif %}{% endblock %}
+{% block content %}
+<h2>{% if LANGUAGE_CODE == "it" %}Richiesta di annullamento non accolta{% else %}Cancellation request not approved{% endif %}</h2>
+<p>{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}</p>
+<p>{% if LANGUAGE_CODE == "it" %}Abbiamo esaminato la tua richiesta di annullamento per l'ordine {{ number }}: l'ordine va avanti come previsto. Se hai domande, contattaci.{% else %}We reviewed your request to cancel order {{ number }}: your order goes ahead as planned. If you have any questions, please contact us.{% endif %}</p>
+{% endblock %}

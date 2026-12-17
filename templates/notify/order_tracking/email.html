@@ -1,0 +1,8 @@
+{% extends "emails/base.html" %}
+{% block title %}{% if LANGUAGE_CODE == "it" %}Ordine {{ number }}: tracciamento aggiornato{% else %}Order {{ number }}: tracking updated{% endif %}{% endblock %}
+{% block content %}
+<h2>{% if LANGUAGE_CODE == "it" %}Tracciamento aggiornato{% else %}Tracking updated{% endif %}</h2>
+<p>{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}</p>
+<p>{% if LANGUAGE_CODE == "it" %}Abbiamo corretto il numero di tracciamento del tuo ordine {{ number }}. Usa questo da ora.{% else %}We corrected the tracking number of your order {{ number }}. Please use this one from now on.{% endif %}</p>
+<p>{% if LANGUAGE_CODE == "it" %}Corriere{% else %}Carrier{% endif %}: {{ carrier_name }}<br>{% if LANGUAGE_CODE == "it" %}Numero di tracciamento{% else %}Tracking number{% endif %}: <b>{{ tracking_number }}</b>{% if tracking_url %}<br><a href="{{ tracking_url }}">{% if LANGUAGE_CODE == "it" %}Segui la spedizione{% else %}Track your parcel{% endif %}</a>{% endif %}</p>
+{% endblock %}

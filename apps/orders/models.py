@@ -56,6 +56,14 @@ class DeliveryMethod(models.TextChoices):
     PICKUP = "pickup"
 
 
+class CancelRequestOutcome(models.TextChoices):
+    """How a customer's cancel request ended; "" while it is open (or was never made)."""
+
+    NONE = "", "Open or none"
+    APPROVED = "approved"
+    DECLINED = "declined"
+
+
 class PaymentOption(models.TextChoices):
     A = "A"  # pay in full with PayPal
     B = "B"  # deposit with PayPal, the rest on delivery
@@ -124,6 +132,11 @@ class Order(models.Model):
     checkout_key = models.CharField(max_length=64, unique=True, null=True, blank=True)
     cancel_requested_at = models.DateTimeField(null=True, blank=True)
     cancel_request_reason = models.CharField(max_length=300, blank=True)
+    # plan-008: how the request ended. "Open" is defined once, in `selectors.open_cancel_request_q`.
+    cancel_request_closed_at = models.DateTimeField(null=True, blank=True)
+    cancel_request_outcome = models.CharField(
+        max_length=10, blank=True, choices=CancelRequestOutcome.choices
+    )
     terms_version = models.CharField(max_length=20, blank=True)
     privacy_version = models.CharField(max_length=20, blank=True)
     expires_at = models.DateTimeField(null=True, blank=True)  # New orders only
@@ -156,6 +169,26 @@ class Order(models.Model):
             models.Index("expires_at", condition=Q(status="new"), name="ord_new_expires"),
             models.Index(F("status").asc(), F("created_at").desc(), name="ord_status_created"),
             models.Index("email", name="ord_email"),
+            # plan-008 portal lists
+            models.Index(F("id").desc(), condition=Q(needs_review=True), name="ord_review"),
+            models.Index(
+                "cancel_requested_at",
+                condition=Q(cancel_requested_at__isnull=False)
+                & Q(cancel_request_closed_at__isnull=True)
+                & Q(status__in=["new", "confirmed"]),
+                name="ord_cancel_open",
+            ),
+            models.Index(
+                "delivery_method",
+                "status",
+                condition=Q(status__in=["confirmed", "shipped", "ready_for_pickup"]),
+                name="ord_open_delivery",
+            ),
+            models.Index(
+                F("delivered_at").desc(),
+                condition=Q(delivered_at__isnull=False),
+                name="ord_delivered_at",
+            ),
         ]
         constraints = [
             models.CheckConstraint(
@@ -208,6 +241,15 @@ class Order(models.Model):
             models.CheckConstraint(
                 condition=~Q(payment_option="B") | Q(deposit_amount__gt=0),
                 name="ord_b_needs_deposit",
+            ),
+            models.CheckConstraint(
+                condition=Q(cancel_request_outcome__in=CancelRequestOutcome.values)
+                & (
+                    Q(cancel_request_closed_at__isnull=True, cancel_request_outcome="")
+                    | Q(cancel_request_closed_at__isnull=False, cancel_requested_at__isnull=False)
+                    & ~Q(cancel_request_outcome="")
+                ),
+                name="ord_cancel_req_outcome",
             ),
         ]
 
@@ -460,6 +502,30 @@ class OrderCredit(models.Model):
 
     def __str__(self) -> str:
         return f"credit {self.amount} on order {self.order_id}"
+
+
+class MoneyFormKey(models.Model):
+    """One-time key of a money-panel form (plan-008 R1). The caller supplies the `key` (a fresh
+    uuid4 rendered on every GET); inserting it inside the order lock is what makes a second
+    submit fail on the primary key. Append-only: a DB trigger (`orders_append_only`, like the
+    ledger tables) refuses UPDATE and DELETE, so a used key can never be reused."""
+
+    class Action(models.TextChoices):
+        CREDIT = "credit"
+        MANUAL_REFUND = "manual_refund"
+        REVERSE = "reverse"
+        PAYPAL_REFUND = "paypal_refund"
+
+    key = models.UUIDField(primary_key=True, editable=False)  # no default: the caller sets it
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="money_form_keys")
+    action = models.CharField(max_length=20, choices=Action.choices)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        indexes = [models.Index("order", name="ord_formkey_order")]
+
+    def __str__(self) -> str:
+        return f"{self.action} key {self.key} on order {self.order_id}"
 
 
 from .models_cart import Cart, CartItem  # noqa: E402,F401  (the cart lives in its own module)

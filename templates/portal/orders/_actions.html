@@ -1,0 +1,39 @@
+{% load i18n shop_format %}{% comment %}
+The action card: forms that need input (collect, ship a Standard order, a pickup PIN). Plain
+one-tap actions live in the sticky bar. Everything shown is in `actions` (available_actions).
+{% endcomment %}
+{% if "collect" in actions or "ship" in actions and order.delivery_method == "standard" or "deliver" in actions and show_pin %}
+<section class="o-sec o-box" id="act" aria-label="{% translate 'Next step' %}">
+  <h2>{% translate "Next step" %}</h2>
+  {% if "collect" in actions %}
+  <form class="o-form" id="act-collect" method="post" action="{{ act_url }}">{% csrf_token %}
+    <input type="hidden" name="action" value="collect">
+    <input type="hidden" name="amount" value="{{ balance|floatformat:'-2u' }}">
+    <p class="o-amount">{% blocktranslate with a=balance|money %}Collect {{ a }}{% endblocktranslate %}</p>
+    <label>{% translate "How was it paid?" %}
+      <select name="method" required>{% for value, label in collect_methods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+    <label>{% translate "Reference (card or transfer)" %}<input type="text" name="reference" maxlength="60" autocomplete="off"></label>
+    {% if show_pin %}<label>{% translate "Pickup PIN" %}<input type="text" name="pin" inputmode="numeric" maxlength="12" autocomplete="off"></label>{% endif %}
+    {% if warn_request %}<p class="o-small warn-text">{% translate "The customer asked to cancel this order." %}</p>{% endif %}
+    <button class="btn btn-primary" type="submit">{% blocktranslate with a=balance|money %}Collect {{ a }} & deliver{% endblocktranslate %}</button>
+    <a class="btn btn-line" href="{{ collect_url }}">{% translate "Show QR" %}</a>
+  </form>
+  {% elif "deliver" in actions and show_pin %}
+  <form class="o-form" id="act-deliver" method="post" action="{{ act_url }}">{% csrf_token %}
+    <input type="hidden" name="action" value="deliver">
+    <label>{% translate "Pickup PIN" %}<input type="text" name="pin" inputmode="numeric" maxlength="12" required autocomplete="off"></label>
+    <button class="btn btn-primary" type="submit">{% translate "Deliver" %}</button>
+  </form>
+  {% endif %}
+  {% if "ship" in actions and order.delivery_method == "standard" %}
+  <form class="o-form" id="act-ship" method="post" action="{{ act_url }}">{% csrf_token %}
+    <input type="hidden" name="action" value="ship">
+    <label>{% translate "Carrier" %}
+      <select name="carrier" required><option value="">{% translate "Choose a carrier" %}</option>{% for value, label in carriers %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+    <label>{% translate "Tracking number" %}<input type="text" name="tracking_number" maxlength="60" required autocomplete="off"></label>
+    {% if warn_request %}<p class="o-small warn-text">{% translate "The customer asked to cancel this order." %}</p>{% endif %}
+    <button class="btn btn-primary" type="submit">{% translate "Ship" %}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}

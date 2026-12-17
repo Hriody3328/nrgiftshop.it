@@ -1,19 +1,19 @@
 """Portal reads for the money screens (plan-006 WP7): the review list and one order's money
 panel. Nothing here writes; the services own every change."""
 
-from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
 from django.core.paginator import Page, Paginator
-from django.db.models import QuerySet, Sum
+from django.db.models import QuerySet
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from apps.orders.models import Order, OrderCredit, OrderEvent, OrderStatus, Payment, PaymentKind
+from apps.orders.models import Order, OrderEvent, OrderStatus, Payment, PaymentKind
 from apps.orders.paypal_events import PAYPAL_REFUND_CLASSIFIED, PAYPAL_REVIEW_REASON
-from apps.orders.selectors import _SIGNED, Balance, balance
+from apps.orders.selectors import Balance, balance, balances
+from apps.orders.services.ledger import allowed_refund_codes
 from apps.orders.services.pay_token import pay_token_live
 from apps.payments.models import PaymentAttempt, RefundAttempt, RefundReason, RefundStatus
 from apps.payments.services.refunds import RefundChoice, refund_choices
@@ -182,39 +182,12 @@ def review_orders() -> QuerySet[Order]:
     return Order.objects.filter(needs_review=True).order_by("-id")
 
 
-def _balances(orders: list[Order]) -> dict[int, Balance]:
-    """`balance()` for many orders in two queries (the same ledger sign rules)."""
-    ids = [o.pk for o in orders]
-    paid: dict[int, Decimal] = defaultdict(Decimal)
-    paypal: dict[int, Decimal] = defaultdict(Decimal)
-    credits: dict[int, Decimal] = defaultdict(Decimal)
-    for row in (
-        Payment.objects.filter(order_id__in=ids)
-        .values("order_id", "method")
-        .annotate(net=Sum(_SIGNED))
-    ):
-        paid[row["order_id"]] += row["net"] or Decimal("0")
-        if row["method"] == "paypal":
-            paypal[row["order_id"]] += row["net"] or Decimal("0")
-    for row in (
-        OrderCredit.objects.filter(order_id__in=ids).values("order_id").annotate(s=Sum("amount"))
-    ):
-        credits[row["order_id"]] = row["s"] or Decimal("0")
-    return {
-        o.pk: Balance(
-            total=o.total, credits=credits[o.pk], paid=paid[o.pk], paypal_net=paypal[o.pk]
-        )
-        for o in orders
-    }
-
-
 def review_page(page_number: str | None) -> tuple[Page, list[ReviewRow]]:
     page = Paginator(review_orders(), REVIEW_PER_PAGE).get_page(page_number)
     orders = list(page.object_list)
-    balances = _balances(orders)
+    by_id = balances(orders)
     rows = [
-        ReviewRow(order=o, balance=balances[o.pk], reason=reason_text(o.review_reason))
-        for o in orders
+        ReviewRow(order=o, balance=by_id[o.pk], reason=reason_text(o.review_reason)) for o in orders
     ]
     return page, rows
 
@@ -245,6 +218,14 @@ class LedgerRow:
 
 
 @dataclass(frozen=True)
+class ManualRow:
+    """A non-PayPal payment row that can still be reversed or refunded (R5)."""
+
+    payment: Payment
+    row_left: Decimal
+
+
+@dataclass(frozen=True)
 class MoneyPanel:
     order: Order
     balance: Balance
@@ -258,6 +239,9 @@ class MoneyPanel:
     unclassified: list[LedgerRow]
     fee_total: Decimal
     net_total: Decimal
+    manual_rows: list[ManualRow]  # payment rows paid by cash / card terminal / bank, row_left > 0
+    refund_codes: tuple[str, ...]  # the manual refund reason codes the order allows now
+    can_credit: bool  # a credit needs a balance to lower and a non-New order
 
 
 def money_panel(order: Order) -> MoneyPanel:
@@ -286,9 +270,21 @@ def money_panel(order: Order) -> MoneyPanel:
     refund_attempts = list(
         RefundAttempt.objects.filter(order_id=order.pk).select_related("capture").order_by("-id")
     )
+    bal = balance(order)
+    taken: dict[int, Decimal] = {}
+    for p in payments:
+        if p.kind in (PaymentKind.REFUND, PaymentKind.REVERSAL) and p.related_payment_id:
+            taken[p.related_payment_id] = taken.get(p.related_payment_id, Decimal("0")) + p.amount
+    manual_rows = [
+        ManualRow(p, p.amount - taken.get(p.pk, Decimal("0")))
+        for p in payments
+        if p.kind == PaymentKind.PAYMENT
+        and p.method != "paypal"
+        and p.amount - taken.get(p.pk, Decimal("0")) > 0
+    ]
     return MoneyPanel(
         order=order,
-        balance=balance(order),
+        balance=bal,
         ledger=ledger,
         credits=list(order.credits.select_related("created_by").order_by("id")),
         attempts=list(PaymentAttempt.objects.filter(order_id=order.pk).order_by("-id")),
@@ -299,4 +295,7 @@ def money_panel(order: Order) -> MoneyPanel:
         unclassified=[r for r in ledger if r.needs_classifying],
         fee_total=sum(fees, Decimal("0")),
         net_total=sum(nets, Decimal("0")),
+        manual_rows=manual_rows,
+        refund_codes=allowed_refund_codes(order.status, bal.paid, bal.amount_due),
+        can_credit=order.status != OrderStatus.NEW and bal.balance > 0,
     )

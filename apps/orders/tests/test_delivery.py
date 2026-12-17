@@ -21,6 +21,7 @@ from apps.orders.models import Order, OrderCost, OrderLine, OrderLineCost, Order
 from apps.orders.pin import pin_for
 from apps.orders.services import ledger, lifecycle
 from apps.orders.services.review import clear_review, flag_review
+from apps.orders.tests.money_args import panel
 from apps.orders.tests.svc import (
     assert_stock_ok,
     confirmed_c,
@@ -192,8 +193,11 @@ def test_staff_cannot_ship_ready_or_deliver_their_own_order(stocked, staff):
         lifecycle.deliver(o, actor=staff, pin=pin(o))
 
 
-def test_own_email_counts_as_an_own_order(stocked, owner, staff):
+def test_own_email_counts_as_an_own_order(stocked, owner, staff, monkeypatch):
     """A guest order typed with the actor's own email address is still their own order."""
+    # The plan-008 Q6 ship check (fulfilment: a standard order needs a live shipment) is
+    # not what this test is about; its own tests live in apps/fulfilment.
+    monkeypatch.setattr("apps.orders.hooks.fire_ship_check", lambda order: None)
     o = place((stocked, 2), option="A", email=staff.email.upper()).order
     paypal_in(o, o.total)
     with pytest.raises(PermissionDeniedError):
@@ -238,7 +242,7 @@ def test_t25_delivery_paid_only_by_credits_does_not_grant_verified(stocked, staf
     buyer = make_customer(verified=True)
     o = place((stocked, 2), option="C", delivery="pickup", user=buyer).order
     lifecycle.confirm_c(o, actor=staff)
-    ledger.record_credit(o, amount=o.total, reason="gift", actor=owner)
+    ledger.record_credit(o, amount=o.total, reason="gift", **panel(o), actor=owner)
     revoke_verified(buyer, "test")  # only the delivery of an order with real money may grant it
     deliver_a(o, staff)
     o.refresh_from_db()
@@ -252,7 +256,9 @@ def test_t25_a_reversal_revokes_verified(stocked, staff, owner):
     lifecycle.confirm_c(o, actor=staff)
     row = ledger.record_staff_payment(o, method="cash", amount=D("10"), actor=staff)
     assert CustomerProfile.objects.get(user=buyer).verified
-    ledger.reverse_staff_payment(row.pk, amount=D("10"), reason="bounced", actor=owner)
+    ledger.reverse_staff_payment(
+        row.pk, amount=D("10"), reason="bounced", **panel(row.pk), actor=owner
+    )
     assert not CustomerProfile.objects.get(user=buyer).verified
 
 
@@ -275,9 +281,15 @@ def test_t27_owner_only_actions_are_refused_for_staff(corder, staff):
         lambda: lifecycle.abort_cancel(corder, actor=staff, reason="r"),
         lambda: lifecycle.switch_to_c(corder, actor=staff, reason="r"),
         lambda: clear_review(corder, actor=staff, reason="r"),
-        lambda: ledger.record_credit(corder, amount=D("1"), reason="r", actor=staff),
-        lambda: ledger.reverse_staff_payment(row.pk, amount=D("1"), reason="r", actor=staff),
-        lambda: ledger.record_manual_refund(row.pk, amount=D("1"), reason="r", actor=staff),
+        lambda: ledger.record_credit(
+            corder, amount=D("1"), reason="r", **panel(corder), actor=staff
+        ),
+        lambda: ledger.reverse_staff_payment(
+            row.pk, amount=D("1"), reason="r", **panel(row.pk), actor=staff
+        ),
+        lambda: ledger.record_manual_refund(
+            row.pk, amount=D("1"), reason="r", reason_code="late", **panel(row.pk), actor=staff
+        ),
     ]
     for call in refused:
         with pytest.raises(PermissionDeniedError):

@@ -19,6 +19,10 @@ FINAL_STATUSES = frozenset(
     {"delivered", "cancelled", "expired", "rejected", "delivery_refused", "returned"}
 )
 
+# The statuses of a PayPal `late` refund AND of the manual `late` code: one tuple, so they cannot
+# drift. A refund after a delivery waits for the plan-012 return flow.
+LATE_REFUND_STATUSES = ("expired", "rejected", "cancelled")
+
 
 def new_raw_token() -> str:
     """32 random bytes, url-safe."""

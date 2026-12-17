@@ -1,0 +1,10 @@
+{% load i18n shop_format %}{% if found %}
+<ul class="sa-chips">
+  {% for v in found %}
+  <li><button class="sa-chip" type="button"{% if v.available < 1 %} disabled{% endif %} hx-post="{% url 'portal:counter_quote' %}" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML" hx-vals='{"op":"add","v":"{{ v.variant_id }}"}'>
+    <span class="sa-chip-name">{% if english %}{{ v.name_en }}{% if v.label_en %} <span>{{ v.label_en }}</span>{% endif %}{% else %}{{ v.name_it }}{% if v.label_it %} <span>{{ v.label_it }}</span>{% endif %}{% endif %}</span>
+    <span class="sa-chip-meta">{{ v.price|money }} · {% if v.available < 1 %}{% translate "Out of stock" %}{% else %}{% blocktranslate with n=v.available %}{{ n }} in stock{% endblocktranslate %}{% endif %}</span>
+  </button></li>
+  {% endfor %}
+</ul>
+{% elif q %}<p class="sa-hint">{% translate "No product matches." %}</p>{% endif %}

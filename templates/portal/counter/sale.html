@@ -1,0 +1,46 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "Counter sale" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/sales.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="sa-page sa-counter">
+  <div class="p-head"><h1 class="p-h1">{% translate "Counter sale" %}</h1></div>
+
+  <section class="sa-box" aria-label="{% translate 'Add items' %}">
+    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" maxlength="100" placeholder="{% translate 'Product name or SKU' %}" aria-label="{% translate 'Search products' %}" enterkeyhint="search" autocomplete="off"
+      hx-get="{% url 'portal:counter_find' %}" hx-trigger="input changed delay:350ms, search" hx-sync="this:replace" hx-target="#find-results" hx-swap="innerHTML" aria-controls="find-results"></label>
+    <div id="find-results" class="sa-results" aria-live="polite"></div>
+  </section>
+
+  {% if is_owner and not can_link %}
+  <section class="sa-box" aria-label="{% translate 'Customer (optional)' %}">
+    <a class="btn btn-line" href="{{ reauth_url }}">{% translate "Link a customer (asks your password)" %}</a>
+  </section>
+  {% elif can_link %}
+  <section class="sa-box" aria-label="{% translate 'Customer (optional)' %}">
+    <label class="sa-lab">{% translate "Customer (optional)" %}
+      <input type="search" name="q" maxlength="100" placeholder="{% translate 'Email, phone or name' %}" enterkeyhint="search" autocomplete="off"
+        hx-get="{% url 'portal:counter_customers' %}" hx-trigger="input changed delay:350ms, search" hx-sync="this:replace" hx-target="#cust-results" hx-swap="innerHTML" aria-controls="cust-results"></label>
+    <div id="cust-results" class="sa-results" aria-live="polite"></div>
+  </section>
+  {% endif %}
+
+  <form id="sale-form" class="sa-sale" method="post" action="{% url 'portal:counter_sale' %}">
+    {% csrf_token %}
+    <input type="hidden" name="sale_key" value="{{ sale_key }}">
+    {% include "portal/counter/_quote.html" %}
+    <div class="sa-bar">
+      <p class="sa-total"><span>{% translate "Total" %}</span> <strong id="sale-total">{{ total|money }}</strong></p>
+      <div class="sa-bar-row">
+        <label class="sa-lab">{% translate "Payment method" %}
+          <select name="method" required>
+            {% for value, label in methods %}<option value="{{ value }}"{% if value == method %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select></label>
+        <label class="sa-lab">{% translate "Reference (card / bank)" %}
+          <input type="text" name="reference" maxlength="100" value="{{ reference }}" autocomplete="off"></label>
+      </div>
+      <button class="btn btn-primary sa-complete" type="submit">{% translate "Complete sale" %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

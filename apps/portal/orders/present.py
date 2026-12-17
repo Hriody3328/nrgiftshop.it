@@ -1,0 +1,349 @@
+"""Display data for the order screens: badges, list rows, contact links, the detail sections.
+Pure shaping of what the selectors return; no business rule and no cost data."""
+
+import re
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal
+from typing import Any
+from urllib.parse import quote, urlencode
+
+from django.http import HttpRequest
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import get_language, gettext
+from django.utils.translation import gettext_lazy as _
+
+from apps.accounts.models import Role, User
+from apps.core.money import format_eur
+from apps.orders import actions
+from apps.orders import portal_selectors as ps
+from apps.orders.models import Channel, Order, OrderStatus
+from apps.orders.selectors import Balance, cancel_request_is_open
+from apps.portal.payments.selectors import reason_text
+from apps.portal.stock.texts import translate
+
+from . import texts
+
+ZERO = Decimal("0.00")
+S = OrderStatus
+PAGE_SIZES = (20, 30, 50, 100, 500)
+
+# Actions that need more than a button: they open their own form in the action card.
+_INPUT_ACTIONS = (actions.COLLECT,)
+PRIMARY_ORDER = (actions.CONFIRM, actions.COLLECT, actions.DELIVER, actions.SHIP, actions.READY)
+
+BADGE_LABELS = {
+    "paid": _("Paid"),
+    "unpaid": _("Unpaid"),
+    "settled": _("Settled"),
+    "overpaid": _("Overpaid"),
+}
+
+
+def current_user(request: HttpRequest) -> User:
+    return request.user  # type: ignore[return-value]
+
+
+def role_of(request: HttpRequest) -> str:
+    return str(current_user(request).role)
+
+
+def is_owner(request: HttpRequest) -> bool:
+    return role_of(request) == Role.OWNER
+
+
+def english() -> bool:
+    return (get_language() or "it")[:2] == "en"
+
+
+def pick(it: str, en: str) -> str:
+    return (en or it) if english() else it
+
+
+# --- payment badge ------------------------------------------------------------------------------
+def payment_badge(total: Decimal, credits: Decimal, paid: Decimal) -> dict[str, str]:
+    """`kind` (css class), `label` and, for a part payment, `amount` still due.
+    Paid / Due € X / Unpaid / Settled (plus Overpaid, which the owner must correct)."""
+    due = total - credits - paid
+    state = Balance(total=total, credits=credits, paid=paid, paypal_net=ZERO).status
+    if state == "partial":
+        return {"kind": "warn", "label": gettext("Due"), "amount": due, "due": "1"}
+    css = {"paid": "", "unpaid": "bad", "settled": "off", "overpaid": "warn"}[state]
+    return {"kind": css, "label": str(BADGE_LABELS[state]), "amount": None, "due": ""}
+
+
+# --- the list -----------------------------------------------------------------------------------
+def list_row(order: Order) -> dict[str, Any]:
+    """One row of the orders list. `order` carries the A1 annotations."""
+    paid = getattr(order, "paid_sum", ZERO)
+    credits = getattr(order, "credit_sum", ZERO)
+    return {
+        "number": order.number,
+        "url": reverse("portal:order_detail", kwargs={"number": order.number}),
+        "name": order.name or order.email or "",
+        "total": order.total,
+        "badge": payment_badge(order.total, credits, paid),
+        "created_at": order.created_at,
+        "status": order.status,
+        "status_label": texts.status_label(order.status),
+        "status_class": texts.STATUS_CLASS.get(order.status, ""),
+        "needs_review": order.needs_review,
+        "request_open": cancel_request_is_open(order),
+        "store": order.channel == Channel.STORE,
+        "method": texts.delivery_label(order.delivery_method or ""),
+        "items": getattr(order, "item_count", 0),
+    }
+
+
+# --- contact links ------------------------------------------------------------------------------
+def tel_href(phone: str) -> str:
+    digits = re.sub(r"[^\d+]", "", phone or "")
+    return f"tel:{digits}" if len(re.sub(r"\D", "", digits)) >= 6 else ""
+
+
+def whatsapp_href(phone: str) -> str:
+    """`https://wa.me/<digits>`; an Italian mobile written without the country code gets 39."""
+    digits = re.sub(r"\D", "", phone or "")
+    if digits.startswith("00"):
+        digits = digits[2:]
+    elif digits.startswith("3") and len(digits) in (9, 10):
+        digits = "39" + digits
+    return f"https://wa.me/{digits}" if len(digits) >= 8 else ""
+
+
+def map_href(order: dict[str, Any]) -> str:
+    parts = [
+        order.get("addr_street") or "",
+        " ".join(p for p in (order.get("addr_cap"), order.get("addr_city")) if p),
+        order.get("addr_province") or "",
+    ]
+    text = ", ".join(p for p in parts if p)
+    if not order.get("addr_street"):
+        return ""
+    return "https://www.google.com/maps/search/?" + urlencode(
+        {"api": 1, "query": text}, quote_via=quote
+    )
+
+
+# --- the detail page ----------------------------------------------------------------------------
+def _line(row: dict[str, Any]) -> dict[str, Any]:
+    qty = row["qty"]
+    return {
+        "id": row["id"],
+        "name": pick(row["product_name_it"], row.get("product_name_en") or ""),
+        "variant": pick(row["variant_label_it"] or "", row.get("variant_label_en") or ""),
+        "sku": row["sku"],
+        "qty": qty,
+        "unit": row["unit_price"],
+        "total": row["unit_price"] * qty,
+        "gift_wrap": row["gift_wrap"],
+        "gift_note": row["gift_note"],
+    }
+
+
+def _who(page: ps.OrderPage, user_id: int | None) -> str:
+    if user_id is None:
+        return ""
+    return page.actors.get(user_id, "")
+
+
+def _event(page: ps.OrderPage, row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "label": texts.event_label(row["type"]),
+        "who": _who(page, row["user_id"]),
+        "at": row["at"],
+        "reason": translate(row["reason"]) if row["reason"] else "",
+    }
+
+
+def _payment(page: ps.OrderPage, row: dict[str, Any]) -> dict[str, Any]:
+    negative = row["kind"] in ("refund", "reversal")
+    return {
+        "kind": texts.kind_label(row["kind"]),
+        "kind_class": "warn" if row["kind"] in ("refund", "reversal", "reinstatement") else "",
+        "negative": negative,
+        "amount": row["amount"],
+        "method": texts.method_label(row["method"]),
+        "reference": row["reference"] if row["method"] != "paypal" else "",
+        "at": row["created_at"],
+        "who": _who(page, row["recorded_by_id"]),
+    }
+
+
+def customer_card(order: dict[str, Any]) -> dict[str, Any]:
+    phone = order.get("addr_phone") or order.get("phone") or ""
+    pickup = order.get("delivery_method") == "pickup"
+    address = (
+        []
+        if pickup
+        else [
+            x
+            for x in (
+                order.get("addr_recipient"),
+                order.get("addr_street"),
+                " ".join(p for p in (order.get("addr_cap"), order.get("addr_city")) if p)
+                + (f" ({order['addr_province']})" if order.get("addr_province") else ""),
+            )
+            if x and x.strip()
+        ]
+    )
+    return {
+        "name": order["name"],
+        "email": order["email"],
+        "phone": phone,
+        "tel": tel_href(phone),
+        "whatsapp": whatsapp_href(phone),
+        "map": "" if pickup else map_href(order),
+        "address": address,
+        "notes": order.get("addr_notes") or "",
+    }
+
+
+def primary_action(available: frozenset[str]) -> str:
+    for key in PRIMARY_ORDER:
+        if key in available:
+            return key
+    return ""
+
+
+def detail_context(
+    page: ps.OrderPage,
+    *,
+    role: str,
+    viewer: User,
+    shipment: Any = None,
+    tracking: Any = None,
+) -> dict[str, Any]:
+    """Everything the detail templates read. `shipment` / `tracking` come from fulfilment."""
+    view = page.view
+    order = view.order
+    obj = page.order
+    state = page.state(role=role, viewer=viewer, has_live_shipment=shipment is not None)
+    available = actions.available_actions(state)
+    warns = actions.warnings(state)
+    bal = page.bal
+    ledger = view.ledger
+    primary = primary_action(available)
+    pickup = order["delivery_method"] == "pickup"
+    standard = order["delivery_method"] == "standard"
+    # the sticky bar posts the button itself, or links to the form when the action needs input
+    needs_form = (
+        primary == actions.COLLECT
+        or (primary == actions.SHIP and standard)
+        or (primary == actions.DELIVER and pickup)
+    )
+    owner_view = role == Role.OWNER
+    return {
+        "number": order["number"],
+        "order": order,
+        "status_label": texts.status_label(order["status"]),
+        "status_class": texts.STATUS_CLASS.get(order["status"], ""),
+        "badge": payment_badge(bal.total, bal.credits, bal.paid),
+        "delivery_label": texts.delivery_label(order["delivery_method"] or ""),
+        "option_label": texts.option_label(order["payment_option"] or ""),
+        "store": order["channel"] == Channel.STORE,
+        "customer": customer_card(order),
+        "verified": page.customer_verified,
+        "lines": [_line(r) for r in view.lines],
+        "has_gift": any(r["gift_wrap"] or r["gift_note"] for r in view.lines),
+        "ledger": ledger,
+        "payments": [_payment(page, r) for r in view.payments],
+        "credits": [
+            {"amount": c["amount"], "reason": c["reason"], "at": c["created_at"]}
+            for c in view.credits
+        ],
+        "timeline": [_event(page, e) for e in reversed(view.events)],
+        "review": {
+            "on": order["needs_review"],
+            "reason": reason_text(order["review_reason"]) if order["review_reason"] else "",
+        },
+        "cancel_req": {
+            "open": page.request_open,
+            "at": obj.cancel_requested_at,
+            "text": obj.cancel_request_reason,
+            "outcome": obj.cancel_request_outcome,
+        },
+        "in_flight": page.in_flight,
+        "pin_blocked": page.pin_blocked,
+        "overpaid": actions.needs_owner_correction(state),
+        "actions": available,
+        "warn_request": "cancel_request" in warns,
+        "primary": primary,
+        "primary_label": primary_label(primary, order, bal.balance),
+        "primary_needs_form": needs_form,
+        "balance": bal.balance,
+        "show_pin": pickup,
+        "shipment": tracking,
+        "has_shipment": shipment is not None,
+        "is_owner": owner_view,
+        "owner_actions": [
+            {"key": k, "label": texts.action_label(k), "slug": k.replace("_", "-")}
+            for k in (
+                actions.SWITCH_TO_C,
+                actions.RESET_PIN,
+                actions.ABORT_CANCEL,
+                actions.REMOVE_VERIFIED,
+            )
+            if k in available
+        ]
+        if owner_view
+        else [],
+        "owner_paid_actions": owner_view and bal.paid != ZERO,
+        "created_at": order["created_at"],
+        "status_raw": order["status"],
+        "pin_version": obj.pin_version,
+    }
+
+
+def primary_label(key: str, order: dict[str, Any], balance: Decimal) -> str:
+    if not key:
+        return ""
+    if key == actions.COLLECT:
+        return gettext("Collect %(amount)s & deliver") % {"amount": format_eur(balance)}
+    if key == actions.SHIP and order["delivery_method"] == "express":
+        return gettext("Out for delivery")
+    return texts.action_label(key)
+
+
+def owner_block(costs: dict[str, Any], lines: list[dict[str, Any]]) -> dict[str, Any]:
+    """Cost and profit per line (owner only; `costs` comes from `owner_costs`)."""
+    by_line = {r["order_line_id"]: r for r in costs["lines"]}
+    rows = []
+    for line in lines:
+        c = by_line.get(line["id"])
+        rows.append(
+            {
+                "name": line["name"],
+                "variant": line["variant"],
+                "cost": c["cost_total"] if c else None,
+                "profit": c["profit"] if c else None,
+                "mixed_vat": bool(c and c["cost_mixed_vat"]),
+            }
+        )
+    return {
+        "rows": rows,
+        "profit_total": costs["profit_total"],
+        "shipping_cost": costs["shipping_cost_to_shop"],
+        "has_costs": bool(costs["lines"]),
+    }
+
+
+def activity_block(rows: list[Any]) -> list[dict[str, Any]]:
+    """The owner's activity log rows (`owner_selectors.order_activity`) with readable actions."""
+    return [
+        {
+            "actor": r.actor_name,
+            "label": texts.activity_label(r.action),
+            "at": r.at,
+            "note": r.note,
+        }
+        for r in rows
+    ]
+
+
+def day_bounds(day: date) -> tuple[datetime, datetime]:
+    """[start, end) of a local (Europe/Rome) calendar day, DST-safe (two `make_aware` calls)."""
+    tz = timezone.get_current_timezone()
+    start = timezone.make_aware(datetime.combine(day, time.min), tz)
+    end = timezone.make_aware(datetime.combine(day + timedelta(days=1), time.min), tz)
+    return start, end

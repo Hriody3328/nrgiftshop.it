@@ -32,6 +32,8 @@ def imported_names(module) -> set[str]:
         "apps.orders.pricing",
         "apps.orders.fingerprint",
         "apps.orders.rules",
+        "apps.orders.portal_selectors",
+        "apps.orders.actions",
     ],
 )
 def test_staff_modules_do_not_import_or_expose_the_cost_models(module_name):

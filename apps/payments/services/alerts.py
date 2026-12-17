@@ -8,16 +8,17 @@ PayPal resource), whatever `flag_review` answered.
 
 from django.db import transaction
 
+from apps.orders.emails import portal_order_url
 from apps.orders.models import Order, OrderEvent
 from apps.orders.paypal_events import PAYPAL_REVIEW_REASON
 from apps.orders.services._common import SYSTEM, add_event, alert_owners
 from apps.orders.services.review import flag_review
 
 
-def alert(key: str, title: str, message: str) -> None:
+def alert(key: str, title: str, message: str, url: str = "") -> None:
     """Alert the owners once per `key` (own savepoint: the caller may be mid-transaction)."""
     with transaction.atomic():
-        alert_owners(key, title, message)
+        alert_owners(key, title, message, url)
 
 
 def money_risk(order: Order, reason: str, *, key: str, title: str, message: str) -> bool:
@@ -34,5 +35,5 @@ def money_risk(order: Order, reason: str, *, key: str, title: str, message: str)
         reason=reason[:300],
         data={"key": key, "newly_flagged": flagged},
     )
-    alert(key, title, message)
+    alert(key, title, message, portal_order_url(order))
     return flagged

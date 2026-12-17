@@ -1,0 +1,8 @@
+{% extends "emails/base.html" %}
+{% load shop_format %}
+{% block title %}{% if LANGUAGE_CODE == "it" %}Pagamento ricevuto per l'ordine {{ number }}{% else %}Payment received for order {{ number }}{% endif %}{% endblock %}
+{% block content %}
+<h2>{% if LANGUAGE_CODE == "it" %}Pagamento ricevuto per l'ordine {{ number }}{% else %}Payment received for order {{ number }}{% endif %}</h2>
+<p>{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}</p>
+<p>{% if LANGUAGE_CODE == "it" %}Abbiamo registrato il tuo pagamento di {{ amount|money }} per l'ordine {{ number }}. Grazie!{% else %}We recorded your payment of {{ amount|money }} for order {{ number }}. Thank you!{% endif %}</p>
+{% endblock %}

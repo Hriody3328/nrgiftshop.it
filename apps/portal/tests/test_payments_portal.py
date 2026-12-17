@@ -7,12 +7,14 @@ import re
 import time
 from datetime import timedelta
 from decimal import Decimal
+from uuid import uuid4
 
 import pytest
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.orders.models import Order, OrderCredit, Payment
+from apps.orders.selectors import balance
 from apps.orders.services import lifecycle
 from apps.orders.services.review import flag_review
 from apps.orders.tests.svc import paypal_in, place
@@ -54,6 +56,15 @@ def reauth(client) -> None:
     session.save()
 
 
+def post_money(client, order, data, **kwargs):
+    """POST a money-panel form with a fresh signed `issued` field, as the page would send."""
+    from apps.portal.orders import formage
+
+    return client.post(
+        money_url(order), {"issued": formage.issue("money", order.number), **data}, **kwargs
+    )
+
+
 def money_url(order) -> str:
     return reverse("portal:payments_order", kwargs={"number": order.number})
 
@@ -73,6 +84,17 @@ def cancelling(stocked, owner):
     return order, capture
 
 
+def refund_guards(capture) -> dict:
+    """The hidden money-panel guards a fresh GET of the page would render (plan-008 R1)."""
+    live = balance(Order.objects.get(pk=capture.order_id))
+    return {
+        "expected_balance": str(live.balance),
+        "expected_paid": str(live.paid),
+        "expected_row_left": str(refunds.refundable(capture)),
+        "form_key": str(uuid4()),
+    }
+
+
 def refund_post(capture, amount="10.00", reason="cancel", note="", **extra):
     return {
         "action": "refund",
@@ -80,6 +102,7 @@ def refund_post(capture, amount="10.00", reason="cancel", note="", **extra):
         "amount": amount,
         "reason": reason,
         "note": note,
+        **refund_guards(capture),
         **extra,
     }
 
@@ -101,8 +124,8 @@ def test_staff_cannot_open_or_post_the_money_panel(client, staff, stocked, owner
     client.force_login(staff)
     assert client.get(money_url(order)).status_code == 403
     reauth(client)
-    assert client.post(money_url(order), refund_post(capture)).status_code == 403
-    assert client.post(money_url(order), {"action": "clear", "reason": "x"}).status_code == 403
+    assert post_money(client, order, refund_post(capture)).status_code == 403
+    assert post_money(client, order, {"action": "clear", "reason": "x"}).status_code == 403
     assert (
         client.post(
             money_url(order), {"action": "classify", "payment": "1", "reason": "x"}
@@ -139,6 +162,7 @@ def test_menu_entry_for_owner_only():
 
 def test_unknown_order_is_404(client, owner):
     client.force_login(owner)
+    reauth(client)
     assert client.get("/portal/payments/orders/NR-0000-000000/").status_code == 404
 
 
@@ -146,6 +170,7 @@ def test_unknown_order_is_404(client, owner):
 def test_panel_shows_ledger_capture_and_refund_form(client, owner, stocked):
     order, capture = cancelling(stocked, owner)
     client.force_login(owner)
+    reauth(client)
     html = client.get(money_url(order)).content.decode()
     assert capture.paypal_capture_id in html
     assert "€55.90" in html
@@ -157,7 +182,7 @@ def test_panel_shows_ledger_capture_and_refund_form(client, owner, stocked):
 def test_refund_needs_recent_login(client, owner, stocked, fake_paypal):
     order, capture = cancelling(stocked, owner)
     client.force_login(owner)
-    response = client.post(money_url(order), refund_post(capture))
+    response = post_money(client, order, refund_post(capture))
     assert response.status_code == 302 and "reauthenticate" in response["Location"]
     assert not RefundAttempt.objects.exists()
     assert not fake_paypal.calls_to("refund_capture")
@@ -168,7 +193,7 @@ def test_owner_refund_completes(client, owner, stocked):
     script_refund(capture, D("55.90"))
     client.force_login(owner)
     reauth(client)
-    response = client.post(money_url(order), refund_post(capture, "55.90"), follow=True)
+    response = post_money(client, order, refund_post(capture, "55.90"), follow=True)
     assert response.redirect_chain[-1][0] == money_url(order)
     assert "The refund was completed." in messages_of(response)
     attempt = RefundAttempt.objects.get()
@@ -181,7 +206,7 @@ def test_refund_above_refundable_shows_error_and_no_call(client, owner, stocked,
     order, capture = cancelling(stocked, owner)
     client.force_login(owner)
     reauth(client)
-    response = client.post(money_url(order), refund_post(capture, "99.00"), follow=True)
+    response = post_money(client, order, refund_post(capture, "99.00"), follow=True)
     assert "The amount is more than can be refunded." in messages_of(response)
     assert not RefundAttempt.objects.exists()
     assert not fake_paypal.calls_to("refund_capture")
@@ -191,7 +216,7 @@ def test_refund_bad_input_shows_error(client, owner, stocked):
     order, capture = cancelling(stocked, owner)
     client.force_login(owner)
     reauth(client)
-    response = client.post(money_url(order), refund_post(capture, "abc", "return"), follow=True)
+    response = post_money(client, order, refund_post(capture, "abc", "return"), follow=True)
     assert messages_of(response)
     assert not RefundAttempt.objects.exists()
 
@@ -200,7 +225,7 @@ def test_refund_reason_that_does_not_fit_is_refused(client, owner, stocked, fake
     order, capture, _a = paid_a_order(stocked)  # Confirmed: "cancel" does not fit
     client.force_login(owner)
     reauth(client)
-    response = client.post(money_url(order), refund_post(capture, "5.00", "cancel"), follow=True)
+    response = post_money(client, order, refund_post(capture, "5.00", "cancel"), follow=True)
     assert "This refund reason does not fit the order now." in messages_of(response)
     assert not fake_paypal.calls_to("refund_capture")
 
@@ -214,7 +239,10 @@ def test_owner_clears_the_flag_without_a_ledger_row(client, owner, stocked):
     reauth(client)
     page = client.get(money_url(order)).content.decode()
     assert "This order needs review" in page
-    response = client.post(money_url(order), {"action": "clear", "reason": "checked"}, follow=True)
+    from apps.portal.tests.test_money_panel_manual import form_fields
+
+    data = {**form_fields(page, "clear"), "reason": "checked"}
+    response = post_money(client, order, data, follow=True)
     assert "The review flag was cleared." in messages_of(response)
     assert not Order.objects.get(pk=order.pk).needs_review
     assert Payment.objects.filter(order=order).count() == rows
@@ -226,7 +254,7 @@ def test_clear_needs_a_reason(client, owner, stocked):
     flag_review(order, "something")
     client.force_login(owner)
     reauth(client)
-    client.post(money_url(order), {"action": "clear", "reason": "  "}, follow=True)
+    post_money(client, order, {"action": "clear", "reason": "  "}, follow=True)
     assert Order.objects.get(pk=order.pk).needs_review
 
 
@@ -244,13 +272,13 @@ def test_staff_cannot_classify_and_owner_can(client, owner, staff, stocked):
     out = dashboard_refund(capture)
     data = {"action": "classify", "payment": str(out.payment.pk), "reason": "it was a return"}
     client.force_login(staff)
-    assert client.post(money_url(order), data).status_code == 403
+    assert post_money(client, order, data).status_code == 403
     assert not OrderCredit.objects.filter(order=order).exists()
     client.force_login(owner)
     reauth(client)
     page = client.get(money_url(order)).content.decode()
     assert 'name="action" value="classify"' in page
-    response = client.post(money_url(order), data, follow=True)
+    response = post_money(client, order, data, follow=True)
     assert "The PayPal refund was classified." in messages_of(response)
     assert OrderCredit.objects.filter(order=order).count() == 1
     # classifying credits the money but no longer clears the flag: the owner uses Clear
@@ -264,7 +292,7 @@ def test_classify_of_another_orders_row_is_404(client, owner, stocked):
     client.force_login(owner)
     reauth(client)
     data = {"action": "classify", "payment": "999999", "reason": "x"}
-    assert client.post(money_url(order), data).status_code == 404
+    assert post_money(client, order, data).status_code == 404
 
 
 # --- QR collect --------------------------------------------------------------------------------
@@ -441,7 +469,7 @@ def test_the_refund_note_reaches_the_service(client, owner, stocked, monkeypatch
     monkeypatch.setattr(refunds, "start_refund", fake_start)
     client.force_login(owner)
     reauth(client)
-    client.post(money_url(order), refund_post(capture, note="customer phoned"))
+    post_money(client, order, refund_post(capture, note="customer phoned"))
     assert seen["note"] == "customer phoned"
 
 
@@ -476,13 +504,13 @@ def test_release_unknown_is_owner_only_and_needs_recent_login(
     )
     data = {"action": "release_unknown", "refund_attempt": str(attempt.pk)}
     client.force_login(staff)
-    assert client.post(money_url(order), data).status_code == 403
+    assert post_money(client, order, data).status_code == 403
     client.force_login(owner)
-    response = client.post(money_url(order), data)
+    response = post_money(client, order, data)
     assert response.status_code == 302 and "reauthenticate" in response["Location"]
     assert not calls
     reauth(client)
-    response = client.post(money_url(order), data, follow=True)
+    response = post_money(client, order, data, follow=True)
     assert "The refund was marked as not made." in messages_of(response)
     assert calls[0][0] == (attempt.pk,) and calls[0][1]["actor"] == owner
 
@@ -495,7 +523,7 @@ def test_release_unknown_of_another_orders_attempt_is_404(client, owner, stocked
     client.force_login(owner)
     reauth(client)
     data = {"action": "release_unknown", "refund_attempt": str(foreign.pk)}
-    assert client.post(money_url(order), data).status_code == 404
+    assert post_money(client, order, data).status_code == 404
 
 
 def test_pay_url_uses_the_storefront_route_in_the_order_language(staff, rf, stocked, owner):

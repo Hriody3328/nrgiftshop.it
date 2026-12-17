@@ -19,18 +19,28 @@ from apps.shop import selectors as shop_selectors
 from apps.stock.services import reservations
 
 from .. import hooks, pricing_providers, rules
+from ..actions import PICKUP_LIVE
+from ..emails import portal_order_url
 from ..errors import (
     Msg,
     Overpaid,
     PaymentInFlight,
     PinBlocked,
     PinWrong,
+    StaleOrder,
     TransitionRefused,
     ValidationFailed,
 )
-from ..models import Order, OrderCost, OrderLine, OrderLineCost, OrderStatus
+from ..models import (
+    CancelRequestOutcome,
+    Order,
+    OrderCost,
+    OrderLine,
+    OrderLineCost,
+    OrderStatus,
+)
 from ..pin import pin_matches
-from ..selectors import balance, settings_snapshot
+from ..selectors import balance, cancel_request_is_open, settings_snapshot
 from ..transitions import (
     apply_transition,
     close_with_credit,
@@ -50,6 +60,7 @@ from ._common import (
     stock_for,
 )
 from .ledger import insert_staff_payment, parse_amount, parse_method, parse_reference
+from .pay_token import pay_token_live
 from .review import flag_review, revoke_verified_or_flag
 
 S = OrderStatus
@@ -74,6 +85,16 @@ def _flag_on(order: Order | int, error: type[Exception], reason: str) -> Iterato
 
 def _flag_if_overpaid(order: Order | int) -> AbstractContextManager[None]:
     return _flag_on(order, Overpaid, "overpaid")
+
+
+def _check_still(order: Order, *, status: str | None = None, paid: Decimal | None = None) -> None:
+    """Owner-action guard under the lock: the status / paid amount the screen showed must still
+    hold (`StaleOrder`, nothing written). `paid=Decimal("0")` is the "it looked unpaid" check of
+    the `/act/` path that skips the confirm page."""
+    if status is not None and order.status != status:
+        raise StaleOrder()
+    if paid is not None and balance(order).paid != paid:
+        raise StaleOrder()
 
 
 def _reason(value: str) -> str:
@@ -134,13 +155,17 @@ def reject(order: Order | int, *, actor: Actor, reason: str) -> Order:
         return locked
 
 
-def _physical(order: Order | int, actor: Actor, to_status: str, pickup: bool) -> Order:
+def _physical(
+    order: Order | int, actor: Actor, to_status: str, pickup: bool, *, ship_check: bool = False
+) -> Order:
     with transaction.atomic():
         locked = lock_order(order)
         who = fresh_actor(actor)
         forbid_own_order(locked, who)
         if (locked.delivery_method == "pickup") != pickup:
             raise TransitionRefused(Msg(gettext_noop("This status change is not allowed.")))
+        if ship_check:
+            hooks.fire_ship_check(locked)  # e.g. fulfilment: Standard needs live tracking (Q6)
         apply_transition(locked, to_status, who)
         log(who, f"order.{to_status}", locked, {})
         return locked
@@ -148,7 +173,7 @@ def _physical(order: Order | int, actor: Actor, to_status: str, pickup: bool) ->
 
 def ship(order: Order | int, *, actor: Actor) -> Order:
     """Confirmed -> Shipped (not for pickup orders). Blocked by the review flag."""
-    return _physical(order, actor, S.SHIPPED, pickup=False)
+    return _physical(order, actor, S.SHIPPED, pickup=False, ship_check=True)
 
 
 def ready(order: Order | int, *, actor: Actor) -> Order:
@@ -175,17 +200,26 @@ def _check_pin(order: Order, given: str) -> Exception | None:
             f"order-{order.pk}-pinlock-{order.pin_version}",
             "Pickup PIN blocked",
             f"Order {order.number}: 5 wrong pickup PINs. Delivery is blocked until you reset it.",
+            url=portal_order_url(order),
         )
         return PinBlocked(Msg(gettext_noop("Too many wrong PINs. The owner must reset the PIN.")))
     return PinWrong(Msg(gettext_noop("The pickup PIN is wrong.")))
 
 
-def reset_pin(order: Order | int, *, actor: Actor, reason: str) -> Order:
-    """Owner only: a new PIN (`pin_version + 1`) and a fresh try counter."""
+def reset_pin(
+    order: Order | int, *, actor: Actor, reason: str, expected_pin_version: int | None = None
+) -> Order:
+    """Owner only: a new PIN (`pin_version + 1`) and a fresh try counter, for a live pickup order.
+    `expected_pin_version` (the version the screen showed) is compared under the lock: a mismatch
+    raises `StaleOrder`, so a double tap resets once."""
     text = _reason(reason)
     with transaction.atomic():
         locked = lock_order(order)
         who = fresh_actor(actor, owner_only=True, what="Resetting a PIN")
+        if expected_pin_version is not None and locked.pin_version != expected_pin_version:
+            raise StaleOrder()
+        if locked.delivery_method != "pickup" or locked.status not in PICKUP_LIVE:
+            raise TransitionRefused(Msg(gettext_noop("This status change is not allowed.")))
         locked.pin_version += 1
         locked.pin_failures = 0
         locked.save(update_fields=["pin_version", "pin_failures"])
@@ -216,7 +250,12 @@ def record_costs(order: Order, taken: list[reservations.LotTaken]) -> None:
 
 
 def _deliver_locked(order: Order, who: Actor) -> None:
-    """Status, then stock (ONE lock_stock), then the cost rows, then the hook."""
+    """Open PayPal attempts and the pay token end (R9), then status, then stock (ONE lock_stock),
+    then the cost rows, then the hook."""
+    hooks.fire_void_open_attempts(order, "delivered")
+    if pay_token_live(order):
+        order.pay_token_expires_at = timezone.now()
+        order.save(update_fields=["pay_token_expires_at"])
     apply_transition(order, S.DELIVERED, who)
     stocks = stock_for(order)
     taken = reservations.consume(line_ids(order), stocks, user=who)
@@ -241,6 +280,8 @@ def deliver(order: Order | int, *, actor: Actor, pin: str = "") -> Order:
         locked = lock_order(order)
         who = fresh_actor(actor)
         _deliverable(locked, who)
+        if hooks.fire_has_payment_in_flight(locked):
+            raise PaymentInFlight(Msg(gettext_noop("A payment is being processed.")))
         failure = _check_pin(locked, pin)
         if failure is None:
             _deliver_locked(locked, who)
@@ -287,16 +328,25 @@ def collect_and_deliver(
 
 
 def refuse_delivery(
-    order: Order | int, *, actor: Actor, reason: str, deposit: str | None = None
+    order: Order | int,
+    *,
+    actor: Actor,
+    reason: str,
+    deposit: str | None = None,
+    expected_status: str | None = None,
+    expected_paid: Decimal | None = None,
 ) -> Order:
     """Shipped / Ready -> Delivery refused: release the stock, take Verified away, close the
     balance with a credit. `deposit` is `keep` (the shop keeps what was paid) or `refund` (the
-    owner refunds it afterwards); only the owner may differ from `refused_deposit_default`."""
+    owner refunds it afterwards); only the owner may differ from `refused_deposit_default`.
+    `expected_status` / `expected_paid` (what the screen showed) are compared under the lock:
+    a mismatch raises `StaleOrder`. `expected_paid=Decimal("0")` is the "it looked unpaid" check."""
     text = _reason(reason)
     order_id = order if isinstance(order, int) else order.pk
     with _flag_if_overpaid(order_id), transaction.atomic():
         locked = lock_order(order_id)
         who = fresh_actor(actor)
+        _check_still(locked, status=expected_status, paid=expected_paid)
         forbid_own_order(locked, who)
         default = shop_selectors.get_settings().refused_deposit_default
         choice = deposit or default
@@ -320,24 +370,52 @@ def refuse_delivery(
             f"order-{locked.pk}-delivery-refused",
             "Delivery refused",
             f"Order {locked.number}: delivery was refused ({choice}).{note}",
+            url=portal_order_url(locked),
         )
         log(who, "order.delivery_refused", locked, {"deposit": choice})
         return locked
 
 
 # --- cancel --------------------------------------------------------------------------------------
-def start_cancel(order: Order | int, *, actor: Actor, reason: str) -> Order:
+def _close_request(order: Order, outcome: str) -> None:
+    order.cancel_request_closed_at = timezone.now()
+    order.cancel_request_outcome = outcome
+    order.save(update_fields=["cancel_request_closed_at", "cancel_request_outcome"])
+
+
+def start_cancel(
+    order: Order | int,
+    *,
+    actor: Actor,
+    reason: str,
+    from_request: bool = False,
+    note: str = "",
+    expected_status: str | None = None,
+    expected_paid: Decimal | None = None,
+) -> Order:
     """New / Confirmed -> Cancelling. Staff only while nothing is paid (D2); refused while a
     payment is in flight; open attempts are voided. With nothing paid the same transaction
-    goes on to Cancelled (release and close)."""
+    goes on to Cancelled (release and close). Any open customer request is closed as approved;
+    `from_request=True` also requires one. The optional staff `note` goes to the ActivityLog
+    only, never to the timeline (and the customer's request text is never copied).
+    `expected_status` / `expected_paid` (what the screen showed) are compared under the lock:
+    a mismatch raises `StaleOrder`. `expected_paid=Decimal("0")` is the "it looked unpaid" check
+    of the `/act/` path that skips the confirm page (the view then sends the owner to confirm)."""
     text = _reason(reason)
     order_id = order if isinstance(order, int) else order.pk
     with _flag_if_overpaid(order_id), transaction.atomic():
         locked = lock_order(order_id)
         who = fresh_actor(actor)
+        _check_still(locked, status=expected_status, paid=expected_paid)
+        was_open = cancel_request_is_open(locked)
+        if from_request and not was_open:
+            raise TransitionRefused(Msg(gettext_noop("This status change is not allowed.")))
         apply_transition(locked, S.CANCELLING, who, reason=text)
+        if was_open:
+            _close_request(locked, CancelRequestOutcome.APPROVED)
+            add_event(locked, "cancel_request_approved", actor=who)
         hooks.fire_void_open_attempts(locked, "cancelling")
-        log(who, "order.cancelling", locked, {})
+        log(who, "order.cancelling", locked, {"note": note.strip()[:300]} if note.strip() else {})
         try_finish_cancel(locked)
         return locked
 
@@ -354,13 +432,21 @@ def finish_cancel(order: Order | int) -> Order:
         return locked
 
 
-def abort_cancel(order: Order | int, *, actor: Actor, reason: str) -> Order:
+def abort_cancel(
+    order: Order | int,
+    *,
+    actor: Actor,
+    reason: str,
+    expected_status: str | None = None,
+    expected_paid: Decimal | None = None,
+) -> Order:
     """Owner only: Cancelling -> where it was (V12), only while no ledger row was written since
-    the cancel started."""
+    the cancel started. `expected_status` / `expected_paid`: `StaleOrder` on a mismatch."""
     text = _reason(reason)
     with transaction.atomic():
         locked = lock_order(order)
         who = fresh_actor(actor, owner_only=True, what="Aborting a cancel")
+        _check_still(locked, status=expected_status, paid=expected_paid)
         target = locked.previous_status
         if locked.status != S.CANCELLING or target not in (S.NEW, S.CONFIRMED):
             raise TransitionRefused(Msg(gettext_noop("This status change is not allowed.")))
@@ -368,17 +454,31 @@ def abort_cancel(order: Order | int, *, actor: Actor, reason: str) -> Order:
         apply_transition(
             locked, target, who, reason=text, event_type="cancel_aborted", expires_at=expires
         )
+        if locked.cancel_request_outcome == CancelRequestOutcome.APPROVED:
+            # the cancel had closed the customer's request: it is open again (R4)
+            locked.cancel_request_closed_at = None
+            locked.cancel_request_outcome = CancelRequestOutcome.NONE
+            locked.save(update_fields=["cancel_request_closed_at", "cancel_request_outcome"])
         log(who, "order.cancel_aborted", locked, {})
         return locked
 
 
-def switch_to_c(order: Order | int, *, actor: Actor, reason: str) -> Order:
+def switch_to_c(
+    order: Order | int,
+    *,
+    actor: Actor,
+    reason: str,
+    expected_status: str | None = None,
+    expected_paid: Decimal | None = None,
+) -> Order:
     """Owner only (V17): a New A / B order becomes pay-later (C) when D1 still holds (Pickup, or
-    Express with the CAP in express ∩ cod). Verified and the pay-later limit may be overridden."""
+    Express with the CAP in express ∩ cod). Verified and the pay-later limit may be overridden.
+    `expected_status` / `expected_paid`: `StaleOrder` on a mismatch."""
     text = _reason(reason)
     with transaction.atomic():
         locked = lock_order(order)
         who = fresh_actor(actor, owner_only=True, what="Switching to pay-later")
+        _check_still(locked, status=expected_status, paid=expected_paid)
         forbid_own_order(locked, who)
         if locked.status != S.NEW or locked.payment_option not in ("A", "B"):
             raise TransitionRefused(Msg(gettext_noop("This status change is not allowed.")))

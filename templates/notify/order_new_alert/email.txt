@@ -4,4 +4,6 @@ Cliente: {{ name }}
 Totale: € {{ total }}
 Opzione: {{ option }}
 Consegna: {{ delivery }}
-Articoli: {{ items }}{% endautoescape %}{% endblock %}
+Articoli: {{ items }}{% if url %}
+
+{{ url }}{% endif %}{% endautoescape %}{% endblock %}

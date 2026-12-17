@@ -1,0 +1,30 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Today's deliveries" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/sales.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="sa-page">
+  <div class="p-head">
+    <h1 class="p-h1">{% translate "Today's deliveries" %} <span class="p-count">{{ cards|length }}</span></h1>
+  </div>
+  {% if cards %}
+  <div class="sa-acts">
+    {% if route_url %}<a class="btn btn-line" href="{{ route_url }}" target="_blank" rel="noopener noreferrer">{% include "portal/partials/icon.html" with name="pin" %}<span>{% translate "Open route in Maps" %}</span></a>{% endif %}
+    {% if out_count %}
+    <form id="out-form" method="post" action="{% url 'portal:deliveries_out' %}">
+      {% csrf_token %}
+      <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="truck" %}<span>{% blocktranslate with n=out_count %}Out for delivery ({{ n }}){% endblocktranslate %}</span></button>
+    </form>
+    {% endif %}
+  </div>
+  <ul class="sa-cards">
+    {% for card in cards %}{% include "portal/deliveries/_card.html" %}{% endfor %}
+  </ul>
+  {% else %}
+  <div class="p-empty">
+    <h2 class="p-h2">{% translate "No deliveries today" %}</h2>
+    <p class="p-text">{% translate "Express orders you confirm will show up here." %}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

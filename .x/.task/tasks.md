@@ -17,7 +17,16 @@
 - [x] plan-007: owner approved with every default Q1–Q7 (2026-12-16)
 - [ ] Owner: Google Cloud OAuth web client + consent screen; add GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, CUSTOMER_ACCOUNTS_ENABLED, CUSTOMER_SIGNUP_OPEN to .env.example / .env
 - [x] plan-007 built A1 W1 A2 O1 S3 P1 S1 S2 F0 I1; reviewer + security-auditor x2, fix rounds 1-2; unit 5073 passed (1 known .env.example fail); e2e account 51 + checkout 7; Lighthouse 6 pages ≥ 97/98 (2026-12-16)
-- [ ] plan-007: commit when the user asks (uncommitted); push with a823d25 + ce1dfa9
+- [x] plan-007 committed 2c299b9 (2026-12-16); push with a823d25 + ce1dfa9 when the user asks
+- [x] plan-008 v1.0 written by architect (2026-12-17), saved to docs/plan-008/plan.md
+- [x] plan-008: independent adversarial review done, R1–R14 folded in (v1.1, 2026-12-17)
+- [x] plan-008: owner approved v1.1 with all Q1–Q11 defaults (2026-12-17)
+- [x] plan-008 Build A built (A0–A5), reviewer + security-auditor x2, fix rounds FX1/FX2/FX3; unit 5614 passed (1 known .env.example fail); e2e 12 passed; Lighthouse a11y 100 / perf 96–98 (2026-12-17)
+- [x] plan-008 Build A committed + pushed; dev DB `nrgift_dev` backed up and migrated (orders 0007, fulfilment 0001) (2026-12-17)
+- [x] plan-006 a823d25, ce1dfa9, plan-007 2c299b9 pushed (2026-12-17)
+- [ ] Owner: plan-008 manual checks M1–M4 (`.x/.test/plan-008-manual.md`; M3 = real tracking number per carrier)
+- [ ] plan-008 follow-ups: `.x/.ai-suggest-me/plan-008-followups.md` (shop settings / team form-age token, access-log PII, carrier URLs, query budgets, ...)
+- [ ] plan-008 Build B: B1 Sendcloud adapter ∥ B3 customers + Verified ∥ B4 activity log → B2 fulfilment Sendcloud → B5 portal Sendcloud UI → B6 integration
 - [ ] plan-007: manual Google tests M1–M5 (docs/plan-007/manual-test.md) after the owner gives the OAuth keys
 - [ ] plan-007 follow-ups → plan-008: owner revoke Verified, erasure override, FAILED webhook resolve, unlink Google, Google email change check (.x/.ai-suggest-me/plan-007-followups.md)
 - [ ] Owner/accountant: may erased customers' names be wiped from finished orders (Q7 default = wiped)

@@ -2,4 +2,10 @@
 
 {% if LANGUAGE_CODE == "it" %}Il tuo ordine {{ number }} è stato spedito.{% else %}Your order {{ number }} has been shipped.{% endif %}
 
-{% if LANGUAGE_CODE == "it" %}Richiedi un nuovo link per l'ordine{% else %}Request a new link for your order{% endif %}: {{ link_url }}{% endautoescape %}{% endblock %}
+{% if delivery == "express" %}{% if LANGUAGE_CODE == "it" %}Il tuo ordine è in consegna oggi.{% else %}Your order is out for delivery today.{% endif %}
+
+{% elif tracking_number %}{% if LANGUAGE_CODE == "it" %}Corriere{% else %}Carrier{% endif %}: {{ carrier_name }}
+{% if LANGUAGE_CODE == "it" %}Numero di tracciamento{% else %}Tracking number{% endif %}: {{ tracking_number }}
+{% if tracking_url %}{{ tracking_url }}
+{% endif %}
+{% endif %}{% if LANGUAGE_CODE == "it" %}Richiedi un nuovo link per l'ordine{% else %}Request a new link for your order{% endif %}: {{ link_url }}{% endautoescape %}{% endblock %}

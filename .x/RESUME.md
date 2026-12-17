@@ -1,47 +1,97 @@
 # Resume
-_Last updated: 2026-12-16 (plan-007 Customer accounts built, reviewed twice, tested; NOT committed)_
+_Last updated: 2026-12-17 (plan-008 Build A built + 2 review rounds, committed and pushed to origin/main; dev DB migrated; next: Build B on the user's go)_
 
 ## Current goal
-plan-007 Customer accounts (docs/plan-007/plan.md v1.1 + change log): built, two review rounds, all checks run. Uncommitted. Waiting for the owner's Google OAuth keys, then Claude runs the manual Google tests M1-M5 (`docs/plan-007/manual-test.md`).
+plan-008 Portal operations (docs/plan-008/plan.md v1.1 + change log). Build A is built, reviewed twice, verified, committed and pushed (the commit "feat: plan-008 Build A portal operations ..." on main). Build B (Sendcloud, customers + Verified, activity log) waits for the user's go.
 
-## Where it stopped (2026-12-16)
-- **Owner approved plan-007 with every default Q1-Q7** and said: build everything now; the owner creates the Google Cloud OAuth client and gives the keys after the work; Google OAuth is tested by hand.
-- **Built (all uncommitted, ~66 changed + ~120 new files):**
-  - A1 accounts data: `User.session_epoch` / `erased_at`, `Address`, `ConsentRecord`, newsletter fields (accounts 0005); `apps/core/validators.py`; `customer_services.py`; selectors.
-  - W1 server wishlist: `catalogue.WishlistItem` (catalogue 0002), `services/wishlist.py`.
-  - A2 auth plumbing: Google for customers only (`apps/accounts/social.py`), shop login `/it/accedi/`, 7-day customer sessions, log out everywhere, reauth guard, blocked allauth routes, checks W001/W002.
-  - O1 orders seams: saved address at placement, guest-order linking (`services/linking.py`), cancel request, `customer_selectors.py`, reorder; orders 0006 trigger (erased email on finished orders, user_id never moves).
-  - S3 wishlist sync UI; P1 GDPR export + erase (`privacy_services.py` + one section per app); S1 account pages; S2 checkout with saved addresses; I1 docs (`docs/ops/google-oauth.md`, `docs/plan-007/manual-test.md`, data-model, D0005, ROADMAP marks plan-007 built), mypy list, i18n, e2e `tests/e2e/test_account_ui.py` (51 tests).
-- **Reviews:**
-  - Plan: adversarial review R1-R26 (v1.1).
-  - Round 1 reviewer + security-auditor (no critical/high): F1 stale user / lock order, M1 third party strips Verified, M2/L1/F2/F6 GDPR gaps, M3 fresh auth, L2/L4/L5. All fixed (FX-A, FX-B).
-  - Round 2 on the round-1 fixes (no critical/high), fixed by Claude: Verified rule (counter sales are the customer's own; Verified resting only on linked guest orders is revoked; else flag + "Check a Verified customer" alert; staff untouched), ASCII-only mobile digits, reset floor 2.0 s + failed send answers like unknown, `ERASED_DOMAIN` in erase. Residuals in `.x/.ai-suggest-me/plan-007-followups.md`.
-- **Also fixed:** stale plan-005 e2e `test_zz_...` (now `test_zz_an_a_order_ends_on_the_pay_section`, PayPal hosts aborted); cancel textarea 16 px; checkout login link 44 px; flaky reset-timing test (real clock vs floor).
-- Nothing is running. The e2e server on 8001 is stopped. e2e DB `nrgift_e2e_run` owner password is `E2e-Owner-Pass-12345` (`.x/.tmp/e2e_pw.txt`).
+## Where it stopped (2026-12-17)
+- **The owner approved plan-008 v1.1 with every Q1–Q11 default.** Build A was built with `/orchestrate`: A0 → A1 → A2 → A3 ∥ A4 → A5.
+- **What Build A added:**
+  - **A0:** portal URL converters. Order numbers match `NR-\d{4}-\d{6,}`.
+  - **A1:** orders domain (migration orders 0007_portal_ops):
+    - cancel-request outcome;
+    - `MoneyFormKey` (append-only);
+    - `actions.py`, `portal_selectors.py`;
+    - ledger and counter guards;
+    - mails for cash received, manual refund and cancel declined.
+  - **A2:** new app `apps/fulfilment` (migration fulfilment 0001):
+    - `Shipment`, manual tracking, carriers;
+    - the Q6 ship check;
+    - storefront tracking.
+  - **A3:** portal orders pages: Home, list, detail, owner confirm, print.
+  - **A4:** portal sales pages: deliveries, counter sale, record payment, money-panel guards.
+  - **A5:** docs (data-model, process-flows, ops/paypal, plan-011 migration renamed to 0008) and the manual list `.x/.test/plan-008-manual.md` (M1–M4).
+- **Review round 1** (reviewer + security-auditor, no blocker / critical / high). Fixed by FX1 (domain) and FX2 (portal):
+  - `late` refund only on expired / rejected / cancelled orders.
+  - Credit and deliver refuse a PayPal payment in flight.
+  - `reset_pin` moved into the service.
+  - `expected_*` guards on owner actions.
+  - Owner activity block.
+  - M1 abandoned re-auth POST replay: fixed with a signed form age, `apps/portal/orders/formage.py`.
+  - The counter customer link needs a fresh password.
+  - 303 after POST.
+  - Bulk deliveries skip orders with an open cancel request.
+  - P8-1 (staff counter console error).
+- **Review round 2** (re-review of the fixes: no blocker, M1 / L1 / L2 closed). Fixed by FX3:
+  - A form issued before the session's latest password is refused.
+  - Owner `/act/` always expects paid 0.
+  - The clear-review guard uses the latest `review_flagged` event id.
+  - The counter replay is reported by the service (`place_counter_sale` returns `CounterSale`).
+  - Retrack: shipment id required, plus a no-op message.
+  - The activity actor falls back to email.
+  - Bulk refusals name each order.
+- **Left over:** `.x/.ai-suggest-me/plan-008-followups.md`. The main one: shop settings and team pages still lack the form-age token (older code).
+- **i18n:** msgids merged with `.x/.tmp/merge_po_p8.py` (JSON files `.x/.tmp/p8_msgids_*.json`).
+- **Dev DB `nrgift_dev` on this PC is migrated** to orders 0007 + fulfilment 0001 (user said so, 2026-12-17). Backup first: `.x/.tmp/backup/nrgift_dev_2026-12-17_before_plan008.dump` (`PYTHONPATH=. .venv/Scripts/python .x/.tmp/backup_dev_db.py <file>`). The dev server was restarted on 8000; logged in as `admin`, the portal Home, Orders, Deliveries, Counter sale and Record payment pages answer 200. The dev DB has no orders yet.
+- **Servers:** the user's dev server is on 8000 (started by Claude, `--noreload`). The e2e server on 8001 is stopped.
+- **Git:** a823d25, ce1dfa9, 2c299b9 and the plan-008 Build A commit are pushed to origin/main.
 
 ## Next steps
-1. Commit plan-007 when the user asks (never `docs/user pass.txt`, never `.env`). Push a823d25 + ce1dfa9 + plan-007 when asked.
-2. Owner: add to `.env.example` (Claude is denied that file) `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `CUSTOMER_ACCOUNTS_ENABLED`, `CUSTOMER_SIGNUP_OPEN`, plus the plan-006 keys `PAYPAL_MODE`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_MERCHANT_ID`, `PAYPAL_WEBHOOK_ID`, `PICKUP_PIN_KEY`. This fixes the only failing unit test.
-3. Owner: create the Google OAuth client (`docs/ops/google-oauth.md`), put the keys in `.env`. Then Claude runs M1-M5 (`docs/plan-007/manual-test.md`). If Google rejects `max_age`, remove `auth_params` from `templates/storefront/account/confirm.html`.
-4. Next plan in ROADMAP order: plan-008 Portal operations (should take the plan-007 follow-ups: owner revoke Verified, erasure override, FAILED webhook resolve, unlink Google).
+1. **On another PC:**
+   1. `git pull`.
+   2. `uv sync`. Build A adds no new package.
+   3. `uv run python manage.py migrate`, which brings orders 0007_portal_ops and fulfilment 0001_initial.
+   4. `runserver`.
+   5. For e2e, also migrate that PC's e2e DB, then seed with `tests/e2e/ops_seed.py`. It runs from the e2e tests.
+2. Build B on the user's go: B1 Sendcloud adapter ∥ B3 customers + Verified ∥ B4 activity log → B2 → B5 → B6. Check the Sendcloud API with context7 first.
+3. Owner:
+   - add the `.env.example` keys (the only failing unit test);
+   - Google OAuth keys;
+   - run the plan-008 manual checks M1–M4 (M3: click a real tracking number per carrier).
 
 ## Open questions for the user
-- Owner revoke of Verified: until plan-008 a Verified customer with orders of their own keeps option C after a chargeback on a linked guest order (owner only gets an alert). OK to wait for plan-008, or block option C while an order is flagged now?
-- Accountant: may erased customers' names be wiped from finished orders (Q7 default = wiped)?
-- Older: Italian wording (Acconto/caparra, Togli, Storno), BRD 02 §7 "PDF receipt", webhook verify cap (plan-006).
+- Fix the shop settings / team page replay gap now (small) or later?
+- Owner decision taken by Claude: a manual `late` refund follows PayPal (expired / rejected / cancelled only); a goodwill refund after delivery waits for plan-012. Confirm.
+- Older: plan-007 Verified / erasure questions; Italian wording; BRD 02 §7 PDF receipt.
 
-## How to verify (last real results, 2026-12-16, this PC: no `uv`, use `.venv/Scripts/...`)
-- **Static:** `ruff check .` clean; `ruff format --check .` 660 files formatted; `mypy` 147 files clean; `lint-imports` 4 kept; `makemigrations --check` no changes; `manage.py check` only accounts.W001 (Google keys not set yet, expected).
-- **Unit (alone, after fix round 2):** `TEST_DB_NAME=test_p7_final2 .venv/Scripts/python -m pytest -q -p no:cacheprovider` -> 5073 passed, 1 failed (only `test_env_example_lists_every_settings_key`, owner action), 395 skipped (e2e without `-m mobile`), 8 min 15 s.
-- **e2e** (server: `PYTHONPATH=".x/.tmp;." DJANGO_SETTINGS_MODULE=e2e_settings .venv/Scripts/python manage.py runserver 8001 --noreload`; clear RateBucket first):
-  - `tests/e2e/test_account_ui.py` 51 passed (I1 agent, 360/390/768/1280; needs `E2E_CUSTOMER_EMAIL/PASSWORD`, seed `.x/.tmp/seed_customer.py`).
-  - `tests/e2e/test_checkout_ui.py` 7 passed (Claude, after the test update).
-  - Full `tests/e2e -m mobile` (I1 agent, before its 2 CSS fixes): 367 passed, 9 failed, 18 skipped; of the 9, 4 seed-script and 1 tap-target fixed and re-run green, 4 were the stale checkout test group fixed above. Not re-run end to end.
-  - Screenshots: `.x/.tmp/ui-plan007/` (29 files).
-- **Lighthouse mobile** (Claude, e2e server, PayPal blocked; JSON `.x/.tmp/lh/out/p7_*.json`): `/it/accedi/` 97/98, `/it/account/` 100/98, `/it/account/ordini/` 100/98, owner order page 99/98, `/it/account/profilo/` 100/98, `/it/account/impostazioni/` 99/98 (gate perf 85 / a11y 90).
-- **Not tested:** real Google sign-in (needs keys: M1-M5).
+## How to verify (last real results, 2026-12-17, this PC: no `uv`, use `.venv/Scripts/...`)
+- **Static:**
+  - `ruff check .` clean;
+  - `ruff format --check .` 747 files;
+  - `mypy` 157 files clean;
+  - `lint-imports` 4 kept;
+  - `makemigrations --check` no changes;
+  - `manage.py check` only accounts.W001.
+- **Unit:** `TEST_DB_NAME=test_p8_full3 .venv/Scripts/python -m pytest -q -p no:cacheprovider --ignore=tests/e2e` gave 5614 passed, 1 skipped, 1 failed. The failure is only `test_env_example_lists_every_settings_key` (owner action). Time: 6 min 37 s.
+- **e2e:**
+  - Server: `PYTHONPATH=".x/.tmp;." DJANGO_SETTINGS_MODULE=e2e_settings .venv/Scripts/python manage.py runserver 8001 --noreload`. The e2e DB `nrgift_e2e_run` is migrated to orders 0007 + fulfilment 0001.
+  - Command: `E2E_BASE_URL=http://localhost:8001 E2E_OWNER_PASSWORD="$(cat .x/.tmp/e2e_pw.txt)" .venv/Scripts/python -m pytest -q -p no:cacheprovider -m mobile tests/e2e/test_orders_ui.py tests/e2e/test_mobile_layout.py -k "orders_ui or ops"`.
+  - Result: 12 passed. That is T47 staff day, staff limits, staff counter with no console error, owner actions, and the ops layout for staff and owner at 360 / 390 / 768 / 1280.
+- **Lighthouse mobile** (staff, e2e server, PayPal blocked; JSON in `.x/.tmp/lh/p8_*.json`):
+  - a11y is 100 on all ops pages.
+  - Home perf is 97.
+  - Orders perf is 96, with one noisy run of 72.
+  - Deliveries perf is 97, with one noisy run of 69.
+  - Counter perf is 97.
+  - Detail, on an idle machine: perf 97, 96, 98. 2 runs out of 5 ended with Lighthouse NO_NAVSTART (no score).
+  - Runs while other work was going on dropped to about 70 (TBT noise).
+- **Not tested:** the owner detail page with the activity block under Lighthouse; carrier tracking links with real numbers (M3); Sendcloud (Build B).
 
 # History (older sessions)
+## 2026-12-16 — plan-007 Customer accounts, committed 2c299b9 (not pushed)
+- Built A1 W1 A2 O1 S3 P1 S1 S2 F0 I1; reviewer + security-auditor x2, two fix rounds. Unit 5073 passed (1 known .env.example fail); e2e account 51 + checkout 7; Lighthouse 6 account pages perf 97–100 / a11y 98.
+- 2026-12-17: dev DB backed up (`.x/.tmp/backup/nrgift_dev_2026-12-17_before_plan007.dump`) and migrated to accounts 0005, catalogue 0002, orders 0006, socialaccount 0001-0006.
+- Owner still to do: Google OAuth keys → manual M1–M5 (`docs/plan-007/manual-test.md`).
 ## 2026-12-16 — plan-006 PayPal, committed a823d25 (not pushed)
 - Built WP1-WP9: `integrations/paypal/` (Protocol, HTTP client, fake, redaction); `apps/payments/` (gate = only writer via `ledger_paypal.py`, attempts, refunds, webhooks, reconcile, sweep, alerts, `paypal_check`, checks E001-E003, ticks); storefront pay page + `.pay-box` on the A done page; portal money screens + QR collect; mails `payment_received`, `order_refunded`; runbook `docs/ops/paypal.md`, manual list `.x/.test/plan-006-sandbox.md`.
 - Two review rounds, all fixed; residual: shared webhook verify cap (`.x/.ai-suggest-me/plan-006-followups.md`).

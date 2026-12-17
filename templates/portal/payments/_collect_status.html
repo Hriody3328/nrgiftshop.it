@@ -2,6 +2,7 @@
 <div id="pay-status" class="pm-box pm-collect" role="status" aria-live="polite"{% if state == "waiting" %} hx-get="{{ status_url }}" hx-trigger="every {{ poll_seconds }}s" hx-swap="outerHTML"{% endif %}>
 {% if state == "paid" %}
   <p class="pm-state pm-paid">{% translate "Paid" %} ✔</p>
+  <a class="btn btn-primary" href="{% url 'portal:order_detail' number=order.number %}#deliver">{% translate "Deliver now" %}</a>
 {% elif state == "expired" %}
   <p class="pm-state">{% translate "QR expired" %}</p>
   <form method="post" action="{{ collect_url }}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% translate "New QR" %}</button></form>

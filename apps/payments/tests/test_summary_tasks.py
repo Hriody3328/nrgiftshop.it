@@ -9,6 +9,7 @@ from django.utils import timezone
 from apps.core import tick_registry
 from apps.notify.models import NotificationOutbox
 from apps.orders.services import ledger
+from apps.orders.tests.money_args import panel
 from apps.payments import tasks
 from apps.payments.models import PayPalWebhookEvent
 from apps.payments.services import summary
@@ -55,7 +56,9 @@ def test_t52_staff_summary_lists_each_user_with_count_and_sum(stocked, owner, st
     row = ledger.record_staff_payment(
         order, method="card_terminal", amount=D("10.00"), reference="POS-1", actor=staff
     )
-    ledger.reverse_staff_payment(row.pk, amount=D("10.00"), reason="mistake", actor=owner)
+    ledger.reverse_staff_payment(
+        row.pk, amount=D("10.00"), reason="mistake", **panel(row.pk), actor=owner
+    )
     staff.full_name = "Giulia Bianchi"
     staff.save(update_fields=["full_name"])
     lines = summary.send_staff_money_summary(day=timezone.localdate())

@@ -73,6 +73,23 @@ def test_payments_sits_between_the_ui_apps_and_orders():
     )
 
 
+def test_fulfilment_sits_between_payments_and_orders():
+    layers = [
+        line.strip()
+        for line in _contracts()["importlinter:contract:app-layers"]["layers"].splitlines()
+    ]
+    layers = [line for line in layers if line]
+    assert layers.index("apps.payments") < layers.index("apps.fulfilment")
+    assert layers.index("apps.fulfilment") < layers.index("apps.orders")
+
+
+def test_fulfilment_cannot_import_the_paypal_ledger_writer():
+    sources = set(
+        _contracts()["importlinter:contract:paypal-ledger-writes"]["source_modules"].split()
+    )
+    assert "apps.fulfilment" in sources
+
+
 def test_only_payments_can_import_the_paypal_ledger_writer():
     section = _contracts()["importlinter:contract:paypal-ledger-writes"]
     assert section["type"] == "forbidden"

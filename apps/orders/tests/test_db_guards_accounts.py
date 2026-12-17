@@ -92,13 +92,15 @@ def test_my_orders_index_exists():
 
 @pytest.mark.django_db(transaction=True)
 def test_round_trip_0006_0005_0006_restores_the_0003_behaviour():  # T34
+    # Rows are made through the ORM before migrating down: the model has columns
+    # (0007+) that do not exist at 0005, so the ORM cannot insert there.
+    a, b = make_customer(), make_customer()
+    order = make_order(status="delivered")
     try:
         call_command("migrate", "orders", "0005", verbosity=0)
         with connection.cursor() as cur:
             cur.execute("SELECT 1 FROM pg_indexes WHERE indexname = 'ord_user_created'")
             assert cur.fetchone() is None
-        a, b = make_customer(), make_customer()
-        order = make_order(status="delivered")
         # 0003 body: email frozen for everyone, the placeholder included ...
         refused(
             "UPDATE orders_order SET email = %s WHERE id = %s", [D_PLACEHOLDER.format(1), order.pk]
@@ -108,7 +110,8 @@ def test_round_trip_0006_0005_0006_restores_the_0003_behaviour():  # T34
         sql("UPDATE orders_order SET user_id = %s WHERE id = %s", [b.pk, order.pk])
         refused("UPDATE orders_order SET total = total + 1 WHERE id = %s", [order.pk])
     finally:
-        call_command("migrate", "orders", verbosity=0)
+        # Every app: going below 0007 also unapplies apps that depend on it (fulfilment).
+        call_command("migrate", verbosity=0)
     other = make_order(status="delivered")
     set_email(other, D_PLACEHOLDER.format(other.pk))
     mine = make_order()

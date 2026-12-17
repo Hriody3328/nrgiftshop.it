@@ -18,6 +18,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
+from uuid import UUID
 
 from django.db import transaction
 from django.db.models import Sum
@@ -26,11 +27,13 @@ from django.utils.translation import gettext_noop
 
 from apps.accounts.models import User
 from apps.audit.services import log_activity
+from apps.orders.emails import portal_order_url
 from apps.orders.errors import Msg, PaymentRefused, ValidationFailed
-from apps.orders.models import Order, OrderStatus, Payment, PaymentKind
+from apps.orders.models import MoneyFormKey, Order, OrderStatus, Payment, PaymentKind
 from apps.orders.selectors import balance
 from apps.orders.services._common import Actor, forbid_own_order, fresh_actor, lock_order
-from apps.orders.services.ledger import parse_amount
+from apps.orders.services.ledger import check_expected, parse_amount, use_form_key
+from apps.orders.tokens import LATE_REFUND_STATUSES
 from integrations.paypal import NotConfigured, PayPalError, get_paypal_client
 from integrations.paypal.protocol import valid_id
 
@@ -50,7 +53,7 @@ ZERO = Decimal("0")
 ASSIGNABLE_REASONS = tuple(r.value for r in RefundReason if r != RefundReason.DASHBOARD)
 # Reasons the portal may offer: `return` is the plan-012 service API only.
 PORTAL_REASONS = tuple(r for r in ASSIGNABLE_REASONS if r != RefundReason.RETURN)
-LATE_STATUSES = (OrderStatus.EXPIRED, OrderStatus.REJECTED, OrderStatus.CANCELLED)
+LATE_STATUSES = LATE_REFUND_STATUSES  # one tuple with the manual `late` code (orders.tokens)
 NOTE_MAX = 255
 # PAYPAL-ASSUMPTION: these issues (any 4xx) say PayPal refused BEFORE refunding anything, so the
 # attempt may close as `failed`. The sandbox run must confirm the list. Every other 4xx (401, 408,
@@ -187,6 +190,10 @@ def start_refund(
     *,
     actor: Actor,
     note: str = "",
+    expected_balance: Decimal | None = None,
+    expected_paid: Decimal | None = None,
+    expected_row_left: Decimal | None = None,
+    form_key: UUID | None = None,
 ) -> RefundAttempt:
     """Owner only (the portal view re-authenticates). tx 1: rules and the pending attempt; then
     the PayPal call, the re-fetch and the gate. `note` is the owner's message to the payer
@@ -196,7 +203,19 @@ def start_refund(
 
     Raises `PermissionDeniedError` (not the owner), `ValidationFailed` (bad amount or reason),
     `PaymentRefused` (not a PayPal capture of this order, over the refundable amount, or the
-    reason does not fit the order now)."""
+    reason does not fit the order now).
+
+    Money-panel guards (plan-008 R1, S04): the portal passes all four of `expected_balance`,
+    `expected_paid`, `expected_row_left` (= `refundable(capture)` as shown) and the one-time
+    `form_key`. Under the order lock they are compared with the live values (`StaleOrder` on a
+    mismatch) and the key is inserted as `MoneyFormKey(paypal_refund)` in THIS transaction, the
+    one that records the refund intent, so it lands before any PayPal call; a second use raises
+    `StaleOrder("This was already done.")` and nothing is sent. Service callers without a form
+    (the plan-012 return flow) pass none of them; passing only some is a programming error."""
+    guards = (expected_balance, expected_paid, expected_row_left, form_key)
+    guarded = all(g is not None for g in guards)
+    if not guarded and any(g is not None for g in guards):
+        raise ValueError("pass all four money-panel guards or none")
     value = parse_amount(amount)
     text = " ".join(note.split())[:NOTE_MAX]
     if reason not in ASSIGNABLE_REASONS:
@@ -216,6 +235,14 @@ def start_refund(
             raise PaymentRefused(
                 Msg(gettext_noop("Only a PayPal payment of this order can be refunded."))
             )
+        if form_key is not None:  # `guarded`: all four are set
+            live = balance(locked)
+            check_expected(
+                balance=(expected_balance, live.balance),
+                paid=(expected_paid, live.paid),
+                row_left=(expected_row_left, refundable(capture)),
+            )
+            use_form_key(locked, form_key, MoneyFormKey.Action.PAYPAL_REFUND)
         allowed = _reason_limits(locked)[reason]
         if allowed <= 0:
             raise PaymentRefused(
@@ -237,6 +264,7 @@ def start_refund(
             who if isinstance(who, User) else None,
             amount=str(value),
             note=text,  # kept so a repeated call (same request id) sends the same note
+            **({"form_key": str(form_key)} if form_key is not None else {}),
         )
     return _call_refund(attempt.pk)
 
@@ -307,7 +335,7 @@ def _after_call_error(attempt: RefundAttempt, exc: PayPalError) -> RefundAttempt
     if _is_definite_refusal(exc):
         text = (exc.issue or exc.name or type(exc).__name__)[:200]
         with transaction.atomic():
-            lock_order(attempt.order_id)
+            order = lock_order(attempt.order_id)
             locked = RefundAttempt.objects.select_for_update().get(pk=attempt.pk)
             if locked.status == RefundStatus.PENDING and locked.paypal_refund_id is None:
                 release_refund_attempt(locked, RefundStatus.FAILED, f"paypal_{text}")
@@ -315,6 +343,7 @@ def _after_call_error(attempt: RefundAttempt, exc: PayPalError) -> RefundAttempt
                     f"paypal-refund-failed-{locked.pk}",
                     "PayPal refund failed",
                     f"A refund of {locked.amount} EUR was refused by PayPal ({text}).",
+                    portal_order_url(order),
                 )
     return RefundAttempt.objects.get(pk=attempt.pk)
 
@@ -387,6 +416,7 @@ def give_up(attempt_id: int, *, reason: str = "window_passed") -> RefundAttempt:
                 "PayPal refund outcome unknown",
                 f"Order {order.number}: a refund of {locked.amount} EUR got no answer from "
                 "PayPal. Check the PayPal dashboard before refunding again.",
+                portal_order_url(order),
             )
     return RefundAttempt.objects.get(pk=attempt_id)
 

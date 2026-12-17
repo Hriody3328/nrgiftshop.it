@@ -5,6 +5,7 @@ from typing import Any
 from django.apps import apps
 from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
+from django.urls import NoReverseMatch, resolve, reverse
 
 from . import gate, hooks
 
@@ -28,6 +29,36 @@ def check_payment_hooks(app_configs: Any, **kwargs: Any) -> list[Error]:
     return []
 
 
+# Named routes the order screens must provide (plan-008 section 2.9): (url name, reverse kwargs).
+PORTAL_ROUTES: tuple[tuple[str, dict[str, str]], ...] = (
+    ("portal:orders", {}),
+    ("portal:order_detail", {"number": "NR-2000-000001"}),
+    ("portal:order_act", {"number": "NR-2000-000001"}),
+    ("portal:deliveries", {}),
+    ("portal:counter_sale", {}),
+)
+_PORTAL_GAP = "the plan-008 order screens (not built yet)"
+
+
+def _portal_gap() -> list[str]:
+    """A gap while the portal or fulfilment app is missing, a named route does not reverse, or a
+    route still resolves to the A0 stub view (`placeholder = True`). URL names are strings: no
+    portal import (orders sits below portal)."""
+    if not (apps.is_installed("apps.portal") and apps.is_installed("apps.fulfilment")):
+        return [f"{_PORTAL_GAP}: apps.portal / apps.fulfilment are not installed"]
+    stubs: list[str] = []
+    for name, kwargs in PORTAL_ROUTES:
+        try:
+            func = resolve(reverse(name, kwargs=kwargs)).func
+        except NoReverseMatch:
+            return [f"{_PORTAL_GAP}: route {name} is missing"]
+        if getattr(func, "placeholder", False):
+            stubs.append(name)
+    if stubs:
+        return [f"{_PORTAL_GAP}: still a placeholder: {', '.join(stubs)}"]
+    return []
+
+
 def go_live_gaps() -> list[str]:
     """What is still missing before `ORDERS_CHECKOUT_OPEN` may be True (V28)."""
     gaps: list[str] = []
@@ -40,8 +71,7 @@ def go_live_gaps() -> list[str]:
     else:  # never shorter by uninstalling payments: its two checks are then simply missing
         gaps.append("no passing PayPal check (apps.payments checks are not registered)")
         gaps.append("the staff-money daily summary task is not registered")
-    # Not built yet (plan-008): reported as a failure on purpose.
-    gaps.append("the plan-008 order screens (not built yet)")
+    gaps.extend(_portal_gap())
     return gaps
 
 

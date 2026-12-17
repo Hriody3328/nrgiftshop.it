@@ -7,6 +7,8 @@ msgids that `gettext` can match; the values go in after the lookup, like in `app
 
 from typing import Any
 
+from django.utils.translation import gettext_noop
+
 from apps.stock.errors import Msg
 
 __all__ = [
@@ -23,6 +25,7 @@ __all__ = [
     "PinWrong",
     "PriceChanged",
     "QuoteRefused",
+    "StaleOrder",
     "TransitionRefused",
     "ValidationFailed",
 ]
@@ -51,6 +54,16 @@ class ValidationFailed(OrderError):
 
 class TransitionRefused(OrderError):
     """The status change (or the action) is not in the table, or a guard failed. 409"""
+
+
+class StaleOrder(TransitionRefused):
+    """The page was rendered from older data (balance, paid, row left) or its one-time form key
+    was already used. Nothing was written. 409. Pass a custom message for "already done"."""
+
+    def __init__(self, message: str = "", **extra: Any) -> None:
+        super().__init__(
+            message or Msg(gettext_noop("The order changed since you opened it.")), **extra
+        )
 
 
 class PriceChanged(OrderError):

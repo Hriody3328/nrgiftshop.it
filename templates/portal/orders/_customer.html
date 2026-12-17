@@ -1,0 +1,18 @@
+{% load i18n %}
+<section class="o-sec o-box o-s-customer" id="customer" aria-label="{% translate 'Customer' %}">
+  <h2>{% translate "Customer" %}</h2>
+  <p class="o-strong">{{ customer.name }}</p>
+  {% if customer.email %}<p class="o-small"><a class="o-link-tap" href="mailto:{{ customer.email }}">{{ customer.email }}</a></p>{% endif %}
+  {% if customer.phone %}<p class="o-small">{{ customer.phone }}</p>{% endif %}
+  {% if customer.tel or customer.whatsapp or customer.map %}
+  <div class="o-contact">
+    {% if customer.tel %}<a class="btn btn-line" href="{{ customer.tel }}">{% translate "Call" %}</a>{% endif %}
+    {% if customer.whatsapp %}<a class="btn btn-line" href="{{ customer.whatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>{% endif %}
+    {% if customer.map %}<a class="btn btn-line" href="{{ customer.map }}" target="_blank" rel="noopener noreferrer">{% translate "Map" %}</a>{% endif %}
+  </div>
+  {% endif %}
+  {% if customer.address %}
+  <address class="o-address">{% for line in customer.address %}<span>{{ line }}</span>{% endfor %}</address>
+  {% if customer.notes %}<p class="o-small">{{ customer.notes }}</p>{% endif %}
+  {% elif order.delivery_method == "pickup" %}<p class="o-small">{% translate "Store pickup: no address." %}</p>{% endif %}
+</section>

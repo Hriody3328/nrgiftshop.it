@@ -1,3 +1,5 @@
 {% extends "emails/base.txt" %}{% block content %}{{ title }}
 
-{{ message }}{% endblock %}
+{{ message }}{% if url %}
+
+{{ url }}{% endif %}{% endblock %}

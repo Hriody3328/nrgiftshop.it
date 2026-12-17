@@ -253,7 +253,8 @@ def test_checkout_gate_fails_while_things_are_missing(settings):
     settings.ORDERS_CHECKOUT_OPEN = True
     errors = checks.check_checkout_gate(None)
     assert errors and {e.id for e in errors} == {"orders.E002"}
-    assert any("plan-008" in e.msg for e in errors)  # stays until plan-008 is built
+    # plan-008 Build A replaced every order-screen stub: that gap is gone (T13).
+    assert not any("plan-008" in e.msg and "fulfilment privacy" not in e.msg for e in errors)
 
 
 def test_go_live_gaps_keep_the_payments_lines_without_registered_checks():

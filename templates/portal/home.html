@@ -1,11 +1,38 @@
 {% extends "portal/base.html" %}
-{% load i18n %}
+{% load i18n static shop_format %}
 {% block title %}{% translate "Home" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}">{% endblock %}
 {% block content %}
-<h1 class="p-h1">{% translate "Home" %}</h1>
-<p class="p-text">{% translate "Today's overview will appear here. Coming in plan-008." %}</p>
-<div class="p-cards">
-  <div class="p-card"><b>{% translate "Orders" %}</b><span>{% translate "Coming in plan-008" %}</span></div>
-  <div class="p-card"><b>{% translate "Stock" %}</b><span>{% translate "Coming in plan-004" %}</span></div>
+<div class="o-page o-home">
+  <div class="p-head">
+    <h1 class="p-h1">{% translate "Home" %}</h1>
+    <p class="o-date">{{ today|date:"DATE_FORMAT" }}</p>
+  </div>
+  {% if all_zero %}<p class="p-text o-quiet">{% translate "Nothing waiting" %}</p>{% endif %}
+  <ul class="o-cards" aria-label="{% translate 'Today' %}">
+    <li><a class="o-card{% if counts.to_confirm %} has{% endif %}" href="{% url 'portal:orders' %}?f=to_confirm"><span class="o-card-n">{{ counts.to_confirm }}</span><span class="o-card-t">{% translate "To confirm" %}</span></a></li>
+    <li><a class="o-card" href="{% url 'portal:orders' %}?tab=confirmed"><span class="o-card-n">{{ counts.to_prepare }}</span><span class="o-card-t">{% translate "To prepare" %}</span></a></li>
+    <li><a class="o-card{% if counts.to_collect_count %} has{% endif %}" href="{% url 'portal:orders' %}?f=due"><span class="o-card-n">{{ counts.to_collect_amount|money }}</span><span class="o-card-t">{% blocktranslate with n=counts.to_collect_count %}To collect · {{ n }}{% endblocktranslate %}</span></a></li>
+    <li><a class="o-card" href="{% url 'portal:deliveries' %}"><span class="o-card-n">{{ counts.deliveries }}</span><span class="o-card-t">{% translate "Deliveries" %}</span></a></li>
+    <li><a class="o-card{% if counts.cancel_requests %} has{% endif %}" href="{% url 'portal:orders' %}?f=cancel_requested"><span class="o-card-n">{{ counts.cancel_requests }}</span><span class="o-card-t">{% translate "Cancel requests" %}</span></a></li>
+    <li><a class="o-card{% if counts.low_stock %} has{% endif %}" href="{% url 'portal:stock_list' %}?show=low"><span class="o-card-n">{{ counts.low_stock }}</span><span class="o-card-t">{% translate "Low stock" %}</span></a></li>
+    <li class="o-card-wide"><a class="o-card" href="{% url 'portal:orders' %}"><span class="o-card-n">{{ counts.sales_amount|money }}</span><span class="o-card-t">{% blocktranslate with n=counts.sales_count %}Today's sales · {{ n }}{% endblocktranslate %}</span></a></li>
+  </ul>
+  {% if is_owner %}
+  <hr class="p-hr">
+  <h2 class="o-sub">{% translate "Owner" %}</h2>
+  <ul class="o-cards" aria-label="{% translate 'Owner' %}">
+    <li><a class="o-card{% if counts.needs_review %} has{% endif %}" href="{% url 'portal:payments_review' %}"><span class="o-card-n">{{ counts.needs_review }}</span><span class="o-card-t">{% translate "Needs review" %}</span></a></li>
+    <li><a class="o-card{% if counts.rate_jumps %} has{% endif %}" href="{% url 'portal:stock_list' %}?show=rate_up"><span class="o-card-n">{{ counts.rate_jumps }}</span><span class="o-card-t">{% translate "Rate jumps (7 days)" %}</span></a></li>
+    <li class="o-card-wide"><div class="o-card o-card-static"><span class="o-card-n">{{ profit|money }}</span><span class="o-card-t">{% translate "Today's profit" %}</span></div></li>
+  </ul>
+  {% endif %}
+  <h2 class="o-sub">{% translate "Latest orders" %}</h2>
+  {% if latest %}
+    {% include "portal/orders/_rows.html" with rows=latest %}
+    <p class="o-more-link"><a class="btn btn-line" href="{% url 'portal:orders' %}">{% translate "All orders" %}</a></p>
+  {% else %}
+    <div class="p-empty"><p class="p-text">{% translate "No orders yet" %}</p></div>
+  {% endif %}
 </div>
 {% endblock %}

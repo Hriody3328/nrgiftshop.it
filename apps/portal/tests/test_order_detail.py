@@ -1,0 +1,147 @@
+"""T31, T37 (sentinel, query budget), T37b: the order detail page for staff and the owner."""
+
+# ruff: noqa: F403, F405
+
+import pytest
+
+from apps.orders import pin
+from apps.orders.models import Order
+from apps.orders.services import lifecycle
+from apps.orders.services.cancel_request import request_cancellation
+from apps.orders.tests.factories import make_order, make_payment
+
+from .orders_fixtures import *
+
+pytestmark = pytest.mark.django_db
+COST = "7.77"
+
+
+def detail(order: Order) -> str:
+    return url_of("order_detail", order)
+
+
+def money_href(order: Order) -> str:
+    return f'href="{url_of("payments_order", order)}"'
+
+
+@pytest.fixture
+def costed(owner, staff, variant):
+    """A delivered order whose frozen line cost is 7.77 (one unit)."""
+    stock_up(owner, variant, 10, cost=COST)
+    order = confirmed_c(owner, staff, variant, qty=1)
+    order = lifecycle.ready(order.pk, actor=staff)
+    lifecycle.collect_and_deliver(
+        order.pk,
+        actor=staff,
+        method="cash",
+        amount=order.total,
+        pin=pin.pin_for(order.pk, order.pin_version),
+    )
+    return Order.objects.get(pk=order.pk)
+
+
+def test_access_and_404(client, staff, customer, stocked, owner):
+    order = new_c(stocked)
+    assert client.get(detail(order)).status_code == 302
+    client.force_login(customer)
+    assert client.get(detail(order)).status_code == 403
+    client.force_login(staff)
+    assert client.get(detail(order)).status_code == 200
+    assert client.get("/portal/orders/NR-2000-999999/").status_code == 404
+    assert client.get("/portal/orders/NR-20-1/").status_code == 404
+
+
+def test_staff_never_sees_cost_profit_or_the_money_panel(staff_client, owner_client, costed):
+    html = staff_client.get(detail(costed)).content.decode()
+    assert COST not in html
+    assert "Profit" not in html and "Cost" not in html
+    assert money_href(costed) not in html
+    assert "payments/orders" not in html.replace("collect", "")  # no money-panel route at all
+    owner_html = owner_client.get(detail(costed)).content.decode()
+    assert COST in owner_html
+    assert money_href(costed) in owner_html
+
+
+def test_headers(staff_client, stocked):
+    response = staff_client.get(detail(new_c(stocked)))
+    assert "no-store" in response["Cache-Control"]
+    assert response["Referrer-Policy"] == "same-origin"
+    html = response.content.decode()
+    assert 'name="referrer" content="same-origin"' in html
+    assert "<script>" not in html and ' style="' not in html
+
+
+def test_sections_and_customer_buttons(staff_client, stocked):
+    order = (
+        confirmed_c_express(None, None, stocked) if False else new_c(stocked, delivery="express")
+    )
+    Order.objects.filter(pk=order.pk).update(phone="+39 333 1234567", addr_phone="+39 333 1234567")
+    html = staff_client.get(detail(order)).content.decode()
+    for text in ("Items", "Money", "Timeline", "tel:+393331234567", "wa.me/393331234567", "maps"):
+        assert text in html
+    assert "Via Roma 1" in html
+
+
+def test_store_order_is_read_only(staff_client):
+    order = make_order(
+        number="NR-2000-000777", channel="store", status="delivered", payment_option=None
+    )
+    html = staff_client.get(detail(order)).content.decode()
+    assert 'name="action"' not in html
+    assert "counter sale" in html.lower()
+
+
+def test_new_c_shows_confirm_in_the_sticky_bar(staff_client, stocked):
+    order = new_c(stocked)
+    html = staff_client.get(detail(order)).content.decode()
+    assert 'class="o-sticky"' in html and 'value="confirm"' in html
+
+
+def test_request_banner_and_q11_warning(staff_client, stocked, staff, owner):
+    order = confirmed_c_express(owner, staff, stocked)
+    request_cancellation(order_id=order.pk, customer=order.user, reason="please")
+    html = staff_client.get(detail(order)).content.decode()
+    assert "The customer asked to cancel" in html and "please" in html
+    assert 'value="approve_cancel"' in html and 'value="decline_cancel"' in html
+    assert "o-sticky-warn" in html  # Q11: Ship is offered while a request is open
+
+
+def test_remove_verified_is_owner_only(staff_client, owner_client, owner, staff, stocked):
+    order = confirmed_c_express(owner, staff, stocked)
+    assert order.user.customer_profile.verified
+    assert "Remove Verified" not in staff_client.get(detail(order)).content.decode()
+    owner_html = owner_client.get(detail(order)).content.decode()
+    assert "Remove Verified" in owner_html
+    assert "/owner/remove-verified/" in owner_html
+
+
+def test_overpaid_banner_and_no_staff_money_buttons(
+    staff_client, owner_client, owner, staff, stocked
+):
+    order = confirmed_c_express(owner, staff, stocked)
+    make_payment(order, method="cash", amount=order.total + 10)
+    html = staff_client.get(detail(order)).content.decode()
+    assert "More money than the order costs" in html
+    for action in ("pay", "collect", "deliver", "ship"):
+        assert f'value="{action}"' not in html
+    assert money_href(order) not in html
+    assert money_href(order) in owner_client.get(detail(order)).content.decode()
+
+
+def test_query_budget(staff_client, owner_client, django_assert_max_num_queries, costed):
+    staff_client.get(detail(costed))
+    owner_client.get(detail(costed))
+    with django_assert_max_num_queries(25):
+        assert staff_client.get(detail(costed)).status_code == 200
+    with django_assert_max_num_queries(25):
+        assert owner_client.get(detail(costed)).status_code == 200
+
+
+def test_owner_detail_does_not_call_owner_order_view(owner_client, costed, monkeypatch):
+    from apps.orders import owner_selectors
+
+    def boom(*a, **k):
+        raise AssertionError("owner_order_view must not run on the detail page")
+
+    monkeypatch.setattr(owner_selectors, "owner_order_view", boom)
+    assert owner_client.get(detail(costed)).status_code == 200

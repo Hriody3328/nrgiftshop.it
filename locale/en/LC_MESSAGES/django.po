@@ -5888,3 +5888,773 @@ msgstr ""
 #: apps/storefront/views/checkout.py
 msgid "Your order was placed, but the address was not saved to your account."
 msgstr ""
+
+msgid "The order changed since you opened it."
+msgstr ""
+
+msgid "No such customer."
+msgstr ""
+
+msgid "This was already done."
+msgstr ""
+
+msgid "This refund reason does not fit the order as it is now."
+msgstr ""
+
+msgid "A correction cannot be more than the overpaid part."
+msgstr ""
+
+msgid "This sale key is not valid."
+msgstr ""
+
+msgid "Choose an active customer account."
+msgstr ""
+
+msgid "The price changed. Check the new total."
+msgstr ""
+
+msgid "Choose a carrier."
+msgstr ""
+
+msgid "Enter a tracking number of 4 to 40 letters, digits or dashes."
+msgstr ""
+
+msgid "This order already has a shipment."
+msgstr ""
+
+msgid "This order cannot be shipped now."
+msgstr ""
+
+msgid "The tracking number cannot be changed now."
+msgstr ""
+
+msgid "A standard order needs a carrier and a tracking number to ship."
+msgstr ""
+
+msgid "Shipment"
+msgstr ""
+
+msgid "Tracking number"
+msgstr ""
+
+msgid "Track your parcel"
+msgstr ""
+
+msgid "Your order is out for delivery today."
+msgstr ""
+
+msgid "Cancellation request declined"
+msgstr ""
+
+msgid "The order stays as it is."
+msgstr ""
+
+#, python-format
+msgid "%(n)s pcs"
+msgstr ""
+
+msgid "A payment is being processed. Money actions are paused for a moment."
+msgstr ""
+
+msgid "Abort cancel"
+msgstr ""
+
+msgid "Abort the cancel"
+msgstr ""
+
+msgid "All orders"
+msgstr ""
+
+msgid "Any"
+msgstr ""
+
+msgid "Approve and cancel"
+msgstr ""
+
+msgid "Approve cancel request"
+msgstr ""
+
+msgid "Approve the cancel request"
+msgstr ""
+
+msgid "Call"
+msgstr ""
+
+msgid "Cancel aborted"
+msgstr ""
+
+msgid "Cancel order"
+msgstr ""
+
+msgid "Cancel request"
+msgstr ""
+
+msgid "Cancel request approved"
+msgstr ""
+
+msgid "Cancel request declined"
+msgstr ""
+
+msgid "Cancel request declined. The customer was told."
+msgstr ""
+
+msgid "Cancel requested"
+msgstr ""
+
+msgid "Cancel requests"
+msgstr ""
+
+msgid "Cancel this order"
+msgstr ""
+
+msgid "Cancelled at the customer's request"
+msgstr ""
+
+msgid "Change tracking number"
+msgstr ""
+
+msgid "Channel"
+msgstr ""
+
+msgid "Check the form."
+msgstr ""
+
+msgid "Choose a carrier"
+msgstr ""
+
+msgid "Choose what happens to the money the customer already paid."
+msgstr ""
+
+#, python-format
+msgid "Collect %(a)s"
+msgstr ""
+
+#, python-format
+msgid "Collect %(a)s & deliver"
+msgstr ""
+
+#, python-format
+msgid "Collect %(amount)s & deliver"
+msgstr ""
+
+msgid "Collect & deliver"
+msgstr ""
+
+msgid "Confirm"
+msgstr ""
+
+msgid "Confirmed automatically"
+msgstr ""
+
+msgid "Cost"
+msgstr ""
+
+msgid "Cost and profit are fixed when the order is delivered."
+msgstr ""
+
+msgid "Counter"
+msgstr ""
+
+msgid "Counter sales"
+msgstr ""
+
+msgid "Coupon"
+msgstr ""
+
+msgid "Credit recorded"
+msgstr ""
+
+msgid "Customer asked to cancel"
+msgstr ""
+
+msgid "Decline cancel request"
+msgstr ""
+
+msgid "Deliver"
+msgstr ""
+
+msgid "Deliveries"
+msgstr ""
+
+msgid "Delivery refusal recorded."
+msgstr ""
+
+msgid "Due"
+msgstr ""
+
+#, python-format
+msgid "Due %(a)s"
+msgstr ""
+
+msgid "Flagged for review"
+msgstr ""
+
+msgid "Gift note"
+msgstr ""
+
+msgid "How was it paid?"
+msgstr ""
+
+msgid "Keep the money"
+msgstr ""
+
+msgid "Latest orders"
+msgstr ""
+
+msgid "Linked to an account"
+msgstr ""
+
+msgid "Low stock"
+msgstr ""
+
+msgid "Main action"
+msgstr ""
+
+msgid "Map"
+msgstr ""
+
+msgid "Money"
+msgstr ""
+
+msgid ""
+"Money was paid on this order. It goes to Cancelling until the money is "
+"refunded in the money panel."
+msgstr ""
+
+msgid ""
+"Money was paid on this order. Only the owner can approve a cancel with money"
+" paid."
+msgstr ""
+
+msgid "Money was paid. You will be asked for your password."
+msgstr ""
+
+msgid "More money than the order costs"
+msgstr ""
+
+msgid "New orders will show up in this list."
+msgstr ""
+
+msgid "Next step"
+msgstr ""
+
+msgid "No orders here"
+msgstr ""
+
+msgid "No orders yet"
+msgstr ""
+
+msgid "Non-fiscal document"
+msgstr ""
+
+msgid "Note (optional, only you see it)"
+msgstr ""
+
+msgid "Nothing waiting"
+msgstr ""
+
+msgid "Nothing yet."
+msgstr ""
+
+msgid "Number, name, email or phone"
+msgstr ""
+
+msgid "Online orders"
+msgstr ""
+
+msgid "Open the money panel"
+msgstr ""
+
+msgid "Open tracking"
+msgstr ""
+
+msgid "Order cancelled."
+msgstr ""
+
+msgid "Order confirmed."
+msgstr ""
+
+msgid "Order delivered."
+msgstr ""
+
+msgid "Order rejected."
+msgstr ""
+
+msgid "Order shipped. The customer got the tracking link."
+msgstr ""
+
+msgid "Order status"
+msgstr ""
+
+msgid "Out for delivery"
+msgstr ""
+
+msgid "Out for delivery with our own staff."
+msgstr ""
+
+msgid "Overpaid"
+msgstr ""
+
+msgid "Packing slip"
+msgstr ""
+
+#, python-format
+msgid "Packing slip %(n)s"
+msgstr ""
+
+msgid "Pay now"
+msgstr ""
+
+msgid "Payment QR shown"
+msgstr ""
+
+msgid "Payment collected and order delivered."
+msgstr ""
+
+msgid "Payment due"
+msgstr ""
+
+msgid "Payment link used"
+msgstr ""
+
+msgid "Payment recorded"
+msgstr ""
+
+msgid "Payment recorded."
+msgstr ""
+
+msgid "Payment reversed"
+msgstr ""
+
+msgid "Pickup PIN"
+msgstr ""
+
+msgid "Pickup PIN reset"
+msgstr ""
+
+msgid "Pickup PIN reset."
+msgstr ""
+
+msgid "Print"
+msgstr ""
+
+msgid "Rate jumps (7 days)"
+msgstr ""
+
+msgid "Reason for declining"
+msgstr ""
+
+#, python-format
+msgid "Receipt %(n)s"
+msgstr ""
+
+msgid "Record refusal"
+msgstr ""
+
+msgid "Reference (card or transfer)"
+msgstr ""
+
+msgid "Refund it later"
+msgstr ""
+
+msgid "Refund recorded"
+msgstr ""
+
+msgid "Reject"
+msgstr ""
+
+msgid "Reject order"
+msgstr ""
+
+msgid "Remove Verified"
+msgstr ""
+
+msgid "Reset PIN"
+msgstr ""
+
+msgid "Reset pickup PIN"
+msgstr ""
+
+msgid "Review"
+msgstr ""
+
+msgid "Review cleared"
+msgstr ""
+
+msgid "Search orders"
+msgstr ""
+
+msgid "Settled"
+msgstr ""
+
+msgid "Ship"
+msgstr ""
+
+msgid "Shipping cost to the shop"
+msgstr ""
+
+msgid "Shipping, ready and delivery are blocked until the owner clears it."
+msgstr ""
+
+msgid "Show only"
+msgstr ""
+
+#, python-format
+msgid "Still to pay: %(a)s"
+msgstr ""
+
+msgid "Store pickup"
+msgstr ""
+
+msgid "Store pickup: no address."
+msgstr ""
+
+msgid "Switch to pay-later"
+msgstr ""
+
+msgid "Switched to pay-later"
+msgstr ""
+
+msgid "The cancel was aborted."
+msgstr ""
+
+msgid "The customer asked to cancel"
+msgstr ""
+
+msgid "The customer asked to cancel this order."
+msgstr ""
+
+msgid ""
+"The customer loses the Verified badge and cannot pay later until it is given"
+" again."
+msgstr ""
+
+msgid "The customer was not Verified."
+msgstr ""
+
+msgid ""
+"The customer will pay on delivery or pickup instead of online. Open payment "
+"attempts are cancelled."
+msgstr ""
+
+msgid "The old PIN stops working and the wrong-PIN count starts again."
+msgstr ""
+
+msgid "The order goes back to where it was before the cancel started."
+msgstr ""
+
+msgid "The order is cancelling. The owner refunds the money to finish it."
+msgstr ""
+
+msgid "The order is now pay-later."
+msgstr ""
+
+msgid "The order is out for delivery."
+msgstr ""
+
+msgid "The order is ready for pickup. The customer got the PIN by email."
+msgstr ""
+
+msgid ""
+"The owner must correct this (refund or reversal) before the order can go on."
+msgstr ""
+
+msgid "This document is not a fiscal receipt."
+msgstr ""
+
+msgid ""
+"This is a counter sale. It is already paid and delivered, so it is read-"
+"only."
+msgstr ""
+
+msgid "This is not possible now."
+msgstr ""
+
+msgid "Timeline"
+msgstr ""
+
+#, python-format
+msgid "To collect · %(n)s"
+msgstr ""
+
+msgid "To confirm"
+msgstr ""
+
+msgid "To prepare"
+msgstr ""
+
+msgid "Today"
+msgstr ""
+
+msgid "Today's profit"
+msgstr ""
+
+#, python-format
+msgid "Today's sales · %(n)s"
+msgstr ""
+
+msgid "Too many wrong pickup PINs. The owner must reset the PIN."
+msgstr ""
+
+#, python-format
+msgid "Total %(t)s · paid %(p)s"
+msgstr ""
+
+msgid "Tracking number changed. The customer got a new email."
+msgstr ""
+
+msgid "Tracking number replaced"
+msgstr ""
+
+msgid "VAT"
+msgstr ""
+
+msgid "Verified was removed."
+msgstr ""
+
+msgid "Waiting for payment"
+msgstr ""
+
+msgid "What happens to the money paid?"
+msgstr ""
+
+msgid "Wrong pickup PIN"
+msgstr ""
+
+msgid "Choose at least one order."
+msgstr ""
+
+#, python-format
+msgid "%(done)d done, %(refused)d refused."
+msgstr ""
+
+msgid "This item cannot be sold."
+msgstr ""
+
+msgid "Enter a quantity from 1 to 999."
+msgstr ""
+
+msgid "This item is in the ticket twice."
+msgstr ""
+
+msgid "Not enough stock."
+msgstr ""
+
+msgid "There are too many units in this sale."
+msgstr ""
+
+msgid "Add at least one item."
+msgstr ""
+
+msgid "The ticket is not valid. Remove the item and add it again."
+msgstr ""
+
+msgid "Unknown item"
+msgstr ""
+
+msgid "The price changed. Check the new total, then complete the sale."
+msgstr ""
+
+msgid "Not enough stock. Check the quantities."
+msgstr ""
+
+#, python-format
+msgid "Not enough stock: only %(n)d left of %(name)s."
+msgstr ""
+
+msgid "Payment method"
+msgstr ""
+
+msgid "Reference"
+msgstr ""
+
+msgid "The credit was recorded."
+msgstr ""
+
+msgid "The refund was recorded."
+msgstr ""
+
+msgid "The payment was reversed."
+msgstr ""
+
+msgid "The order changed. Reopen the page and check the amounts."
+msgstr ""
+
+msgid "Late refund (order closed)"
+msgstr ""
+
+msgid "Corrections"
+msgstr ""
+
+msgid "Corrections (cash, card, bank)"
+msgstr ""
+
+msgid "Credit"
+msgstr ""
+
+#, python-format
+msgid "Lowers what the customer still has to pay. Balance now: %(b)s."
+msgstr ""
+
+msgid "Record credit"
+msgstr ""
+
+msgid "Refund cash / card / bank"
+msgstr ""
+
+#, python-format
+msgid "paid %(a)s, left %(r)s"
+msgstr ""
+
+msgid "Why"
+msgstr ""
+
+msgid "No manual refund fits this order now."
+msgstr ""
+
+msgid "Reverse a payment"
+msgstr ""
+
+msgid "Reverse"
+msgstr ""
+
+msgid "Deliver now"
+msgstr ""
+
+msgid "Open route in Maps"
+msgstr ""
+
+#, python-format
+msgid "Out for delivery (%(n)s)"
+msgstr ""
+
+msgid "No deliveries today"
+msgstr ""
+
+msgid "Express orders you confirm will show up here."
+msgstr ""
+
+#, python-format
+msgid "Select %(n)s"
+msgstr ""
+
+msgid "To take out"
+msgstr ""
+
+msgid "Overpaid: ask the owner"
+msgstr ""
+
+msgid "Reference (card / bank)"
+msgstr ""
+
+msgid "Refused"
+msgstr ""
+
+msgid "Search orders with a balance"
+msgstr ""
+
+msgid "No confirmed, shipped or ready order with a balance matches."
+msgstr ""
+
+msgid "Nothing to collect"
+msgstr ""
+
+msgid "No order has a balance to pay right now."
+msgstr ""
+
+msgid "Add items"
+msgstr ""
+
+msgid "Product name or SKU"
+msgstr ""
+
+msgid "Customer (optional)"
+msgstr ""
+
+msgid "Email, phone or name"
+msgstr ""
+
+msgid "Complete sale"
+msgstr ""
+
+msgid "Remove customer"
+msgstr ""
+
+#, python-format
+msgid "%(n)s in stock"
+msgstr ""
+
+msgid "One less"
+msgstr ""
+
+msgid "One more"
+msgstr ""
+
+#, python-format
+msgid "Offers save %(a)s"
+msgstr ""
+
+msgid "The ticket is empty. Search a product above and tap it to add."
+msgstr ""
+
+msgid "Out of stock"
+msgstr ""
+
+msgid "No product matches."
+msgstr ""
+
+msgid "No customer matches."
+msgstr ""
+
+msgid "Sale done"
+msgstr ""
+
+msgid "New sale"
+msgstr ""
+
+msgid "This form is too old. Reopen the page and try again."
+msgstr ""
+
+msgid "Linking a customer needs your password. Link it again."
+msgstr ""
+
+msgid "Link a customer (asks your password)"
+msgstr ""
+
+#, python-format
+msgid "%(n)s: the customer asked to cancel."
+msgstr ""
+
+msgid ""
+"The customer asked to cancel this order. Ask the owner before taking it out."
+msgstr ""
+
+#, python-format
+msgid "This sale was already completed as %(n)s."
+msgstr ""
+
+msgid "Activity"
+msgstr ""
+
+msgid "PayPal payment"
+msgstr ""
+
+msgid "PayPal payment reversed"
+msgstr ""
+
+msgid "PayPal payment reinstated"
+msgstr ""
+
+msgid "PayPal refund classified"
+msgstr ""
+
+msgid "Nothing changed: this tracking number is already set."
+msgstr ""
+
+#, python-format
+msgid "%(n)s: %(why)s"
+msgstr ""
+
+#, python-format
+msgid "Paid by %(m)s"
+msgstr ""

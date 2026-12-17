@@ -19,6 +19,7 @@ from django.utils.translation import gettext_noop
 from apps.shop import selectors as shop_selectors
 
 from . import hooks
+from .emails import portal_order_url
 from .errors import Msg, Overpaid, TransitionRefused
 from .models import Order, OrderCredit, OrderEvent, OrderStatus, Payment
 from .selectors import balance
@@ -285,6 +286,7 @@ def receive_deposit(order: Order) -> bool:
         f"order-{order.pk}-deposit",
         "Order waiting for confirmation",
         f"Order {order.number}: the deposit arrived. Please confirm it.",
+        url=portal_order_url(order),
     )
     return True
 

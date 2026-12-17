@@ -1,0 +1,1 @@
+{% load shop_format %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Rimborso emesso per l'ordine {{ number }}{% else %}Refund issued for order {{ number }}{% endif %}{% endautoescape %}

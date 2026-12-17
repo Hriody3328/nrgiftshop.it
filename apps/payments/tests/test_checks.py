@@ -123,7 +123,9 @@ def test_t43_go_live_gaps_follow_the_check(settings):
     assert "PayPal mode is not live" not in order_checks.go_live_gaps()
     settings.PAYPAL_MODE = "sandbox"
     assert not any("staff_summary" in g for g in gaps)  # the tick is registered
-    assert any("plan-008" in g for g in gaps)  # stays
+    assert not any(
+        "plan-008" in g and "fulfilment privacy" not in g for g in gaps
+    )  # plan-008 Build A replaced the stubs (T13)
     settings.PAYPAL_CLIENT_ID = "another-id"  # any key change invalidates the check
     assert any("paypal_check" in g for g in order_checks.go_live_gaps())
     settings.PAYPAL_CLIENT_ID = "test-client-id"

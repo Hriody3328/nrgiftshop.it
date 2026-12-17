@@ -1,0 +1,11 @@
+{% load i18n %}
+{% if shipment or order.delivery_method == "express" and status_raw == "shipped" %}
+<section class="o-sec o-box o-s-shipment" id="shipment" aria-label="{% translate 'Shipment' %}">
+  <h2>{% translate "Shipment" %}</h2>
+  {% if shipment %}
+  <p class="o-strong">{{ shipment.carrier_name }}</p>
+  <p class="o-small">{{ shipment.tracking_number }}</p>
+  {% if shipment.tracking_url %}<a class="btn btn-line" href="{{ shipment.tracking_url }}" target="_blank" rel="noopener noreferrer">{% translate "Open tracking" %}</a>{% endif %}
+  {% else %}<p class="o-small">{% translate "Out for delivery with our own staff." %}</p>{% endif %}
+</section>
+{% endif %}

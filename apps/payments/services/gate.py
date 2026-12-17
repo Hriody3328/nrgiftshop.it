@@ -21,6 +21,7 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils.translation import gettext_noop
 
+from apps.orders.emails import portal_order_url
 from apps.orders.errors import Msg, PaymentRefused, ValidationFailed
 from apps.orders.models import Order, OrderCredit, OrderStatus, Payment, PaymentKind
 from apps.orders.selectors import balance
@@ -557,6 +558,7 @@ def record_refund(refund_attempt: RefundAttempt | int, refund: PayPalRefund) -> 
                 f"paypal-refund-failed-{att.pk}",
                 "PayPal refund failed",
                 f"Order {order.number}: a refund of {att.amount} EUR failed at PayPal.",
+                portal_order_url(order),
             )
             return Outcome(Verdict.FAILED, order_id=order_id, reason=refund.status)
         reasons = _refund_misfit(order, att.capture, refund, reason=att.reason)

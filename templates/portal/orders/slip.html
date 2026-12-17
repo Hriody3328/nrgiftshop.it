@@ -1,0 +1,36 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% blocktranslate with n=order.number %}Packing slip {{ n }}{% endblocktranslate %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><script src="{% static 'portal/js/print.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="o-page o-print">
+  <div class="o-print-bar no-print">
+    <a class="btn btn-line" href="{{ back_url }}">‹ {% translate "Back to the order" %}</a>
+    <button class="btn btn-primary" type="button" data-print>{% translate "Print" %}</button>
+  </div>
+  <article class="o-paper">
+    <h1 class="o-paper-h">{% translate "Packing slip" %} {{ order.number }}</h1>
+    <p class="o-small">{{ order.created_at|date:"j M Y, H:i" }} · {{ delivery_label }}</p>
+    <div class="o-paper-to">
+      <strong>{{ customer.name }}</strong>
+      {% for line in customer.address %}<span>{{ line }}</span>{% endfor %}
+      {% if customer.phone %}<span>{{ customer.phone }}</span>{% endif %}
+      {% if customer.notes %}<span>{{ customer.notes }}</span>{% endif %}
+    </div>
+    <table class="o-paper-table">
+      <thead><tr><th scope="col">{% translate "Item" %}</th><th scope="col">{% translate "SKU" %}</th><th scope="col" class="num">{% translate "Qty" %}</th></tr></thead>
+      <tbody>
+        {% for l in lines %}
+        <tr>
+          <td><strong>{{ l.name }}</strong>{% if l.variant %}<br><span class="o-small">{{ l.variant }}</span>{% endif %}
+            {% if l.gift_wrap %}<br><span class="o-flag">{% translate "Gift wrap" %}</span>{% endif %}
+            {% if l.gift_note %}<div class="o-gift-box"><span class="o-small">{% translate "Gift note" %}</span><p>{{ l.gift_note }}</p></div>{% endif %}</td>
+          <td class="o-small">{{ l.sku }}</td>
+          <td class="num"><strong>{{ l.qty }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </article>
+</div>
+{% endblock %}

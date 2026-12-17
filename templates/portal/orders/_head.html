@@ -1,0 +1,23 @@
+{% load i18n shop_format %}
+<section class="o-card-head" aria-label="{% translate 'Order' %}">
+  <div class="o-head-top">
+    <a class="p-back btn btn-line" href="{{ list_url }}">‹ {% translate "Orders" %}</a>
+    <div class="o-head-links">
+      <a class="btn btn-line" href="{{ slip_url }}">{% translate "Packing slip" %}</a>
+      <a class="btn btn-line" href="{{ receipt_url }}">{% translate "Receipt" %}</a>
+    </div>
+  </div>
+  <h1 class="p-h1 o-title">{{ number }}</h1>
+  <p class="o-pills">
+    <span class="p-pill {{ status_class }}">{{ status_label }}</span>
+    <span class="p-pill {{ badge.kind }}">{% if badge.due %}{% blocktranslate with a=badge.amount|money %}Due {{ a }}{% endblocktranslate %}{% else %}{{ badge.label }}{% endif %}</span>
+    {% if store %}<span class="p-pill off">{% translate "Counter sale" %}</span>{% endif %}
+    {% if verified %}<span class="p-pill">{% translate "Verified" %}</span>{% endif %}
+  </p>
+  <p class="o-meta">
+    {% if delivery_label %}<span>{{ delivery_label }}</span>{% endif %}
+    {% if option_label %}<span>{{ option_label }}</span>{% endif %}
+    <span>{{ created_at|date:"j M Y, H:i" }}</span>
+    <span class="o-total-big">{{ order.total|money }}</span>
+  </p>
+</section>

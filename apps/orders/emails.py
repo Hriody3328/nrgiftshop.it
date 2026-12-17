@@ -18,7 +18,7 @@ from apps.notify import selectors as notify_selectors
 from apps.notify.models import Channel
 from apps.notify.services import notify
 
-from . import pin
+from . import hooks, pin
 from .models import Order, OrderEvent, OrderLine, PaymentOption
 
 GUEST_PLACED_CAP = 3  # order_placed mails per email per 24 h for guest orders
@@ -49,6 +49,12 @@ def account_url(language: str) -> str:
         return _absolute("account", language)
     except NoReverseMatch:
         return settings.SITE_URL.rstrip("/") + "/"
+
+
+def portal_order_url(order: Order) -> str:
+    """The staff portal page of an order, for alerts. A string only: `orders` never imports the
+    portal, so the path is written out here."""
+    return f"{settings.SITE_URL.rstrip('/')}/portal/orders/{order.number}/"
 
 
 def _tracking_url(order: Order, raw_token: str) -> str:
@@ -98,6 +104,14 @@ def _queue(order: Order, template: str, context: dict[str, Any], dedupe_key: str
     )
 
 
+def queue_customer_mail(
+    order: Order, template: str, context: dict[str, Any], dedupe_key: str
+) -> None:
+    """Queue one customer mail (a no-op for an erased or empty address). Public so other apps
+    (fulfilment) queue through the same path as the lifecycle mails."""
+    _queue(order, template, context, dedupe_key)
+
+
 def order_placed(
     order: Order, raw_token: str, *, dedupe_key: str | None = None, cap: bool = True
 ) -> None:
@@ -136,6 +150,7 @@ def new_order_alert(order: Order) -> None:
         "option": order.payment_option,
         "delivery": order.delivery_method,
         "items": sum(ln.qty for ln in OrderLine.objects.filter(order_id=order.pk)),
+        "url": portal_order_url(order),
     }
     for user in User.objects.filter(role__in=[Role.OWNER, Role.STAFF], is_active=True):
         notify(
@@ -145,6 +160,14 @@ def new_order_alert(order: Order) -> None:
             context=context,
             dedupe_key=f"order-{order.pk}-alert-{user.pk}",
         )
+
+
+def cancel_declined(order: Order) -> None:
+    """The neutral "your order goes ahead" mail after staff declined a cancel request. It never
+    carries the staff text (that stays on the timeline)."""
+    _queue(
+        order, "order_cancel_declined", _base_context(order), f"order-{order.pk}-cancel-declined"
+    )
 
 
 def _told(order: Order) -> bool:
@@ -176,6 +199,7 @@ def on_event(order: Order, event: OrderEvent) -> None:
             **_base_context(order),
             "url": _tracking_url(order, raw),
             "lines": _lines(order, gift_notes=True),
+            **hooks.fire_mail_extras(order, event),
         }
         _queue(order, "order_confirmed", context, f"order-{order.pk}-{kind}-{event.pk}")
         new_order_alert(order)
@@ -186,10 +210,12 @@ def on_event(order: Order, event: OrderEvent) -> None:
         return
     if kind == "cancel_requested":
         # customer-initiated, so it is answered even when `_told` would keep the order silent (R12)
-        _queue(order, "order_cancel_requested", _base_context(order), f"order-{order.pk}-{kind}")
+        context = {**_base_context(order), **hooks.fire_mail_extras(order, event)}
+        _queue(order, "order_cancel_requested", context, f"order-{order.pk}-{kind}")
         return
     template = LIFECYCLE_TEMPLATES.get(kind)
-    if template is None or not _told(order):
+    asked = kind == "cancelled" and order.cancel_requested_at is not None
+    if template is None or not (asked or _told(order)):
         return
     context = _base_context(order)
     if kind == "confirmed":
@@ -200,4 +226,5 @@ def on_event(order: Order, event: OrderEvent) -> None:
             pin.pin_for(order.pk, order.pin_version) if order.delivery_method == "pickup" else ""
         )
         key = f"order-{order.pk}-{kind}-{order.pin_version}"
+    context.update(hooks.fire_mail_extras(order, event))
     _queue(order, template, context, key)

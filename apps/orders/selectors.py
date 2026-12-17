@@ -10,7 +10,19 @@ from decimal import Decimal
 from typing import Any
 
 from django.conf import settings
-from django.db.models import Case, DecimalField, F, Q, Sum, Value, When
+from django.db.models import (
+    Case,
+    DecimalField,
+    F,
+    OuterRef,
+    Q,
+    QuerySet,
+    Subquery,
+    Sum,
+    Value,
+    When,
+)
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from apps.catalogue.models import Variant
@@ -118,12 +130,26 @@ class Balance:
         return "partial" if self.paid > 0 else "unpaid"
 
 
-_SIGNED = Case(
+SIGNED_AMOUNT = Case(
     When(kind__in=["payment", "reinstatement"], then=F("amount")),
     When(kind__in=["refund", "reversal"], then=-F("amount")),
     default=Value(ZERO),
     output_field=DecimalField(max_digits=12, decimal_places=2),
 )
+_SIGNED = SIGNED_AMOUNT  # old private name, kept for compatibility
+
+
+def latest_flag_event_id(order: Order | int) -> int:
+    """The id of the newest `review_flagged` event (0: none). One per flag, so it tells two flags
+    of the same code apart (the clear-review guard)."""
+    order_id = order if isinstance(order, int) else order.pk
+    found = (
+        OrderEvent.objects.filter(order_id=order_id, type="review_flagged")
+        .order_by("-pk")
+        .values_list("pk", flat=True)
+        .first()
+    )
+    return found or 0
 
 
 def balance(order: Order) -> Balance:
@@ -138,6 +164,94 @@ def balance(order: Order) -> Balance:
         credits=credits or ZERO,
         paid=sums["paid"] or ZERO,
         paypal_net=sums["paypal"] or ZERO,
+    )
+
+
+_MONEY = DecimalField(max_digits=12, decimal_places=2)
+
+
+def annotate_balance(qs: "QuerySet[Order]") -> "QuerySet[Order]":
+    """Add `paid_sum`, `credit_sum` and `balance_due` to every order of `qs` in the same query
+    (two correlated subqueries, no join, so no row duplication). Same sign rules as `balance()`:
+    `paid_sum` = payments + reinstatements - refunds - reversals (all methods), `credit_sum` =
+    credits, `balance_due` = total - credit_sum - paid_sum (negative = overpaid)."""
+    paid = (
+        Payment.objects.filter(order_id=OuterRef("pk"))
+        .order_by()
+        .values("order_id")
+        .annotate(s=Sum(SIGNED_AMOUNT))
+        .values("s")
+    )
+    credit = (
+        OrderCredit.objects.filter(order_id=OuterRef("pk"))
+        .order_by()
+        .values("order_id")
+        .annotate(s=Sum("amount"))
+        .values("s")
+    )
+    return qs.annotate(
+        paid_sum=Coalesce(Subquery(paid, output_field=_MONEY), Value(ZERO), output_field=_MONEY),
+        credit_sum=Coalesce(
+            Subquery(credit, output_field=_MONEY), Value(ZERO), output_field=_MONEY
+        ),
+    ).annotate(balance_due=F("total") - F("credit_sum") - F("paid_sum"))
+
+
+def balances(orders: Iterable[Order]) -> dict[int, Balance]:
+    """`balance()` for many orders in two queries (payments, credits). Keys are order ids; an
+    order without rows gets zeros. Not locked: for display, never for a write decision."""
+    by_id = {o.pk: o for o in orders}
+    if not by_id:
+        return {}
+    paid: dict[int, Decimal] = {}
+    paypal: dict[int, Decimal] = {}
+    rows = (
+        Payment.objects.filter(order_id__in=by_id)
+        .order_by()
+        .values("order_id")
+        .annotate(paid=Sum(SIGNED_AMOUNT), paypal=Sum(SIGNED_AMOUNT, filter=Q(method="paypal")))
+    )
+    for r in rows:
+        paid[r["order_id"]] = r["paid"] or ZERO
+        paypal[r["order_id"]] = r["paypal"] or ZERO
+    credits = {
+        r["order_id"]: r["s"]
+        for r in OrderCredit.objects.filter(order_id__in=by_id)
+        .order_by()
+        .values("order_id")
+        .annotate(s=Sum("amount"))
+    }
+    return {
+        pk: Balance(
+            total=o.total,
+            credits=credits.get(pk, ZERO),
+            paid=paid.get(pk, ZERO),
+            paypal_net=paypal.get(pk, ZERO),
+        )
+        for pk, o in by_id.items()
+    }
+
+
+# --- the one definition of an open cancel request (plan-008 R4) ----------------------------
+CANCEL_OPEN_STATUSES = (OrderStatus.NEW, OrderStatus.CONFIRMED)
+
+
+def open_cancel_request_q() -> Q:
+    """Requested AND not closed AND still New or Confirmed. A request on an order that left those
+    statuses (shipped, expired, ...) is not open even though its columns were never written."""
+    return Q(
+        cancel_requested_at__isnull=False,
+        cancel_request_closed_at__isnull=True,
+        status__in=CANCEL_OPEN_STATUSES,
+    )
+
+
+def cancel_request_is_open(order: Order) -> bool:
+    """Python twin of `open_cancel_request_q()` for one loaded order."""
+    return (
+        order.cancel_requested_at is not None
+        and order.cancel_request_closed_at is None
+        and order.status in CANCEL_OPEN_STATUSES
     )
 
 
@@ -204,6 +318,7 @@ CUSTOMER_EVENTS = frozenset(
         "delivery_refused",
         "deposit_received",
         "cancel_requested",
+        "cancel_request_declined",
     }
 )
 

@@ -23,6 +23,7 @@ from apps.portal.tests.test_payments_portal import (
     cancelling,
     collect_url,
     money_url,
+    reauth,
 )
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("shop_ready")]
@@ -38,6 +39,7 @@ def italian(owner, staff):
 def test_money_panel_is_in_italian(client, owner, stocked):
     order, _capture = cancelling(stocked, owner)
     client.force_login(owner)
+    reauth(client)
     html = client.get(money_url(order)).content.decode()
     assert "Registro" in html and "Tentativi di pagamento PayPal" in html
     assert "Rimborsa tramite PayPal" in html
@@ -58,6 +60,7 @@ def test_review_flag_text_is_in_italian(client, owner, stocked):
     order, _capture = cancelling(stocked, owner)
     Order.objects.filter(pk=order.pk).update(needs_review=True, review_reason="dashboard_refund")
     client.force_login(owner)
+    reauth(client)
     html = client.get(money_url(order)).content.decode()
     assert "Questo ordine richiede una verifica" in html
     assert "Un rimborso è stato fatto nella dashboard PayPal" in html

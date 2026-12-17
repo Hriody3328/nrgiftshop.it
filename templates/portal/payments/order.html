@@ -1,7 +1,7 @@
 {% extends "portal/base.html" %}
 {% load i18n static shop_format portal_tags %}
 {% block title %}{% blocktranslate with n=order.number %}Money of {{ n }}{% endblocktranslate %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/payments.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/payments.css' %}"><link rel="stylesheet" href="{% static 'portal/css/sales.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
 <div class="pm-page">
   <div class="p-head">
@@ -18,7 +18,9 @@
     {% if panel.unclassified %}<p class="pm-hint">{% translate "Classifying a PayPal dashboard refund does not clear this flag: use Clear once you have checked everything." %}</p>{% endif %}
     <form class="pm-form" method="post" action="{% url 'portal:payments_order' number=order.number %}">
       {% csrf_token %}
+      <input type="hidden" name="issued" value="{{ issued }}">
       <input type="hidden" name="action" value="clear">
+      <input type="hidden" name="expected_flag_event_id" value="{{ flag_event_id }}">
       <label>{% translate "Reason for clearing" %}
         <input type="text" name="reason" maxlength="300" required autocomplete="off"></label>
       <button class="btn btn-primary" type="submit">{% translate "Clear" %}</button>
@@ -33,6 +35,7 @@
     {% for a in panel.unknown_refunds %}
     <form class="pm-form pm-inline-2" method="post" action="{% url 'portal:payments_order' number=order.number %}">
       {% csrf_token %}
+      <input type="hidden" name="issued" value="{{ issued }}">
       <input type="hidden" name="action" value="release_unknown">
       <input type="hidden" name="refund_attempt" value="{{ a.pk }}">
       <p><strong>{{ a.amount|money }}</strong> · {{ a.reason|pay_label:"refund_reason" }} · {{ a.created_at|date:"SHORT_DATETIME_FORMAT" }}{% if a.error_text %} · {{ a.error_text }}{% endif %}</p>
@@ -74,6 +77,83 @@
     {% else %}<p class="pm-empty">{% translate "No money rows yet." %}</p>{% endif %}
   </section>
 
+  {% if panel.can_credit or manual_forms %}
+  <section class="pm-box" aria-label="{% translate 'Corrections' %}">
+    <h2>{% translate "Corrections (cash, card, bank)" %}</h2>
+    {% if panel.can_credit %}
+    <details class="pm-more">
+      <summary>{% translate "Credit" %}</summary>
+      <form class="pm-form" method="post" action="{% url 'portal:payments_order' number=order.number %}">
+        {% csrf_token %}
+      <input type="hidden" name="issued" value="{{ issued }}">
+        <input type="hidden" name="action" value="credit">
+        <input type="hidden" name="expected_balance" value="{{ panel.balance.balance|floatformat:"2u" }}">
+        <input type="hidden" name="expected_paid" value="{{ panel.balance.paid|floatformat:"2u" }}">
+        <input type="hidden" name="form_key" value="{{ credit_key }}">
+        <p class="pm-hint">{% blocktranslate with b=panel.balance.balance|money %}Lowers what the customer still has to pay. Balance now: {{ b }}.{% endblocktranslate %}</p>
+        <label>{% translate "Amount (EUR)" %}
+          <input type="text" name="amount" inputmode="decimal" autocomplete="off" required></label>
+        <label>{% translate "Reason" %}
+          <input type="text" name="reason" maxlength="300" autocomplete="off" required></label>
+        <button class="btn btn-primary" type="submit">{% translate "Record credit" %}</button>
+      </form>
+    </details>
+    {% endif %}
+    {% if manual_forms and manual_codes %}
+    <details class="pm-more">
+      <summary>{% translate "Refund cash / card / bank" %}</summary>
+      {% for m in manual_forms %}
+      <form class="pm-form pm-formrow" method="post" action="{% url 'portal:payments_order' number=order.number %}">
+        {% csrf_token %}
+      <input type="hidden" name="issued" value="{{ issued }}">
+        <input type="hidden" name="action" value="manual_refund">
+        <input type="hidden" name="payment" value="{{ m.row.payment.pk }}">
+        <input type="hidden" name="expected_balance" value="{{ panel.balance.balance|floatformat:"2u" }}">
+        <input type="hidden" name="expected_paid" value="{{ panel.balance.paid|floatformat:"2u" }}">
+        <input type="hidden" name="expected_row_left" value="{{ m.row.row_left|floatformat:"2u" }}">
+        <input type="hidden" name="form_key" value="{{ m.refund_key }}">
+        <p class="pm-sub">{{ m.row.payment.method|pay_label:"method" }} · {% blocktranslate with a=m.row.payment.amount|money r=m.row.row_left|money %}paid {{ a }}, left {{ r }}{% endblocktranslate %}{% if m.row.payment.reference %} · <span class="pm-mono">{{ m.row.payment.reference }}</span>{% endif %}</p>
+        <label>{% translate "Amount (EUR)" %}
+          <input type="text" name="amount" inputmode="decimal" autocomplete="off" required></label>
+        <label>{% translate "Why" %}
+          <select name="reason_code" required>
+            {% for value, label in manual_codes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+          </select></label>
+        <label>{% translate "Reason" %}
+          <input type="text" name="reason" maxlength="300" autocomplete="off" required></label>
+        <button class="btn btn-danger" type="submit">{% translate "Refund" %}</button>
+      </form>
+      {% endfor %}
+    </details>
+    {% elif manual_forms %}
+    <p class="pm-hint">{% translate "No manual refund fits this order now." %}</p>
+    {% endif %}
+    {% if manual_forms %}
+    <details class="pm-more">
+      <summary>{% translate "Reverse a payment" %}</summary>
+      {% for m in manual_forms %}
+      <form class="pm-form pm-formrow" method="post" action="{% url 'portal:payments_order' number=order.number %}">
+        {% csrf_token %}
+      <input type="hidden" name="issued" value="{{ issued }}">
+        <input type="hidden" name="action" value="reverse">
+        <input type="hidden" name="payment" value="{{ m.row.payment.pk }}">
+        <input type="hidden" name="expected_balance" value="{{ panel.balance.balance|floatformat:"2u" }}">
+        <input type="hidden" name="expected_paid" value="{{ panel.balance.paid|floatformat:"2u" }}">
+        <input type="hidden" name="expected_row_left" value="{{ m.row.row_left|floatformat:"2u" }}">
+        <input type="hidden" name="form_key" value="{{ m.reverse_key }}">
+        <p class="pm-sub">{{ m.row.payment.method|pay_label:"method" }} · {% blocktranslate with a=m.row.payment.amount|money r=m.row.row_left|money %}paid {{ a }}, left {{ r }}{% endblocktranslate %}{% if m.row.payment.reference %} · <span class="pm-mono">{{ m.row.payment.reference }}</span>{% endif %}</p>
+        <label>{% translate "Amount (EUR)" %}
+          <input type="text" name="amount" inputmode="decimal" autocomplete="off" required></label>
+        <label>{% translate "Reason" %}
+          <input type="text" name="reason" maxlength="300" autocomplete="off" required></label>
+        <button class="btn btn-danger" type="submit">{% translate "Reverse" %}</button>
+      </form>
+      {% endfor %}
+    </details>
+    {% endif %}
+  </section>
+  {% endif %}
+
   {% if panel.unclassified %}
   <section class="pm-box" aria-label="{% translate 'PayPal dashboard refunds' %}">
     <h2>{% translate "Refunds made in the PayPal dashboard" %}</h2>
@@ -81,6 +161,7 @@
     {% for r in panel.unclassified %}
     <form class="pm-form pm-inline-2" method="post" action="{% url 'portal:payments_order' number=order.number %}">
       {% csrf_token %}
+      <input type="hidden" name="issued" value="{{ issued }}">
       <input type="hidden" name="action" value="classify">
       <input type="hidden" name="payment" value="{{ r.payment.pk }}">
       <label>{{ r.payment.amount|money }} · <span class="pm-mono">{{ r.payment.paypal_refund_id }}</span>
@@ -99,8 +180,13 @@
       {% if row.options %}
       <form class="pm-form pm-inline" method="post" action="{% url 'portal:payments_order' number=order.number %}">
         {% csrf_token %}
+      <input type="hidden" name="issued" value="{{ issued }}">
         <input type="hidden" name="action" value="refund">
         <input type="hidden" name="capture" value="{{ row.choice.capture.pk }}">
+        <input type="hidden" name="expected_balance" value="{{ panel.balance.balance|floatformat:"2u" }}">
+        <input type="hidden" name="expected_paid" value="{{ panel.balance.paid|floatformat:"2u" }}">
+        <input type="hidden" name="expected_row_left" value="{{ row.choice.refundable|floatformat:"2u" }}">
+        <input type="hidden" name="form_key" value="{{ row.form_key }}">
         <label>{% translate "Amount (EUR)" %}
           <input type="text" name="amount" inputmode="decimal" autocomplete="off" required></label>
         <label>{% translate "Reason" %}

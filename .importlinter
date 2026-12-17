@@ -11,6 +11,7 @@ type = layers
 layers =
     apps.portal | apps.storefront
     apps.payments
+    apps.fulfilment
     apps.orders
     apps.stock
     apps.catalogue
@@ -39,6 +40,7 @@ type = forbidden
 source_modules =
     apps.portal
     apps.storefront
+    apps.fulfilment
     apps.orders
     apps.stock
     apps.catalogue

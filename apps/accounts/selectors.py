@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from allauth.account.models import EmailAddress
-from django.db.models import Case, Exists, IntegerField, OuterRef, QuerySet, Value, When
+from django.db.models import Case, Exists, IntegerField, OuterRef, Q, QuerySet, Value, When
+from django.db.models.functions import Replace
 from django.utils import timezone
 
 from apps.audit.models import ActivityLog
@@ -207,3 +208,26 @@ def verified_login_email(user: User) -> str | None:
         user_id=user.pk, email__iexact=user.email, verified=True
     ).exists()
     return user.email.lower() if ok else None
+
+
+def search_customers(q: str, limit: int = 10) -> list[User]:
+    """Active, non-erased customer accounts matching `q` by email, phone (profile) or name, for the
+    owner's counter-sale link. At most `limit` rows; an empty `q` gives none."""
+    text = (q or "").strip()
+    if not text:
+        return []
+    compact = text.replace(" ", "")
+    return list(
+        User.objects.filter(role=Role.CUSTOMER, is_active=True, erased_at__isnull=True)
+        .annotate(
+            _phone=Replace("customer_profile__phone", Value(" "), Value("")),
+        )
+        .filter(
+            Q(email__icontains=text)
+            | Q(full_name__icontains=text)
+            | Q(customer_profile__phone__icontains=text)
+            | Q(_phone__icontains=compact)
+        )
+        .select_related("customer_profile")
+        .order_by("full_name", "email", "pk")[:limit]
+    )

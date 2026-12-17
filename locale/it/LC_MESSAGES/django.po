@@ -6204,3 +6204,800 @@ msgid "Your order was placed, but the address was not saved to your account."
 msgstr ""
 "L'ordine è stato effettuato, ma l'indirizzo non è stato salvato nel tuo "
 "account."
+
+msgid "The order changed since you opened it."
+msgstr "L'ordine è cambiato da quando l'hai aperto."
+
+msgid "No such customer."
+msgstr "Cliente non trovato."
+
+msgid "This was already done."
+msgstr "L'operazione è già stata eseguita."
+
+msgid "This refund reason does not fit the order as it is now."
+msgstr ""
+"Questo motivo di rimborso non è adatto allo stato attuale dell'ordine."
+
+msgid "A correction cannot be more than the overpaid part."
+msgstr "Una correzione non può superare la parte pagata in eccesso."
+
+msgid "This sale key is not valid."
+msgstr "Questa chiave di vendita non è valida."
+
+msgid "Choose an active customer account."
+msgstr "Scegli un account cliente attivo."
+
+msgid "The price changed. Check the new total."
+msgstr "Il prezzo è cambiato. Controlla il nuovo totale."
+
+msgid "Choose a carrier."
+msgstr "Scegli un corriere."
+
+msgid "Enter a tracking number of 4 to 40 letters, digits or dashes."
+msgstr ""
+"Inserisci un numero di tracciamento di 4-40 caratteri tra lettere, cifre e "
+"trattini."
+
+msgid "This order already has a shipment."
+msgstr "Questo ordine ha già una spedizione."
+
+msgid "This order cannot be shipped now."
+msgstr "Questo ordine non può essere spedito ora."
+
+msgid "The tracking number cannot be changed now."
+msgstr "Il numero di tracciamento non può essere cambiato ora."
+
+msgid "A standard order needs a carrier and a tracking number to ship."
+msgstr ""
+"Per spedire un ordine standard servono un corriere e un numero di "
+"tracciamento."
+
+msgid "Shipment"
+msgstr "Spedizione"
+
+msgid "Tracking number"
+msgstr "Numero di tracciamento"
+
+msgid "Track your parcel"
+msgstr "Segui il tuo pacco"
+
+msgid "Your order is out for delivery today."
+msgstr "Il tuo ordine è in consegna oggi."
+
+msgid "Cancellation request declined"
+msgstr "Richiesta di annullamento rifiutata"
+
+msgid "The order stays as it is."
+msgstr "L'ordine resta com'è."
+
+#, python-format
+msgid "%(n)s pcs"
+msgstr "%(n)s pz"
+
+msgid "A payment is being processed. Money actions are paused for a moment."
+msgstr ""
+"Un pagamento è in corso. Le azioni sui soldi sono ferme per un attimo."
+
+msgid "Abort cancel"
+msgstr "Annulla la cancellazione"
+
+msgid "Abort the cancel"
+msgstr "Annulla la cancellazione"
+
+msgid "All orders"
+msgstr "Tutti gli ordini"
+
+msgid "Any"
+msgstr "Qualsiasi"
+
+msgid "Approve and cancel"
+msgstr "Approva e cancella"
+
+msgid "Approve cancel request"
+msgstr "Approva la richiesta di cancellazione"
+
+msgid "Approve the cancel request"
+msgstr "Approva la richiesta di cancellazione"
+
+msgid "Call"
+msgstr "Chiama"
+
+msgid "Cancel aborted"
+msgstr "Cancellazione annullata"
+
+msgid "Cancel order"
+msgstr "Cancella ordine"
+
+msgid "Cancel request"
+msgstr "Richiesta di cancellazione"
+
+msgid "Cancel request approved"
+msgstr "Richiesta di cancellazione approvata"
+
+msgid "Cancel request declined"
+msgstr "Richiesta di cancellazione rifiutata"
+
+msgid "Cancel request declined. The customer was told."
+msgstr "Richiesta rifiutata. Il cliente è stato avvisato."
+
+msgid "Cancel requested"
+msgstr "Cancellazione richiesta"
+
+msgid "Cancel requests"
+msgstr "Richieste di cancellazione"
+
+msgid "Cancel this order"
+msgstr "Cancella questo ordine"
+
+msgid "Cancelled at the customer's request"
+msgstr "Cancellato su richiesta del cliente"
+
+msgid "Change tracking number"
+msgstr "Cambia il numero di tracking"
+
+msgid "Channel"
+msgstr "Canale"
+
+msgid "Check the form."
+msgstr "Controlla il modulo."
+
+msgid "Choose a carrier"
+msgstr "Scegli un corriere"
+
+msgid "Choose what happens to the money the customer already paid."
+msgstr "Scegli cosa succede ai soldi che il cliente ha già pagato."
+
+#, python-format
+msgid "Collect %(a)s"
+msgstr "Incassa %(a)s"
+
+#, python-format
+msgid "Collect %(a)s & deliver"
+msgstr "Incassa %(a)s e consegna"
+
+#, python-format
+msgid "Collect %(amount)s & deliver"
+msgstr "Incassa %(amount)s e consegna"
+
+msgid "Collect & deliver"
+msgstr "Incassa e consegna"
+
+msgid "Confirm"
+msgstr "Conferma"
+
+msgid "Confirmed automatically"
+msgstr "Confermato in automatico"
+
+msgid "Cost"
+msgstr "Costo"
+
+msgid "Cost and profit are fixed when the order is delivered."
+msgstr "Costo e margine si fissano alla consegna dell'ordine."
+
+msgid "Counter"
+msgstr "Banco"
+
+msgid "Counter sales"
+msgstr "Vendite al banco"
+
+msgid "Coupon"
+msgstr "Coupon"
+
+msgid "Credit recorded"
+msgstr "Credito registrato"
+
+msgid "Customer asked to cancel"
+msgstr "Il cliente ha chiesto di cancellare"
+
+msgid "Decline cancel request"
+msgstr "Rifiuta la richiesta di cancellazione"
+
+msgid "Deliver"
+msgstr "Consegna"
+
+msgid "Deliveries"
+msgstr "Consegne"
+
+msgid "Delivery refusal recorded."
+msgstr "Rifiuto della consegna registrato."
+
+msgid "Due"
+msgstr "Da pagare"
+
+#, python-format
+msgid "Due %(a)s"
+msgstr "Da pagare %(a)s"
+
+msgid "Flagged for review"
+msgstr "Segnato da controllare"
+
+msgid "Gift note"
+msgstr "Biglietto"
+
+msgid "How was it paid?"
+msgstr "Come ha pagato?"
+
+msgid "Keep the money"
+msgstr "Tieni i soldi"
+
+msgid "Latest orders"
+msgstr "Ultimi ordini"
+
+msgid "Linked to an account"
+msgstr "Collegato a un account"
+
+msgid "Low stock"
+msgstr "Scorte basse"
+
+msgid "Main action"
+msgstr "Azione principale"
+
+msgid "Map"
+msgstr "Mappa"
+
+msgid "Money"
+msgstr "Soldi"
+
+msgid ""
+"Money was paid on this order. It goes to Cancelling until the money is "
+"refunded in the money panel."
+msgstr ""
+"Su questo ordine sono stati pagati dei soldi. Resta in cancellazione finché "
+"non li rimborsi nel pannello soldi."
+
+msgid ""
+"Money was paid on this order. Only the owner can approve a cancel with money"
+" paid."
+msgstr ""
+"Su questo ordine sono stati pagati dei soldi. Solo la titolare può approvare"
+" la cancellazione."
+
+msgid "Money was paid. You will be asked for your password."
+msgstr "Ci sono soldi pagati. Ti chiederemo la password."
+
+msgid "More money than the order costs"
+msgstr "Più soldi di quanto costa l'ordine"
+
+msgid "New orders will show up in this list."
+msgstr "I nuovi ordini compariranno in questa lista."
+
+msgid "Next step"
+msgstr "Prossimo passo"
+
+msgid "No orders here"
+msgstr "Nessun ordine qui"
+
+msgid "No orders yet"
+msgstr "Ancora nessun ordine"
+
+msgid "Non-fiscal document"
+msgstr "Documento non fiscale"
+
+msgid "Note (optional, only you see it)"
+msgstr "Nota (facoltativa, la vedi solo tu)"
+
+msgid "Nothing waiting"
+msgstr "Niente in attesa"
+
+msgid "Nothing yet."
+msgstr "Ancora niente."
+
+msgid "Number, name, email or phone"
+msgstr "Numero, nome, email o telefono"
+
+msgid "Online orders"
+msgstr "Ordini online"
+
+msgid "Open the money panel"
+msgstr "Apri il pannello soldi"
+
+msgid "Open tracking"
+msgstr "Apri il tracking"
+
+msgid "Order cancelled."
+msgstr "Ordine cancellato."
+
+msgid "Order confirmed."
+msgstr "Ordine confermato."
+
+msgid "Order delivered."
+msgstr "Ordine consegnato."
+
+msgid "Order rejected."
+msgstr "Ordine rifiutato."
+
+msgid "Order shipped. The customer got the tracking link."
+msgstr "Ordine spedito. Il cliente ha ricevuto il link di tracking."
+
+msgid "Order status"
+msgstr "Stato dell'ordine"
+
+msgid "Out for delivery"
+msgstr "In consegna"
+
+msgid "Out for delivery with our own staff."
+msgstr "In consegna con il nostro personale."
+
+msgid "Overpaid"
+msgstr "Pagato in eccesso"
+
+msgid "Packing slip"
+msgstr "Packing list"
+
+#, python-format
+msgid "Packing slip %(n)s"
+msgstr "Packing list %(n)s"
+
+msgid "Pay now"
+msgstr "Paga subito"
+
+msgid "Payment QR shown"
+msgstr "QR di pagamento mostrato"
+
+msgid "Payment collected and order delivered."
+msgstr "Pagamento incassato e ordine consegnato."
+
+msgid "Payment due"
+msgstr "Pagamento da incassare"
+
+msgid "Payment link used"
+msgstr "Link di pagamento usato"
+
+msgid "Payment recorded"
+msgstr "Pagamento registrato"
+
+msgid "Payment recorded."
+msgstr "Pagamento registrato."
+
+msgid "Payment reversed"
+msgstr "Pagamento stornato"
+
+msgid "Pickup PIN"
+msgstr "PIN di ritiro"
+
+msgid "Pickup PIN reset"
+msgstr "PIN di ritiro azzerato"
+
+msgid "Pickup PIN reset."
+msgstr "PIN di ritiro azzerato."
+
+msgid "Print"
+msgstr "Stampa"
+
+msgid "Rate jumps (7 days)"
+msgstr "Salti di tasso (7 giorni)"
+
+msgid "Reason for declining"
+msgstr "Motivo del rifiuto"
+
+#, python-format
+msgid "Receipt %(n)s"
+msgstr "Ricevuta %(n)s"
+
+msgid "Record refusal"
+msgstr "Registra il rifiuto"
+
+msgid "Reference (card or transfer)"
+msgstr "Riferimento (carta o bonifico)"
+
+msgid "Refund it later"
+msgstr "Rimborsali dopo"
+
+msgid "Refund recorded"
+msgstr "Rimborso registrato"
+
+msgid "Reject"
+msgstr "Rifiuta"
+
+msgid "Reject order"
+msgstr "Rifiuta l'ordine"
+
+msgid "Remove Verified"
+msgstr "Togli Verificato"
+
+msgid "Reset PIN"
+msgstr "Azzera il PIN"
+
+msgid "Reset pickup PIN"
+msgstr "Azzera il PIN di ritiro"
+
+msgid "Review"
+msgstr "Controllo"
+
+msgid "Review cleared"
+msgstr "Controllo chiuso"
+
+msgid "Search orders"
+msgstr "Cerca ordini"
+
+msgid "Settled"
+msgstr "Saldato"
+
+msgid "Ship"
+msgstr "Spedisci"
+
+msgid "Shipping cost to the shop"
+msgstr "Costo di spedizione per il negozio"
+
+msgid "Shipping, ready and delivery are blocked until the owner clears it."
+msgstr ""
+"Spedizione, pronto e consegna restano bloccati finché la titolare non chiude"
+" il controllo."
+
+msgid "Show only"
+msgstr "Mostra solo"
+
+#, python-format
+msgid "Still to pay: %(a)s"
+msgstr "Ancora da pagare: %(a)s"
+
+msgid "Store pickup"
+msgstr "Ritiro in negozio"
+
+msgid "Store pickup: no address."
+msgstr "Ritiro in negozio: nessun indirizzo."
+
+msgid "Switch to pay-later"
+msgstr "Passa a paga dopo"
+
+msgid "Switched to pay-later"
+msgstr "Passato a paga dopo"
+
+msgid "The cancel was aborted."
+msgstr "La cancellazione è stata annullata."
+
+msgid "The customer asked to cancel"
+msgstr "Il cliente ha chiesto di cancellare"
+
+msgid "The customer asked to cancel this order."
+msgstr "Il cliente ha chiesto di cancellare questo ordine."
+
+msgid ""
+"The customer loses the Verified badge and cannot pay later until it is given"
+" again."
+msgstr ""
+"Il cliente perde il badge Verificato e non può pagare dopo finché non glielo"
+" ridai."
+
+msgid "The customer was not Verified."
+msgstr "Il cliente non era Verificato."
+
+msgid ""
+"The customer will pay on delivery or pickup instead of online. Open payment "
+"attempts are cancelled."
+msgstr ""
+"Il cliente pagherà alla consegna o al ritiro invece che online. I tentativi "
+"di pagamento aperti vengono annullati."
+
+msgid "The old PIN stops working and the wrong-PIN count starts again."
+msgstr ""
+"Il vecchio PIN smette di funzionare e il conteggio dei PIN sbagliati "
+"riparte."
+
+msgid "The order goes back to where it was before the cancel started."
+msgstr "L'ordine torna com'era prima che iniziasse la cancellazione."
+
+msgid "The order is cancelling. The owner refunds the money to finish it."
+msgstr ""
+"L'ordine è in cancellazione. La titolare rimborsa i soldi per chiuderlo."
+
+msgid "The order is now pay-later."
+msgstr "Ora l'ordine è paga dopo."
+
+msgid "The order is out for delivery."
+msgstr "L'ordine è in consegna."
+
+msgid "The order is ready for pickup. The customer got the PIN by email."
+msgstr ""
+"L'ordine è pronto per il ritiro. Il cliente ha ricevuto il PIN via email."
+
+msgid ""
+"The owner must correct this (refund or reversal) before the order can go on."
+msgstr ""
+"La titolare deve correggere (rimborso o storno) prima che l'ordine possa "
+"andare avanti."
+
+msgid "This document is not a fiscal receipt."
+msgstr "Questo documento non è uno scontrino fiscale."
+
+msgid ""
+"This is a counter sale. It is already paid and delivered, so it is read-"
+"only."
+msgstr ""
+"È una vendita al banco. È già pagata e consegnata, quindi è solo da leggere."
+
+msgid "This is not possible now."
+msgstr "Ora non è possibile."
+
+msgid "Timeline"
+msgstr "Cronologia"
+
+#, python-format
+msgid "To collect · %(n)s"
+msgstr "Da incassare · %(n)s"
+
+msgid "To confirm"
+msgstr "Da confermare"
+
+msgid "To prepare"
+msgstr "Da preparare"
+
+msgid "Today"
+msgstr "Oggi"
+
+msgid "Today's profit"
+msgstr "Margine di oggi"
+
+#, python-format
+msgid "Today's sales · %(n)s"
+msgstr "Vendite di oggi · %(n)s"
+
+msgid "Too many wrong pickup PINs. The owner must reset the PIN."
+msgstr "Troppi PIN di ritiro sbagliati. La titolare deve azzerare il PIN."
+
+#, python-format
+msgid "Total %(t)s · paid %(p)s"
+msgstr "Totale %(t)s · pagato %(p)s"
+
+msgid "Tracking number changed. The customer got a new email."
+msgstr "Numero di tracking cambiato. Il cliente ha ricevuto una nuova email."
+
+msgid "Tracking number replaced"
+msgstr "Numero di tracking sostituito"
+
+msgid "VAT"
+msgstr "P. IVA"
+
+msgid "Verified was removed."
+msgstr "Verificato è stato tolto."
+
+msgid "Waiting for payment"
+msgstr "In attesa di pagamento"
+
+msgid "What happens to the money paid?"
+msgstr "Cosa succede ai soldi pagati?"
+
+msgid "Wrong pickup PIN"
+msgstr "PIN di ritiro sbagliato"
+
+msgid "Choose at least one order."
+msgstr "Scegli almeno un ordine."
+
+#, python-format
+msgid "%(done)d done, %(refused)d refused."
+msgstr "%(done)d fatti, %(refused)d rifiutati."
+
+msgid "This item cannot be sold."
+msgstr "Questo articolo non si può vendere."
+
+msgid "Enter a quantity from 1 to 999."
+msgstr "Inserisci una quantità da 1 a 999."
+
+msgid "This item is in the ticket twice."
+msgstr "Questo articolo è due volte nello scontrino."
+
+msgid "Not enough stock."
+msgstr "Scorta insufficiente."
+
+msgid "There are too many units in this sale."
+msgstr "Ci sono troppe unità in questa vendita."
+
+msgid "Add at least one item."
+msgstr "Aggiungi almeno un articolo."
+
+msgid "The ticket is not valid. Remove the item and add it again."
+msgstr "Lo scontrino non è valido. Togli l'articolo e aggiungilo di nuovo."
+
+msgid "Unknown item"
+msgstr "Articolo sconosciuto"
+
+msgid "The price changed. Check the new total, then complete the sale."
+msgstr ""
+"Il prezzo è cambiato. Controlla il nuovo totale, poi completa la vendita."
+
+msgid "Not enough stock. Check the quantities."
+msgstr "Scorta insufficiente. Controlla le quantità."
+
+#, python-format
+msgid "Not enough stock: only %(n)d left of %(name)s."
+msgstr "Scorta insufficiente: restano solo %(n)d di %(name)s."
+
+msgid "Payment method"
+msgstr "Metodo di pagamento"
+
+msgid "Reference"
+msgstr "Riferimento"
+
+msgid "The credit was recorded."
+msgstr "Il credito è stato registrato."
+
+msgid "The refund was recorded."
+msgstr "Il rimborso è stato registrato."
+
+msgid "The payment was reversed."
+msgstr "Il pagamento è stato stornato."
+
+msgid "The order changed. Reopen the page and check the amounts."
+msgstr "L'ordine è cambiato. Riapri la pagina e controlla gli importi."
+
+msgid "Late refund (order closed)"
+msgstr "Rimborso tardivo (ordine chiuso)"
+
+msgid "Corrections"
+msgstr "Correzioni"
+
+msgid "Corrections (cash, card, bank)"
+msgstr "Correzioni (contanti, carta, bonifico)"
+
+msgid "Credit"
+msgstr "Credito"
+
+#, python-format
+msgid "Lowers what the customer still has to pay. Balance now: %(b)s."
+msgstr "Riduce quello che il cliente deve ancora pagare. Saldo ora: %(b)s."
+
+msgid "Record credit"
+msgstr "Registra credito"
+
+msgid "Refund cash / card / bank"
+msgstr "Rimborsa contanti / carta / bonifico"
+
+#, python-format
+msgid "paid %(a)s, left %(r)s"
+msgstr "pagati %(a)s, restano %(r)s"
+
+msgid "Why"
+msgstr "Perché"
+
+msgid "No manual refund fits this order now."
+msgstr "Nessun rimborso manuale è adatto a questo ordine ora."
+
+msgid "Reverse a payment"
+msgstr "Storna un pagamento"
+
+msgid "Reverse"
+msgstr "Storna"
+
+msgid "Deliver now"
+msgstr "Consegna ora"
+
+msgid "Open route in Maps"
+msgstr "Apri il percorso in Maps"
+
+#, python-format
+msgid "Out for delivery (%(n)s)"
+msgstr "In consegna (%(n)s)"
+
+msgid "No deliveries today"
+msgstr "Nessuna consegna oggi"
+
+msgid "Express orders you confirm will show up here."
+msgstr "Gli ordini express che confermi compariranno qui."
+
+#, python-format
+msgid "Select %(n)s"
+msgstr "Seleziona %(n)s"
+
+msgid "To take out"
+msgstr "Da portare fuori"
+
+msgid "Overpaid: ask the owner"
+msgstr "Pagato in più: chiedi al titolare"
+
+msgid "Reference (card / bank)"
+msgstr "Riferimento (carta / bonifico)"
+
+msgid "Refused"
+msgstr "Rifiutato"
+
+msgid "Search orders with a balance"
+msgstr "Cerca ordini con un saldo"
+
+msgid "No confirmed, shipped or ready order with a balance matches."
+msgstr "Nessun ordine confermato, spedito o pronto con un saldo corrisponde."
+
+msgid "Nothing to collect"
+msgstr "Niente da incassare"
+
+msgid "No order has a balance to pay right now."
+msgstr "Nessun ordine ha un saldo da pagare adesso."
+
+msgid "Add items"
+msgstr "Aggiungi articoli"
+
+msgid "Product name or SKU"
+msgstr "Nome prodotto o SKU"
+
+msgid "Customer (optional)"
+msgstr "Cliente (facoltativo)"
+
+msgid "Email, phone or name"
+msgstr "Email, telefono o nome"
+
+msgid "Complete sale"
+msgstr "Completa la vendita"
+
+msgid "Remove customer"
+msgstr "Togli il cliente"
+
+#, python-format
+msgid "%(n)s in stock"
+msgstr "%(n)s in magazzino"
+
+msgid "One less"
+msgstr "Uno in meno"
+
+msgid "One more"
+msgstr "Uno in più"
+
+#, python-format
+msgid "Offers save %(a)s"
+msgstr "Le offerte fanno risparmiare %(a)s"
+
+msgid "The ticket is empty. Search a product above and tap it to add."
+msgstr ""
+"Lo scontrino è vuoto. Cerca un prodotto qui sopra e toccalo per aggiungerlo."
+
+msgid "Out of stock"
+msgstr "Esaurito"
+
+msgid "No product matches."
+msgstr "Nessun prodotto corrisponde."
+
+msgid "No customer matches."
+msgstr "Nessun cliente corrisponde."
+
+msgid "Sale done"
+msgstr "Vendita completata"
+
+msgid "New sale"
+msgstr "Nuova vendita"
+
+msgid "This form is too old. Reopen the page and try again."
+msgstr "Questo modulo è troppo vecchio. Riapri la pagina e riprova."
+
+msgid "Linking a customer needs your password. Link it again."
+msgstr "Per collegare un cliente serve la tua password. Collegalo di nuovo."
+
+msgid "Link a customer (asks your password)"
+msgstr "Collega un cliente (ti chiede la password)"
+
+#, python-format
+msgid "%(n)s: the customer asked to cancel."
+msgstr "%(n)s: il cliente ha chiesto di annullare."
+
+msgid ""
+"The customer asked to cancel this order. Ask the owner before taking it out."
+msgstr ""
+"Il cliente ha chiesto di annullare questo ordine. Chiedi al titolare prima "
+"di portarlo fuori."
+
+#, python-format
+msgid "This sale was already completed as %(n)s."
+msgstr "Questa vendita era già stata completata come %(n)s."
+
+msgid "Activity"
+msgstr "Attività"
+
+msgid "PayPal payment"
+msgstr "Pagamento PayPal"
+
+msgid "PayPal payment reversed"
+msgstr "Pagamento PayPal stornato"
+
+msgid "PayPal payment reinstated"
+msgstr "Pagamento PayPal ripristinato"
+
+msgid "PayPal refund classified"
+msgstr "Rimborso PayPal classificato"
+
+msgid "Nothing changed: this tracking number is already set."
+msgstr "Nessuna modifica: questo numero di tracking è già impostato."
+
+#, python-format
+msgid "%(n)s: %(why)s"
+msgstr "%(n)s: %(why)s"
+
+#, python-format
+msgid "Paid by %(m)s"
+msgstr "Pagato con %(m)s"

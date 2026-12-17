@@ -161,12 +161,19 @@ flowchart TB
   S4 & E3 & P2 --> D["deliver: lock, balance = 0, no review flag,<br/>consume FIFO → OrderLineLot, cost & profit,<br/>on_delivered → Verified (real money > 0)"]
 ```
 
+**Shipping rules (plan-008).**
+- **Express** (own staff): no shipment row; Ship means "Out for delivery". The mail says "out for delivery today".
+- **Standard** needs a carrier and a tracking number typed by hand (Q6): `fulfilment.services.shipping.ship_order` creates a manual `in_transit` shipment and calls `lifecycle.ship` in one transaction. The ship check hook also enforces this, so no other path can reach Shipped without it. While Shipped, staff may replace a wrong number (`replace_tracking`: the old shipment is voided, a new one added, the customer gets a new mail). Sendcloud labels are Build B.
+- **Pickup**: Ready (PIN mail).
+- **Deliver** and **Collect & deliver** void every open PayPal attempt (`fire_void_open_attempts(order, "delivered")`) and expire the pay token in the same transaction, so a customer cannot pay by PayPal after cash was taken. Collect takes exactly the balance, by cash, card terminal or bank transfer, never PayPal.
+
 ## 7. Cancel and delivery refused
 ```mermaid
 flowchart TB
-  CR["Customer: Request cancellation<br/>New or Confirmed"] --> SA[Staff approves in portal]
+  CR["Customer: Request cancellation<br/>New or Confirmed"] --> SA["Staff approves or declines in portal"]
   ST["Cancel: staff if nothing paid,<br/>owner if money paid (D2)"] --> G{PayPal attempt approved / pending?}
-  SA --> G
+  SA -->|approve| G
+  SA -->|decline| DC["Request closed as declined,<br/>neutral mail, order goes ahead"]
   G -->|yes| NO[Refused: wait]
   G -->|no| CG[Cancelling: physical steps blocked]
   CG --> P{money paid?}
@@ -179,6 +186,21 @@ flowchart TB
   DP -->|"keep, default"| K["Credit total − paid → balance 0"]
   DP -->|refund| RR[Refund + credit]
 ```
+
+**Cancel request (plan-008).**
+- **Open** = requested AND not closed AND status New or Confirmed (`orders.selectors.open_cancel_request_q`). The filter, the Home card and the index use exactly this. Any other way out of New / Confirmed (ship, ready, expiry, reject) makes it not open without a column write.
+- Staff or owner **approve** (= the normal cancel, same D2 rules; a note is optional) or **decline** (a reason is required). Both close the request: outcome `approved` or `declined`.
+- A **plain cancel** (no request button) also closes an open request as `approved`. `abort_cancel` (owner) **reopens** it.
+- The decline mail is neutral: "your order goes ahead, contact us". The staff reason stays in the order timeline only, never in the mail, and the customer's own request text is never copied into the timeline.
+- While a request is open, Ship and Ready show a warning but are not blocked.
+- A customer asks once: after a decline the request is not offered again.
+
+**Money panel (owner, re-auth first).**
+- The password is asked **before** the form (no `allow_get`). allauth saves a stale POST and replays it after the password, so every money form is replay safe.
+- Each form carries `expected_balance`, `expected_paid` (and `expected_row_left` for a refund or reversal) plus a one-time `form_key`. Under the order lock a mismatch answers "The order changed, reopen the page" and writes nothing; a used key (`MoneyFormKey`) answers "already done".
+- Manual (non-PayPal) refund needs a reason code: `cancel` (order is Cancelling), `refused` (Delivery refused), `late` (a final status), `correction` (only the overpaid part, never more). It is refused while a payment is in flight and cannot exceed what is left on the paid row. On a live Confirmed / Shipped / Ready order none is allowed. A reversal is allowed in any status but never while a payment is in flight.
+- The same keys guard the PayPal refund form.
+
 
 ## 8. Purchase entry (stock in)
 ```mermaid

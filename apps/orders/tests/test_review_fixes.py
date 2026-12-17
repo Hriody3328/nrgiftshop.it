@@ -31,6 +31,7 @@ from apps.orders.services.counter import CounterPayment, create_counter_sale
 from apps.orders.services.maintenance import blank_hashes
 from apps.orders.services.review import clear_review, flag_review
 from apps.orders.tests.factories import make_order, make_payment
+from apps.orders.tests.money_args import panel
 from apps.orders.tests.svc import (
     assert_stock_ok,
     confirmed_c,
@@ -78,7 +79,9 @@ def test_1_a_goodwill_credit_on_a_fully_paid_order_is_refused(corder, staff, own
     ledger.record_staff_payment(corder, method="cash", amount=corder.total, actor=staff)
     lifecycle.ready(corder, actor=staff)
     with pytest.raises(PaymentRefused):
-        ledger.record_credit(corder, amount=D("10.00"), reason="goodwill", actor=owner)
+        ledger.record_credit(
+            corder, amount=D("10.00"), reason="goodwill", **panel(corder), actor=owner
+        )
     assert balance(corder).balance == 0
     lifecycle.deliver(corder, actor=staff, pin=pin(corder))  # still deliverable
 
@@ -86,8 +89,10 @@ def test_1_a_goodwill_credit_on_a_fully_paid_order_is_refused(corder, staff, own
 def test_1_a_credit_may_not_exceed_the_balance_still_due(corder, staff, owner):
     ledger.record_staff_payment(corder, method="cash", amount=D("40"), actor=staff)
     with pytest.raises(PaymentRefused):
-        ledger.record_credit(corder, amount=D("10.01"), reason="goodwill", actor=owner)
-    ledger.record_credit(corder, amount=D("10.00"), reason="goodwill", actor=owner)
+        ledger.record_credit(
+            corder, amount=D("10.01"), reason="goodwill", **panel(corder), actor=owner
+        )
+    ledger.record_credit(corder, amount=D("10.00"), reason="goodwill", **panel(corder), actor=owner)
     assert balance(corder).balance == 0
 
 
@@ -95,13 +100,28 @@ def test_1_a_refund_first_absorbs_an_overpayment_without_a_credit(corder, staff,
     row = ledger.record_staff_payment(corder, method="cash", amount=D("50"), actor=staff)
     Payment.objects.create(order=corder, kind="payment", method="cash", amount=D("10.00"))
     assert balance(corder).balance == D("-10.00")
-    ledger.record_manual_refund(row.pk, amount=D("10.00"), reason="overpaid", actor=owner)
+    ledger.record_manual_refund(
+        row.pk,
+        amount=D("10.00"),
+        reason="overpaid",
+        reason_code="correction",
+        **panel(row.pk),
+        actor=owner,
+    )
     b = balance(corder)
     assert (b.paid, b.credits, b.balance) == (D("50.00"), 0, 0)
     corder.refresh_from_db()
     assert not corder.needs_review
-    # a normal refund still writes the equal credit
-    ledger.record_manual_refund(row.pk, amount=D("5.00"), reason="returned", actor=owner)
+    # a normal refund still writes the equal credit (a `late` refund needs a final status)
+    Order.objects.filter(pk=corder.pk).update(status="cancelled")
+    ledger.record_manual_refund(
+        row.pk,
+        amount=D("5.00"),
+        reason="returned",
+        reason_code="late",
+        **panel(row.pk),
+        actor=owner,
+    )
     b = balance(corder)
     assert (b.paid, b.credits, b.balance) == (D("45.00"), D("5.00"), 0)
 
@@ -109,7 +129,10 @@ def test_1_a_refund_first_absorbs_an_overpayment_without_a_credit(corder, staff,
 def test_1_a_refund_bigger_than_the_overpayment_credits_only_the_rest(corder, staff, owner):
     row = ledger.record_staff_payment(corder, method="cash", amount=D("50"), actor=staff)
     Payment.objects.create(order=corder, kind="payment", method="cash", amount=D("4.00"))
-    ledger.record_manual_refund(row.pk, amount=D("10.00"), reason="x", actor=owner)
+    Order.objects.filter(pk=corder.pk).update(status="cancelled")  # `late` needs a final status
+    ledger.record_manual_refund(
+        row.pk, amount=D("10.00"), reason="x", reason_code="late", **panel(row.pk), actor=owner
+    )
     b = balance(corder)
     assert (b.paid, b.credits, b.balance) == (D("44.00"), D("6.00"), 0)
 
@@ -135,9 +158,13 @@ def test_5_own_order_is_refused_on_every_service(owner, staff):
     new_a = make_order(user=owner, delivery_method="pickup", payment_option="A")
     flagged = make_order(status="confirmed", needs_review=True, review_reason="x", **mine)
     calls = [
-        lambda: ledger.record_credit(paid, amount=D("1"), reason="r", actor=owner),
-        lambda: ledger.record_manual_refund(row.pk, amount=D("1"), reason="r", actor=owner),
-        lambda: ledger.reverse_staff_payment(row.pk, amount=D("1"), reason="r", actor=owner),
+        lambda: ledger.record_credit(paid, amount=D("1"), reason="r", **panel(paid), actor=owner),
+        lambda: ledger.record_manual_refund(
+            row.pk, amount=D("1"), reason="r", reason_code="late", **panel(row.pk), actor=owner
+        ),
+        lambda: ledger.reverse_staff_payment(
+            row.pk, amount=D("1"), reason="r", **panel(row.pk), actor=owner
+        ),
         lambda: lifecycle.switch_to_c(new_a, actor=owner, reason="r"),
         lambda: clear_review(flagged, actor=owner, reason="r"),
         lambda: lifecycle.refuse_delivery(ready, actor=staff, reason="r"),
@@ -286,7 +313,9 @@ def test_14_a_reversal_fires_the_ledger_hook_before_the_reversal_hook(corder, st
     hooks.register_on_ledger_changed(lambda order: calls.append("ledger"))
     hooks.register_on_reversal(lambda order: calls.append("reversal"))
     try:
-        ledger.reverse_staff_payment(row.pk, amount=D("10"), reason="typo", actor=owner)
+        ledger.reverse_staff_payment(
+            row.pk, amount=D("10"), reason="typo", **panel(row.pk), actor=owner
+        )
     finally:
         hooks.restore_hooks(saved)
     assert calls == ["ledger", "reversal"]

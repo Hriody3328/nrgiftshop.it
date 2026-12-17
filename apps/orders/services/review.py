@@ -8,9 +8,10 @@ from django.utils.translation import gettext_noop
 from apps.accounts.models import CustomerProfile, Role, User
 from apps.accounts.services import revoke_verified
 
-from ..errors import Msg, ValidationFailed
+from ..emails import portal_order_url
+from ..errors import Msg, StaleOrder, ValidationFailed
 from ..models import Channel, Order, OrderStatus
-from ..selectors import balance
+from ..selectors import balance, latest_flag_event_id
 from ._common import (
     SYSTEM,
     Actor,
@@ -43,13 +44,19 @@ def flag_review(order: Order | int, reason: str, actor: Actor = SYSTEM) -> bool:
             f"order-{locked.pk}-review-{event.pk}",
             "Order needs review",
             f"Order {locked.number} needs review: {reason}.",
+            url=portal_order_url(locked),
         )
     return True
 
 
-def clear_review(order: Order | int, *, actor: Actor, reason: str) -> Order:
+def clear_review(
+    order: Order | int, *, actor: Actor, reason: str, expected_flag_event_id: int | None = None
+) -> Order:
     """Owner only. Clears the flag, then tries the automatic confirm (a fully paid A order that
-    was held back confirms now). Writes no money."""
+    was held back confirms now). Writes no money. `expected_flag_event_id` is the id of the newest
+    `review_flagged` event the owner saw (`latest_flag_event_id`, 0 for none): when the order now
+    carries another flag, even one with the same code, `StaleOrder` is raised and nothing is
+    cleared."""
     from ..transitions import try_auto_confirm  # transitions never imports this module
 
     reason = reason.strip()
@@ -63,6 +70,10 @@ def clear_review(order: Order | int, *, actor: Actor, reason: str) -> Order:
         forbid_own_order(locked, who)
         if not locked.needs_review:
             return locked
+        if expected_flag_event_id is not None and (
+            latest_flag_event_id(locked) != expected_flag_event_id
+        ):
+            raise StaleOrder()
         locked.needs_review = False
         locked.review_reason = ""
         locked.save(update_fields=["needs_review", "review_reason"])
@@ -118,4 +129,5 @@ def revoke_verified_or_flag(order: Order, cause: str) -> None:
         f"Order {order.number}: {cause} on a guest order that was linked to a Verified customer "
         "later. Verified was kept because the customer has completed orders of their own. "
         "Check whether the customer placed this order.",
+        url=portal_order_url(order),
     )

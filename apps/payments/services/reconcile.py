@@ -19,6 +19,7 @@ from django.db import transaction
 from django.db.models import Case, F, IntegerField, Q, Value, When
 from django.utils import timezone
 
+from apps.orders.emails import portal_order_url
 from apps.orders.errors import OrderError
 from apps.orders.models import Order
 from apps.orders.services._common import lock_order
@@ -187,12 +188,13 @@ def _stuck(attempt: PaymentAttempt, stats: Stats) -> None:
     """Over 30 min in `capturing` and PayPal SHOWS no capture: stop holding the order."""
     if _release(attempt.pk, (AttemptStatus.CAPTURING,), AttemptStatus.FAILED, "stuck_capturing"):
         stats["failed"] += 1
-        number = Order.objects.values_list("number", flat=True).get(pk=attempt.order_id)
+        order = Order.objects.get(pk=attempt.order_id)
         alerts.alert(
             f"paypal-stuck-{attempt.pk}",
             "PayPal payment attempt stuck",
-            f"Order {number}: a payment attempt was stuck for over 30 minutes and was closed. "
-            "If the customer says they paid, look in PayPal.",
+            f"Order {order.number}: a payment attempt was stuck for over 30 minutes and was "
+            "closed. If the customer says they paid, look in PayPal.",
+            portal_order_url(order),
         )
 
 

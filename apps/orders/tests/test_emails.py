@@ -154,7 +154,7 @@ def test_alert_context_has_no_cost(owner, staff, stocked):
     rows = _rows("order_new_alert")
     assert len(rows) == 2
     for row in rows:
-        assert set(row.context) == {"number", "name", "total", "option", "delivery", "items"}
+        assert set(row.context) == {"number", "name", "total", "option", "delivery", "items", "url"}
         text = render_telegram(row.template, row.context, row.language)
         assert "777.77" not in text + str(row.context)
         assert order.number in text

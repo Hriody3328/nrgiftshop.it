@@ -1,0 +1,21 @@
+{% load i18n shop_format %}
+<ul class="o-lines">
+  {% for l in lines %}
+  <li class="o-line">
+    <div class="o-line-main">
+      <span class="o-strong">{{ l.name }}</span>
+      {% if l.variant %}<span class="o-small">{{ l.variant }}</span>{% endif %}
+      <span class="o-small o-sku">{{ l.sku }}</span>
+    </div>
+    <div class="o-line-sum"><span>{{ l.qty }} × {{ l.unit|money }}</span><strong>{{ l.total|money }}</strong></div>
+    {% if l.gift_wrap %}<p class="o-gift"><span class="p-pill warn">{% translate "Gift wrap" %}</span></p>{% endif %}
+    {% if l.gift_note %}<p class="o-gift-note"><span class="o-small">{% translate "Gift note" %}</span> {{ l.gift_note }}</p>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+<dl class="o-sum">
+  <dt>{% translate "Subtotal" %}</dt><dd>{{ order.subtotal|money }}</dd>
+  {% if order.coupon_discount %}<dt>{% translate "Coupon" %}</dt><dd>-{{ order.coupon_discount|money }}</dd>{% endif %}
+  <dt>{% translate "Shipping" %}</dt><dd>{{ order.shipping_fee|money }}</dd>
+  <dt class="o-strong">{% translate "Total" %}</dt><dd class="o-strong">{{ order.total|money }}</dd>
+</dl>

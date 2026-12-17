@@ -1,0 +1,46 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% blocktranslate with n=r.number %}Receipt {{ n }}{% endblocktranslate %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><script src="{% static 'portal/js/print.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="o-page o-print">
+  <div class="o-print-bar no-print">
+    <a class="btn btn-line" href="{{ back_url }}">‹ {% translate "Back to the order" %}</a>
+    <button class="btn btn-primary" type="button" data-print>{% translate "Print" %}</button>
+  </div>
+  <article class="o-paper">
+    <header class="o-paper-shop">
+      <strong>{{ r.shop.name }}</strong>
+      {% if r.shop.legal_name %}<span>{{ r.shop.legal_name }}</span>{% endif %}
+      {% if r.shop.vat_number %}<span>{% translate "VAT" %} {{ r.shop.vat_number }}</span>{% endif %}
+      <span>{{ r.shop.street }}{% if r.shop.cap or r.shop.city %}, {{ r.shop.cap }} {{ r.shop.city }}{% endif %}{% if r.shop.province %} ({{ r.shop.province }}){% endif %}</span>
+      {% if r.shop.phone %}<span>{{ r.shop.phone }}</span>{% endif %}
+      {% if r.shop.email %}<span>{{ r.shop.email }}</span>{% endif %}
+    </header>
+    <h1 class="o-paper-h">{% translate "Receipt" %} {{ r.number }}</h1>
+    <p class="o-nofiscal">{% translate "Non-fiscal document" %}</p>
+    <p class="o-small">{{ r.created_at|date:"j M Y, H:i" }} · {{ r.name }}</p>
+    <table class="o-paper-table">
+      <thead><tr><th scope="col">{% translate "Item" %}</th><th scope="col" class="num">{% translate "Qty" %}</th><th scope="col" class="num">{% translate "Price" %}</th><th scope="col" class="num">{% translate "Total" %}</th></tr></thead>
+      <tbody>
+        {% for l in r.lines %}
+        <tr><td><strong>{{ l.name }}</strong>{% if l.variant %}<br><span class="o-small">{{ l.variant }}</span>{% endif %}</td><td class="num">{{ l.qty }}</td><td class="num">{{ l.unit_price|money }}</td><td class="num">{{ l.line_total|money }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <dl class="o-sum">
+      <dt>{% translate "Subtotal" %}</dt><dd>{{ r.subtotal|money }}</dd>
+      {% if r.coupon_discount %}<dt>{% translate "Coupon" %}</dt><dd>-{{ r.coupon_discount|money }}</dd>{% endif %}
+      <dt>{% translate "Shipping" %}</dt><dd>{{ r.shipping_fee|money }}</dd>
+      {% if r.credits %}<dt>{% translate "Credits" %}</dt><dd>-{{ r.credits|money }}</dd>{% endif %}
+      <dt class="o-strong">{% translate "Total" %}</dt><dd class="o-strong">{{ r.total|money }}</dd>
+      <dt>{% translate "Paid" %}</dt><dd>{{ r.paid|money }}</dd>
+      <dt>{% translate "Balance" %}</dt><dd>{{ r.balance|money }}</dd>
+    </dl>
+    {% if r.payments %}
+    <ul class="o-rows-plain">{% for p in r.payments %}<li>{{ p.kind_label }} · {{ p.method_label }} · {{ p.amount|money }} <span class="o-small">{{ p.created_at|date:"j M Y, H:i" }}</span></li>{% endfor %}</ul>
+    {% endif %}
+    <p class="o-small o-nofiscal-foot">{% translate "This document is not a fiscal receipt." %}</p>
+  </article>
+</div>
+{% endblock %}

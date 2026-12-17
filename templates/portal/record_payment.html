@@ -1,0 +1,33 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "Record payment" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/sales.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="sa-page">
+  <div class="p-head"><h1 class="p-h1">{% translate "Record payment" %}</h1></div>
+  <form class="sa-search" method="get" action="{% url 'portal:record_payment' %}" role="search">
+    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="{% translate 'Number, name, email or phone' %}" aria-label="{% translate 'Search orders with a balance' %}" enterkeyhint="search" autocomplete="off"></label>
+    <button class="btn btn-line" type="submit">{% translate "Search" %}</button>
+  </form>
+  {% if orders %}
+  <ul class="sa-rows">
+    {% for o in orders %}
+    <li><a class="sa-row" href="{% url 'portal:order_detail' number=o.number %}#pay">
+      <span class="sa-row-main"><strong>{{ o.number }}</strong><span>{{ o.name }}</span></span>
+      <span class="p-pill bad">{% blocktranslate with a=o.balance_due|money %}Due {{ a }}{% endblocktranslate %}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% elif q %}
+  <div class="p-empty">
+    <h2 class="p-h2">{% translate "Nothing matches" %}</h2>
+    <p class="p-text">{% translate "No confirmed, shipped or ready order with a balance matches." %}</p>
+  </div>
+  {% else %}
+  <div class="p-empty">
+    <h2 class="p-h2">{% translate "Nothing to collect" %}</h2>
+    <p class="p-text">{% translate "No order has a balance to pay right now." %}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

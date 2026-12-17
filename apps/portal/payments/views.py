@@ -4,12 +4,13 @@ services own the rules and the PayPal calls; the portal never touches PayPal its
 
 from collections.abc import Callable
 from typing import Any
+from uuid import uuid4
 
 from allauth.account.decorators import reauthentication_required
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import render
 from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import gettext as _
@@ -19,19 +20,30 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.accounts.models import Role, User
 from apps.accounts.permissions import require_role
-from apps.orders.errors import OrderError, PermissionDeniedError, ValidationFailed
+from apps.orders.errors import OrderError, PermissionDeniedError, StaleOrder, ValidationFailed
 from apps.orders.models import Order
-from apps.orders.selectors import balance
-from apps.orders.services import review
+from apps.orders.selectors import balance, latest_flag_event_id
+from apps.orders.services import ledger, review
 from apps.orders.services.pay_token import issue_pay_token
 from apps.payments.models import RefundStatus
 from apps.payments.services import gate, refunds
+from apps.portal.orders import formage
+from apps.portal.orders.views import see_other
 from apps.portal.stock.texts import translate
 
 from . import selectors
-from .forms import ClassifyForm, ClearReviewForm, RefundForm, ReleaseUnknownForm
+from .forms import (
+    ClassifyForm,
+    ClearReviewForm,
+    CreditForm,
+    ManualRefundForm,
+    RefundForm,
+    ReleaseUnknownForm,
+    ReverseForm,
+)
 
 STAFF_ROLES = (Role.OWNER, Role.STAFF)
+FORM_SCOPE = "money"  # the signed `issued` field of every money-panel form (M1)
 POLL_SECONDS = 3
 
 REASON_LABELS = {
@@ -41,6 +53,14 @@ REASON_LABELS = {
     "correction": gettext_lazy("Correction (overpaid)"),
     "return": gettext_lazy("Return"),
     "dashboard": gettext_lazy("PayPal dashboard"),
+}
+
+
+MANUAL_CODE_LABELS = {
+    "cancel": gettext_lazy("Order cancelled"),
+    "refused": gettext_lazy("Delivery refused"),
+    "late": gettext_lazy("Late refund (order closed)"),
+    "correction": gettext_lazy("Correction (overpaid)"),
 }
 
 
@@ -86,6 +106,14 @@ def _fail(request: HttpRequest, exc: OrderError) -> None:
     """Show a service refusal. A permission error is a 403 (never a message)."""
     if isinstance(exc, PermissionDeniedError):
         raise PermissionDenied
+    if isinstance(exc, StaleOrder):
+        # the default text means "the page is older than the ledger"; the other one is "this key
+        # was already used" (a double tap or a replay): both wrote nothing
+        if exc.reasons and str(exc.reasons[0]) != str(StaleOrder().reasons[0]):
+            messages.error(request, translate(exc.reasons[0]))
+        else:
+            messages.error(request, _("The order changed. Reopen the page and check the amounts."))
+        return
     if isinstance(exc, ValidationFailed) and exc.errors:
         for texts in exc.errors.values():
             for text in texts:
@@ -114,6 +142,10 @@ def _do_refund(request: HttpRequest, order: Order) -> None:
             data["reason"],
             actor=_user(request),
             note=data["note"],
+            expected_balance=data["expected_balance"],
+            expected_paid=data["expected_paid"],
+            expected_row_left=data["expected_row_left"],
+            form_key=data["form_key"],
         )
     except OrderError as exc:
         _fail(request, exc)
@@ -132,7 +164,12 @@ def _do_clear(request: HttpRequest, order: Order) -> None:
         _form_errors(request, form.errors)
         return
     try:
-        review.clear_review(order, actor=_user(request), reason=form.cleaned_data["reason"])
+        review.clear_review(
+            order,
+            actor=_user(request),
+            reason=form.cleaned_data["reason"],
+            expected_flag_event_id=form.cleaned_data["expected_flag_event_id"],
+        )
     except OrderError as exc:
         _fail(request, exc)
         return
@@ -173,7 +210,86 @@ def _do_release_unknown(request: HttpRequest, order: Order) -> None:
     messages.success(request, _("The refund was marked as not made."))
 
 
+def _do_credit(request: HttpRequest, order: Order) -> None:
+    form = CreditForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form.errors)
+        return
+    data = form.cleaned_data
+    try:
+        ledger.record_credit(
+            order,
+            amount=data["amount"],
+            reason=data["reason"],
+            actor=_user(request),
+            expected_balance=data["expected_balance"],
+            expected_paid=data["expected_paid"],
+            form_key=data["form_key"],
+        )
+    except OrderError as exc:
+        _fail(request, exc)
+        return
+    messages.success(request, _("The credit was recorded."))
+
+
+def _payment_of(order: Order, payment_id: int) -> None:
+    if not order.payments.filter(pk=payment_id).exists():
+        raise Http404
+
+
+def _do_manual_refund(request: HttpRequest, order: Order) -> None:
+    form = ManualRefundForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form.errors)
+        return
+    data = form.cleaned_data
+    _payment_of(order, data["payment"])
+    try:
+        ledger.record_manual_refund(
+            data["payment"],
+            amount=data["amount"],
+            reason=data["reason"],
+            reason_code=data["reason_code"],
+            actor=_user(request),
+            expected_balance=data["expected_balance"],
+            expected_paid=data["expected_paid"],
+            expected_row_left=data["expected_row_left"],
+            form_key=data["form_key"],
+        )
+    except OrderError as exc:
+        _fail(request, exc)
+        return
+    messages.success(request, _("The refund was recorded."))
+
+
+def _do_reverse(request: HttpRequest, order: Order) -> None:
+    form = ReverseForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form.errors)
+        return
+    data = form.cleaned_data
+    _payment_of(order, data["payment"])
+    try:
+        ledger.reverse_staff_payment(
+            data["payment"],
+            amount=data["amount"],
+            reason=data["reason"],
+            actor=_user(request),
+            expected_balance=data["expected_balance"],
+            expected_paid=data["expected_paid"],
+            expected_row_left=data["expected_row_left"],
+            form_key=data["form_key"],
+        )
+    except OrderError as exc:
+        _fail(request, exc)
+        return
+    messages.success(request, _("The payment was reversed."))
+
+
 ACTIONS: dict[str, Callable[[HttpRequest, Order], None]] = {
+    "credit": _do_credit,
+    "manual_refund": _do_manual_refund,
+    "reverse": _do_reverse,
     "refund": _do_refund,
     "clear": _do_clear,
     "classify": _do_classify,
@@ -182,17 +298,21 @@ ACTIONS: dict[str, Callable[[HttpRequest, Order], None]] = {
 
 
 @require_role(Role.OWNER)
-@reauthentication_required(allow_get=True)
+@reauthentication_required  # no `allow_get`: the password comes BEFORE the form (plan-008 R2)
 @require_http_methods(["GET", "POST"])
+@never_cache
 def order_money(request: HttpRequest, number: str) -> HttpResponse:
     order = _get_order(number)
     if request.method == "POST":
         handler = ACTIONS.get(request.POST.get("action", ""))
-        if handler is None:
+        # allauth replays an abandoned POST after a later password: refuse an old page (M1)
+        if not formage.is_fresh(FORM_SCOPE, request.POST.get("issued", ""), order.number, request):
+            messages.error(request, str(formage.TOO_OLD))
+        elif handler is None:
             messages.error(request, _("Choose what to do."))
         else:
             handler(request, order)
-        return redirect("portal:payments_order", number=order.number)
+        return see_other(reverse("portal:payments_order", kwargs={"number": order.number}))
     panel = selectors.money_panel(order)
     refund_rows = [
         {
@@ -201,7 +321,13 @@ def order_money(request: HttpRequest, number: str) -> HttpResponse:
         }
         for c in panel.choices
     ]
-    return render(
+    # One fresh one-time key per form instance, on every GET (S04): two forms never share one.
+    for item in refund_rows:
+        item["form_key"] = uuid4()
+    manual_forms = [
+        {"row": m, "refund_key": uuid4(), "reverse_key": uuid4()} for m in panel.manual_rows
+    ]
+    response = render(
         request,
         "portal/payments/order.html",
         {
@@ -210,8 +336,15 @@ def order_money(request: HttpRequest, number: str) -> HttpResponse:
             "refund_rows": refund_rows,
             "reason_labels": REASON_LABELS,
             "clear_form": ClearReviewForm(),
+            "credit_key": uuid4(),
+            "issued": formage.issue(FORM_SCOPE, order.number),
+            "flag_event_id": latest_flag_event_id(order),
+            "manual_forms": manual_forms,
+            "manual_codes": [(c, MANUAL_CODE_LABELS[c]) for c in panel.refund_codes],
         },
     )
+    response["Referrer-Policy"] = "same-origin"
+    return response
 
 
 # --- QR collect --------------------------------------------------------------------------------

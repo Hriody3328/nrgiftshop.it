@@ -14,6 +14,7 @@ from apps.accounts.customer_services import ADDRESS_LIMIT
 from apps.orders.models import Order
 from apps.orders.services import ledger, lifecycle
 from apps.orders.tests.conftest import category, make_product, owner, shop_ready, staff
+from apps.orders.tests.money_args import panel
 from apps.orders.tests.svc import make_customer, paypal_in, place, stock_up
 from apps.storefront.tests.account_helpers import _account_env, u
 from apps.storefront.tests.test_checkout_views import cart_for, form_data, stocked
@@ -58,7 +59,7 @@ def test_f4_receipt_shows_credits_only_when_there_are_some(client, item, owner, 
     lifecycle.confirm_c(order, actor=staff)
     client.force_login(mine)
     assert "Credits" not in client.get(u("order_receipt", order.number)).text
-    ledger.record_credit(order, amount=Decimal("20"), reason="gift", actor=owner)
+    ledger.record_credit(order, amount=Decimal("20"), reason="gift", **panel(order), actor=owner)
     html = client.get(u("order_receipt", order.number)).text
     assert "Credits" in html and "−" in html and "20" in html
 

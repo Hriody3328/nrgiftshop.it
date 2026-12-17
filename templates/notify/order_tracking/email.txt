@@ -1,0 +1,7 @@
+{% extends "emails/base.txt" %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Abbiamo corretto il numero di tracciamento del tuo ordine {{ number }}. Usa questo da ora.{% else %}We corrected the tracking number of your order {{ number }}. Please use this one from now on.{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Corriere{% else %}Carrier{% endif %}: {{ carrier_name }}
+{% if LANGUAGE_CODE == "it" %}Numero di tracciamento{% else %}Tracking number{% endif %}: {{ tracking_number }}
+{% if tracking_url %}{{ tracking_url }}{% endif %}{% endautoescape %}{% endblock %}

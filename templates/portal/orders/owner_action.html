@@ -1,0 +1,36 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{{ spec.title }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="o-page o-confirm">
+  <div class="o-confirm-card">
+    <h1 class="p-h1">{{ spec.title }}</h1>
+    <p class="o-strong">{{ order.number }} · {{ order.name }}</p>
+    <p class="o-small">{{ status_label }} · {% blocktranslate with t=order.total|money p=bal.paid|money %}Total {{ t }} · paid {{ p }}{% endblocktranslate %}</p>
+    <p>{{ spec.question }}</p>
+    {% if errors.form %}<p class="p-alert" role="alert">{{ errors.form }}</p>{% endif %}
+    <form class="o-form" method="post" action="{{ action_url }}">{% csrf_token %}
+      <input type="hidden" name="form_key" value="{{ form_key }}">
+      <input type="hidden" name="expected_status" value="{{ order.status }}">
+      <input type="hidden" name="expected_paid" value="{{ bal.paid|floatformat:'-2u' }}">
+      {% if spec.pin %}<input type="hidden" name="expected_pin_version" value="{{ order.pin_version }}">{% endif %}
+      {% if spec.reason %}
+      <div class="fld{% if errors.reason %} has-error{% endif %}"><label for="o-reason">{% translate "Reason" %}</label>
+        <textarea id="o-reason" name="reason" maxlength="300" rows="3" required aria-describedby="o-reason-err">{{ posted.reason }}</textarea>
+        {% if errors.reason %}<p id="o-reason-err" class="o-error" role="alert">{{ errors.reason }}</p>{% endif %}</div>
+      {% endif %}
+      {% if spec.note %}
+      <div class="fld"><label for="o-note">{% translate "Note (optional, only you see it)" %}</label>
+        <input id="o-note" type="text" name="note" maxlength="300" value="{{ posted.note }}" autocomplete="off"></div>
+      {% endif %}
+      {% if spec.deposit %}
+      <div class="fld"><label for="o-deposit">{% translate "What happens to the money paid?" %}</label>
+        <select id="o-deposit" name="deposit">{% for value, label in deposits %}<option value="{{ value }}"{% if value == deposit_default %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      {% endif %}
+      <button class="btn btn-danger o-confirm-btn" type="submit">{{ spec.button }}</button>
+      <a class="btn btn-line o-confirm-btn" href="{{ back_url }}">{% translate "Back to the order" %}</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

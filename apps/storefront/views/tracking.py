@@ -16,6 +16,7 @@ from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
 
 from apps.core import ratelimit
+from apps.fulfilment.selectors import tracking_for_customer
 from apps.orders import tokens
 from apps.orders.customer_selectors import owner_extras
 from apps.orders.models import Order
@@ -60,6 +61,7 @@ EVENT_LABELS = {
     "delivery_refused": "Delivery refused",
     "deposit_received": "Deposit received",
     "cancel_requested": "Cancellation requested",
+    "cancel_request_declined": "Cancellation request declined",
 }
 
 
@@ -122,6 +124,7 @@ def render_order(
         "pay_link": pay_link(found, request),
         "pay_url": reverse("storefront:order_pay", args=[found.number]),
         "extras": extras,
+        "shipment": tracking_for_customer(found),
         "cancel_form": cancel_form or CancelRequestForm(),
         "cancel_error": cancel_error,
         "cancel_open": cancel_form is not None or bool(cancel_error),

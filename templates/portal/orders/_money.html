@@ -1,0 +1,21 @@
+{% load i18n shop_format %}
+<dl class="o-sum">
+  <dt>{% translate "Order total" %}</dt><dd>{{ ledger.total|money }}</dd>
+  {% if ledger.credits %}<dt>{% translate "Credits" %}</dt><dd>{{ ledger.credits|money }}</dd>{% endif %}
+  <dt>{% translate "Paid (net of refunds)" %}</dt><dd>{{ ledger.paid|money }}</dd>
+  <dt class="o-strong">{% translate "Balance" %}</dt><dd class="o-strong">{{ ledger.balance|money }}</dd>
+</dl>
+{% if payments %}
+<ul class="o-rows-plain">
+  {% for p in payments %}
+  <li><span class="p-pill {{ p.kind_class }}">{{ p.kind }}</span> <strong{% if p.negative %} class="o-neg"{% endif %}>{% if p.negative %}-{% endif %}{{ p.amount|money }}</strong> <span class="o-small">{{ p.method }}{% if p.reference %} · {{ p.reference }}{% endif %}</span>
+    <span class="o-small">{{ p.at|date:"j M, H:i" }}{% if p.who %} · {{ p.who }}{% endif %}</span></li>
+  {% endfor %}
+</ul>
+{% else %}<p class="o-small">{% translate "No money rows yet." %}</p>{% endif %}
+{% if credits %}
+<h3 class="o-h3">{% translate "Credits" %}</h3>
+<ul class="o-rows-plain">
+  {% for c in credits %}<li><strong>{{ c.amount|money }}</strong> <span class="o-small">{{ c.reason }} · {{ c.at|date:"j M, H:i" }}</span></li>{% endfor %}
+</ul>
+{% endif %}

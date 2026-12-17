@@ -22,7 +22,9 @@
     {% endif %}
     <a class="btn btn-line btn-block" href="{% url 'storefront:order_receipt' view.number %}">{% translate "Receipt" %}</a>
     <a class="btn btn-line btn-block" href="{{ contact_url }}">{% translate "Contact us" %}</a>
-    {% if extras.cancel_requested_at %}
+    {% if extras.cancel_request_outcome == "declined" %}
+    <p class="muted co-small" role="status"><span class="co-chip st-cancel_request_declined">{% translate "Cancellation request declined" %}</span> {% translate "The order stays as it is." %}</p>
+    {% elif extras.cancel_requested_at and not extras.cancel_request_outcome %}
     <p class="muted co-small" role="status">{% translate "You asked to cancel this order. We will confirm by email." %}</p>
     {% elif extras.can_request_cancel %}
     <details class="acct-confirm"{% if cancel_open %} open{% endif %}>

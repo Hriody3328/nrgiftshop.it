@@ -2,6 +2,11 @@
 
 Conventions, gotchas and decisions learned while working. One bullet each, newest first.
 
+- 2026-12-17: Order numbers are `NR-YYYY-NNNNNN+`: the sequence is global and never reset, so tests reach 7 digits. Regexes and URL converters must use `\d{6,}`, never `\d{6}`.
+- 2026-12-17: Tests that migrate an app backwards must `call_command("migrate")` for ALL apps in `finally`, or later tests miss tables (e.g. `fulfilment_shipment`). Create the rows they need before migrating down (the ORM at an old migration state breaks).
+- 2026-12-17: Transactional (`transaction=True`) fulfilment tests flush ShopSettings: fixtures that place orders there must depend on `shop_ready`.
+- 2026-12-17: allauth 65.23.1 re-auth stores a POST that hit the password wall in the session and replays it after ANY later password for the same `next` path; a later GET does not clear it. Re-auth-gated portal forms carry `apps/portal/orders/formage.py` tokens (refused when older than 15 min or issued before the session's latest authentication record, `allauth.account.authentication.get_authentication_records`).
+- 2026-12-17: e2e plan-008 ops seed: `tests/e2e/ops_seed.py` (staff `e2e-ops-staff@example.it` / `E2e-Ops-Staff-Pass-12345`); Lighthouse portal login `.x/.tmp/lh/login_portal.py <out.json> [email] [password]`. Lighthouse perf on this PC drops to ~70 when other work runs: measure on an idle machine.
 - 2026-12-16: Agents running pytest in parallel must each get their own `TEST_DB_NAME`: two runs sharing one test DB break the `transaction=True` tests (`test_races`, `assert not self._finalizers`). Run the final full suite alone (about 8.5 min on a quiet machine, 20+ min when loaded).
 - 2026-12-16: Storefront `templates/storefront/base.html` renders Django messages once (`ul.flash-msgs`, `role="status"`); page templates must not include messages again.
 - 2026-12-16: Google OIDC (checked 2026-12-16): `prompt` is documented only as none|consent|select_account (no `login`), `max_age` is not documented, `auth_time` comes only when requested through `claims`. allauth keeps neither `auth_params` nor `action` in the OAuth state (they come from the query string).

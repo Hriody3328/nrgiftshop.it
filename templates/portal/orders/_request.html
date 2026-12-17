@@ -1,0 +1,57 @@
+{% load i18n shop_format %}{% comment %}
+Banners above the order: cancel request (Approve / Decline), review flag, overpaid, payment in
+flight, blocked PIN, counter sale. Every button is shown only when its action is in `actions`.
+{% endcomment %}
+{% if cancel_req.open %}
+<section class="o-banner warn" id="request" role="region" aria-label="{% translate 'Cancel request' %}">
+  <h2>{% translate "The customer asked to cancel" %}</h2>
+  <p class="o-small">{{ cancel_req.at|date:"j M, H:i" }}</p>
+  {% if cancel_req.text %}<p class="o-quote">{{ cancel_req.text }}</p>{% endif %}
+  {% if "approve_cancel" in actions %}
+  <form class="o-form" method="post" action="{{ act_url }}">{% csrf_token %}
+    <input type="hidden" name="action" value="approve_cancel">
+    <label>{% translate "Note (optional, only you see it)" %}<input type="text" name="note" maxlength="300" autocomplete="off"></label>
+    <button class="btn btn-primary" type="submit">{% translate "Approve and cancel" %}</button>
+  </form>
+  {% elif "decline_cancel" in actions %}
+  <p class="o-small">{% translate "Money was paid on this order. Only the owner can approve a cancel with money paid." %}</p>
+  {% endif %}
+  {% if "decline_cancel" in actions %}
+  <form class="o-form" method="post" action="{{ act_url }}">{% csrf_token %}
+    <input type="hidden" name="action" value="decline_cancel">
+    <label>{% translate "Reason for declining" %}<input type="text" name="reason" maxlength="300" required autocomplete="off"></label>
+    <button class="btn btn-line" type="submit">{% translate "Decline" %}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% if review.on %}
+<section class="o-banner bad" id="review" role="alert">
+  <h2>{% translate "This order needs review" %}</h2>
+  {% if review.reason %}<p>{{ review.reason }}</p>{% endif %}
+  <p>{% translate "Shipping, ready and delivery are blocked until the owner clears it." %}</p>
+  {% if is_owner and money_url %}<a class="btn btn-line" href="{{ money_url }}">{% translate "Open the money panel" %}</a>{% endif %}
+</section>
+{% endif %}
+{% if overpaid %}
+<section class="o-banner bad" id="overpaid" role="alert">
+  <h2>{% translate "More money than the order costs" %}</h2>
+  <p>{% translate "The owner must correct this (refund or reversal) before the order can go on." %}</p>
+  {% if is_owner and money_url %}<a class="btn btn-line" href="{{ money_url }}">{% translate "Open the money panel" %}</a>{% endif %}
+</section>
+{% endif %}
+{% if in_flight %}
+<section class="o-banner warn" id="in-flight" role="status">
+  <p>{% translate "A payment is being processed. Money actions are paused for a moment." %}</p>
+</section>
+{% endif %}
+{% if pin_blocked %}
+<section class="o-banner bad" id="pin-blocked" role="alert">
+  <p>{% translate "Too many wrong pickup PINs. The owner must reset the PIN." %}</p>
+</section>
+{% endif %}
+{% if store %}
+<section class="o-banner" id="store-note">
+  <p>{% translate "This is a counter sale. It is already paid and delivered, so it is read-only." %}</p>
+</section>
+{% endif %}

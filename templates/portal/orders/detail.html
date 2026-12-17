@@ -1,0 +1,39 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{{ number }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="o-page o-detail{% if primary %} has-sticky{% endif %}">
+  {% include "portal/orders/_head.html" %}
+  {% include "portal/orders/_request.html" %}
+  <div class="o-grid">
+    <div class="o-col o-col-side">
+      {% include "portal/orders/_actions.html" %}
+      {% include "portal/orders/_customer.html" %}
+    </div>
+    <div class="o-col o-col-main">
+      <details class="o-sec o-s-items" id="items" open><summary>{% translate "Items" %}</summary>{% include "portal/orders/_lines.html" %}</details>
+      <details class="o-sec o-s-money" id="money"><summary>{% translate "Money" %} <span class="p-pill {{ badge.kind }}">{% if badge.due %}{% blocktranslate with a=badge.amount|money %}Due {{ a }}{% endblocktranslate %}{% else %}{{ badge.label }}{% endif %}</span></summary>{% include "portal/orders/_money.html" %}</details>
+      <details class="o-sec o-s-timeline" id="timeline"><summary>{% translate "Timeline" %}</summary>{% include "portal/orders/_timeline.html" %}</details>
+    </div>
+    <div class="o-col o-col-side2">
+      {% include "portal/orders/_shipment.html" %}
+      {% include "portal/orders/_more.html" %}
+      {% include "portal/orders/_owner.html" %}
+    </div>
+  </div>
+  {% if primary %}
+  <div class="o-sticky" role="region" aria-label="{% translate 'Main action' %}">
+    {% if warn_request %}<p class="o-sticky-warn">{% translate "The customer asked to cancel this order." %}</p>{% endif %}
+    {% if primary_needs_form %}
+    <a class="btn btn-primary o-sticky-btn" href="#act-{{ primary }}">{{ primary_label }}</a>
+    {% else %}
+    <form method="post" action="{{ act_url }}">{% csrf_token %}
+      <input type="hidden" name="action" value="{{ primary }}">
+      <button class="btn btn-primary o-sticky-btn" type="submit">{{ primary_label }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

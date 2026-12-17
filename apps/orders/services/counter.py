@@ -8,24 +8,27 @@ total, `on_delivered`. The screen is plan-008; coupon and offers are no-op seams
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
+from typing import NamedTuple
+from uuid import UUID
 
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_noop
 
-from apps.accounts.models import User
+from apps.accounts.models import Role, User
 from apps.stock.models import MAX_QTY
 from apps.stock.services import reservations
 
 from .. import hooks, pricing_providers
-from ..errors import Msg, PermissionDeniedError, QuoteRefused
+from ..errors import Msg, PermissionDeniedError, PriceChanged, QuoteRefused, ValidationFailed
 from ..models import MAX_LINE_UNITS, MAX_MONEY, Order, OrderStatus
-from ..pricing import QuoteItem, quote
+from ..pricing import Quote, QuoteItem, quote
 from ..selectors import build_context
 from ._common import actor_role, add_event, fresh_actor, log, stock_for
 from ._lines import create_lines
 from .ledger import insert_staff_payment, parse_method, parse_reference
 from .lifecycle import record_costs
+from .placement import _advisory_locks
 
 COUNTER_PROVIDERS = tuple(
     p for p in pricing_providers.DEFAULT_PROVIDERS if p.name in ("base", "offer", "coupon")
@@ -38,27 +41,9 @@ class CounterPayment:
     reference: str = ""
 
 
-def create_counter_sale(
-    lines: Sequence[QuoteItem],
-    payment: CounterPayment,
-    *,
-    actor: User,
-    customer: User | None = None,
-    coupon: object | None = None,
-) -> Order:
-    if actor_role(actor) not in ("staff", "owner"):
-        raise ValueError("a counter sale needs a staff or owner user")
-    if coupon is not None:
-        raise NotImplementedError("coupons arrive with plan-011")
-    if customer is not None:
-        fresh_actor(actor, owner_only=True, what="Linking a counter sale to a customer")
-        same_email = (customer.email or "").lower() == (actor.email or "").lower()
-        if customer.pk == actor.pk or same_email:
-            raise PermissionDeniedError(
-                Msg(gettext_noop("You cannot do this on your own order; ask a colleague."))
-            )
-    staff_method = parse_method(payment.method)
-    reference = parse_reference(staff_method, payment.reference)
+def counter_quote(lines: Sequence[QuoteItem]) -> Quote:
+    """The pure counter price (no refusal, no writes): the same code `create_counter_sale` uses,
+    so the live preview and the sale agree. Inspect `refusal_codes(q)` before selling."""
     items = tuple(lines)
     ctx = build_context(items, delivery_method="pickup", cap="", payment_option="A")
     # Availability is decided under the lock by `sell_unreserved`, not by this early read, so the
@@ -66,14 +51,107 @@ def create_counter_sale(
     # A shop counter is not the online hoarding case, so the online caps are lifted to the DB limit.
     plenty = {k: replace(v, available=MAX_QTY) for k, v in ctx.variants.items()}
     roomy = replace(ctx.settings, max_line_qty=MAX_LINE_UNITS, max_order_units=MAX_LINE_UNITS)
-    q = quote(items, replace(ctx, variants=plenty, settings=roomy), providers=COUNTER_PROVIDERS)
+    return quote(items, replace(ctx, variants=plenty, settings=roomy), providers=COUNTER_PROVIDERS)
+
+
+def refusal_codes(q: Quote) -> tuple[str, ...] | None:
+    """Why the quote cannot be sold (possibly an empty tuple, e.g. no lines); None when it can."""
     codes = tuple(ln.error for ln in q.lines if ln.error)
     if not q.lines or codes or q.order_errors or not 0 < q.total < MAX_MONEY:
-        raise QuoteRefused(
-            Msg(gettext_noop("These items cannot be sold.")), codes=codes + q.order_errors
+        return codes + q.order_errors
+    return None
+
+
+def _check_customer(customer: User) -> None:
+    """The linked customer must be a live customer account: not the actor (checked by the
+    caller), role customer, active, not erased."""
+    live = User.objects.filter(pk=customer.pk).first()
+    if live is None or live.role != Role.CUSTOMER or not live.is_active or live.erased_at:
+        raise ValidationFailed(
+            errors={"customer": [Msg(gettext_noop("Choose an active customer account."))]}
         )
+
+
+class CounterSale(NamedTuple):
+    order: Order
+    replayed: bool  # True: the `sale_key` had already made this order, nothing was written
+
+
+def create_counter_sale(
+    lines: Sequence[QuoteItem],
+    payment: CounterPayment,
+    *,
+    actor: User,
+    customer: User | None = None,
+    coupon: object | None = None,
+    sale_key: str = "",
+    expected_total: Decimal | None = None,
+) -> Order:
+    """`place_counter_sale` for callers that only need the order."""
+    return place_counter_sale(
+        lines,
+        payment,
+        actor=actor,
+        customer=customer,
+        coupon=coupon,
+        sale_key=sale_key,
+        expected_total=expected_total,
+    ).order
+
+
+def place_counter_sale(
+    lines: Sequence[QuoteItem],
+    payment: CounterPayment,
+    *,
+    actor: User,
+    customer: User | None = None,
+    coupon: object | None = None,
+    sale_key: str = "",
+    expected_total: Decimal | None = None,
+) -> CounterSale:
+    """With a `sale_key` (UUID hex) a replay returns the first order unchanged (R3), flagged
+    `replayed`: the advisory
+    lock and the key lookup come BEFORE the quote, so an offer that ended in between cannot make
+    a replay fail or create a second sale. `expected_total` (what the screen showed) is compared
+    with the fresh quote: a mismatch raises `PriceChanged` and nothing is written."""
+    if actor_role(actor) not in ("staff", "owner"):
+        raise ValueError("a counter sale needs a staff or owner user")
+    if coupon is not None:
+        raise NotImplementedError("coupons arrive with plan-011")
+    key = ""
+    if sale_key:
+        try:
+            key = UUID(sale_key).hex
+        except ValueError:
+            raise ValidationFailed(
+                errors={"sale_key": [Msg(gettext_noop("This sale key is not valid."))]}
+            ) from None
+    staff_method = parse_method(payment.method)
+    reference = parse_reference(staff_method, payment.reference)
+    items = tuple(lines)
     with transaction.atomic():
+        if key:
+            _advisory_locks([key], prefix="sk:")  # lock step 0; `sk:` never meets checkout `ck:`
+            done = Order.objects.filter(checkout_key=f"store:{actor.pk}:{key}").first()
+            if done is not None:
+                return CounterSale(done, replayed=True)
         who = fresh_actor(actor)
+        if customer is not None:
+            fresh_actor(actor, owner_only=True, what="Linking a counter sale to a customer")
+            same_email = (customer.email or "").lower() == (actor.email or "").lower()
+            if customer.pk == actor.pk or same_email:
+                raise PermissionDeniedError(
+                    Msg(gettext_noop("You cannot do this on your own order; ask a colleague."))
+                )
+            _check_customer(customer)
+        q = counter_quote(items)
+        codes = refusal_codes(q)
+        if codes is not None:
+            raise QuoteRefused(Msg(gettext_noop("These items cannot be sold.")), codes=codes)
+        if expected_total is not None and q.total != expected_total:
+            raise PriceChanged(
+                Msg(gettext_noop("The price changed. Check the new total.")), quote=q
+            )
         now = timezone.now()
         order = Order.objects.create(
             channel="store",
@@ -87,6 +165,7 @@ def create_counter_sale(
             deposit_amount=Decimal("0.00"),
             delivered_at=now,
             created_by=who if isinstance(who, User) else None,
+            checkout_key=f"store:{actor.pk}:{key}" if key else None,
         )
         create_lines(order, q.lines, q.coupon_discount)
         stocks = stock_for(order)
@@ -101,4 +180,4 @@ def create_counter_sale(
         log(who, "order.counter_sale", order, {"method": staff_method.value})
         hooks.fire_on_ledger_changed(order)
         hooks.fire_on_delivered(order)
-        return order
+        return CounterSale(order, replayed=False)

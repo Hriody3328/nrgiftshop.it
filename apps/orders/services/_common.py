@@ -158,23 +158,28 @@ def log(actor: Actor | None, action: str, order: Order, data: dict[str, Any] | N
     )
 
 
-def _alert(users: Iterable[User], key: str, title: str, message: str) -> None:
+def _alert(users: Iterable[User], key: str, title: str, message: str, url: str = "") -> None:
     for user in users:
         notify(
             template="generic",
             channel=Channel.TELEGRAM,
             user=user,
-            context={"title": title, "message": message},
+            context={"title": title, "message": message, "url": url},
             dedupe_key=f"{key}-{user.pk}",
         )
 
 
-def alert_owners(key: str, title: str, message: str) -> None:
-    """Telegram (email fallback) to every active owner; once per `key`. No PII in the text."""
-    _alert(User.objects.filter(role=Role.OWNER, is_active=True), key, title, message)
+def alert_owners(key: str, title: str, message: str, url: str = "") -> None:
+    """Telegram (email fallback) to every active owner; once per `key`. No PII in the text.
+    `url` is the portal page of the order (a link, never customer data)."""
+    _alert(User.objects.filter(role=Role.OWNER, is_active=True), key, title, message, url)
 
 
-def alert_portal_users(key: str, title: str, message: str) -> None:
+def alert_portal_users(key: str, title: str, message: str, url: str = "") -> None:
     _alert(
-        User.objects.filter(role__in=[Role.OWNER, Role.STAFF], is_active=True), key, title, message
+        User.objects.filter(role__in=[Role.OWNER, Role.STAFF], is_active=True),
+        key,
+        title,
+        message,
+        url,
     )

@@ -1,6 +1,8 @@
 """Handlers that `apps.orders` calls through its hook registry (the caller holds the Order lock),
 and the one helper that moves an attempt out of an in-flight state (S15, A3)."""
 
+from collections.abc import Iterable
+
 from django.utils import timezone
 
 from apps.orders import hooks as order_hooks
@@ -23,6 +25,29 @@ def has_payment_in_flight(order: Order) -> bool:
         ).exists()
         or RefundAttempt.objects.filter(order=order, status=RefundStatus.PENDING).exists()
     )
+
+
+def in_flight_order_ids(order_ids: Iterable[int]) -> set[int]:
+    """`has_payment_in_flight` for many orders in ONE query (same rule): the ids with a capture
+    running or pending, or a refund waiting for PayPal."""
+    ids = list(order_ids)
+    payments = (
+        PaymentAttempt.objects.filter(
+            order_id__in=ids, status__in=[AttemptStatus.CAPTURING, AttemptStatus.PENDING]
+        )
+        .order_by()
+        .values_list("order_id", flat=True)
+    )
+    refunds = (
+        RefundAttempt.objects.filter(order_id__in=ids, status=RefundStatus.PENDING)
+        .order_by()
+        .values_list("order_id", flat=True)
+    )
+    return set(payments.union(refunds).order_by())
+
+
+# Registered here (this module is imported by `PaymentsConfig.ready`; `_add` ignores a repeat).
+order_hooks.register_in_flight_ids(in_flight_order_ids)
 
 
 def void_open_attempts(order: Order, reason: str) -> None:

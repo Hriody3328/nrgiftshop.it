@@ -1,0 +1,9 @@
+{% load i18n %}
+{% if timeline %}
+<ol class="o-timeline">
+  {% for e in timeline %}
+  <li><span class="o-strong">{{ e.label }}</span>{% if e.reason %} <span class="o-small">· {{ e.reason }}</span>{% endif %}
+    <span class="o-small">{{ e.at|date:"j M Y, H:i" }}{% if e.who %} · {{ e.who }}{% endif %}</span></li>
+  {% endfor %}
+</ol>
+{% else %}<p class="o-small">{% translate "Nothing yet." %}</p>{% endif %}
