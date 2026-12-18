@@ -1,48 +1,37 @@
 # Resume
-_Last updated: 2026-12-18. plan-008 Build B part 2 (Sendcloud) is built, reviewed (2 fix rounds) and verified. **Not committed** (the user did not ask). The dev DB is not migrated to fulfilment 0002 yet._
+_Last updated: 2026-12-18. plan-008 Build B part 2 (Sendcloud) is built, reviewed, committed (0ea8833), pushed, migrated on the dev DB and deployed to the VPS preview._
 
 ## Current goal
-plan-008 Portal operations (docs/plan-008/plan.md + change log 2026-12-18). Build A, Build B part 1 and Build B part 2 are all built. What remains is owner-side: Sendcloud keys → manual check M2.
+plan-008 Portal operations (docs/plan-008/plan.md + change log 2026-12-18). Build A, Build B part 1 and Build B part 2 are all built and shipped. What remains is owner-side: Sendcloud keys, then manual check M2.
 
-## Where it stopped (2026-12-18)
-- **Built in Build B part 2** (all uncommitted in the working tree, `git status` ≈ 68 entries):
-  - **B1:** `integrations/sendcloud/` (Protocol, HTTP client, fake, signature). Uses **API v3**, because v2 is in maintenance mode since April 2026.
-  - **B2:** `apps/fulfilment`:
-    - `services/labels.py`: two-phase create, check again, PDF, void, orphan tick;
-    - `services/webhooks.py` with the view `POST /fulfilment/sendcloud/webhook/`;
-    - `services/purge.py`, `privacy.py` (rank 15), `checks.py` (E001 / E002 / W001), `carrier_status.py`, `tasks.py`;
-    - migration `fulfilment 0002_sendcloudwebhookevent`. It also adds `Shipment.sendcloud_shipment_id`.
-  - **Settings:** `SENDCLOUD_PUBLIC_KEY`, `SENDCLOUD_SECRET_KEY`, `SENDCLOUD_SHIPPING_OPTION_CODE`, `SENDCLOUD_SENDER_ADDRESS_ID`, `SENDCLOUD_WEBHOOK_SECRET`. Prod refuses partial keys and the fake client.
-  - **B5:** `apps/portal/orders/views_labels.py` with routes label, label/lookup, label/void and label.pdf:
-    - label states in `_shipment.html`;
-    - the "Carrier delivered" filter on the orders list, with a row Deliver button;
-    - `retrack` with `expected_shipment_id=0` for a Shipped order that has no live shipment;
-    - `/portal/media/` refuses `fulfilment/labels/`.
-  - **B6:**
-    - Italian msgids: 29 + 13 merged via `.x/.tmp/merge_po_p8.py` with JSON files `.x/.tmp/p8_msgids_b2*.json`. The collector is `.x/.tmp/collect_b2.py` and reports 0 missing.
-    - Docs: new `docs/ops/sendcloud.md`; updated `data-model.md` §8, `ROADMAP.md` (plan-004 now marked built too), `docker/prod.env.example`, `docs/ops/deploy.md`, `.x/.test/plan-008-manual.md` (M2) and the plan change log.
-  - e2e: `tests/e2e/test_customers_activity_ui.py`, 4 tests.
-- **Reviews:** reviewer + security-auditor on B1+B2 and on B5. No blocker, critical or high. Fix round 1 was backend, fix round 2 was portal and hardening. Details are in the plan change log.
-- **Left over:** `.x/.ai-suggest-me/plan-008-followups.md`, section "Build B part 2". It covers:
-  - the partial status-id list;
-  - English refusal detail text;
-  - the bare-IP webhook;
-  - a flaky about-page test, not ours.
-- **Servers:** the dev server (8000) and the e2e server (8001) were stopped by Claude before the PC shutdown the user asked for.
-- **e2e DB `nrgift_e2e_run`:** migrated to fulfilment 0002. `.x/.tmp/e2e_settings.py` now has Sendcloud with the fake client.
+## Where it stopped (2026-12-18, after the PC restart)
+- **Committed + pushed:** `0ea8833 feat: plan-008 Build B part 2 (Sendcloud labels, webhook, carrier-delivered filter)`, 75 files.
+- **Dev DB `nrgift_dev`:** backed up to `.x/.tmp/db_backups/nrgift_dev_before_fulfilment0002_2026-12-18.dump` (376 KB), then `migrate` applied `fulfilment.0002_sendcloudwebhookevent`. `migrate --check` is clean.
+- **VPS deployed:** `update.sh` took a pre-deploy dump, pulled 68cae5a → 0ea8833, rebuilt and restarted. Checks run after it:
+  - `showmigrations fulfilment` on the VPS: 0001 + 0002 applied.
+  - The tick log shows the new `fulfilment_purge` and `fulfilment_void_orphans` jobs answering ok. No errors in the web / tick / watchdog logs.
+  - HTTPS: `/it/` 200, `/` and `/portal/` 302, `/healthz/live` 404 (by design).
+  - As the owner (Django test client inside the container): `portal:orders` 200, `?status=carrier_delivered` 200. The VPS has 0 orders, so order detail was not checked there.
+  - Sendcloud has no keys on the VPS: labels are off and the label UI is hidden. Manual tracking works as before.
+- **What Build B part 2 contains** (see the plan change log for detail):
+  - `integrations/sendcloud/` (API v3 client, fake, signature);
+  - `apps/fulfilment` labels / webhook / purge / privacy / checks / ticks, migration 0002;
+  - portal label routes (`views_labels.py`), the "Carrier delivered" filter, `/portal/media/` refusing labels;
+  - 29 + 13 Italian msgids, `docs/ops/sendcloud.md`, M2 in `.x/.test/plan-008-manual.md`.
+- **Left over:** `.x/.ai-suggest-me/plan-008-followups.md`, section "Build B part 2": the partial status-id list, English refusal detail text, the bare-IP webhook, the flaky about-page test.
+- **Servers:** nothing is running locally. The e2e DB `nrgift_e2e_run` is already at fulfilment 0002.
 
 ## Next steps
-1. **Commit + push** Build B part 2, when the user asks. The suggested message is "feat: plan-008 Build B part 2 (Sendcloud labels, webhook, carrier-delivered filter)". Never `git add` `docs/user pass.txt`.
-2. **Dev DB `nrgift_dev`:** back it up first with `PYTHONPATH=. .venv/Scripts/python .x/.tmp/backup_dev_db.py <file>`, then `manage.py migrate`. That applies fulfilment 0002. Until then the new code fails on order pages: the column `sendcloud_shipment_id` is missing.
-3. **VPS:** after the push, if the user wants the client to see it, run `ssh -i ~/.ssh/nrgiftshop_vps -o IdentitiesOnly=yes deploy@173.249.14.4 /srv/apps/nrgift/deploy/update.sh`. Migrations run in the image's entrypoint/compose; check this with `docs/ops/deploy.md`. Sendcloud stays off there with no keys, and the label UI is hidden.
-4. **Owner:**
+1. **Owner:**
    - Sendcloud keys → M2 (`docs/ops/sendcloud.md`, `.x/.test/plan-008-manual.md`);
-   - `.env.example` keys (the only failing unit test; it now also lists the SENDCLOUD keys);
-   - Google OAuth keys.
-5. **Next plan:** plan-011 Coupons, once the owner answers Q1–Q7 or accepts the defaults. The ROADMAP order also allows plan-009 or plan-010 to be written first.
+   - `.env.example` keys (the only failing unit test; it also lists the SENDCLOUD keys);
+   - Google OAuth keys;
+   - replace the weak VPS admin password before go-live.
+2. **Next plan:** plan-011 Coupons, once the owner answers Q1–Q7 or accepts the defaults. The ROADMAP order also allows plan-009 or plan-010 to be written first.
+3. **VPS updates later:** `ssh -i ~/.ssh/nrgiftshop_vps -o IdentitiesOnly=yes deploy@173.249.14.4 /srv/apps/nrgift/deploy/update.sh` (only when the user asks).
 
 ## Open questions for the user
-- Commit and push Build B part 2? Deploy to the VPS?
+- Which plan next (plan-011 Coupons, or plan-009 / plan-010 first)?
 - Older ones are still open:
   - the shop settings / team page form-age gap;
   - the `late` refund decision;
@@ -69,9 +58,13 @@ plan-008 Portal operations (docs/plan-008/plan.md + change log 2026-12-18). Buil
   - `/portal/customers/`: perf 96, a11y 100.
   - `/portal/activity-log/`: perf 97, a11y 100.
   - JSON is in `.x/.tmp/lh/p8b2_*.json`.
+- **After the commit (2026-12-18):** dev `migrate --check` clean; VPS checks listed under "Where it stopped".
 - **Not tested:** real Sendcloud (M2), and the webhook URL on the bare-IP VPS.
 
 # History (older sessions)
+## 2026-12-18 — plan-008 Build B part 2 (Sendcloud), committed 0ea8833 + pushed, VPS deployed
+- B1 Sendcloud v3 adapter, B2 fulfilment labels/webhook/purge, B5 portal label UI; reviewer + security-auditor, 2 fix rounds; unit 5886 passed (1 known fail), e2e 16 passed, Lighthouse 96–97 / 100.
+
 ## 2026-12-17 — plan-008 Build A + Build B part 1, VPS preview (pushed up to 8fc65bf)
 - Build A (A0–A5) built, reviewed twice, committed 17b917d + pushed; Build B part 1 (customers + Verified, activity log) e7c6356 pushed.
 - VPS preview live at https://173.249.14.4 (D0010 edge proxy, runbook docs/ops/deploy.md); runs main up to 68cae5a. Logins only in `.x/.tmp/vps_logins.txt` (owner `admin` set to a weak password at the user's request on 2026-12-18; replace before go-live).
