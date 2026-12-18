@@ -26,3 +26,13 @@ Found by the Build A review, the security audit and the builders (2026-12-17). E
 - **Counter quote takes 13 queries** (plan said ≤ 6); `counter_quote` context needs ~6 on its own. Optimise if the counter feels slow. Effort: medium.
 - **Owner confirm page takes 11 queries** (plan said ≤ 8). Fine in practice.
 - **Session one-time keys on owner pages are not safe against two parallel requests** (same session loaded twice); the services refuse the second call by state, so no harm today. Keep services as the guard.
+
+## Build B part 2 (Sendcloud), 2026-12-18
+- **Status-id list is partial.** Only 3, 4, 5, 6, 11, 1000, 1002, 2000 are mapped (`apps/fulfilment/carrier_status.py`); every other id is neutral. Confirm the full list with real keys (M2, `docs/ops/sendcloud.md`) before go-live. Effort: small once keys exist.
+- **Refused-label reason is partly English.** `_refusal_reason` builds `"Sendcloud refused the label (<HTTP status code field>)."` as one string, so it cannot be translated; same for `"No such shipment."` (`labels.py`) and the carrier-problem alert text (`webhooks.py`). Split into `Msg` + params. Effort: small.
+- **Webhook on a bare IP.** The VPS preview is `https://173.249.14.4`; whether Sendcloud accepts an IP webhook URL is unverified. Not needed before the domain (plan-015).
+- **Bad-signature limiter costs a DB upsert per forged POST** (security L6). Optional Caddy `rate_limit` on `/fulfilment/sendcloud/webhook/`. Effort: small.
+- **`W001` checks the Standard method is active, `labels._standard_uses_sendcloud` does not.** Harmless (an inactive Standard method takes no orders); align for clarity. Effort: tiny.
+- **Unknown-parcel webhooks after a timed-out label** are stored as `unknown_parcel`; the 10-minute "Check again" guard makes a double label unlikely but not impossible. Option: match `unknown_parcel` events by `external_reference` against voided rows and cancel. Effort: small.
+- **`default_weight_g` is a read in services; `with_shipment` has no production caller.** Tidy when touching the area.
+- **Flaky `apps/storefront/tests/test_pages.py::test_about_has_no_demo_makers_or_fake_stats`** (not from plan-008): it asserts that "46" / "2019" do not appear anywhere in the HTML, which a random CSP nonce or CSRF token can contain. Failed once in a 2138-test run on 2026-12-18, passed alone and in the full suite. Assert on visible text only. Effort: tiny.

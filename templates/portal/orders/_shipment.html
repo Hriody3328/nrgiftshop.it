@@ -2,7 +2,34 @@
 {% if shipment or order.delivery_method == "express" and status_raw == "shipped" %}
 <section class="o-sec o-box o-s-shipment" id="shipment" aria-label="{% translate 'Shipment' %}">
   <h2>{% translate "Shipment" %}</h2>
-  {% if shipment %}
+  {% if label %}
+  {% if label.pending %}
+  <p class="o-strong">{% translate "Waiting for Sendcloud" %}</p>
+  <p class="o-small">{% translate "Sendcloud did not answer yet. The label may already exist." %}</p>
+  {% if not own_order %}
+  <form class="o-form" method="post" action="{{ label_lookup_url }}">{% csrf_token %}
+    <input type="hidden" name="shipment_id" value="{{ label.id }}">
+    <button class="btn btn-primary" type="submit">{% translate "Check again" %}</button>
+  </form>
+  {% endif %}
+  {% else %}
+  <p class="o-strong">{{ label.carrier_name }}</p>
+  <p class="o-small">{% if label.tracking_number %}{{ label.tracking_number }}{% else %}{% translate "Tracking number pending" %}{% endif %}</p>
+  {% if label.status_text %}<p class="o-small"><span class="p-pill{% if label.problem %} warn{% endif %}">{{ label.status_text }}</span>{% if label.status_at %} {{ label.status_at|date:"j M, H:i" }}{% endif %}</p>
+  {% elif label.problem %}<p class="o-small"><span class="p-pill warn">{% translate "Carrier reports a problem" %}</span></p>{% endif %}
+  {% if label.tracking_url %}<a class="btn btn-line" href="{{ label.tracking_url }}" target="_blank" rel="noopener noreferrer">{% translate "Open tracking" %}</a>{% endif %}
+  {% if label.printable %}<a class="btn btn-line" href="{{ label_pdf_url }}" target="_blank" rel="noopener">{% translate "Print label" %}</a>{% endif %}
+  {% if label.created or label.problem %}{% if status_raw == "confirmed" and not own_order %}
+  <details class="o-act" id="label-void"><summary>{% translate "Void label" %}</summary>
+    <form class="o-form" method="post" action="{{ label_void_url }}">{% csrf_token %}
+      <input type="hidden" name="shipment_id" value="{{ label.id }}">
+      <label>{% translate "Reason" %}<input type="text" name="reason" maxlength="200" required autocomplete="off"></label>
+      <button class="btn btn-danger" type="submit">{% translate "Void label" %}</button>
+    </form>
+  </details>
+  {% endif %}{% endif %}
+  {% endif %}
+  {% elif shipment %}
   <p class="o-strong">{{ shipment.carrier_name }}</p>
   <p class="o-small">{{ shipment.tracking_number }}</p>
   {% if shipment.tracking_url %}<a class="btn btn-line" href="{{ shipment.tracking_url }}" target="_blank" rel="noopener noreferrer">{% translate "Open tracking" %}</a>{% endif %}

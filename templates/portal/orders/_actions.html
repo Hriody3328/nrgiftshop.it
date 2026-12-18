@@ -2,7 +2,7 @@
 The action card: forms that need input (collect, ship a Standard order, a pickup PIN). Plain
 one-tap actions live in the sticky bar. Everything shown is in `actions` (available_actions).
 {% endcomment %}
-{% if "collect" in actions or "ship" in actions and order.delivery_method == "standard" or "deliver" in actions and show_pin %}
+{% if "collect" in actions or ship_form or label_create or "deliver" in actions and show_pin %}
 <section class="o-sec o-box" id="act" aria-label="{% translate 'Next step' %}">
   <h2>{% translate "Next step" %}</h2>
   {% if "collect" in actions %}
@@ -25,7 +25,14 @@ one-tap actions live in the sticky bar. Everything shown is in `actions` (availa
     <button class="btn btn-primary" type="submit">{% translate "Deliver" %}</button>
   </form>
   {% endif %}
-  {% if "ship" in actions and order.delivery_method == "standard" %}
+  {% if label_create %}
+  <form class="o-form" id="act-label" method="post" action="{{ label_url }}">{% csrf_token %}
+    <label>{% translate "Parcel weight (grams)" %}<input type="number" name="weight_g" value="{{ default_weight_g }}" min="1" max="70000" step="1" inputmode="numeric" autocomplete="off"></label>
+    <button class="btn btn-primary" type="submit">{% translate "Create label" %}</button>
+    <p class="o-small">{% translate "Or enter the tracking number by hand below." %}</p>
+  </form>
+  {% endif %}
+  {% if ship_form %}
   <form class="o-form" id="act-ship" method="post" action="{{ act_url }}">{% csrf_token %}
     <input type="hidden" name="action" value="ship">
     <label>{% translate "Carrier" %}

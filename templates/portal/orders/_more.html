@@ -20,7 +20,7 @@
   </details>
   {% endif %}
   {% if "retrack" in actions %}
-  <details class="o-act" id="retrack"><summary>{% translate "Change tracking number" %}</summary>
+  <details class="o-act" id="retrack"><summary>{% if shipment_id %}{% translate "Change tracking number" %}{% else %}{% translate "Add tracking number" %}{% endif %}</summary>
     <form class="o-form" method="post" action="{{ act_url }}">{% csrf_token %}
       <input type="hidden" name="action" value="retrack">
       <input type="hidden" name="expected_shipment_id" value="{{ shipment_id }}">
@@ -28,7 +28,7 @@
         <select name="carrier" required><option value="">{% translate "Choose a carrier" %}</option>{% for value, label in carriers %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
       <label>{% translate "Tracking number" %}<input type="text" name="tracking_number" maxlength="60" required autocomplete="off"></label>
       <label>{% translate "Reason" %}<input type="text" name="reason" maxlength="300" required autocomplete="off"></label>
-      <button class="btn btn-primary" type="submit">{% translate "Change tracking number" %}</button>
+      <button class="btn btn-primary" type="submit">{% if shipment_id %}{% translate "Change tracking number" %}{% else %}{% translate "Add tracking number" %}{% endif %}</button>
     </form>
   </details>
   {% endif %}

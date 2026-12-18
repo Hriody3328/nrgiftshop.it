@@ -78,6 +78,8 @@ def acts(**kw) -> frozenset[str]:
         # retrack
         ({"status": "shipped", "has_live_shipment": True}, {"retrack"}, set()),
         ({"status": "confirmed", "has_live_shipment": True}, set(), {"retrack"}),
+        ({"status": "shipped", "method": "standard"}, {"retrack"}, set()),  # no live shipment
+        ({"status": "shipped", "method": "express"}, set(), {"retrack"}),
         ({"status": "shipped"}, set(), {"retrack"}),
         # cancel requests
         (

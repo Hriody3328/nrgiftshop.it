@@ -12,6 +12,7 @@ from apps.orders import portal_selectors as ps
 from apps.portal.stock.forms import clean_q
 
 REASON_MAX = 300
+CARRIER_DELIVERED = "carrier_delivered"  # a portal-side filter (fulfilment data, not in `ps`)
 
 
 @dataclass(frozen=True)
@@ -28,7 +29,9 @@ class ListQuery:
     @classmethod
     def from_get(cls, get: QueryDict) -> "ListQuery":
         tab = get.get("tab", "all")
-        keys = tuple(dict.fromkeys(f for f in get.getlist("f") if f in ps.FILTERS))
+        keys = tuple(
+            dict.fromkeys(f for f in get.getlist("f") if f in ps.FILTERS or f == CARRIER_DELIVERED)
+        )
         method = get.get("m", "")
         channel = get.get("ch", "")
         return cls(
@@ -39,6 +42,15 @@ class ListQuery:
             q=clean_q(get.get("q")),
             page=get.get("page", ""),
         )
+
+    @property
+    def core_filters(self) -> tuple[str, ...]:
+        """The filters `ps.order_list` knows (the carrier-delivered one is applied by the view)."""
+        return tuple(f for f in self.filters if f != CARRIER_DELIVERED)
+
+    @property
+    def carrier_delivered(self) -> bool:
+        return CARRIER_DELIVERED in self.filters
 
     @property
     def has_filters(self) -> bool:
@@ -83,7 +95,18 @@ class ShipForm(_Base):
 
 class RetrackForm(ShipForm):
     reason = forms.CharField(max_length=REASON_MAX, strip=True)
-    expected_shipment_id = forms.IntegerField(min_value=1)
+    expected_shipment_id = forms.IntegerField(min_value=0)  # 0: the screen showed no shipment
+
+
+class WeightForm(_Base):
+    weight_g = forms.IntegerField(required=False, error_messages={"invalid": _("Enter a number.")})
+
+
+class LabelRefForm(_Base):
+    """The shipment the screen showed (it must still be the live one of this order)."""
+
+    shipment_id = forms.IntegerField(min_value=1)
+    reason = forms.CharField(max_length=200, strip=True, required=False)
 
 
 class PinForm(_Base):

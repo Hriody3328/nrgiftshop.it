@@ -194,3 +194,11 @@ html[data-theme=dark] .o-card.has { background: var(--tint); }
   .o-paper-table tr, .o-gift-box { break-inside: avoid; }
   @page { margin: 14mm; }
 }
+
+/* Sendcloud label (plan-008 B5) and the carrier-delivered row action */
+.o-s-shipment .btn, .o-s-shipment .o-form .btn { min-height: 48px; justify-content: center; }
+.o-s-shipment > .btn { margin: 6px 6px 0 0; }
+.o-s-shipment .p-pill.warn { white-space: normal; }
+.o-row-act { padding: 0 14px 10px; }
+.o-row-act .btn { width: 100%; min-height: 48px; justify-content: center; }
+@media (min-width: 768px) { .o-row-act { padding: 0 14px 10px; display: flex; justify-content: flex-end; } .o-row-act .btn { width: auto; } }

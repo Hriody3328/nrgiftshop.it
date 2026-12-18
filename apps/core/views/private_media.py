@@ -1,4 +1,5 @@
 import mimetypes
+import posixpath
 
 from django.core.exceptions import SuspiciousFileOperation
 from django.core.files.storage import storages
@@ -22,8 +23,14 @@ def _may_view(request: HttpRequest, path: str) -> bool:
     )
 
 
+# Served only by the portal label route, which applies the retention rule (plan-008 F21).
+_RESTRICTED_PREFIXES = ("fulfilment/labels/",)
+
+
 def private_media(request: HttpRequest, path: str) -> HttpResponse:
     if not _may_view(request, path):
+        raise Http404
+    if posixpath.normpath(path.replace("\\", "/")).lstrip("/").startswith(_RESTRICTED_PREFIXES):
         raise Http404
     storage = storages["private"]
     try:

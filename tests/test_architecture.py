@@ -106,6 +106,18 @@ def test_ui_apps_cannot_import_the_paypal_adapter():
     assert {"apps.portal", "apps.storefront"} <= set(section["source_modules"].split())
 
 
+def test_only_fulfilment_can_import_the_sendcloud_adapter():
+    section = _contracts()["importlinter:contract:sendcloud-adapter-only-in-fulfilment"]
+    assert section["type"] == "forbidden"
+    assert "integrations.sendcloud" in section["forbidden_modules"].split()
+    sources = set(section["source_modules"].split())
+    assert "apps.fulfilment" not in sources
+    assert {"apps.portal", "apps.orders", "apps.payments", "apps.core", "config"} <= sources
+    # every other app package is listed, so a new one cannot slip past
+    others = {f"apps.{p.name}" for p in (ROOT / "apps").iterdir() if (p / "__init__.py").exists()}
+    assert others - {"apps.fulfilment"} <= sources
+
+
 def _imported_modules(path: Path) -> set[str]:
     names: set[str] = set()
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):

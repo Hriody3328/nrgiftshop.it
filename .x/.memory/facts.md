@@ -2,6 +2,10 @@
 
 Conventions, gotchas and decisions learned while working. One bullet each, newest first.
 
+- 2026-12-18: Sendcloud API v2 is in maintenance mode since April 2026 (accounts made after 13 April 2026 cannot create v2 parcels): the adapter uses v3 (`/api/v3/shipments/announce`, cancel by shipment id). Settings: `SENDCLOUD_SHIPPING_OPTION_CODE` (string like `brt:standard`) and a required `SENDCLOUD_SENDER_ADDRESS_ID`. Only some numeric webhook status ids are confirmed (`apps/fulfilment/carrier_status.py`).
+- 2026-12-18: On Windows, `subprocess.run("cmd1; cmd2", shell=True)` runs cmd.exe, where `;` is not a separator: run each git command separately (a msgid collector silently scanned nothing that way and missed 13 msgids).
+- 2026-12-18: Tests that store label PDFs must point `STORAGES["private"]` at `tmp_path` AND swap `Shipment.label_file.storage` (the field keeps the storage object it was built with); see `apps/fulfilment/tests/conftest.py` `private_storage_in_tmp`. The e2e settings put labels in `.x/.tmp/e2e_private`.
+- 2026-12-18: `.x/.tmp/e2e_settings.py` now has Sendcloud configured with the fake client (dummy keys, webhook secret = `e2e-dummy-secret`), so the e2e label UI is visible; the e2e DB `nrgift_e2e_run` is migrated to fulfilment 0002.
 - 2026-12-17: Caddy: a bare `respond @m 404` sorts AFTER `handle` blocks, so it never fires when a catch-all `handle` exists; wrap it as `handle @m { respond 404 }`. Single-file bind mounts keep the old inode after `git pull`: restart the container (deploy/update.sh does).
 - 2026-12-17: Over SSH, the first `docker compose exec -T` in one remote command eats the stdin meant for a later one; give earlier commands `</dev/null` or run them separately. `crontab -l | grep -v x` exits 1 on an empty crontab (breaks under `set -e`).
 - 2026-12-17: Prod settings require SITE_URL (https) and PICKUP_PIN_KEY (>= 16 chars) at import time: the Docker build stage passes dummies for both (it did not build before).

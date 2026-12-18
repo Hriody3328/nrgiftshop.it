@@ -24,15 +24,26 @@ Expected: every action works without horizontal scroll, buttons are at least 44 
 
 result:
 
-## M2 Sendcloud sandbox (Build B, after the keys)
+## M2 Sendcloud test account (Build B part 2, after the keys)
 
-Not built yet. Do this after Build B and after the owner has Sendcloud sandbox keys in `.env` (never read or printed by Claude).
-1. Standard order, Confirmed: create a label, print the PDF, ship.
-2. Void a label before shipping; "Check again" on a pending label.
-3. Send a sandbox webhook: the carrier status changes, the order does not become Delivered.
-4. With no keys: the label button is hidden, manual tracking works.
+Built and tested with a fake client only. Do this once the owner has a Sendcloud account with a test or low-cost carrier contract. Keys go in `.env` yourself (Claude never reads or prints it). Runbook: `docs/ops/sendcloud.md`.
 
-Expected: as the plan F17 to F22 says.
+1. Put the four keys in `.env`: `SENDCLOUD_PUBLIC_KEY`, `SENDCLOUD_SECRET_KEY`, `SENDCLOUD_SHIPPING_OPTION_CODE` (for example `brt:standard`), `SENDCLOUD_SENDER_ADDRESS_ID` (a number). `SENDCLOUD_WEBHOOK_SECRET` only if the panel has a Webhook Signature Key. Restart the server.
+2. `manage.py check`: no `fulfilment.E001`, `E002`, `W001`. Try once with one key removed: `E001` appears (put it back).
+3. Portal, shop settings: set the **Standard** shipping method's carrier to **Sendcloud**.
+4. Create a test Standard order and Confirm it. On the order, **Create label** (leave the weight, then try once with a typed weight). Expect: `label_created`, carrier and tracking number shown. Note any refusal reason shown (code and field).
+5. **Print**: the PDF opens and shows the right address. Open `/portal/orders/<number>/label.pdf` while logged out: no PDF.
+6. **Void** with a reason: the label is cancelled (check in the Sendcloud panel), the order is still Confirmed. **Create** again.
+7. **Ship** with the label (no tracking typed): the order is Shipped, the shipment is `in_transit`, the customer mail shows carrier and number.
+8. Webhook: register `https://<domain>/fulfilment/sendcloud/webhook/` (event Parcel status changed, "Webhook feedback required"). Use Sendcloud's **Test API Webhook**: the panel shows 200, and the admin has a new **Sendcloud webhook event** row. If you use the bare IP `https://173.249.14.4`, note whether Sendcloud accepts it (unverified). Repeat with a wrong signature key once: 401 in the panel, no event row.
+9. Status ids: run `GET https://panel.sendcloud.sc/api/v2/parcels/statuses` with the keys on your own machine. Write the list (id and message) here, mark which ids are in transit, problem, cancelled or delivered, and give it to the developer to update `apps/fulfilment/carrier_status.py` (add an id only when confirmed). Confirmed so far: 3, 4, 5, 6 in transit; 11 delivered; 1000 ready; 1002 failed; 2000 cancelled.
+   - Status id list:
+10. Carrier delivered: when a test parcel shows delivered (or an id 11 event arrives), the order is still **Shipped**; it shows in the orders list filter **Carrier delivered**; tap **Deliver** there. The order becomes Delivered only after that tap.
+11. A problem status (id mapped to problem): one alert to owner and staff, with a link to the order.
+12. Cancel a Confirmed order that has a label: within an hour the label is cancelled at Sendcloud (tick `fulfilment_void_orphans`).
+13. With no keys (remove them, restart): the label button is hidden, manual tracking works, the webhook URL answers 404.
+
+Expected: as the plan F17 to F22 says, and the "What is NOT confirmed" list in `docs/ops/sendcloud.md` section 9 is answered.
 
 result:
 

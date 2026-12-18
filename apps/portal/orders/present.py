@@ -15,6 +15,8 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import Role, User
 from apps.core.money import format_eur
+from apps.fulfilment.models import ShipmentSource, ShipmentStatus
+from apps.fulfilment.selectors import has_sendcloud_label, label_printable
 from apps.orders import actions
 from apps.orders import portal_selectors as ps
 from apps.orders.models import Channel, Order, OrderStatus
@@ -92,6 +94,13 @@ def list_row(order: Order) -> dict[str, Any]:
         "store": order.channel == Channel.STORE,
         "method": texts.delivery_label(order.delivery_method or ""),
         "items": getattr(order, "item_count", 0),
+        # inline Deliver: Shipped, nothing due and nothing overpaid, not held for review
+        "can_deliver": (
+            order.status == S.SHIPPED
+            and order.total - credits - paid == ZERO
+            and not order.needs_review
+        ),
+        "act_url": reverse("portal:order_act", kwargs={"number": order.number}),
     }
 
 
@@ -224,12 +233,17 @@ def detail_context(
     bal = page.bal
     ledger = view.ledger
     primary = primary_action(available)
+    label_ready = shipment is not None and has_sendcloud_label(shipment)
     pickup = order["delivery_method"] == "pickup"
     standard = order["delivery_method"] == "standard"
+    if standard and shipment is not None and not label_ready:
+        # pending, problem or any other live shipment without a usable label: Ship would be a
+        # dead link (the form is not shown); "Check again" / "Void label" are the next steps
+        primary = ""
     # the sticky bar posts the button itself, or links to the form when the action needs input
     needs_form = (
         primary == actions.COLLECT
-        or (primary == actions.SHIP and standard)
+        or (primary == actions.SHIP and standard and not label_ready)
         or (primary == actions.DELIVER and pickup)
     )
     owner_view = role == Role.OWNER
@@ -269,10 +283,13 @@ def detail_context(
         "actions": available,
         "warn_request": "cancel_request" in warns,
         "primary": primary,
-        "primary_label": primary_label(primary, order, bal.balance),
+        "primary_label": primary_label(primary, order, bal.balance, label_ready=label_ready),
+        "ship_form": actions.SHIP in available and standard and shipment is None,
+        "label_ready": label_ready,
         "primary_needs_form": needs_form,
         "balance": bal.balance,
         "show_pin": pickup,
+        "own_order": state.is_own_order,
         "shipment": tracking,
         "has_shipment": shipment is not None,
         "is_owner": owner_view,
@@ -295,9 +312,46 @@ def detail_context(
     }
 
 
-def primary_label(key: str, order: dict[str, Any], balance: Decimal) -> str:
+def label_context(
+    number: str, shipment: Any, tracking: Any, *, label_create: bool
+) -> dict[str, Any]:
+    """The Sendcloud label block of the detail page: `label` (None for no / a manual shipment)
+    and the form URLs. `label_create` says the "Create label" form is offered."""
+    kwargs = {"number": number}
+    context: dict[str, Any] = {
+        "label": None,
+        "label_create": label_create,
+        "label_url": reverse("portal:order_label", kwargs=kwargs),
+        "label_pdf_url": reverse("portal:order_label_pdf", kwargs=kwargs),
+        "label_void_url": reverse("portal:order_label_void", kwargs=kwargs),
+        "label_lookup_url": reverse("portal:order_label_lookup", kwargs=kwargs),
+    }
+    if shipment is None or shipment.source != ShipmentSource.SENDCLOUD:
+        return context
+    status = shipment.status
+    context["label"] = {
+        "id": shipment.pk,
+        "status": status,
+        "pending": status == ShipmentStatus.LABEL_PENDING,
+        "created": status == ShipmentStatus.LABEL_CREATED,
+        "problem": status == ShipmentStatus.PROBLEM,
+        "carrier_name": tracking.carrier_name if tracking else "",
+        "tracking_number": shipment.tracking_number,
+        "tracking_url": tracking.tracking_url if tracking else "",
+        "status_text": shipment.carrier_status_text,
+        "status_at": shipment.carrier_status_at,
+        "printable": label_printable(shipment),
+    }
+    return context
+
+
+def primary_label(
+    key: str, order: dict[str, Any], balance: Decimal, *, label_ready: bool = False
+) -> str:
     if not key:
         return ""
+    if key == actions.SHIP and label_ready and order["delivery_method"] == "standard":
+        return gettext("Mark shipped")
     if key == actions.COLLECT:
         return gettext("Collect %(amount)s & deliver") % {"amount": format_eur(balance)}
     if key == actions.SHIP and order["delivery_method"] == "express":

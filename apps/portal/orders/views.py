@@ -25,7 +25,13 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.accounts.models import Role
 from apps.accounts.permissions import require_role
 from apps.fulfilment.carriers import CARRIERS
-from apps.fulfilment.selectors import live_shipment, tracking_info
+from apps.fulfilment.selectors import (
+    carrier_delivered_ids,
+    labels_available,
+    live_shipment,
+    tracking_info,
+)
+from apps.fulfilment.services.labels import default_weight_g
 from apps.orders import customer_selectors
 from apps.orders import portal_selectors as ps
 from apps.orders.errors import OrderError, PermissionDeniedError, ValidationFailed
@@ -38,7 +44,7 @@ from apps.portal.stock.texts import translate
 from apps.portal.views import PORTAL_ROLES
 
 from . import present, texts
-from .forms import ListQuery
+from .forms import CARRIER_DELIVERED, ListQuery
 
 FILTER_LABELS = (
     ("to_confirm", gettext_lazy("To confirm")),
@@ -47,6 +53,7 @@ FILTER_LABELS = (
     ("due", gettext_lazy("Payment due")),
     ("needs_review", gettext_lazy("Needs review")),
     ("cancel_requested", gettext_lazy("Cancel requested")),
+    (CARRIER_DELIVERED, gettext_lazy("Carrier delivered")),
 )
 TAB_LABELS = (
     ("all", gettext_lazy("All")),
@@ -121,11 +128,13 @@ def orders_list(request: HttpRequest) -> HttpResponse:
     query = ListQuery.from_get(request.GET)
     qs = ps.order_list(
         tab=query.tab,
-        filters=query.filters,
+        filters=query.core_filters,
         method=query.method,
         channel=query.channel,
         q=query.q,
     )
+    if query.carrier_delivered:
+        qs = qs.filter(pk__in=carrier_delivered_ids())
     page, per_page = paginate(user, qs, "orders", query.page)
     rows = [present.list_row(o) for o in page.object_list]
     list_url = reverse("portal:orders")
@@ -139,6 +148,8 @@ def orders_list(request: HttpRequest) -> HttpResponse:
     context: dict[str, Any] = {
         "rows": rows,
         "pager": pager,
+        "deliver_in_rows": query.carrier_delivered,
+        "return_url": query.url(list_url, page=query.page),
         "query": query,
         "list_url": list_url,
         "tabs": [
@@ -194,6 +205,12 @@ def order_detail(request: HttpRequest, number: str) -> HttpResponse:
     context = present.detail_context(
         page, role=role, viewer=user, shipment=shipment, tracking=tracking
     )
+    label_create = (
+        shipment is None and "ship" in context["actions"] and labels_available(page.order)
+    )
+    context.update(present.label_context(number, shipment, tracking, label_create=label_create))
+    if label_create:
+        context["default_weight_g"] = default_weight_g(page.order)
     context.update(
         {
             "act_url": reverse("portal:order_act", kwargs={"number": number}),
@@ -203,7 +220,7 @@ def order_detail(request: HttpRequest, number: str) -> HttpResponse:
             "collect_url": reverse("portal:payments_collect", kwargs={"number": number}),
             "carriers": [(code, info.name) for code, info in CARRIERS.items()],
             "collect_methods": [(m, texts.method_label(m)) for m in texts.COLLECT_METHODS],
-            "shipment_id": shipment.pk if shipment is not None else "",
+            "shipment_id": shipment.pk if shipment is not None else 0,
             "owner": None,
             "money_url": "",
         }

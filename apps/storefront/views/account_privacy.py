@@ -67,6 +67,10 @@ BLOCKER_TEXT = {
         gettext_lazy("PayPal has not finished reporting a payment."),
         gettext_lazy("Try again in a little while."),
     ),
+    "label_open": (
+        gettext_lazy("A parcel for one of your orders is being prepared or is on its way."),
+        gettext_lazy("Wait until the order is delivered or cancelled, then try again."),
+    ),
 }
 FALLBACK_TEXT = (
     gettext_lazy("Something on your account is still open."),

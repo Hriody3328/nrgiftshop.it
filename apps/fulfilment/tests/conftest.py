@@ -53,3 +53,43 @@ def make_confirmed(staff, stocked):  # noqa: F811
         return lifecycle.confirm_c(placed.order, actor=staff)
 
     return _make
+
+
+@pytest.fixture(autouse=True)
+def fake_sendcloud():
+    from integrations.sendcloud.fake import FakeSendcloudClient
+
+    FakeSendcloudClient.reset()
+    yield FakeSendcloudClient
+    FakeSendcloudClient.reset()
+
+
+@pytest.fixture
+def sendcloud_order(make_confirmed):
+    """A confirmed Standard order whose method is carried by Sendcloud."""
+    from apps.shop.models import ShippingMethod
+
+    ShippingMethod.objects.filter(code="standard").update(carrier="sendcloud")
+    return make_confirmed()
+
+
+@pytest.fixture(autouse=True)
+def private_storage_in_tmp(tmp_path, settings):
+    """Label PDFs go to a temporary folder, never to the real media/private folder. The model
+    field keeps the storage object it was built with, so it is swapped as well."""
+    from django.core.files.storage import storages
+
+    from apps.fulfilment.models import Shipment
+
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "private": {
+            "BACKEND": "config.storage.PrivateFileSystemStorage",
+            "OPTIONS": {"location": str(tmp_path / "private")},
+        },
+    }
+    field = Shipment._meta.get_field("label_file")
+    original = field.storage
+    field.storage = storages["private"]
+    yield
+    field.storage = original

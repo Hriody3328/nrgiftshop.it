@@ -252,6 +252,17 @@ PAYPAL_CLIENT_ID = env.str("PAYPAL_CLIENT_ID", default="")
 PAYPAL_CLIENT_SECRET = env.str("PAYPAL_CLIENT_SECRET", default="")
 PAYPAL_MERCHANT_ID = env.str("PAYPAL_MERCHANT_ID", default="")
 PAYPAL_WEBHOOK_ID = env.str("PAYPAL_WEBHOOK_ID", default="")
+# Sendcloud (plan-008 B2). All four of public key, secret key, shipping option code and sender
+# address id set = labels on; all empty = Sendcloud off (manual tracking only); partly set = error.
+SENDCLOUD_CLIENT = "integrations.sendcloud.client.HttpSendcloudClient"
+SENDCLOUD_FAKE_ALLOWED = False  # only the test settings turn this on (check fulfilment.E002)
+SENDCLOUD_PUBLIC_KEY = env.str("SENDCLOUD_PUBLIC_KEY", default="")
+SENDCLOUD_SECRET_KEY = env.str("SENDCLOUD_SECRET_KEY", default="")
+SENDCLOUD_SHIPPING_OPTION_CODE = env.str(
+    "SENDCLOUD_SHIPPING_OPTION_CODE", default=""
+)  # brt:standard
+SENDCLOUD_SENDER_ADDRESS_ID = env.str("SENDCLOUD_SENDER_ADDRESS_ID", default="")
+SENDCLOUD_WEBHOOK_SECRET = env.str("SENDCLOUD_WEBHOOK_SECRET", default="")  # default: secret key
 OUTBOX_MAX_ATTEMPTS = 5
 OUTBOX_BATCH_SIZE = 20
 OUTBOX_STALE_CLAIM_MINUTES = 15  # a row stuck in "sending" this long is retried

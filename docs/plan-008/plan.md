@@ -1,5 +1,5 @@
 # Plan 008: Portal operations
-Status: **approved v1.1** (2026-12-17: owner approved with all Q1–Q11 defaults); **Build A built 2026-12-17**; Build B planned. · Created: 2026-12-17 · Requirement: [BRD 04](../BRD/04-portal.md) §2–§5, [BRD 02](../BRD/02-orders-payments.md) §2, §3, §7, §8, [BRD 00](../BRD/00-overview.md) Q21, Q27, Q31, D1, D2, D6, D7 · Decisions: [0001](../decisions/0001-stack-django-templates-htmx.md), [0004](../decisions/0004-payments-ledger.md), [0006](../decisions/0006-paypal-verification-gate.md), [0008](../decisions/0008-solid-coding-principles.md), [0009](../decisions/0009-mobile-first.md) · Builds on: plan-004 (stock, `rate_jumps`, low stock), plan-005 (transition table, ledger, counter sale), plan-006 (money panel, QR collect, refunds), plan-007 (cancel request, Verified, privacy registry), plan-017 (shop settings, users)
+Status: **approved v1.1** (2026-12-17: owner approved with all Q1–Q11 defaults); **Build A built 2026-12-17**; **Build B built 2026-12-18** (part 1 customers + Verified + activity log; part 2 Sendcloud); live Sendcloud test pending the owner's keys (M2). · Created: 2026-12-17 · Requirement: [BRD 04](../BRD/04-portal.md) §2–§5, [BRD 02](../BRD/02-orders-payments.md) §2, §3, §7, §8, [BRD 00](../BRD/00-overview.md) Q21, Q27, Q31, D1, D2, D6, D7 · Decisions: [0001](../decisions/0001-stack-django-templates-htmx.md), [0004](../decisions/0004-payments-ledger.md), [0006](../decisions/0006-paypal-verification-gate.md), [0008](../decisions/0008-solid-coding-principles.md), [0009](../decisions/0009-mobile-first.md) · Builds on: plan-004 (stock, `rate_jumps`, low stock), plan-005 (transition table, ledger, counter sale), plan-006 (money panel, QR collect, refunds), plan-007 (cancel request, Verified, privacy registry), plan-017 (shop settings, users)
 
 > **Library facts.** context7 was not available in this planning session. Two things are written from memory and **must be checked at build time**: Sendcloud API details (endpoint version v2 "parcels" vs v3, auth, the webhook signature header and secret, status ids, the tracking-number format) and carrier tracking URL templates. Check Sendcloud with context7 or the Sendcloud docs.
 >
@@ -657,8 +657,8 @@ dropdb nrgift_p8_copy
 | Key | Meaning |
 |---|---|
 | `SENDCLOUD_PUBLIC_KEY`, `SENDCLOUD_SECRET_KEY` | API integration keys |
-| `SENDCLOUD_SHIPPING_METHOD_ID` | the contract method used for Standard labels |
-| `SENDCLOUD_SENDER_ADDRESS_ID` | optional; the shop's sender address in Sendcloud |
+| `SENDCLOUD_SHIPPING_OPTION_CODE` | the v3 shipping option code used for Standard labels, e.g. `brt:standard` (was `SENDCLOUD_SHIPPING_METHOD_ID` before the v3 change) |
+| `SENDCLOUD_SENDER_ADDRESS_ID` | required for v3 labels; the shop's sender address id in Sendcloud |
 | `SENDCLOUD_WEBHOOK_SECRET` | only if Sendcloud signs with a separate secret (verify); default = secret key |
 
 - Register the webhook URL `https://nrgiftshop.it/fulfilment/sendcloud/webhook/` in the Sendcloud panel.
@@ -704,4 +704,45 @@ Independent adversarial review (CLAUDE.md §6): **approve with amendments**, all
 - 2026-12-17 review fix round 1 (reviewer + security-auditor): `late` manual refund only on expired / rejected / cancelled orders (owner decision taken by Claude: follow PayPal); credit and deliver refuse a PayPal payment in flight; reset-PIN moved into `lifecycle.reset_pin(expected_pin_version)`; `expected_status` / `expected_paid` guards on owner actions; owner activity block; retrack idempotent; M1 abandoned re-auth POST replay → signed form age (`apps/portal/orders/formage.py`); counter customer link needs a fresh password; 303 after POST; deliveries skip open cancel requests; P8-1 (staff counter console error) fixed.
 - 2026-12-17 review fix round 2: a form issued before the session's latest password is refused (closes the 15-minute replay window); owner `/act/` always expects paid 0; clear-review guard uses the latest `review_flagged` event id; counter replay reported by the service and shown, done page shows the method; retrack shipment id required, no-op message; activity actor falls back to email; bulk refusals name each order. Re-review found no blocker; remaining lows are in `.x/.ai-suggest-me/plan-008-followups.md` (shop settings / team pages lack the form-age token, outside this plan).
 - 2026-12-17 Build B B4 pages by id (ids grow with time), so the planned (at, id) index was dropped.
+- 2026-12-17 Build B part 2 started. B1 checked the Sendcloud API against sendcloud.dev and context7. Changes to this plan:
+  - **API v3, not v2.** API v2 entered maintenance mode in April 2026: accounts created after 13 April 2026 can no longer create parcels with v2. The adapter uses v3:
+    - `POST /api/v3/shipments/announce`;
+    - `GET /api/v3/shipments?ids=` or `?external_reference_id=`;
+    - `GET /api/v3/parcels/{id}/documents/label`;
+    - `POST /api/v3/shipments/{shipment id}/cancel`.
+  - **Shipping option.** v3 takes a string shipping option code (for example `brt:standard`), not an integer method id. So the §12 key `SENDCLOUD_SHIPPING_METHOD_ID` becomes **`SENDCLOUD_SHIPPING_OPTION_CODE`**.
+  - **Sender address.** v3 needs a sender address, so `SENDCLOUD_SENDER_ADDRESS_ID` is required. Sendcloud counts as configured only when the public key, the secret key, the option code and the sender address id are all set.
+  - **Webhook.** Unchanged between v2 and v3: header `Sendcloud-Signature`, hex HMAC-SHA256 of the raw body, signed with the Webhook Signature Key if one is set, otherwise the secret key.
+    - Updates are ordered by `carrier_status_change_timestamp` (Unix ms), falling back to `timestamp`. Sendcloud says not to order by `timestamp` alone.
+    - Rate limiting applies to failed signatures only (S07), unlike the PayPal view, which counts every request.
+  - **Status ids.** Only some numeric ids are confirmed: 3, 4, 5, 6 (in transit), 11 (delivered), 1000 (ready to send), 1002 (announcement failed → problem), 2000 (cancelled → voided while the label is not yet used, otherwise problem).
+    - Every other id is neutral: its code and text are stored, the shipment status does not change and no alert is sent.
+    - The full list is confirmed with real keys in M2.
+  - **Privacy section.** The fulfilment privacy section takes rank 15 (between orders 10 and payments 20).
+- 2026-12-18 **Build B part 2 built** (B1 Sendcloud adapter, B2 fulfilment labels + webhook + purge + privacy + checks, B5 portal label UI + "Carrier delivered" filter, B6 i18n + docs `docs/ops/sendcloud.md`).
+  - **Review.** Reviewer and security-auditor ran on B1+B2 and on B5. No blocker, critical or high finding. Two fix rounds:
+    - **Round 1 (backend):**
+      - shipping with a label moves the shipment to `in_transit`, so a later Sendcloud "cancelled" becomes `problem` + alert instead of stranding a Shipped order;
+      - `void_label` accepts `problem` and re-checks the order after the HTTP call;
+      - the orphan tick turns a refused cancel into `problem`;
+      - "Check again" keeps a label pending for its first 10 minutes;
+      - found parcels must match our reference and must not be failed or cancelled;
+      - new column `Shipment.sendcloud_shipment_id` (in 0002), so a cancel is one call; a lookup miss is no longer "already gone";
+      - the label PDF is capped at 5 MB and refused after retention (shared rule with the purge);
+      - `void_reason` keeps no Sendcloud text;
+      - sender address id must be a positive integer;
+      - erasure fails loudly on storage errors.
+    - **Round 1, webhook change:** when `carrier_status_change_timestamp` is null, the status and `carrier_status_at` stay unchanged and only a missing tracking number is filled in. The `timestamp` fallback mentioned above is kept only for the stored `event_at`.
+    - **Round 2 (portal and hardening):**
+      - no dead sticky Ship button for pending or problem labels;
+      - row Deliver only for Shipped, balance 0, not in review;
+      - Void / Check again hidden on the viewer's own order;
+      - Print shown only while the PDF route answers;
+      - query budgets kept;
+      - a Shipped standard order with no live shipment can get a tracking number by hand (`retrack` with `expected_shipment_id=0`);
+      - `/portal/media/` refuses `fulfilment/labels/`;
+      - the PDF response sends `Content-Security-Policy: sandbox`;
+      - erasure blanks staff void reasons;
+      - a pending label is abandoned when Sendcloud is switched off.
+  - **Not done.** The live Sendcloud test (M2) and the full status-id list wait for the owner's keys.
 - 2026-12-17 query budgets over plan: owner confirm page 11 (plan ≤ 8), counter quote 13 (plan ≤ 6); accepted for now, noted in follow-ups. Last checks: full suite 5614 passed, 1 skipped, 1 failed (`test_env_example_lists_every_settings_key`, owner's `.env.example` keys); e2e plan-008 set 12 passed; Lighthouse mobile a11y 100 on every ops page, perf 96–98 on an idle machine.

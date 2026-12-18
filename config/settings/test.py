@@ -30,6 +30,12 @@ PAYPAL_CLIENT_ID = "test-client-id"
 PAYPAL_CLIENT_SECRET = "test-client-secret"  # noqa: S105
 PAYPAL_MERCHANT_ID = "MERCHANT123"  # = integrations.paypal.fake.DEFAULT_MERCHANT_ID
 PAYPAL_WEBHOOK_ID = "TESTWEBHOOK01"
+SENDCLOUD_CLIENT = "integrations.sendcloud.fake.FakeSendcloudClient"
+SENDCLOUD_FAKE_ALLOWED = True
+SENDCLOUD_PUBLIC_KEY = "test-sc-public"
+SENDCLOUD_SECRET_KEY = "test-sc-secret"  # noqa: S105
+SENDCLOUD_SHIPPING_OPTION_CODE = "brt:standard"
+SENDCLOUD_SENDER_ADDRESS_ID = "55"
 
 # Customer accounts on; fake Google keys so the provider exists (no network call is made).
 CUSTOMER_ACCOUNTS_ENABLED = True

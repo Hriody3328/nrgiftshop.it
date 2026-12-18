@@ -64,6 +64,32 @@ _paypal_mode = env.str("PAYPAL_MODE", default="").strip()
 if _paypal_mode and _paypal_mode != "live":
     raise ImproperlyConfigured("PAYPAL_MODE must be live in production (sandbox is for dev only).")
 
+# Sendcloud: all four set (labels on) or all empty (off); never half-configured, never the fake.
+_sendcloud = {
+    key: env.str(key, default="").strip()
+    for key in (
+        "SENDCLOUD_PUBLIC_KEY",
+        "SENDCLOUD_SECRET_KEY",
+        "SENDCLOUD_SHIPPING_OPTION_CODE",
+        "SENDCLOUD_SENDER_ADDRESS_ID",
+    )
+}
+if any(_sendcloud.values()) and not all(_sendcloud.values()):
+    raise ImproperlyConfigured(
+        "The Sendcloud settings are partly set; missing: "
+        + ", ".join(k for k, v in _sendcloud.items() if not v)
+    )
+_sender_id = _sendcloud["SENDCLOUD_SENDER_ADDRESS_ID"]  # same rule as integrations.sendcloud
+if _sender_id and not (_sender_id.isascii() and _sender_id.isdigit() and int(_sender_id) > 0):
+    raise ImproperlyConfigured("SENDCLOUD_SENDER_ADDRESS_ID must be a positive whole number.")
+# A webhook secret of only spaces is no secret (it would count as unset and fall back to the API
+# secret key silently): refuse it rather than guess.
+_webhook_secret = env.str("SENDCLOUD_WEBHOOK_SECRET", default="")
+if _webhook_secret and not _webhook_secret.strip():
+    raise ImproperlyConfigured("SENDCLOUD_WEBHOOK_SECRET is only whitespace: set it or remove it.")
+if SENDCLOUD_CLIENT.endswith("FakeSendcloudClient"):  # noqa: F405
+    raise ImproperlyConfigured("The fake Sendcloud client is not allowed in production.")
+
 if not SITE_URL.startswith("https://"):
     raise ImproperlyConfigured("SITE_URL must start with https:// in production.")
 

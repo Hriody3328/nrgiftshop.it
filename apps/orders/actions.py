@@ -154,8 +154,8 @@ def available_actions(state: ActionState) -> frozenset[str]:
     if is_open and s.request_open:
         out.add(DECLINE_CANCEL)
 
-    if s.status == S.SHIPPED and s.has_live_shipment:
-        out.add(RETRACK)
+    if s.status == S.SHIPPED and (s.has_live_shipment or s.method == "standard"):
+        out.add(RETRACK)  # a Standard order whose label was cancelled has none: add one by hand
 
     if owner:
         if (

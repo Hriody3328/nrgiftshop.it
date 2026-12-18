@@ -123,11 +123,11 @@ Statuses: `new, confirmed, shipped, ready_for_pickup, delivered, rejected, expir
 **Computed** (D0004): `amount_due = total − Σ credits` · `paid = Σ payment + Σ reinstatement − Σ refund − Σ reversal` · `balance = amount_due − paid`.
 
 ## 8. Fulfilment (`fulfilment`, plan-008)
-`fulfilment` is its own layer, **between `payments` and `orders`** (`.importlinter`): it may import `orders`; `orders` never imports it. `orders` reaches it only through hooks: the **ship check** (`orders.hooks.register_ship_check`, enforces "a Standard order ships only with a live shipment that has a tracking number or a Sendcloud label", so every path to Shipped obeys it) and the **mail extras** (`register_mail_extras`, adds carrier name, number and link to the "shipped" mail). Both are registered in `FulfilmentConfig.ready()`. Only `fulfilment` writes `Shipment`. Build A (`fulfilment/0001_initial`) creates `Shipment` in full with manual tracking only; the Sendcloud columns stay empty until Build B.
+`fulfilment` is its own layer, **between `payments` and `orders`** (`.importlinter`): it may import `orders`; `orders` never imports it. `orders` reaches it only through hooks: the **ship check** (`orders.hooks.register_ship_check`, enforces "a Standard order ships only with a live shipment that has a tracking number or a Sendcloud label", so every path to Shipped obeys it) and the **mail extras** (`register_mail_extras`, adds carrier name, number and link to the "shipped" mail). Both are registered in `FulfilmentConfig.ready()`. Only `fulfilment` writes `Shipment`. Build A (`fulfilment/0001_initial`) creates `Shipment` in full with manual tracking only; Build B part 2 (`fulfilment/0002_sendcloudwebhookevent`) adds `SendcloudWebhookEvent` and fills the Sendcloud columns. Privacy section `fulfilment` (rank 15, between orders and payments): blocker `label_open`, export carrier + tracking, erase deletes label files and blanks webhook bodies and staff void reasons.
 
 | Table | Key fields | Rules |
 |---|---|---|
-| **Shipment** | order (PROTECT, `related_name=shipments`), source `manual\|sendcloud`, status `label_pending\|label_created\|in_transit\|delivered_by_carrier\|problem\|voided`, **external_ref** (UUID, unique; sent to Sendcloud as `external_reference`, so a lost answer can be looked up), carrier_code (20), carrier_name (60), tracking_number (≤ 40), tracking_url (≤ 300), sendcloud_parcel_id (BigInt, unique, null), label_file (private storage, null), weight_g (null), carrier_status_code / carrier_status_text / carrier_status_at (last webhook), created_by, created_at, voided_at, voided_by, void_reason (≤ 200) | A manual shipment is created as `in_transit` (there is no label stage). `label_pending` = a Sendcloud request was started and its outcome is not known yet. A replaced shipment stays as `voided`. **Carrier "delivered" never marks the order Delivered by itself.** Staff confirm it through `deliver()`, which still needs balance = 0. |
+| **Shipment** | order (PROTECT, `related_name=shipments`), source `manual\|sendcloud`, status `label_pending\|label_created\|in_transit\|delivered_by_carrier\|problem\|voided`, **external_ref** (UUID, unique; sent to Sendcloud as `external_reference`, so a lost answer can be looked up), carrier_code (20), carrier_name (60), tracking_number (≤ 40), tracking_url (≤ 300), sendcloud_parcel_id (BigInt, unique, null), **sendcloud_shipment_id** (≤ 64, string; the cancel call needs it), label_file (private storage, null), weight_g (null), carrier_status_code / carrier_status_text / carrier_status_at (last webhook), created_by, created_at, voided_at, voided_by, void_reason (≤ 200) | A manual shipment is created as `in_transit` (there is no label stage). `label_pending` = a Sendcloud request was started and its outcome is not known yet ("Check again" after 10 minutes). A refused label becomes `voided` with a fixed `void_reason`. The label PDF is deleted 30 days after shipping, when the order is final, or when the shipment is voided. A replaced shipment stays as `voided`. **Carrier "delivered" never marks the order Delivered by itself.** Staff confirm it through `deliver()`, which still needs balance = 0. |
 
 Constraints on `Shipment`:
 | Name | Rule |
@@ -140,7 +140,17 @@ Constraints on `Shipment`:
 | `ful_tracking_url_https` | `tracking_url` = `""` OR starts with `https://` |
 | index `ful_carrier_delivered` | (`status`, `-carrier_status_at`) WHERE status = `delivered_by_carrier` (the "carrier delivered" list, Build B) |
 
-**SendcloudWebhookEvent** is **Build B** (`fulfilment/0002`, not built yet): event_key (sha256 of the raw body, unique), action, parcel_id, status_code, event_at, raw_body (blanked after 90 days), received_at, processed_at, result `ok\|ignored\|unknown_parcel\|stale\|error`, error_text. Signature checked first, deduped, feeds `Shipment` carrier status only.
+**SendcloudWebhookEvent** (Build B part 2, `fulfilment/0002_sendcloudwebhookevent`): one row per delivery with a valid signature (a bad signature stores nothing).
+| Column | Rules |
+|---|---|
+| event_key (64) | sha256 of the raw body, unique: a retry is a duplicate |
+| action (≤ 60), parcel_id (BigInt, indexed, null), status_code (≤ 20), event_at (null) | parsed from the body; `event_at` is the carrier's change time, else Sendcloud's processing time |
+| raw_body (binary, null) | blanked after 90 days (the only column that can hold personal data); also blanked on erasure |
+| received_at, processed_at | |
+| result | `ok\|ignored\|unknown_parcel\|stale\|error` (`ignored`: other action or a voided shipment; `stale`: older than the stored carrier status) |
+| error_text (≤ 200) | short reason, never body content |
+
+Signature checked first, deduped, ordered by `carrier_status_change_timestamp`, feeds the `Shipment` carrier status only (never `Order.status` or money). Runbook: [docs/ops/sendcloud.md](../ops/sendcloud.md).
 
 Carrier keys and tracking links live in one table, `apps/fulfilment/carriers.py` (`brt, gls, poste, sda, dhl, ups, other`; `https://` templates only, the number is URL-quoted; `other` has no link).
 

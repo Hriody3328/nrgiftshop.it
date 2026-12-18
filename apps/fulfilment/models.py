@@ -41,6 +41,7 @@ class Shipment(models.Model):
     tracking_number = models.CharField(max_length=40, blank=True)
     tracking_url = models.CharField(max_length=300, blank=True)
     sendcloud_parcel_id = models.BigIntegerField(null=True, blank=True, unique=True)
+    sendcloud_shipment_id = models.CharField(max_length=64, blank=True, default="")
     label_file = models.FileField(storage=private_storage, null=True, blank=True)
     weight_g = models.PositiveIntegerField(null=True, blank=True)
     carrier_status_code = models.CharField(max_length=20, blank=True)
@@ -97,3 +98,31 @@ class Shipment(models.Model):
 
     def __str__(self) -> str:
         return f"{self.order_id} {self.carrier_code} {self.tracking_number}"
+
+
+class WebhookResult(models.TextChoices):
+    OK = "ok"
+    IGNORED = "ignored"
+    UNKNOWN_PARCEL = "unknown_parcel"
+    STALE = "stale"
+    ERROR = "error"
+
+
+class SendcloudWebhookEvent(models.Model):
+    """One Sendcloud `parcel_status_changed` delivery with a valid signature. `event_key` is the
+    sha256 of the raw body, so a retry is a duplicate. `raw_body` is blanked after 90 days (it is
+    the only column that can hold personal data). Written only by `services.webhooks`."""
+
+    event_key = models.CharField(max_length=64, unique=True)
+    action = models.CharField(max_length=60, blank=True)
+    parcel_id = models.BigIntegerField(null=True, blank=True, db_index=True)
+    status_code = models.CharField(max_length=20, blank=True)
+    event_at = models.DateTimeField(null=True, blank=True)
+    raw_body = models.BinaryField(null=True, blank=True)
+    received_at = models.DateTimeField(default=timezone.now)
+    processed_at = models.DateTimeField(null=True, blank=True)
+    result = models.CharField(max_length=20, choices=WebhookResult.choices, blank=True)
+    error_text = models.CharField(max_length=200, blank=True)
+
+    def __str__(self) -> str:
+        return f"{self.action} {self.parcel_id} {self.result}"

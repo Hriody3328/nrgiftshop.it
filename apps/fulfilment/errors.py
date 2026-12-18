@@ -8,5 +8,13 @@ from apps.orders.errors import (
     TransitionRefused,
     ValidationFailed,
 )
+from integrations.sendcloud import SendcloudError  # re-exported: the portal may not import it
 
-__all__ = ["Msg", "PermissionDeniedError", "StaleOrder", "TransitionRefused", "ValidationFailed"]
+__all__ = [
+    "Msg",
+    "PermissionDeniedError",
+    "SendcloudError",
+    "StaleOrder",
+    "TransitionRefused",
+    "ValidationFailed",
+]

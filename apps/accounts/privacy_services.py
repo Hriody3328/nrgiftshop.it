@@ -34,6 +34,7 @@ BLOCKER_CODES: tuple[str, ...] = (
     "payment_unresolved",
     "refund_in_flight",
     "webhook_pending",
+    "label_open",
 )
 
 

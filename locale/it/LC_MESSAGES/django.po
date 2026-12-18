@@ -7264,3 +7264,141 @@ msgid ""
 msgstr ""
 "Il profilo è incompleto: il cliente non potrà pagare più tardi finché non "
 "sarà completo."
+
+msgid ""
+"The order was shipped meanwhile; the label is cancelled at Sendcloud, add "
+"the tracking by hand."
+msgstr ""
+"Nel frattempo l'ordine è stato spedito; l'etichetta è annullata su "
+"Sendcloud, aggiungi il tracking a mano."
+
+msgid ""
+"Sendcloud has not confirmed this label yet. Check again in a few minutes."
+msgstr ""
+"Sendcloud non ha ancora confermato questa etichetta. Ricontrolla tra qualche"
+" minuto."
+
+msgid "Sendcloud labels are not available."
+msgstr "Le etichette Sendcloud non sono disponibili."
+
+msgid "A label can be made only for a confirmed standard order."
+msgstr "L'etichetta si può creare solo per un ordine standard confermato."
+
+msgid "This label is not waiting for a check."
+msgstr "Questa etichetta non è in attesa di controllo."
+
+msgid "This label cannot be cancelled now."
+msgstr "Questa etichetta non può essere annullata ora."
+
+msgid "Sendcloud would not cancel this label."
+msgstr "Sendcloud non ha annullato questa etichetta."
+
+msgid "Enter a weight between 1 and 70000 grams."
+msgstr "Inserisci un peso tra 1 e 70000 grammi."
+
+msgid "Parcel weight (grams)"
+msgstr "Peso del pacco (grammi)"
+
+msgid "Create label"
+msgstr "Crea etichetta"
+
+msgid "Or enter the tracking number by hand below."
+msgstr "Oppure inserisci il numero di tracking a mano qui sotto."
+
+msgid "Add tracking number"
+msgstr "Aggiungi numero di tracking"
+
+msgid "Open order"
+msgstr "Apri ordine"
+
+msgid "Waiting for Sendcloud"
+msgstr "In attesa di Sendcloud"
+
+msgid "Sendcloud did not answer yet. The label may already exist."
+msgstr "Sendcloud non ha ancora risposto. L'etichetta potrebbe esistere già."
+
+msgid "Tracking number pending"
+msgstr "Numero di tracking in arrivo"
+
+msgid "Carrier reports a problem"
+msgstr "Il corriere segnala un problema"
+
+msgid "Print label"
+msgstr "Stampa etichetta"
+
+msgid "Void label"
+msgstr "Annulla etichetta"
+
+msgid "Label"
+msgstr "Etichetta"
+
+msgid "The label is not available right now"
+msgstr "L'etichetta non è disponibile al momento"
+
+msgid "Sendcloud did not answer. Nothing was changed. Try again in a moment."
+msgstr ""
+"Sendcloud non ha risposto. Non è stato modificato nulla. Riprova tra un "
+"momento."
+
+#, python-format
+msgid "Back to order %(number)s"
+msgstr "Torna all'ordine %(number)s"
+
+msgid "Sendcloud is off; label abandoned."
+msgstr "Sendcloud è spento; etichetta abbandonata."
+
+msgid "No label was made at Sendcloud."
+msgstr "Nessuna etichetta è stata creata su Sendcloud."
+
+msgid "Sendcloud is not configured."
+msgstr "Sendcloud non è configurato."
+
+msgid "Sendcloud refused the label."
+msgstr "Sendcloud ha rifiutato l'etichetta."
+
+msgid "The order is no longer open."
+msgstr "L'ordine non è più aperto."
+
+msgid "Cancelled at Sendcloud."
+msgstr "Annullata su Sendcloud."
+
+msgid "Enter a number."
+msgstr "Inserisci un numero."
+
+msgid "Mark shipped"
+msgstr "Segna come spedito"
+
+msgid "Carrier delivered"
+msgstr "Consegnato dal corriere"
+
+msgid "Label created. Print it and stick it on the parcel."
+msgstr "Etichetta creata. Stampala e attaccala sul pacco."
+
+msgid "This label changed. Check the page again."
+msgstr "Questa etichetta è cambiata. Ricontrolla la pagina."
+
+msgid "Sendcloud did not answer. Check again in a moment."
+msgstr "Sendcloud non ha risposto. Ricontrolla tra un momento."
+
+msgid "Label cancelled. You can create a new one."
+msgstr "Etichetta annullata. Puoi crearne una nuova."
+
+msgid "No label was made at Sendcloud. You can create one again."
+msgstr ""
+"Su Sendcloud non è stata creata nessuna etichetta. Puoi crearne una di "
+"nuovo."
+
+msgid "Sendcloud did not answer. Nothing changed, try again."
+msgstr "Sendcloud non ha risposto. Non è cambiato nulla, riprova."
+
+msgid "The label could not be created. Check the page again."
+msgstr "Non è stato possibile creare l'etichetta. Ricontrolla la pagina."
+
+msgid "The label could not be checked. Check the page again."
+msgstr "Non è stato possibile controllare l'etichetta. Ricontrolla la pagina."
+
+msgid "A parcel for one of your orders is being prepared or is on its way."
+msgstr "Un pacco di uno dei tuoi ordini è in preparazione o in viaggio."
+
+msgid "Wait until the order is delivered or cancelled, then try again."
+msgstr "Aspetta che l'ordine sia consegnato o annullato, poi riprova."

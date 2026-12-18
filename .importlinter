@@ -67,3 +67,25 @@ forbidden_modules =
     integrations.paypal
 # Direct imports only: the UI apps call apps.payments services, which own the adapter.
 allow_indirect_imports = True
+
+[importlinter:contract:sendcloud-adapter-only-in-fulfilment]
+name = Only apps.fulfilment may import integrations.sendcloud
+type = forbidden
+source_modules =
+    apps.portal
+    apps.storefront
+    apps.payments
+    apps.orders
+    apps.stock
+    apps.catalogue
+    apps.content
+    apps.notify
+    apps.shop
+    apps.accounts
+    apps.audit
+    apps.core
+    config
+forbidden_modules =
+    integrations.sendcloud
+# Direct imports only: other apps reach Sendcloud through apps.fulfilment services and selectors.
+allow_indirect_imports = True

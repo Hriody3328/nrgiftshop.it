@@ -147,6 +147,7 @@ def test_delete_with_blockers_is_a_409_page(client, me, svc):
         "payment_unresolved",
         "refund_in_flight",
         "webhook_pending",
+        "label_open",
     ],
 )
 def test_every_blocker_code_has_its_own_wording(client, me, svc, code):

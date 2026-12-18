@@ -172,7 +172,15 @@ def test_a_failure_in_the_notify_section_rolls_everything_back(variant, monkeypa
 def test_every_app_registers_its_section_with_unique_keys_and_ranks():  # T47
     found = privacy.sections()
     keys = [s.key for s in found]
-    assert keys == ["orders", "payments", "catalogue", "content", "notify", "accounts"]
+    assert keys == [
+        "orders",
+        "fulfilment",
+        "payments",
+        "catalogue",
+        "content",
+        "notify",
+        "accounts",
+    ]
     assert len({s.rank for s in found}) == len(found)
     assert found[-1].key == "accounts" and found[-1].rank == 90
     assert [s.rank for s in found] == sorted(s.rank for s in found)

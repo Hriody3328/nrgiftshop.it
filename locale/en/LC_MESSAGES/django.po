@@ -6921,3 +6921,133 @@ msgid ""
 msgstr ""
 "The profile is incomplete: the customer cannot pay later until it is "
 "complete."
+
+msgid ""
+"The order was shipped meanwhile; the label is cancelled at Sendcloud, add "
+"the tracking by hand."
+msgstr ""
+
+msgid ""
+"Sendcloud has not confirmed this label yet. Check again in a few minutes."
+msgstr ""
+
+msgid "Sendcloud labels are not available."
+msgstr ""
+
+msgid "A label can be made only for a confirmed standard order."
+msgstr ""
+
+msgid "This label is not waiting for a check."
+msgstr ""
+
+msgid "This label cannot be cancelled now."
+msgstr ""
+
+msgid "Sendcloud would not cancel this label."
+msgstr ""
+
+msgid "Enter a weight between 1 and 70000 grams."
+msgstr ""
+
+msgid "Parcel weight (grams)"
+msgstr ""
+
+msgid "Create label"
+msgstr ""
+
+msgid "Or enter the tracking number by hand below."
+msgstr ""
+
+msgid "Add tracking number"
+msgstr ""
+
+msgid "Open order"
+msgstr ""
+
+msgid "Waiting for Sendcloud"
+msgstr ""
+
+msgid "Sendcloud did not answer yet. The label may already exist."
+msgstr ""
+
+msgid "Tracking number pending"
+msgstr ""
+
+msgid "Carrier reports a problem"
+msgstr ""
+
+msgid "Print label"
+msgstr ""
+
+msgid "Void label"
+msgstr ""
+
+msgid "Label"
+msgstr ""
+
+msgid "The label is not available right now"
+msgstr ""
+
+msgid "Sendcloud did not answer. Nothing was changed. Try again in a moment."
+msgstr ""
+
+#, python-format
+msgid "Back to order %(number)s"
+msgstr ""
+
+msgid "Sendcloud is off; label abandoned."
+msgstr ""
+
+msgid "No label was made at Sendcloud."
+msgstr ""
+
+msgid "Sendcloud is not configured."
+msgstr ""
+
+msgid "Sendcloud refused the label."
+msgstr ""
+
+msgid "The order is no longer open."
+msgstr ""
+
+msgid "Cancelled at Sendcloud."
+msgstr ""
+
+msgid "Enter a number."
+msgstr ""
+
+msgid "Mark shipped"
+msgstr ""
+
+msgid "Carrier delivered"
+msgstr ""
+
+msgid "Label created. Print it and stick it on the parcel."
+msgstr ""
+
+msgid "This label changed. Check the page again."
+msgstr ""
+
+msgid "Sendcloud did not answer. Check again in a moment."
+msgstr ""
+
+msgid "Label cancelled. You can create a new one."
+msgstr ""
+
+msgid "No label was made at Sendcloud. You can create one again."
+msgstr ""
+
+msgid "Sendcloud did not answer. Nothing changed, try again."
+msgstr ""
+
+msgid "The label could not be created. Check the page again."
+msgstr ""
+
+msgid "The label could not be checked. Check the page again."
+msgstr ""
+
+msgid "A parcel for one of your orders is being prepared or is on its way."
+msgstr ""
+
+msgid "Wait until the order is delivered or cancelled, then try again."
+msgstr ""

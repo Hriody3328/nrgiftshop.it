@@ -43,6 +43,7 @@ urlpatterns = [
     _google_off,
     path("accounts/", include("allauth.urls")),
     path("payments/", include("apps.payments.urls")),  # JSON only, outside i18n_patterns
+    path("fulfilment/", include("apps.fulfilment.urls")),  # Sendcloud webhook, JSON only
     path("portal/telegram/", include("apps.notify.urls")),
     path("portal/media/<path:path>", private_media, name="private_media"),
     path("portal/", include("apps.portal.urls")),

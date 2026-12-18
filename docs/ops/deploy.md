@@ -101,6 +101,7 @@ $C restart web              # restart the app
 ## Not set up yet (the preview works without them)
 - **Email.** No SMTP credentials, so mails are queued and fail. To turn it on, add `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` (Gmail app password) to `.env`, then run `$C up -d`.
 - **Other keys:** Telegram bot, Sentry, PayPal and Google sign-in (`CUSTOMER_ACCOUNTS_ENABLED=False`).
+- **Sendcloud.** Its keys and the webhook URL are in [sendcloud.md](sendcloud.md). Without keys the label button is hidden and manual tracking works.
 - **`OWNER_ALERT_EMAIL`** is the placeholder `owner@example.it`. Set the real address.
 
 ## How the first deploy was done (2026-12-17), for a rebuild from scratch

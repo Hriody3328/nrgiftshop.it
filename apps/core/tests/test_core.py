@@ -418,3 +418,16 @@ def test_sentry_client_takes_the_prod_options_and_collects_nothing_personal():
         assert resolved["http_headers"]["request"]["mode"] == "off"
     finally:
         client.close()
+
+
+@pytest.mark.django_db
+def test_private_media_never_serves_label_pdfs(client, make_user, private_dir):
+    """Label PDFs go only through the portal label route (it applies the retention rule)."""
+    storages["private"].save("fulfilment/labels/7/x.pdf", ContentFile(b"%PDF-1.4"))
+    client.force_login(make_user("o@example.it", "owner"))
+    for path in (
+        "fulfilment/labels/7/x.pdf",
+        "fulfilment/labels/../labels/7/x.pdf",
+        "other/../fulfilment/labels/7/x.pdf",
+    ):
+        assert client.get(f"/portal/media/{path}").status_code == 404

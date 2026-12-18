@@ -1,112 +1,81 @@
 # Resume
-_Last updated: 2026-12-17 night: VPS preview live at https://173.249.14.4 (main 68cae5a, includes Build B part 1; runbook docs/ops/deploy.md). Earlier the same evening: plan-008 Build B part 1 (B3 Customers + B4 Activity log) built, reviewed, fixed, committed + pushed_
-
-## 2026-12-17 evening — plan-008 Build B part 1 (office PC)
-- Built with agents (2 implementers in parallel), then reviewer + security-auditor (no Blocker/Critical/High), 1 fix round (11 items), all fixed with tests.
-- **B3 Customers** `/portal/customers/`: list (search, level chips Guest/Registered/Verified, orders, paid, open balance; 20/page), detail (orders, Verified history; reasons + actor owner-only), owner Mark/Remove Verified with reason + re-auth (signed formage token). New: apps/orders/customer_list_selectors.py, owner_grant_verified in apps/orders/services/verified.py, apps/portal/customers/*, templates/portal/customers/*, static/portal/customers.css. "Verified (profile incomplete)" badge when flagged but profile incomplete. `DONE_STATUSES` in apps/orders/tokens.py (partially_returned has no open balance).
-- **B4 Activity log** `/portal/activity-log/` (owner): filters person / area / order number (order filter also catches PayPal attempt/refund rows via data.order_id), keyset "Older" by id, labels + links (customer rows link to customer detail). The planned (at, id) index was dropped (paging is by id; plan change log updated). No new migration in Build B part 1.
-- Shared fix: apps/portal/stock/forms.py clean_q strips NUL (was a 500).
-- Menu: customers path /portal/customers/, activity-log path /portal/activity-log/; includes in apps/portal/urls.py.
-- e2e: tests/e2e/test_mobile_layout.py ops pages now include customers list/detail/revoke-confirm and activity log; ops_seed adds customer_id.
-- Checks (real): ruff, format, mypy 158 files, lint-imports 4 kept, makemigrations clean; unit (before fix round) 5658 passed, 1 known fail (.env.example); after fixes portal+orders+audit+accounts 3414 passed, 1 known fail; e2e ops mobile layout 8/8 passed twice (360/390/768/1280, owner + staff).
-- This PC: dev DB backed up (.x/.tmp/backup/nrgift_dev_2026-12-17_before_buildb.dump) and migrated to the latest (13 migrations); e2e DB migrated. Script .x/.tmp/backup_dev_db.py added here. e2e server was run on 127.0.0.1:8010 (port 8000 is used by another project here); stopped.
-- NEXT (home PC): plan-008 Build B part 2 = B1 Sendcloud adapter → B2 fulfilment Sendcloud (labels, webhook, purge) → B5 portal label UI + "Carrier delivered" filter → B6 i18n/e2e test_customers_activity_ui.py/docs (docs/ops/sendcloud.md, data-model, ROADMAP). Not done yet: Lighthouse on customers/activity pages. Then plan-011 Coupons (Q1–Q7 still open).
+_Last updated: 2026-12-18. plan-008 Build B part 2 (Sendcloud) is built, reviewed (2 fix rounds) and verified. **Not committed** (the user did not ask). The dev DB is not migrated to fulfilment 0002 yet._
 
 ## Current goal
-plan-008 Portal operations (docs/plan-008/plan.md v1.1 + change log). Build A is built, reviewed twice, verified, committed and pushed (the commit "feat: plan-008 Build A portal operations ..." on main). Build B part 1 (B3 customers + Verified, B4 activity log) is done in e7c6356 (see the section above). Build B part 2 (Sendcloud: B1 → B2 → B5 → B6) is next. The VPS preview at https://173.249.14.4 runs main up to 68cae5a, which includes Build B part 1.
+plan-008 Portal operations (docs/plan-008/plan.md + change log 2026-12-18). Build A, Build B part 1 and Build B part 2 are all built. What remains is owner-side: Sendcloud keys → manual check M2.
 
-## Where it stopped (2026-12-17)
-- **The owner approved plan-008 v1.1 with every Q1–Q11 default.** Build A was built with `/orchestrate`: A0 → A1 → A2 → A3 ∥ A4 → A5.
-- **What Build A added:**
-  - **A0:** portal URL converters. Order numbers match `NR-\d{4}-\d{6,}`.
-  - **A1:** orders domain (migration orders 0007_portal_ops):
-    - cancel-request outcome;
-    - `MoneyFormKey` (append-only);
-    - `actions.py`, `portal_selectors.py`;
-    - ledger and counter guards;
-    - mails for cash received, manual refund and cancel declined.
-  - **A2:** new app `apps/fulfilment` (migration fulfilment 0001):
-    - `Shipment`, manual tracking, carriers;
-    - the Q6 ship check;
-    - storefront tracking.
-  - **A3:** portal orders pages: Home, list, detail, owner confirm, print.
-  - **A4:** portal sales pages: deliveries, counter sale, record payment, money-panel guards.
-  - **A5:** docs (data-model, process-flows, ops/paypal, plan-011 migration renamed to 0008) and the manual list `.x/.test/plan-008-manual.md` (M1–M4).
-- **Review round 1** (reviewer + security-auditor, no blocker / critical / high). Fixed by FX1 (domain) and FX2 (portal):
-  - `late` refund only on expired / rejected / cancelled orders.
-  - Credit and deliver refuse a PayPal payment in flight.
-  - `reset_pin` moved into the service.
-  - `expected_*` guards on owner actions.
-  - Owner activity block.
-  - M1 abandoned re-auth POST replay: fixed with a signed form age, `apps/portal/orders/formage.py`.
-  - The counter customer link needs a fresh password.
-  - 303 after POST.
-  - Bulk deliveries skip orders with an open cancel request.
-  - P8-1 (staff counter console error).
-- **Review round 2** (re-review of the fixes: no blocker, M1 / L1 / L2 closed). Fixed by FX3:
-  - A form issued before the session's latest password is refused.
-  - Owner `/act/` always expects paid 0.
-  - The clear-review guard uses the latest `review_flagged` event id.
-  - The counter replay is reported by the service (`place_counter_sale` returns `CounterSale`).
-  - Retrack: shipment id required, plus a no-op message.
-  - The activity actor falls back to email.
-  - Bulk refusals name each order.
-- **Left over:** `.x/.ai-suggest-me/plan-008-followups.md`. The main one: shop settings and team pages still lack the form-age token (older code).
-- **i18n:** msgids merged with `.x/.tmp/merge_po_p8.py` (JSON files `.x/.tmp/p8_msgids_*.json`).
-- **Dev DB `nrgift_dev` on this PC is migrated** to orders 0007 + fulfilment 0001 (user said so, 2026-12-17). Backup first: `.x/.tmp/backup/nrgift_dev_2026-12-17_before_plan008.dump` (`PYTHONPATH=. .venv/Scripts/python .x/.tmp/backup_dev_db.py <file>`). The dev server was restarted on 8000; logged in as `admin`, the portal Home, Orders, Deliveries, Counter sale and Record payment pages answer 200. The dev DB has no orders yet.
-- **Servers:** the user's dev server is on 8000 (started by Claude, `--noreload`). The e2e server on 8001 is stopped.
-- **Git:** a823d25, ce1dfa9, 2c299b9 and the plan-008 Build A commit are pushed to origin/main.
-
-- **VPS preview deployed (2026-12-17, user asked: client must see the work; bare IP, no domain).** The shop and portal run at https://173.249.14.4 with a Let's Encrypt IP certificate. Layout D0010: shared edge proxy `/srv/edge` + app `/srv/apps/nrgift`. Runbook: `docs/ops/deploy.md`.
-  - Data: copy of this PC's dev DB + media.
-  - Logins: `.x/.tmp/vps_logins.txt` on this PC only.
-  - Checked from this PC: valid cert; owner and staff log in over HTTPS; portal pages 200; shop images load; at 360 and 1280 px no console errors and no horizontal scroll; `/healthz/live` 404 publicly.
-  - `deploy/update.sh` was run once and works.
-  - Commits 94386da and 68cae5a (deploy files) are pushed.
+## Where it stopped (2026-12-18)
+- **Built in Build B part 2** (all uncommitted in the working tree, `git status` ≈ 68 entries):
+  - **B1:** `integrations/sendcloud/` (Protocol, HTTP client, fake, signature). Uses **API v3**, because v2 is in maintenance mode since April 2026.
+  - **B2:** `apps/fulfilment`:
+    - `services/labels.py`: two-phase create, check again, PDF, void, orphan tick;
+    - `services/webhooks.py` with the view `POST /fulfilment/sendcloud/webhook/`;
+    - `services/purge.py`, `privacy.py` (rank 15), `checks.py` (E001 / E002 / W001), `carrier_status.py`, `tasks.py`;
+    - migration `fulfilment 0002_sendcloudwebhookevent`. It also adds `Shipment.sendcloud_shipment_id`.
+  - **Settings:** `SENDCLOUD_PUBLIC_KEY`, `SENDCLOUD_SECRET_KEY`, `SENDCLOUD_SHIPPING_OPTION_CODE`, `SENDCLOUD_SENDER_ADDRESS_ID`, `SENDCLOUD_WEBHOOK_SECRET`. Prod refuses partial keys and the fake client.
+  - **B5:** `apps/portal/orders/views_labels.py` with routes label, label/lookup, label/void and label.pdf:
+    - label states in `_shipment.html`;
+    - the "Carrier delivered" filter on the orders list, with a row Deliver button;
+    - `retrack` with `expected_shipment_id=0` for a Shipped order that has no live shipment;
+    - `/portal/media/` refuses `fulfilment/labels/`.
+  - **B6:**
+    - Italian msgids: 29 + 13 merged via `.x/.tmp/merge_po_p8.py` with JSON files `.x/.tmp/p8_msgids_b2*.json`. The collector is `.x/.tmp/collect_b2.py` and reports 0 missing.
+    - Docs: new `docs/ops/sendcloud.md`; updated `data-model.md` §8, `ROADMAP.md` (plan-004 now marked built too), `docker/prod.env.example`, `docs/ops/deploy.md`, `.x/.test/plan-008-manual.md` (M2) and the plan change log.
+  - e2e: `tests/e2e/test_customers_activity_ui.py`, 4 tests.
+- **Reviews:** reviewer + security-auditor on B1+B2 and on B5. No blocker, critical or high. Fix round 1 was backend, fix round 2 was portal and hardening. Details are in the plan change log.
+- **Left over:** `.x/.ai-suggest-me/plan-008-followups.md`, section "Build B part 2". It covers:
+  - the partial status-id list;
+  - English refusal detail text;
+  - the bare-IP webhook;
+  - a flaky about-page test, not ours.
+- **Servers:** the dev server (8000) and the e2e server (8001) were stopped by Claude before the PC shutdown the user asked for.
+- **e2e DB `nrgift_e2e_run`:** migrated to fulfilment 0002. `.x/.tmp/e2e_settings.py` now has Sendcloud with the fake client.
 
 ## Next steps
-1. **On another PC:**
-   1. `git pull`.
-   2. `uv sync`. Build A adds no new package.
-   3. `uv run python manage.py migrate`, which brings orders 0007_portal_ops and fulfilment 0001_initial.
-   4. `runserver`.
-   5. For e2e, also migrate that PC's e2e DB, then seed with `tests/e2e/ops_seed.py`. It runs from the e2e tests.
-2. To show new work to the client: push to main, then `ssh -i ~/.ssh/nrgiftshop_vps -o IdentitiesOnly=yes deploy@173.249.14.4 /srv/apps/nrgift/deploy/update.sh` (docs/ops/deploy.md). Another PC needs its own SSH key in the server's authorized_keys first.
-3. Build B part 2 (B1 Sendcloud adapter → B2 → B5 → B6; B3 + B4 are done in e7c6356). Check the Sendcloud API with context7 first.
-4. Owner:
-   - add the `.env.example` keys (the only failing unit test);
-   - Google OAuth keys;
-   - run the plan-008 manual checks M1–M4 (M3: click a real tracking number per carrier).
+1. **Commit + push** Build B part 2, when the user asks. The suggested message is "feat: plan-008 Build B part 2 (Sendcloud labels, webhook, carrier-delivered filter)". Never `git add` `docs/user pass.txt`.
+2. **Dev DB `nrgift_dev`:** back it up first with `PYTHONPATH=. .venv/Scripts/python .x/.tmp/backup_dev_db.py <file>`, then `manage.py migrate`. That applies fulfilment 0002. Until then the new code fails on order pages: the column `sendcloud_shipment_id` is missing.
+3. **VPS:** after the push, if the user wants the client to see it, run `ssh -i ~/.ssh/nrgiftshop_vps -o IdentitiesOnly=yes deploy@173.249.14.4 /srv/apps/nrgift/deploy/update.sh`. Migrations run in the image's entrypoint/compose; check this with `docs/ops/deploy.md`. Sendcloud stays off there with no keys, and the label UI is hidden.
+4. **Owner:**
+   - Sendcloud keys → M2 (`docs/ops/sendcloud.md`, `.x/.test/plan-008-manual.md`);
+   - `.env.example` keys (the only failing unit test; it now also lists the SENDCLOUD keys);
+   - Google OAuth keys.
+5. **Next plan:** plan-011 Coupons, once the owner answers Q1–Q7 or accepts the defaults. The ROADMAP order also allows plan-009 or plan-010 to be written first.
 
 ## Open questions for the user
-- Fix the shop settings / team page replay gap now (small) or later?
-- Owner decision taken by Claude: a manual `late` refund follows PayPal (expired / rejected / cancelled only); a goodwill refund after delivery waits for plan-012. Confirm.
-- Older: plan-007 Verified / erasure questions; Italian wording; BRD 02 §7 PDF receipt.
+- Commit and push Build B part 2? Deploy to the VPS?
+- Older ones are still open:
+  - the shop settings / team page form-age gap;
+  - the `late` refund decision;
+  - plan-007 Verified / erasure questions;
+  - Italian wording.
 
-## How to verify (last real results, 2026-12-17, this PC: no `uv`, use `.venv/Scripts/...`)
+## How to verify (last real results, 2026-12-18, this PC: no `uv`, use `.venv/Scripts/...`)
 - **Static:**
-  - `ruff check .` clean;
-  - `ruff format --check .` 747 files;
-  - `mypy` 157 files clean;
-  - `lint-imports` 4 kept;
-  - `makemigrations --check` no changes;
-  - `manage.py check` only accounts.W001.
-- **Unit:** `TEST_DB_NAME=test_p8_full3 .venv/Scripts/python -m pytest -q -p no:cacheprovider --ignore=tests/e2e` gave 5614 passed, 1 skipped, 1 failed. The failure is only `test_env_example_lists_every_settings_key` (owner action). Time: 6 min 37 s.
+  - `ruff check .`: clean.
+  - `ruff format --check .`: 788 files.
+  - `mypy`: 166 files clean.
+  - `lint-imports`: 5 contracts kept (new: only `apps.fulfilment` imports `integrations.sendcloud`).
+  - `manage.py check`: only accounts.W001.
+  - `makemigrations --check`: no changes.
+- **Unit:** `TEST_DB_NAME=test_p8_b2_final .venv/Scripts/python -m pytest -q -p no:cacheprovider --ignore=tests/e2e` gave **5886 passed, 1 failed, 1 skipped** (12 min, machine busy). The failure is only `test_env_example_lists_every_settings_key`. After the last msgid merge, `apps/portal apps/storefront apps/fulfilment` + the i18n tests gave 2137 passed and 1 failed: the flaky `test_about_has_no_demo_makers_or_fake_stats`, which passed alone and is in the follow-ups.
 - **e2e:**
-  - Server: `PYTHONPATH=".x/.tmp;." DJANGO_SETTINGS_MODULE=e2e_settings .venv/Scripts/python manage.py runserver 8001 --noreload`. The e2e DB `nrgift_e2e_run` is migrated to orders 0007 + fulfilment 0001.
-  - Command: `E2E_BASE_URL=http://localhost:8001 E2E_OWNER_PASSWORD="$(cat .x/.tmp/e2e_pw.txt)" .venv/Scripts/python -m pytest -q -p no:cacheprovider -m mobile tests/e2e/test_orders_ui.py tests/e2e/test_mobile_layout.py -k "orders_ui or ops"`.
-  - Result: 12 passed. That is T47 staff day, staff limits, staff counter with no console error, owner actions, and the ops layout for staff and owner at 360 / 390 / 768 / 1280.
-- **Lighthouse mobile** (staff, e2e server, PayPal blocked; JSON in `.x/.tmp/lh/p8_*.json`):
-  - a11y is 100 on all ops pages.
-  - Home perf is 97.
-  - Orders perf is 96, with one noisy run of 72.
-  - Deliveries perf is 97, with one noisy run of 69.
-  - Counter perf is 97.
-  - Detail, on an idle machine: perf 97, 96, 98. 2 runs out of 5 ended with Lighthouse NO_NAVSTART (no score).
-  - Runs while other work was going on dropped to about 70 (TBT noise).
-- **Not tested:** the owner detail page with the activity block under Lighthouse; carrier tracking links with real numbers (M3); Sendcloud (Build B).
+  - Start the server: `PYTHONPATH=".x/.tmp;." DJANGO_SETTINGS_MODULE=e2e_settings .venv/Scripts/python manage.py runserver 8001 --noreload`.
+  - Then run `E2E_BASE_URL=http://localhost:8001 E2E_OWNER_PASSWORD="$(tr -d '\r\n' < .x/.tmp/e2e_pw.txt)" .venv/Scripts/python -m pytest -q -p no:cacheprovider -m mobile tests/e2e/test_customers_activity_ui.py tests/e2e/test_orders_ui.py tests/e2e/test_mobile_layout.py -k "customers or activity or orders_ui or ops"`.
+  - Result: **16 passed**.
+- **UI check:** Python Playwright, because the MCP browser was not installed. Scripts are `.x/.tmp/p8b2_*.py`, screenshots are in `.x/.tmp/p8b2-shots/`.
+  - The full label flow passed: create → print (headers no-store, nosniff, CSP sandbox) → void → create → Mark shipped → signed webhook 11 → order stays Shipped → Carrier delivered filter → staff Deliver.
+  - At 360, 390, 768 and 1280: no horizontal scroll, taps ≥ 44 px (desktop exception only), no console errors.
+- **Lighthouse mobile** (owner, e2e server, 3 runs, median):
+  - `/portal/customers/`: perf 96, a11y 100.
+  - `/portal/activity-log/`: perf 97, a11y 100.
+  - JSON is in `.x/.tmp/lh/p8b2_*.json`.
+- **Not tested:** real Sendcloud (M2), and the webhook URL on the bare-IP VPS.
 
 # History (older sessions)
+## 2026-12-17 — plan-008 Build A + Build B part 1, VPS preview (pushed up to 8fc65bf)
+- Build A (A0–A5) built, reviewed twice, committed 17b917d + pushed; Build B part 1 (customers + Verified, activity log) e7c6356 pushed.
+- VPS preview live at https://173.249.14.4 (D0010 edge proxy, runbook docs/ops/deploy.md); runs main up to 68cae5a. Logins only in `.x/.tmp/vps_logins.txt` (owner `admin` set to a weak password at the user's request on 2026-12-18; replace before go-live).
+
 ## 2026-12-16 — plan-007 Customer accounts, committed 2c299b9 (not pushed)
 - Built A1 W1 A2 O1 S3 P1 S1 S2 F0 I1; reviewer + security-auditor x2, two fix rounds. Unit 5073 passed (1 known .env.example fail); e2e account 51 + checkout 7; Lighthouse 6 account pages perf 97–100 / a11y 98.
 - 2026-12-17: dev DB backed up (`.x/.tmp/backup/nrgift_dev_2026-12-17_before_plan007.dump`) and migrated to accounts 0005, catalogue 0002, orders 0006, socialaccount 0001-0006.

@@ -5,7 +5,9 @@
 
 ## Next
 - [x] plan-008 Build B part 1: B3 Customers + B4 Activity log (2026-12-17, office PC)
-- [ ] plan-008 Build B part 2: B1 Sendcloud adapter → B2 labels/webhook/purge → B5 portal label UI → B6 i18n/e2e/docs; Lighthouse customers + activity
+- [x] plan-008 Build B part 2 built: B1 Sendcloud adapter (API v3), B2 labels/webhook/purge/privacy/checks, B5 portal label UI + Carrier delivered filter, B6 i18n/e2e/docs; 2 review + fix rounds; Lighthouse customers 96/100, activity 97/100 (2026-12-18)
+- [ ] plan-008 Build B part 2: commit + push when the user asks; then `migrate` the dev DB (fulfilment 0002, back up first) and, if wanted, deploy to the VPS (`deploy/update.sh`)
+- [ ] Owner: Sendcloud account keys (SENDCLOUD_PUBLIC_KEY, SENDCLOUD_SECRET_KEY, SENDCLOUD_SHIPPING_OPTION_CODE, SENDCLOUD_SENDER_ADDRESS_ID, optional SENDCLOUD_WEBHOOK_SECRET) in .env and .env.example → manual M2 (`.x/.test/plan-008-manual.md`, `docs/ops/sendcloud.md`)
 - [x] plan-006 v2.3 written + adversarially reviewed (2026-12-15)
 - [x] plan-006 built WP1-WP9, reviewer + security-auditor x2, fix rounds 1-2, ui checks (e2e 50, portal 24/24), Lighthouse (2026-12-16)
 - [x] plan-006 committed a823d25 (2026-12-16); push when the user asks
@@ -30,7 +32,7 @@
 - [ ] VPS: media backup + off-server backup (plan-015 restic/gdrive); SMTP keys for mail; real OWNER_ALERT_EMAIL; hide `Server: gunicorn` header
 - [ ] Owner: plan-008 manual checks M1–M4 (`.x/.test/plan-008-manual.md`; M3 = real tracking number per carrier)
 - [ ] plan-008 follow-ups: `.x/.ai-suggest-me/plan-008-followups.md` (shop settings / team form-age token, access-log PII, carrier URLs, query budgets, ...)
-- [ ] plan-008 Build B: B1 Sendcloud adapter ∥ B3 customers + Verified ∥ B4 activity log → B2 fulfilment Sendcloud → B5 portal Sendcloud UI → B6 integration
+- [x] plan-008 Build B: B1 ∥ B3 ∥ B4 → B2 → B5 → B6 (all built by 2026-12-18)
 - [ ] plan-007: manual Google tests M1–M5 (docs/plan-007/manual-test.md) after the owner gives the OAuth keys
 - [ ] plan-007 follow-ups → plan-008: owner revoke Verified, erasure override, FAILED webhook resolve, unlink Google, Google email change check (.x/.ai-suggest-me/plan-007-followups.md)
 - [ ] Owner/accountant: may erased customers' names be wiped from finished orders (Q7 default = wiped)

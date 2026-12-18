@@ -27,6 +27,7 @@ from apps.orders.services._common import (
 from ..carriers import CARRIERS, tracking_url
 from ..mail import tracking_context
 from ..models import Shipment, ShipmentSource, ShipmentStatus
+from ..selectors import has_sendcloud_label
 
 TRACKING_RE = re.compile(r"^[A-Za-z0-9-]{4,40}$")
 
@@ -76,7 +77,9 @@ def ship_order(
     order_id: int, *, actor: Actor, carrier: str = "", tracking_number: str = ""
 ) -> Shipment | None:
     """Confirmed -> Shipped. Standard: a carrier and a tracking number are required and a manual
-    shipment is stored; Express: no shipment row; Pickup is refused (Ready is another action)."""
+    shipment is stored (unless a live Sendcloud shipment with a parcel exists: it is returned and
+    the form values are ignored); Express: no shipment row; Pickup is refused (Ready is another
+    action)."""
     with transaction.atomic():
         locked = lock_order(order_id)
         who = fresh_actor(actor)
@@ -87,8 +90,20 @@ def ship_order(
             raise TransitionRefused(Msg(gettext_noop("This status change is not allowed.")))
         shipment: Shipment | None = None
         if method == DeliveryMethod.STANDARD:
+            live = _live(shipments)
+            if live is not None and has_sendcloud_label(live):
+                # The Sendcloud label is the shipment: no manual carrier or number, no new row.
+                if locked.status != OrderStatus.CONFIRMED:
+                    raise TransitionRefused(Msg(gettext_noop("This order cannot be shipped now.")))
+                lifecycle.ship(locked, actor=who)
+                if live.status == ShipmentStatus.LABEL_CREATED:
+                    # Handed over with the order: a later "cancelled" from the carrier is then a
+                    # problem to settle, not a void that would leave the Shipped order bare.
+                    live.status = ShipmentStatus.IN_TRANSIT
+                    live.save(update_fields=["status"])
+                return live
             key, number = _clean(carrier, tracking_number)
-            if locked.status != OrderStatus.CONFIRMED or _live(shipments) is not None:
+            if locked.status != OrderStatus.CONFIRMED or live is not None:
                 raise TransitionRefused(Msg(gettext_noop("This order cannot be shipped now.")))
             shipment = _create_manual(locked, who, key, number)
         lifecycle.ship(locked, actor=who)
@@ -114,8 +129,9 @@ def replace_tracking(
     """Shipped only: void the live shipment, add a manual one, mail the customer the new number.
     Returns `(shipment, changed)`. Idempotent: when the live shipment already has this carrier and
     number it is returned with `changed=False`, no write and no mail (a double tap).
-    `expected_shipment_id` (the shipment the screen showed) that is no longer the live one raises
-    `StaleOrder`."""
+    A Shipped order with no live shipment (a carrier cancel can leave none) just gets the manual
+    one. `expected_shipment_id` is the shipment the screen showed, or 0 when it showed none; any
+    other value that is no longer the live one raises `StaleOrder`."""
     text = (reason or "").strip()
     if not text:
         raise ValidationFailed(errors={"reason": [Msg(gettext_noop("Give a reason."))]})
@@ -126,17 +142,20 @@ def replace_tracking(
         forbid_own_order(locked, who)
         shipments = _lock_shipments(locked.pk)
         old = _live(shipments)
-        if locked.status != OrderStatus.SHIPPED or old is None:
+        if locked.status != OrderStatus.SHIPPED or (
+            old is None and locked.delivery_method != DeliveryMethod.STANDARD
+        ):
             raise TransitionRefused(Msg(gettext_noop("The tracking number cannot be changed now.")))
-        if old.carrier_code == key and old.tracking_number == number:
+        if old is not None and old.carrier_code == key and old.tracking_number == number:
             return old, False
-        if old.pk != expected_shipment_id:
+        if (old.pk if old is not None else 0) != (expected_shipment_id or 0):
             raise StaleOrder()
-        old.status = ShipmentStatus.VOIDED
-        old.voided_at = timezone.now()
-        old.voided_by = who if isinstance(who, User) else None
-        old.void_reason = text[:200]
-        old.save(update_fields=["status", "voided_at", "voided_by", "void_reason"])
+        if old is not None:
+            old.status = ShipmentStatus.VOIDED
+            old.voided_at = timezone.now()
+            old.voided_by = who if isinstance(who, User) else None
+            old.void_reason = text[:200]
+            old.save(update_fields=["status", "voided_at", "voided_by", "void_reason"])
         new = _create_manual(locked, who, key, number)
         add_event(locked, "tracking_replaced", actor=who, reason=text, data={"carrier": key})
         log(who, "shipment.retracked", locked, {"source": new.source, "carrier": key})

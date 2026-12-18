@@ -4,6 +4,7 @@ import threading
 
 import pytest
 from django.db import connection
+from django.utils import timezone
 
 from apps.audit.models import ActivityLog
 from apps.fulfilment.models import Shipment
@@ -230,8 +231,28 @@ def test_retrack_with_a_shipment_that_is_no_longer_live_is_stale(staff, make_con
     assert live_shipment(order.pk).tracking_number == "XYZ-9999"
 
 
-def test_the_fulfilment_privacy_gap_is_reported_until_the_section_exists():
+def test_the_fulfilment_privacy_gap_is_closed_by_the_registered_section():
     from apps.orders import hooks
 
-    gaps = hooks.fire_go_live_checks()
-    assert any("fulfilment privacy section" in g and "tracking numbers" in g for g in gaps)
+    assert not any("fulfilment privacy section" in g for g in hooks.fire_go_live_checks())
+
+
+def test_a_shipped_order_with_no_live_shipment_gets_the_manual_one(staff, make_confirmed):
+    order = make_confirmed()
+    first = shipping.ship_order(order.pk, actor=staff, carrier="brt", tracking_number="ABC-1234")
+    Shipment.objects.filter(pk=first.pk).update(status="voided", voided_at=timezone.now())
+    args = {"carrier": "gls", "tracking_number": "xyz-9999", "reason": "carrier cancelled"}
+    with pytest.raises(StaleOrder):  # the screen showed a shipment that is gone
+        shipping.replace_tracking(order.pk, actor=staff, expected_shipment_id=first.pk, **args)
+    new, changed = shipping.replace_tracking(order.pk, actor=staff, expected_shipment_id=0, **args)
+    assert changed and live_shipment(order.pk) == new and new.tracking_number == "XYZ-9999"
+    assert NotificationOutbox.objects.filter(template="order_tracking").count() == 1
+    with pytest.raises(StaleOrder):  # a live one now exists, so 0 is out of date
+        shipping.replace_tracking(
+            order.pk,
+            actor=staff,
+            carrier="dhl",
+            tracking_number="QQQ-1111",
+            reason="again",
+            expected_shipment_id=0,
+        )
