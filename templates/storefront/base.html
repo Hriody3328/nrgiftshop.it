@@ -21,6 +21,7 @@
   <a class="skip" href="#main">{% translate "Skip to content" %}</a>
   <div class="topbar">{% if sf.free_shipping_threshold %}{% blocktranslate with amount=sf.free_shipping_threshold|money:LANGUAGE_CODE %}<b>Free</b> shipping across Italy over {{ amount }} · Gift wrapping always included{% endblocktranslate %}{% else %}{% translate "Gift wrapping always included" %}{% endif %}</div>
   {% include "storefront/partials/header.html" %}
+  {% include "storefront/partials/coupon_banner.html" %}
   {% include "storefront/partials/mobile_menu.html" %}
   {% if sf.cart_enabled %}
   <div class="veil" id="veil" data-drawer-close></div>

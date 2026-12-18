@@ -11,6 +11,8 @@ import pytest
 from django.urls import reverse
 
 from apps.accounts.models import CustomerProfile
+from apps.marketing.models import CouponUse
+from apps.marketing.tests.conftest import make_coupon  # noqa: F401  (fixture)
 from apps.orders.models import Order, OrderStatus, Payment
 from apps.orders.tests.svc import confirmed_c, make_customer, stock_up
 from apps.payments.tests.conftest import (  # noqa: F401  (fixtures shared with the payments tests)
@@ -69,14 +71,14 @@ def test_roles(client, customer, staff):
     assert client.get(SALE).status_code == 200
 
 
-def test_page_has_a_key_a_method_select_and_no_coupon_field(client, staff):
+def test_page_has_a_key_a_method_select_and_an_optional_code_box(client, staff):
     client.force_login(staff)
     response = client.get(SALE)
     html = response.content.decode()
     assert re.search(r'name="sale_key" value="[0-9a-f-]{36}"', html)
     assert 'value="cash"' in html and 'value="card_terminal"' in html
     assert 'value="bank_transfer"' in html and "paypal" not in html.lower()
-    assert "coupon" not in html.lower()
+    assert 'name="coupon"' in html and "Discount code (optional)" in html
     assert "Customer (optional)" not in html  # staff cannot link a customer
     assert "no-store" in response["Cache-Control"]
     assert response["Referrer-Policy"] == "same-origin"
@@ -250,3 +252,105 @@ def test_page_and_quote_query_counts_do_not_grow_with_the_lines(
     one = quote_queries([stocked])
     assert quote_queries([stocked, variant2]) == one
     assert one <= 14
+
+
+# --- an optional discount code (plan-011 K20, D9, Q-A) ---------------------------------
+def quote_post(variant, qty=2, **extra):
+    return {"variant[]": [str(variant.pk)], "qty[]": [str(qty)], **extra}
+
+
+def test_quote_prices_the_code_and_carries_it_on_the_ticket(client, staff, stocked, make_coupon):
+    make_coupon("NATALE10")
+    client.force_login(staff)
+    html = client.post(QUOTE, quote_post(stocked, coupon="natale10")).content.decode()
+    assert "coupon-line--applied" in html and "NATALE10" in html and "-€5.00" in html
+    assert (
+        'name="coupon_code" value="NATALE10"' in html
+        and 'name="expected_total" value="45.00"' in html
+    )
+    assert 'id="sale-total"' in html and "€45.00" in html
+    # the next change (+1) keeps pricing the code the ticket carries
+    again = client.post(
+        QUOTE, quote_post(stocked, 2, coupon_code="NATALE10", op="inc", v=str(stocked.pk))
+    ).content.decode()
+    assert 'name="expected_total" value="67.50"' in again and "-€7.50" in again
+    # an empty box clears it
+    cleared = client.post(QUOTE, quote_post(stocked, coupon="", coupon_code="NATALE10"))
+    assert 'name="expected_total" value="50.00"' in cleared.content.decode()
+    assert "coupon-line" not in cleared.content.decode()
+
+
+def test_quote_shows_why_a_code_does_not_apply(client, staff, stocked):
+    client.force_login(staff)
+    html = client.post(QUOTE, quote_post(stocked, coupon="NOPE")).content.decode()
+    assert "This code is not valid." in html and 'name="expected_total" value="50.00"' in html
+    assert 'name="coupon_code" value="NOPE"' in html
+
+
+def test_the_sale_with_a_code_matches_the_preview_and_uses_the_coupon(
+    client, staff, stocked, make_coupon
+):
+    coupon = make_coupon("NATALE10")
+    client.force_login(staff)
+    preview = client.post(QUOTE, quote_post(stocked, coupon="NATALE10")).content.decode()
+    shown = re.search(r'name="expected_total" value="([0-9.]+)"', preview).group(1)
+    response = client.post(
+        SALE, sale_post(stocked, 2, expected_total=shown, coupon_code="NATALE10")
+    )
+    assert response.status_code == 303
+    order = Order.objects.get()
+    assert f"{order.total:.2f}" == shown == "45.00"
+    assert order.coupon_code == "NATALE10" and order.coupon_discount == D("5.00")
+    assert Payment.objects.get(order=order).amount == D("45.00")
+    use = CouponUse.objects.get(coupon=coupon)
+    assert use.order_id == order.pk and use.state == "consumed"
+    assert (
+        "NATALE10"
+        in client.get(
+            reverse("portal:order_detail", kwargs={"number": order.number})
+        ).content.decode()
+    )
+
+
+def test_a_sale_priced_without_the_code_is_409_when_the_code_is_sent(
+    client, staff, stocked, make_coupon
+):
+    make_coupon("NATALE10")
+    client.force_login(staff)
+    r = client.post(SALE, sale_post(stocked, 2, expected_total="50.00", coupon_code="NATALE10"))
+    assert r.status_code == 409 and "The price changed" in r.content.decode()
+    assert 'name="expected_total" value="45.00"' in r.content.decode()
+    assert not Order.objects.exists() and not CouponUse.objects.exists()
+
+
+def test_a_code_that_does_not_apply_refuses_the_sale_with_its_reason(
+    client, staff, stocked, make_coupon
+):
+    make_coupon("BIGONLY", min_subtotal=D("500"))
+    client.force_login(staff)
+    for code, text in (("NOPE", "This code is not valid."), ("BIGONLY", "Add a little more")):
+        r = client.post(SALE, sale_post(stocked, 2, expected_total="50.00", coupon_code=code))
+        assert r.status_code == 409, code
+        assert text in r.content.decode(), code
+        assert f'name="coupon_code" value="{code}"' in r.content.decode()  # the ticket is kept
+    assert not Order.objects.exists() and not CouponUse.objects.exists()
+    assert VariantStock.objects.get(variant=stocked).on_hand == 5
+
+
+def test_a_personal_coupon_needs_a_linked_customer(client, owner, staff, stocked, make_coupon):
+    buyer = make_customer()
+    make_coupon("MARIA-ONLY", personal=True, recipients=(buyer.email,))
+    client.force_login(staff)
+    r = client.post(SALE, sale_post(stocked, 2, expected_total="50.00", coupon_code="MARIA-ONLY"))
+    assert r.status_code == 409 and not Order.objects.exists()
+    client.force_login(owner)
+    reauth(client)
+    quote = client.post(QUOTE, quote_post(stocked, coupon="MARIA-ONLY", customer=str(buyer.pk)))
+    assert "coupon-line--applied" in quote.content.decode()
+    ok = client.post(
+        SALE,
+        sale_post(
+            stocked, 2, expected_total="45.00", coupon_code="MARIA-ONLY", customer=str(buyer.pk)
+        ),
+    )
+    assert ok.status_code == 303 and Order.objects.get().user_id == buyer.pk

@@ -6,6 +6,7 @@
 <b>Totale:</b> € {{ total }}<br>
 <b>Opzione:</b> {{ option }}<br>
 <b>Consegna:</b> {{ delivery }}<br>
-<b>Articoli:</b> {{ items }}</p>
+<b>Articoli:</b> {{ items }}{% if coupon_code %}<br>
+<b>Codice sconto:</b> {{ coupon_code }}{% if coupon_discount != "0.00" %} (-€{{ coupon_discount }}){% else %} (spedizione gratuita){% endif %}{% endif %}</p>
 {% if url %}<p><a href="{{ url }}">{{ url }}</a></p>{% endif %}
 {% endblock %}

@@ -118,7 +118,7 @@ def release_stock(order: Order) -> int:
     ids = line_ids(order)
     stocks = stock_for(order)
     units = reservations.release(ids, stocks)
-    for provider in pricing_providers.DEFAULT_PROVIDERS:
+    for provider in pricing_providers.get_providers():
         provider.release(order)
     return units
 

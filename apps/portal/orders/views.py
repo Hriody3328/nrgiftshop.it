@@ -24,6 +24,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import require_role
+from apps.core.privacy import ERASED_DOMAIN
 from apps.fulfilment.carriers import CARRIERS
 from apps.fulfilment.selectors import (
     carrier_delivered_ids,
@@ -32,6 +33,7 @@ from apps.fulfilment.selectors import (
     tracking_info,
 )
 from apps.fulfilment.services.labels import default_weight_g
+from apps.marketing import selectors as marketing_selectors
 from apps.orders import customer_selectors
 from apps.orders import portal_selectors as ps
 from apps.orders.errors import OrderError, PermissionDeniedError, ValidationFailed
@@ -68,6 +70,15 @@ CHANNEL_LABELS = (
 
 
 # --- shared helpers (also used by views_actions and views_owner) -------------------------------
+def _can_send_sorry(order: Any) -> bool:
+    """Mirror of `send_sorry_coupon`: a live account, or an order email that is not erased."""
+    user = order.user if order.user_id is not None else None
+    if user is not None and user.is_active and user.erased_at is None:
+        return True
+    email = (order.email or "").strip().lower()
+    return bool(email) and not email.endswith(ERASED_DOMAIN)
+
+
 def protect(response: HttpResponse, *, form: bool = True) -> HttpResponse:
     """Customer data: never cached (S09). A page with a POST form also sends `same-origin`
     (never `no-referrer`: browsers would post `Origin: null` and CSRF would answer 403)."""
@@ -223,6 +234,9 @@ def order_detail(request: HttpRequest, number: str) -> HttpResponse:
             "shipment_id": shipment.pk if shipment is not None else 0,
             "owner": None,
             "money_url": "",
+            "coupon_code_shown": marketing_selectors.order_code_for_viewer(
+                page.order.coupon_code, owner=role == Role.OWNER
+            ),
         }
     )
     if role == Role.OWNER:
@@ -234,6 +248,7 @@ def order_detail(request: HttpRequest, number: str) -> HttpResponse:
         )
         context["activity"] = present.activity_block(owner_selectors.order_activity(order_id))
         context["money_url"] = reverse("portal:payments_order", kwargs={"number": number})
+        context["sorry_ok"] = _can_send_sorry(page.order)
         context["owner_actions"] = [
             {
                 **a,
@@ -285,6 +300,9 @@ def order_receipt(request: HttpRequest, number: str) -> HttpResponse:
     if order is None:
         raise Http404("No such order")
     receipt = customer_selectors.receipt_view(order)
+    receipt["coupon_code"] = marketing_selectors.order_code_for_viewer(
+        receipt["coupon_code"], owner=present.is_owner(request)
+    )
     for row in receipt["payments"]:
         row["method_label"] = texts.method_label(row["method"])
         row["kind_label"] = texts.kind_label(row["kind"])

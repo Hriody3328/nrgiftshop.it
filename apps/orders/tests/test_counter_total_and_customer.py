@@ -6,15 +6,21 @@ import pytest
 from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.orders.errors import PriceChanged, QuoteRefused, ValidationFailed
-from apps.orders.models import Order, Payment
+from apps.orders.errors import CouponRefused, PriceChanged, QuoteRefused, ValidationFailed
+from apps.orders.models import Order, OrderLine, Payment
 from apps.orders.pricing import QuoteItem
+from apps.orders.pricing_providers import (
+    isolated_registry,
+    register_facts_loader,
+    register_provider,
+)
 from apps.orders.services.counter import (
     CounterPayment,
     counter_quote,
     create_counter_sale,
     refusal_codes,
 )
+from apps.orders.tests.pricing_helpers import FakeCoupon
 from apps.orders.tests.svc import make_customer, stock_up
 from apps.stock.models import VariantStock
 
@@ -91,3 +97,69 @@ def test_a_stale_customer_object_is_re_read_from_the_database(stocked, owner):
     User.objects.filter(pk=buyer.pk).update(is_active=False)  # the passed object still says active
     with pytest.raises(ValidationFailed):
         sale_for(stocked, owner, buyer)
+
+
+# --- coupon (plan-011 K20) --------------------------------------------------------------------
+@pytest.fixture
+def fake_coupon():
+    with isolated_registry():
+        provider = FakeCoupon()
+        register_provider("coupon", provider)
+        register_facts_loader("coupon", provider.loader)
+        yield provider
+
+
+def test_counter_coupon_prices_stores_reserves_and_consumes_in_one_sale(
+    stocked, staff, fake_coupon
+):
+    items = [QuoteItem(stocked.pk, 2)]
+    q = counter_quote(items, coupon_code="ten")
+    assert q.coupon_code == "TEN" and q.total == D("45.00")
+    order = create_counter_sale(items, CounterPayment("cash"), actor=staff, coupon_code="ten")
+    assert (order.coupon_code, order.coupon_discount, order.total) == ("TEN", D("5.00"), q.total)
+    assert Payment.objects.get(order=order).amount == q.total
+    assert sum(OrderLine.objects.filter(order=order).values_list("coupon_share", flat=True)) == D(
+        "5.00"
+    )
+    assert [c[0] for c in fake_coupon.calls] == ["reserve", "consume"]
+
+
+def test_counter_coupon_that_does_not_apply_is_refused_and_writes_nothing(
+    stocked, staff, fake_coupon
+):
+    for code, key in (("EXPIRED", "expired"), ("NOPE", "invalid")):
+        with pytest.raises(CouponRefused) as err:
+            create_counter_sale(
+                [QuoteItem(stocked.pk, 1)], CounterPayment("cash"), actor=staff, coupon_code=code
+            )
+        assert err.value.code == key
+    assert not Order.objects.exists() and fake_coupon.calls == []
+
+
+def test_counter_reserve_failure_rolls_the_sale_back(stocked, staff, fake_coupon):
+    fake_coupon.fail_reserve = "used_up"
+    with pytest.raises(CouponRefused):
+        create_counter_sale(
+            [QuoteItem(stocked.pk, 1)], CounterPayment("cash"), actor=staff, coupon_code="TEN"
+        )
+    assert not Order.objects.exists() and not Payment.objects.exists()
+    assert VariantStock.objects.get(variant=stocked).on_hand == 5
+
+
+def test_counter_passes_the_linked_customer_to_the_facts_loader(stocked, owner, staff, fake_coupon):
+    seen = []
+
+    def loader(*, coupon_code, customer, now):
+        seen.append(customer)
+        return fake_coupon.loader(coupon_code=coupon_code, customer=customer, now=now)
+
+    register_facts_loader("coupon", loader)
+    buyer = make_customer()
+    create_counter_sale(
+        [QuoteItem(stocked.pk, 1)],
+        CounterPayment("cash"),
+        actor=owner,
+        customer=buyer,
+        coupon_code="TEN",
+    )
+    assert seen[-1].user_id == buyer.pk and buyer.email.lower() in seen[-1].emails

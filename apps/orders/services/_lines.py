@@ -6,7 +6,7 @@ from decimal import Decimal
 from apps.catalogue.models import Variant
 
 from ..models import Order, OrderLine
-from ..pricing import QuoteLine, coupon_share
+from ..pricing import QuoteLine
 
 
 def _label(variant: Variant, lang: str) -> str:
@@ -16,18 +16,20 @@ def _label(variant: Variant, lang: str) -> str:
     return " / ".join(v.value_it for v in values)
 
 
-def create_lines(order: Order, qlines: Sequence[QuoteLine], discount: Decimal) -> list[OrderLine]:
-    """One OrderLine per quote line, in quote order, with the order discount split over the
-    lines (largest remainder, Σ shares = discount)."""
+def create_lines(order: Order, qlines: Sequence[QuoteLine]) -> list[OrderLine]:
+    """One OrderLine per quote line, in quote order, with the line's `coupon_share` computed by
+    `quote()` (largest remainder over the eligible lines). Σ shares must equal the order's
+    `coupon_discount`: a mismatch is a bug and nothing is written."""
+    if sum((ql.coupon_share for ql in qlines), Decimal("0.00")) != order.coupon_discount:
+        raise ValueError("the line coupon shares do not add up to the order discount")
     variants = {
         v.pk: v
         for v in Variant.objects.filter(pk__in=[ln.variant_id for ln in qlines]).select_related(
             "product", "value1", "value2"
         )
     }
-    shares = coupon_share(discount, [ln.line_total for ln in qlines])
     rows = []
-    for position, (ql, share) in enumerate(zip(qlines, shares, strict=True)):
+    for position, ql in enumerate(qlines):
         variant = variants[ql.variant_id]
         rows.append(
             OrderLine(
@@ -42,7 +44,7 @@ def create_lines(order: Order, qlines: Sequence[QuoteLine], discount: Decimal) -
                 qty=ql.qty,
                 list_price=ql.list_price,
                 unit_price=ql.unit_price,
-                coupon_share=share,
+                coupon_share=ql.coupon_share,
                 gift_note=ql.gift_note[:200],
                 gift_wrap=ql.gift_wrap,
             )

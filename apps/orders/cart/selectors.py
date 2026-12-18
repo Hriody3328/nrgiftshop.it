@@ -13,7 +13,7 @@ from apps.catalogue.models import ProductImage
 from .. import pricing
 from ..models import Cart, CartItem
 from ..models_cart import MAX_CART_QTY
-from ..pricing import Quote, QuoteItem
+from ..pricing import CustomerRef, Quote, QuoteItem
 from ..selectors import build_context
 from . import session as cart_session
 
@@ -119,12 +119,20 @@ def cart_view(
     cap: str = "",
     option: str = "A",
     level: str = "guest",
+    coupon_code: str = "",
+    customer: CustomerRef | None = None,
 ) -> CartView:
     """Lines and totals of `cart` for the drawer / checkout (read-only, no writes)."""
     items = _items_for_view(cart) if cart is not None else []
     quote_items = [QuoteItem(i.variant_id, i.qty, i.gift_note, i.gift_wrap) for i in items]
     ctx = build_context(
-        quote_items, delivery_method=delivery, cap=cap, payment_option=option, level=level
+        quote_items,
+        delivery_method=delivery,
+        cap=cap,
+        payment_option=option,
+        level=level,
+        coupon_code=coupon_code,
+        customer=customer,
     )
     q = pricing.quote(quote_items, ctx)
     by_variant = {ln.variant_id: ln for ln in q.lines}
@@ -159,5 +167,6 @@ def cart_view(
             )
         )
     threshold = ctx.settings.free_shipping_threshold
-    left = None if threshold is None else max(threshold - q.subtotal, Decimal("0.00"))
+    goods = q.subtotal - q.coupon_discount  # K9: the same value the shipping provider compares
+    left = None if threshold is None else max(threshold - goods, Decimal("0.00"))
     return CartView(lines=lines, quote=q, free_ship_left=left, notices=notices)

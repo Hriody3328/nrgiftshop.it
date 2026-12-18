@@ -13,7 +13,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, time
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from apps.core.money import quantize_money
 
@@ -58,6 +58,8 @@ class VariantInfo:
     product_active: bool
     category_active: bool
     available: int  # on_hand - reserved
+    product_id: int = 0  # coupon scope (plan-011 K4)
+    category_id: int = 0
 
     @property
     def buyable(self) -> bool:
@@ -99,6 +101,15 @@ class SettingsSnapshot:
 
 
 @dataclass(frozen=True)
+class CustomerRef:
+    """Who is buying, for per-customer coupon rules (plan-011 D12). `emails` holds the account
+    email and the order email (staff may type any); `orders` never derives keys from them."""
+
+    user_id: int | None = None
+    emails: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class QuoteContext:
     variants: Mapping[int, VariantInfo]
     settings: SettingsSnapshot
@@ -108,6 +119,9 @@ class QuoteContext:
     payment_option: str
     now: datetime
     level: str = "guest"
+    coupon_code: str = ""  # what the shopper typed (stripped); the coupon provider validates it
+    customer: CustomerRef | None = None
+    facts: Mapping[str, Any] = field(default_factory=dict)  # slot -> frozen facts (loaders)
 
 
 @dataclass(frozen=True)
@@ -121,6 +135,8 @@ class QuoteLine:
     gift_wrap: bool = False
     error: str | None = None
     available: int | None = None  # set with SHORT_STOCK ("only N left")
+    on_offer: bool = False  # filled by the offer provider (plan-010); coupons skip such lines
+    coupon_share: Decimal = ZERO  # this line's part of `coupon_discount` (K7)
 
 
 @dataclass(frozen=True)
@@ -142,6 +158,16 @@ class Quote:
     options: Mapping[str, Allowed | Denied]
     payments_stamp: str
     shipping_stamp: str
+    coupon_code: str = ""  # set only when a coupon APPLIED (K14)
+    coupon_stamp: str = ""  # the coupon row's `updated_at`, re-checked under lock (K16)
+    coupon_error: str | None = None  # why a typed code did not apply (message key)
+    notes: tuple[str, ...] = ()  # soft notes, e.g. "pending", "shipping_no_longer_free"
+    coupon_shipping_waived: Decimal = ZERO  # shipping a free-shipping coupon waived (R3)
+
+    @property
+    def total_savings(self) -> Decimal:
+        """ "You save": offer savings plus the coupon (K29)."""
+        return quantize_money(self.savings + self.coupon_discount)
 
     @property
     def ok(self) -> bool:
@@ -171,6 +197,11 @@ class QuoteState:
     express_after_cutoff: bool = False
     deposit: Decimal = ZERO
     order_errors: list[str] = field(default_factory=list)
+    coupon_code: str = ""
+    coupon_stamp: str = ""
+    coupon_error: str | None = None
+    notes: list[str] = field(default_factory=list)
+    coupon_shipping_waived: Decimal = ZERO
 
     @property
     def total(self) -> Decimal:
@@ -181,6 +212,22 @@ class QuoteState:
         one cent, so the total stays above zero (DB CHECK `total > 0`)."""
         cap = max(self.subtotal - CENT, ZERO)
         self.coupon_discount = min(max(quantize_money(amount), ZERO), cap)
+
+
+def shipping_fee_for(ctx: QuoteContext, goods_total: Decimal) -> Decimal:
+    """The fee the chosen method charges for `goods_total` (goods after discount): 0 when there is
+    nothing to ship (pickup, no goods), the method is unavailable, Express is outside its CAPs or
+    the free-shipping threshold is met. Pure; the shipping provider charges this, a free-shipping
+    coupon waives this (R3)."""
+    method = ctx.methods.get(ctx.delivery_method)
+    if method is None or not method.active or goods_total <= 0 or ctx.delivery_method == "pickup":
+        return ZERO
+    if ctx.delivery_method == "express" and ctx.cap not in ctx.settings.express_caps:
+        return ZERO
+    threshold = ctx.settings.free_shipping_threshold
+    if threshold is not None and goods_total >= threshold:
+        return ZERO
+    return quantize_money(method.fee)
 
 
 def coupon_share(discount: Decimal, line_totals: Sequence[Decimal]) -> list[Decimal]:
@@ -208,10 +255,10 @@ def quote(
     providers: Sequence["PricingProvider"] | None = None,
 ) -> Quote:
     """Price a basket. Pure and deterministic; the same input gives the same Quote."""
-    from .pricing_providers import DEFAULT_PROVIDERS  # circular: providers use these types
+    from .pricing_providers import get_providers  # circular: providers use these types
 
     state = QuoteState(ctx=ctx, items=items)
-    for provider in providers if providers is not None else DEFAULT_PROVIDERS:
+    for provider in providers if providers is not None else get_providers():
         provider.quote(state)
     total = state.total
     options = allowed_options(ctx.level, ctx.delivery_method, ctx.cap, ctx.settings, total)
@@ -240,10 +287,16 @@ def quote(
         options=options,
         payments_stamp=ctx.settings.payments_updated_at.isoformat(),
         shipping_stamp=ctx.settings.shipping_updated_at.isoformat(),
+        coupon_code=state.coupon_code,
+        coupon_stamp=state.coupon_stamp,
+        coupon_error=state.coupon_error,
+        notes=tuple(state.notes),
+        coupon_shipping_waived=state.coupon_shipping_waived,
     )
 
 
 __all__ = [
+    "CustomerRef",
     "OptionSettings",
     "Quote",
     "QuoteContext",
@@ -255,4 +308,5 @@ __all__ = [
     "VariantInfo",
     "coupon_share",
     "quote",
+    "shipping_fee_for",
 ]

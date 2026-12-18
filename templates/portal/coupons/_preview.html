@@ -1,0 +1,13 @@
+{% load i18n shop_format %}{% comment %}
+The live preview (K28): the storefront coupon line for a sample cart, in Italian and English.
+Context: `pv` (apps.marketing.preview.Preview, True for form errors, or None before the first
+look), `pv_errors` (messages), `sample` (the sample cart total). Swapped as innerHTML.
+{% endcomment %}{% if not pv %}
+<p class="help">{% translate "Fill in the form to see the line your customers will see." %}</p>
+{% elif pv_errors %}
+<ul class="cp-pv-errors" role="status">{% for e in pv_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+{% else %}
+<p class="cp-pv-sample">{% blocktranslate with a=sample|money %}Sample cart: {{ a }}{% endblocktranslate %} · {% translate "After the code:" %} <strong>{{ after|money }}</strong></p>
+<div class="cp-pv-lang"><h3 class="cp-pv-h">IT</h3>{% include "marketing/_coupon_line.html" with line=pv.it %}</div>
+<div class="cp-pv-lang"><h3 class="cp-pv-h">EN</h3>{% include "marketing/_coupon_line.html" with line=pv.en %}</div>
+{% endif %}

@@ -4,6 +4,7 @@
 <h2>{% if LANGUAGE_CODE == "it" %}Ordine {{ number }} confermato{% else %}Order {{ number }} confirmed{% endif %}</h2>
 <p>{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}</p>
 <p>{% if LANGUAGE_CODE == "it" %}Il tuo ordine {{ number }} è confermato. Lo prepariamo subito.{% else %}Your order {{ number }} is confirmed. We are preparing it now.{% endif %}</p>
+{% if coupon_code %}<p>{% if LANGUAGE_CODE == "it" %}Codice sconto{% else %}Discount code{% endif %} <b>{{ coupon_code }}</b>: {% if coupon_discount != "0.00" %}-€{{ coupon_discount }}{% elif LANGUAGE_CODE == "it" %}spedizione gratuita{% else %}free shipping{% endif %}</p>{% endif %}
 {% if lines %}<ul>
 {% for l in lines %}<li>{{ l.qty }} x {{ l.name }}{% if l.gift_note %}<br><i>{% if LANGUAGE_CODE == "it" %}Biglietto{% else %}Gift note{% endif %}: {{ l.gift_note }}</i>{% endif %}</li>
 {% endfor %}</ul>{% endif %}

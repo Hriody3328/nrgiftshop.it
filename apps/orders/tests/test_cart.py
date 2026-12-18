@@ -328,3 +328,25 @@ def test_merge_overflow_is_reported_once(stocked, stocked2, monkeypatch):
     (notice,) = services.pop_merge_notices(req.session)
     assert stocked2.product.name_it in notice or stocked2.product.name_en in notice
     assert services.pop_merge_notices(req.session) == []
+
+
+def test_free_ship_left_counts_the_coupon_discount(stocked):
+    from apps.orders.pricing_providers import (
+        isolated_registry,
+        register_facts_loader,
+        register_provider,
+    )
+    from apps.orders.tests.pricing_helpers import FakeCoupon
+
+    ShopSettings.objects.filter(pk=1).update(free_shipping_threshold=D("48.00"))
+    cart = guest_cart()
+    services.add_item(cart, stocked.pk, 2)  # subtotal 50.00
+    assert selectors.cart_view(cart).free_ship_left == D("0.00")
+    with isolated_registry():
+        provider = FakeCoupon()
+        register_provider("coupon", provider)
+        register_facts_loader("coupon", provider.loader)
+        view = selectors.cart_view(cart, coupon_code="TEN")  # goods 50.00 - 5.00 = 45.00
+        assert view.quote.coupon_discount == D("5.00")
+        assert view.free_ship_left == D("3.00") and view.quote.shipping_fee == D("5.90")
+        assert view.quote.total_savings == D("5.00")

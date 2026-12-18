@@ -1,11 +1,16 @@
 """Pricing providers (plan-005 WP2). Fixed order: base -> offer -> coupon -> shipping -> deposit.
 
-`quote(state)` is pure. `reserve` / `release` / `consume` take the Order inside `place_order`,
-`expire_due`, `deliver` ... and are no-ops now; plan-010 (offers) and plan-011 (coupons) fill
-them in and re-check their rows under `select_for_update`, in id order (lock-order step 5).
+`quote(state)` is pure. `reserve(order, quote)` / `release(order)` / `consume(order)` run inside
+`place_order`, `expire_due`, `deliver` ... and are no-ops by default; plan-010 (offers) and
+plan-011 (coupons) register real providers for their slot (`register_provider`) and re-check their
+rows under `select_for_update`, in id order (lock-order step 5). Every user reads the chain through
+`get_providers()` at call time, never from a module constant.
 """
 
 from collections import Counter
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from datetime import datetime
 from typing import Any, Protocol
 
 from django.utils import timezone
@@ -24,8 +29,11 @@ from .pricing import (
     SHORT_STOCK,
     UNBUYABLE,
     ZERO,
+    CustomerRef,
+    Quote,
     QuoteLine,
     QuoteState,
+    shipping_fee_for,
 )
 
 
@@ -33,7 +41,7 @@ class PricingProvider(Protocol):
     name: str
 
     def quote(self, state: QuoteState) -> None: ...
-    def reserve(self, order: Any) -> None: ...
+    def reserve(self, order: Any, quote: Quote) -> None: ...
     def release(self, order: Any) -> None: ...
     def consume(self, order: Any) -> None: ...
 
@@ -46,7 +54,7 @@ class NoopProvider:
     def quote(self, state: QuoteState) -> None:
         return None
 
-    def reserve(self, order: Any) -> None:
+    def reserve(self, order: Any, quote: Quote) -> None:
         return None
 
     def release(self, order: Any) -> None:
@@ -127,8 +135,8 @@ class OfferProvider(NoopProvider):
 
 
 class CouponProvider(NoopProvider):
-    """Hook for plan-011. A real one calls `state.apply_discount(...)`, sets
-    `state.shipping_waived` for a free-shipping coupon and fills `coupon_share`."""
+    """No-op fallback of the `coupon` slot. The real one lives in `apps.marketing` and registers
+    itself (`register_provider("coupon", ...)`); see the registry below."""
 
     name = "coupon"
 
@@ -152,13 +160,12 @@ class ShippingProvider(NoopProvider):
                 state.express_after_cutoff = timezone.localtime(ctx.now).time() > method.cutoff_time
         if state.subtotal <= 0 or ctx.delivery_method == "pickup":
             return  # nothing to ship, or the customer collects
+        goods = state.subtotal - state.coupon_discount
         threshold = ctx.settings.free_shipping_threshold
-        if state.shipping_waived or (
-            threshold is not None and state.subtotal - state.coupon_discount >= threshold
-        ):
+        if state.shipping_waived or (threshold is not None and goods >= threshold):
             state.shipping_waived = True
             return
-        state.shipping_fee = quantize_money(method.fee)
+        state.shipping_fee = shipping_fee_for(ctx, goods)
 
 
 class DepositProvider(NoopProvider):
@@ -183,3 +190,77 @@ DEFAULT_PROVIDERS: tuple[PricingProvider, ...] = (
     ShippingProvider(),
     DepositProvider(),
 )
+
+# --- the registry (plan-011 C1) ---------------------------------------------------------------
+SLOTS = ("base", "offer", "coupon", "shipping", "deposit")
+REGISTRABLE = ("offer", "coupon")
+
+FactsLoader = Callable[..., Any]
+
+_registered: dict[str, PricingProvider] = {}
+_loaders: dict[str, FactsLoader] = {}
+
+
+def register_provider(slot: str, provider: PricingProvider) -> None:
+    """Fill the `offer` or `coupon` slot (called from an app's `ready()`). The provider's `name`
+    must equal the slot. Registering again replaces the previous one."""
+    if slot not in REGISTRABLE:
+        raise ValueError(f"slot {slot!r} cannot be registered; allowed: {REGISTRABLE}")
+    if provider.name != slot:
+        raise ValueError(f"provider name {provider.name!r} must equal its slot {slot!r}")
+    _registered[slot] = provider
+
+
+def register_facts_loader(slot: str, loader: FactsLoader) -> None:
+    """`loader(*, coupon_code: str, customer: CustomerRef | None, now: datetime) -> Any` reads the
+    database ONCE per quote and returns frozen facts for the slot's provider (or None). It is
+    called by `load_facts` only for a non-blank code and must do no query for a code it can refuse
+    by format alone."""
+    if slot not in REGISTRABLE:
+        raise ValueError(f"slot {slot!r} cannot have a facts loader; allowed: {REGISTRABLE}")
+    _loaders[slot] = loader
+
+
+def get_providers() -> tuple[PricingProvider, ...]:
+    """The provider chain in the fixed order base, offer, coupon, shipping, deposit. The ONLY
+    accessor: read it at call time (a module-level copy would miss a later registration)."""
+    defaults = {p.name: p for p in DEFAULT_PROVIDERS}
+    return tuple(_registered.get(slot, defaults[slot]) for slot in SLOTS)
+
+
+def load_facts(*, coupon_code: str, customer: CustomerRef | None, now: datetime) -> dict[str, Any]:
+    """Run the registered facts loaders. A blank code loads nothing (0 queries, R6)."""
+    code = (coupon_code or "").strip()
+    if not code:
+        return {}
+    return {
+        slot: loader(coupon_code=code, customer=customer, now=now)
+        for slot, loader in _loaders.items()
+    }
+
+
+def registry_snapshot() -> tuple[dict[str, PricingProvider], dict[str, FactsLoader]]:
+    """For tests: capture the registry so it can be put back with `registry_restore`."""
+    return dict(_registered), dict(_loaders)
+
+
+def registry_restore(snapshot: tuple[dict[str, PricingProvider], dict[str, FactsLoader]]) -> None:
+    providers, loaders = snapshot
+    _registered.clear()
+    _registered.update(providers)
+    _loaders.clear()
+    _loaders.update(loaders)
+
+
+@contextmanager
+def isolated_registry(*, empty: bool = False) -> Iterator[None]:
+    """For tests: a registry change inside the block is undone on exit (`empty=True` starts
+    from the no-op fallback)."""
+    snap = registry_snapshot()
+    if empty:
+        _registered.clear()
+        _loaders.clear()
+    try:
+        yield
+    finally:
+        registry_restore(snap)

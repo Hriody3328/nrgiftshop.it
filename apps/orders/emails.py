@@ -81,6 +81,8 @@ def _base_context(order: Order) -> dict[str, Any]:
         "total": str(order.total),
         "delivery": order.delivery_method,
         "option": order.payment_option,
+        "coupon_code": order.coupon_code,
+        "coupon_discount": str(order.coupon_discount),
         "link_url": _absolute("order_link", order.language),
     }
 
@@ -149,6 +151,8 @@ def new_order_alert(order: Order) -> None:
         "total": str(order.total),
         "option": order.payment_option,
         "delivery": order.delivery_method,
+        "coupon_code": order.coupon_code,
+        "coupon_discount": str(order.coupon_discount),
         "items": sum(ln.qty for ln in OrderLine.objects.filter(order_id=order.pk)),
         "url": portal_order_url(order),
     }

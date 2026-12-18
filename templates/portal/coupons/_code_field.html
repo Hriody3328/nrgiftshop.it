@@ -1,0 +1,12 @@
+{% load i18n %}{% comment %}
+The code box with its Generate button. Swapped as a whole by the generator (outerHTML), so it
+carries its own id. Context: `code_value`, `code_errors`, `code_locked`. Generate is owner-only.
+{% endcomment %}<div id="cp-code-field" class="fld cp-code-fld{% if code_errors %} has-error{% endif %}">
+  <label for="id_code">{% translate "Code" %}</label>
+  <div class="cp-code-row">
+    <input type="text" name="code" id="id_code" value="{{ code_value }}" maxlength="40" autocapitalize="characters" autocomplete="off" spellcheck="false"{% if code_locked %} disabled{% endif %}>
+    {% if not code_locked %}<button class="btn btn-line cp-gen" type="button" hx-get="{% url 'portal:coupon_generate_code' %}" hx-target="#cp-code-field" hx-swap="outerHTML">{% translate "Generate" %}</button>{% endif %}
+  </div>
+  {% if code_locked %}<p class="help">{% translate "Locked after the first use: duplicate instead." %}</p>{% else %}<p class="help">{% translate "3 to 40 letters, digits or hyphens. It is saved in capitals." %}</p>{% endif %}
+  {% for e in code_errors %}<p class="err">{{ e }}</p>{% endfor %}
+</div>

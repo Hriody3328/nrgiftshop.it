@@ -13,6 +13,8 @@
   </div>
   {# Re-quote trigger: a plain div, not the form, so htmx does not validate the (maybe empty) required fields first. #}
   <div id="co-quote" hidden hx-post="{% url 'storefront:checkout_quote' %}" hx-trigger="co-quote" hx-include="#co-form" hx-target="#co-summary" hx-swap="innerHTML" hx-sync="this:replace"></div>
+  {# The coupon box posts through this EMPTY form (controls use form="co-coupon"): it must stay outside #co-form so Enter in the code field never submits the order. #}
+  <form id="co-coupon" method="post" novalidate action="{% url 'storefront:checkout_coupon' %}" hx-post="{% url 'storefront:checkout_coupon' %}" hx-trigger="submit" hx-target="#co-summary" hx-swap="innerHTML" hx-include="input[name=delivery_method]:checked, #id_cap, input[name=payment_option]:checked, input[name=saved_address]:checked">{% csrf_token %}</form>
   <form class="co" id="co-form" method="post" action="{% url 'storefront:checkout' %}" data-quote-url="{% url 'storefront:checkout_quote' %}">
     {% csrf_token %}
     <input type="hidden" name="checkout_key" value="{{ checkout_key }}">

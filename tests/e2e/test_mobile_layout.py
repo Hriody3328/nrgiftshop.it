@@ -237,8 +237,10 @@ def _ops_pages(day: dict, *, owner: bool) -> list[str]:
         f"/portal/orders/{n['counter']}/receipt/",
         "/portal/customers/",
         f"/portal/customers/{n['customer_id']}/",
+        "/portal/coupons/",  # plan-011
     ]
     if owner:
+        pages += ["/portal/coupons/new/"]  # password first, then the form
         pages += [
             f"/portal/orders/{n['cancelling']}/",
             f"/portal/orders/{n['switch_c']}/",

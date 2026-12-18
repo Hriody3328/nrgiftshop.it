@@ -6,6 +6,7 @@
 <section class="wrap cart-page">
   <h1>{% translate "Cart" %}</h1>
   {% include "storefront/cart/_lines.html" %}
+  {% if view.lines %}{% include "storefront/cart/_coupon.html" %}{% endif %}
   {% if view.lines %}<div class="cart-page-sum">{% include "storefront/cart/_summary.html" %}</div>{% endif %}
 </section>
 {% endblock %}

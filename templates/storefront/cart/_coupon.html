@@ -1,0 +1,28 @@
+{% load i18n %}{% comment %}
+The discount-code box of the cart drawer and the cart page (plan-011 F2, UI). Context: `coupon_line`
+(CouponLine or None), `coupon_limit`, `in_drawer`. htmx attributes only in the drawer; on the page
+the forms post normally and the server answers 303. No inline script, no style attribute.
+{% endcomment %}
+<div class="coupon-box">
+  {% if coupon_line and coupon_line.applied %}
+  <div class="coupon-chip">
+    {% include "marketing/_coupon_line.html" with line=coupon_line %}
+    <form class="coupon-rm" method="post" action="{% url 'storefront:cart_coupon_remove' %}"{% if in_drawer %} hx-post="{% url 'storefront:cart_coupon_remove' %}" hx-target="#drawer-inner" hx-swap="innerHTML" hx-disabled-elt="find button"{% endif %}>
+      {% csrf_token %}
+      <button class="coupon-x" type="submit" aria-label="{% translate 'Remove discount code' %}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </form>
+  </div>
+  {% else %}
+  <details class="coupon-add"{% if coupon_line %} open{% endif %}>
+    <summary>{% translate "Have a discount code?" %}</summary>
+    <form class="coupon-form" method="post" action="{% url 'storefront:cart_coupon' %}"{% if in_drawer %} hx-post="{% url 'storefront:cart_coupon' %}" hx-target="#drawer-inner" hx-swap="innerHTML" hx-disabled-elt="find button"{% endif %}>
+      {% csrf_token %}
+      <label class="visually-hidden" for="coupon-code{% if in_drawer %}-d{% endif %}">{% translate "Discount code" %}</label>
+      <input id="coupon-code{% if in_drawer %}-d{% endif %}" name="code" type="text" maxlength="40" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" value="{{ coupon_line.code }}">
+      <button class="btn btn-line" type="submit">{% translate "Apply" %}</button>
+    </form>
+    {% include "marketing/_coupon_line.html" with line=coupon_line %}
+  </details>
+  {% endif %}
+  {% if coupon_limit %}<p class="coupon-line__msg coupon-limit" role="alert">{{ coupon_limit }}</p>{% endif %}
+</div>

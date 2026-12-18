@@ -1,0 +1,46 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{{ code_shown }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="cp-page cp-detail">
+  <header class="p-edithead">
+    <a class="btn btn-line p-back" href="{{ list_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{{ code_shown }}</h1> <span class="p-pill {{ status_class }}">{{ status_label }}</span></div>
+    {% if is_owner %}<div class="p-edithead-acts"><a class="btn btn-primary" href="{{ edit_url }}">{% translate "Edit" %}</a></div>{% endif %}
+  </header>
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Coupon" %}</h2>
+    <dl class="cp-dl">
+      <dt>{% translate "Internal name" %}</dt><dd>{{ c.name }}</dd>
+      <dt>{% translate "Discount" %}</dt><dd>{{ kind_text }}</dd>
+      {% if c.text_it %}<dt>{% translate "Text for customers (Italian)" %}</dt><dd>{{ c.text_it }}</dd>{% endif %}
+      {% if c.text_en %}<dt>{% translate "Text for customers (English)" %}</dt><dd>{{ c.text_en }}</dd>{% endif %}
+      <dt>{% translate "Starts" %}</dt><dd>{{ c.starts_at|date:"j M Y, H:i" }}</dd>
+      <dt>{% translate "Ends" %}</dt><dd>{% if c.ends_at %}{{ c.ends_at|date:"j M Y, H:i" }}{% else %}{% translate "No end" %}{% endif %}</dd>
+      {% if c.min_subtotal %}<dt>{% translate "Minimum order (€)" %}</dt><dd>{{ c.min_subtotal|money }}</dd>{% endif %}
+    </dl>
+  </section>
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Applies to" %}</h2>
+    <dl class="cp-dl">
+      <dt>{% translate "Applies to" %}</dt><dd>{{ applies_label }}</dd>
+      {% if include_categories %}<dt>{% translate "Categories" %}</dt><dd>{{ include_categories|join:", " }}</dd>{% endif %}
+      {% if include_products %}<dt>{% translate "Products" %}</dt><dd>{% for p in include_products %}{{ p.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+      {% if exclude_categories %}<dt>{% translate "Excluded categories" %}</dt><dd>{{ exclude_categories|join:", " }}</dd>{% endif %}
+      {% if exclude_products %}<dt>{% translate "Excluded products" %}</dt><dd>{% for p in exclude_products %}{{ p.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+    </dl>
+  </section>
+  <section class="p-section">
+    <h2 class="p-h2">{% translate "Who and how often" %}</h2>
+    <dl class="cp-dl">
+      <dt>{% translate "Total uses" %}</dt><dd>{% if c.max_uses %}{{ d.uses_count }} / {{ c.max_uses }}{% else %}{{ d.uses_count }} · {% translate "No limit" %}{% endif %}</dd>
+      <dt>{% translate "Uses per customer" %}</dt><dd>{% if c.max_uses_per_customer %}{{ c.max_uses_per_customer }}{% else %}{% translate "No limit" %}{% endif %}</dd>
+      <dt>{% translate "Discount given" %}</dt><dd>{{ d.discount_given|money }}</dd>
+      {% if c.personal %}<dt>{% translate "Recipients" %}</dt>
+      <dd>{% if is_owner and d.recipient_emails %}{{ d.recipient_emails|join:", " }}{% else %}{% blocktranslate with n=d.recipients_count %}Recipients: {{ n }}{% endblocktranslate %}{% endif %}</dd>{% endif %}
+    </dl>
+  </section>
+  {% if is_owner %}<p><a class="btn btn-line" href="{{ duplicate_url }}">{% translate "Duplicate" %}</a></p>{% endif %}
+</div>
+{% endblock %}

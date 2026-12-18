@@ -15,7 +15,7 @@ from apps.catalogue.models import Product, Variant
 from apps.orders import hooks
 from apps.orders.fingerprint import make_fingerprint
 from apps.orders.models import Order, Payment
-from apps.orders.pricing import QuoteItem, quote
+from apps.orders.pricing import CustomerRef, QuoteItem, quote
 from apps.orders.selectors import build_context
 from apps.orders.services import lifecycle
 from apps.orders.services._common import lock_order
@@ -85,8 +85,24 @@ def items_of(*pairs: tuple[Variant, int], **kw: Any) -> tuple[QuoteItem, ...]:
     return tuple(QuoteItem(v.pk, qty, **kw) for v, qty in pairs)
 
 
+def customer_ref(user: User | None, email: str) -> CustomerRef:
+    """The same identity `place_order` builds: the account email and the order email."""
+    emails = [*([user.email.strip().lower()] if user is not None and user.email else []), email]
+    return CustomerRef(
+        user_id=user.pk if user is not None else None,
+        emails=tuple(dict.fromkeys(e for e in emails if e)),
+    )
+
+
 def fingerprint_for(
-    items: tuple[QuoteItem, ...], *, option: str, delivery: str, cap: str, user: User | None
+    items: tuple[QuoteItem, ...],
+    *,
+    option: str,
+    delivery: str,
+    cap: str,
+    user: User | None,
+    coupon_code: str = "",
+    email: str = "buyer@example.test",
 ) -> str:
     ctx = build_context(
         items,
@@ -94,6 +110,8 @@ def fingerprint_for(
         cap=cap if delivery != "pickup" else "",
         payment_option=option,
         level=customer_level(user),
+        coupon_code=coupon_code,
+        customer=customer_ref(user, email),
     )
     return make_fingerprint(quote(items, ctx))
 
@@ -110,9 +128,18 @@ def place(
     email: str = "buyer@example.test",
     fingerprint: str | None = None,
     items: tuple[QuoteItem, ...] | None = None,
+    coupon_code: str = "",
 ) -> Placed:
     items = items or items_of(*pairs)
-    fp = fingerprint or fingerprint_for(items, option=option, delivery=delivery, cap=cap, user=user)
+    fp = fingerprint or fingerprint_for(
+        items,
+        option=option,
+        delivery=delivery,
+        cap=cap,
+        user=user,
+        coupon_code=coupon_code,
+        email=email,
+    )
     address = (
         Address()
         if delivery == "pickup"
@@ -133,6 +160,7 @@ def place(
             placed_ip_key=ip,
             placed_session_hash=session,
             user=user,
+            coupon_code=coupon_code,
         )
     )
 

@@ -154,7 +154,10 @@ def test_alert_context_has_no_cost(owner, staff, stocked):
     rows = _rows("order_new_alert")
     assert len(rows) == 2
     for row in rows:
-        assert set(row.context) == {"number", "name", "total", "option", "delivery", "items", "url"}
+        assert set(row.context) == {
+            "number", "name", "total", "option", "delivery", "items", "url",
+            "coupon_code", "coupon_discount",
+        }  # fmt: skip
         text = render_telegram(row.template, row.context, row.language)
         assert "777.77" not in text + str(row.context)
         assert order.number in text
@@ -229,3 +232,14 @@ def test_deposit_received_normal_path_queues_once(stocked):
         == 1
     )
     assert not _rows("order_new_alert")
+
+
+def test_coupon_fields_are_in_the_base_and_the_alert_context(owner, staff):
+    from apps.orders.tests.factories import make_order
+
+    order = make_order(coupon_discount=Decimal("5.00"), coupon_code="TEN")
+    assert emails._base_context(order)["coupon_code"] == "TEN"
+    assert emails._base_context(order)["coupon_discount"] == "5.00"
+    emails.new_order_alert(order)
+    for row in _rows("order_new_alert"):
+        assert (row.context["coupon_code"], row.context["coupon_discount"]) == ("TEN", "5.00")

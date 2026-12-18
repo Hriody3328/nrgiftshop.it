@@ -80,6 +80,15 @@ def test_staff_cannot_open_owner_only_page(client, make_user):
 
 
 @pytest.mark.django_db
+def test_coupons_are_for_staff_too_and_new_coupon_is_owner_only(client, make_user):
+    items = {i.key: i for i in menu.all_items()}
+    assert items["coupons"].roles == menu.ALL and items["new-coupon"].roles == menu.OWNER_ONLY
+    login(client, make_user, "staff")
+    assert client.get("/portal/coupons/").status_code == 200
+    assert client.get("/portal/coupons/new/").status_code == 403
+
+
+@pytest.mark.django_db
 def test_unknown_portal_page_is_404(client, make_user):
     login(client, make_user, "owner")
     assert client.get("/portal/nope/").status_code == 404

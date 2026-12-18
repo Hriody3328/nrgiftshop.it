@@ -31,7 +31,7 @@
     </ul>
     <dl class="co-totals">
       <div><dt>{% translate "Subtotal" %}</dt><dd>{{ r.subtotal|money }}</dd></div>
-      {% if r.coupon_discount %}<div class="save"><dt>{% translate "Discount" %}</dt><dd>−{{ r.coupon_discount|money }}</dd></div>{% endif %}
+      {% if r.coupon_code %}<div class="save"><dt>{% blocktranslate with code=r.coupon_code %}Coupon {{ code }}{% endblocktranslate %}</dt><dd>{% if r.coupon_discount %}-{{ r.coupon_discount|money }}{% else %}{% translate "Free shipping" %}{% endif %}</dd></div>{% endif %}
       <div><dt>{% translate "Shipping" %}</dt><dd>{{ r.shipping_fee|money }}</dd></div>
       <div class="tot"><dt>{% translate "Total" %}</dt><dd>{{ r.total|money }}</dd></div>
     </dl>

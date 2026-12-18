@@ -16,9 +16,10 @@ so nothing of this reaches a staff page (S02).
     {% if owner.shipping_cost is not None %}<dt>{% translate "Shipping cost to the shop" %}</dt><dd>{{ owner.shipping_cost|money }}</dd>{% endif %}</dl>
   {% else %}<p class="o-small">{% translate "Cost and profit are fixed when the order is delivered." %}</p>{% endif %}
   <a class="btn btn-line" href="{{ money_url }}">{% translate "Open the money panel" %}</a>
-  {% if owner_actions %}
+  {% if owner_actions or sorry_ok %}
   <ul class="o-owner-actions">
     {% for a in owner_actions %}<li><a class="btn btn-line" href="{{ a.url }}">{{ a.label }}</a></li>{% endfor %}
+    {% if sorry_ok %}<li><a class="btn btn-line" href="{% url 'portal:coupon_sorry' number=order.number %}">{% translate "Send a sorry coupon" %}</a></li>{% endif %}
   </ul>
   {% endif %}
   {% if activity %}

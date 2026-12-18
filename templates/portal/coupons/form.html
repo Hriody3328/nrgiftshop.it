@@ -1,0 +1,110 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% if is_new %}{% translate "New coupon" %}{% else %}{{ d.coupon.code }}{% endif %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="cp-page cp-edit">
+  <header class="p-edithead">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% if is_new %}{% translate "New coupon" %}{% else %}{{ d.coupon.code }}{% endif %}</h1></div>
+    <div class="p-edithead-acts"><button type="submit" class="btn btn-primary" form="coupon-form">{% translate "Save" %}</button></div>
+  </header>
+  {% if banner %}<div class="p-alert" role="alert"><p>{{ banner }}{% if stale %} <a href="{{ action }}">{% translate "Reload the latest version" %}</a>{% endif %}</p></div>
+  {% elif form.errors %}<div class="p-alert" role="alert"><p>{% translate "Please check the fields marked in red." %}</p>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  <div class="cp-cols">
+    <aside class="cp-side" aria-label="{% translate 'Preview' %}">
+      <details class="cp-preview" open>
+        <summary class="p-h2">{% translate "Preview" %}</summary>
+        <div class="fld cp-sample"><label for="cp-sample">{% translate "Sample cart total (€)" %}</label>
+          <input type="text" id="cp-sample" name="sample_subtotal" value="{{ sample|floatformat:'2u' }}" inputmode="decimal" autocomplete="off" maxlength="12"></div>
+        <div id="cp-preview" class="cp-pv" aria-live="polite" hx-post="{% url 'portal:coupon_preview' %}" hx-trigger="input from:.cp-cols delay:400ms, change from:.cp-cols delay:400ms" hx-include="#coupon-form, #cp-sample" hx-swap="innerHTML" hx-sync="this:replace">
+          {% include "portal/coupons/_preview.html" %}
+        </div>
+      </details>
+    </aside>
+    <form id="coupon-form" class="p-form cp-form" method="post" action="{{ action }}" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="issued" value="{{ issued }}">
+      {{ form.loaded_at }}
+      {% for name, value in locked_values %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      {% if locked %}<p class="help cp-locknote" role="note">{% translate "Locked after the first use: duplicate instead." %}</p>{% endif %}
+
+      <section class="p-section">
+        <h2 class="p-h2">{% translate "Basics" %}</h2>
+        {% include "portal/coupons/_code_field.html" with code_value=form.code.value|default_if_none:"" code_errors=form.code.errors code_locked=form.code.field.widget.attrs.disabled %}
+        {% include "portal/products/_field.html" with field=form.name %}
+        {% include "portal/products/_field.html" with field=form.text_it %}
+        {% include "portal/products/_field.html" with field=form.text_en %}
+        <fieldset class="cp-radios" aria-label="{% translate 'Status' %}">
+          <legend class="lbl">{% translate "Status" %}</legend>
+          {% for value, label in statuses %}<label class="cp-card"><input type="radio" name="status" value="{{ value }}"{% if form.status.value == value %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+          {% for e in form.status.errors %}<p class="err">{{ e }}</p>{% endfor %}
+        </fieldset>
+      </section>
+
+      <section class="p-section">
+        <h2 class="p-h2">{% translate "Discount" %}</h2>
+        <fieldset class="cp-radios" aria-label="{% translate 'Type' %}">
+          <legend class="lbl">{% translate "Type" %}</legend>
+          {% for value, label in kinds %}<label class="cp-card"><input type="radio" name="kind" value="{{ value }}"{% if form.kind.value == value %} checked{% endif %}{% if "kind" in locked %} disabled{% endif %}><span>{{ label }}</span></label>{% endfor %}
+          {% for e in form.kind.errors %}<p class="err">{{ e }}</p>{% endfor %}
+        </fieldset>
+        <div class="cp-needs-value">{% include "portal/products/_field.html" with field=form.value %}</div>
+        <div class="cp-max">{% include "portal/products/_field.html" with field=form.max_discount %}</div>
+        <p class="help cp-free-note">{% translate "Free shipping waives the shipping fee for the whole cart. To preview it, use a sample cart below your free-shipping limit." %}</p>
+      </section>
+
+      <section class="p-section">
+        <h2 class="p-h2">{% translate "Validity" %}</h2>
+        {% include "portal/products/_field.html" with field=form.starts_at %}
+        {% include "portal/products/_field.html" with field=form.ends_at %}
+        {% include "portal/products/_field.html" with field=form.min_subtotal %}
+      </section>
+
+      <section class="p-section cp-needs-scope">
+        <h2 class="p-h2">{% translate "Applies to" %}</h2>
+        <div class="cp-scope">
+          <fieldset class="cp-radios" aria-label="{% translate 'Applies to' %}">
+            {% for value, label in applies %}<label class="cp-card"><input type="radio" name="applies_to" value="{{ value }}"{% if form.applies_to.value == value %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+            {% for e in form.applies_to.errors %}<p class="err">{{ e }}</p>{% endfor %}
+          </fieldset>
+          <div class="cp-scope-cats">
+            <p class="lbl">{% translate "Categories" %}</p>
+            <ul class="cp-chiplist">{% for c in categories %}<li><label class="cp-chip"><input type="checkbox" name="include_categories" value="{{ c.id }}"{% if c.id in picked.include_categories %} checked{% endif %}><span>{{ c.label }}</span></label></li>{% endfor %}</ul>
+            {% for e in form.include_categories.errors %}<p class="err">{{ e }}</p>{% endfor %}
+          </div>
+          <div class="cp-scope-prods">
+            <p class="lbl">{% translate "Products" %}</p>
+            {% include "portal/coupons/_product_picks.html" with target="include" field="include_products" chosen=include_products found="" %}
+            {% for e in form.include_products.errors %}<p class="err">{{ e }}</p>{% endfor %}
+          </div>
+        </div>
+        <p class="help">{% translate "Items already on offer never get the discount." %}</p>
+      </section>
+
+      <section class="p-section cp-needs-scope">
+        <h2 class="p-h2">{% translate "Exclusions" %}</h2>
+        <p class="lbl">{% translate "Excluded categories" %}</p>
+        <ul class="cp-chiplist">{% for c in categories %}<li><label class="cp-chip"><input type="checkbox" name="exclude_categories" value="{{ c.id }}"{% if c.id in picked.exclude_categories %} checked{% endif %}><span>{{ c.label }}</span></label></li>{% endfor %}</ul>
+        {% for e in form.exclude_categories.errors %}<p class="err">{{ e }}</p>{% endfor %}
+        <p class="lbl">{% translate "Excluded products" %}</p>
+        {% include "portal/coupons/_product_picks.html" with target="exclude" field="exclude_products" chosen=exclude_products found="" %}
+        {% for e in form.exclude_products.errors %}<p class="err">{{ e }}</p>{% endfor %}
+      </section>
+
+      <section class="p-section">
+        <h2 class="p-h2">{% translate "Who and how often" %}</h2>
+        {% include "portal/products/_field.html" with field=form.max_uses %}
+        {% include "portal/products/_field.html" with field=form.max_uses_per_customer %}
+        {% include "portal/products/_field.html" with field=form.personal %}
+        <div class="cp-recipients">{% include "portal/products/_field.html" with field=form.recipients %}</div>
+      </section>
+
+      <div class="p-savebar">
+        <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>
+        <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1 @@
+{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Il tuo codice sconto personale NR Gift Shop{% else %}Your personal NR Gift Shop discount code{% endif %}{% endautoescape %}

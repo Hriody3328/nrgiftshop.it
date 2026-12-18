@@ -12,6 +12,7 @@ from apps.orders.pricing import (
     SettingsSnapshot,
     ShippingInfo,
     VariantInfo,
+    coupon_share,
 )
 from apps.orders.pricing_providers import NoopProvider
 
@@ -89,3 +90,60 @@ class FixedDiscount(NoopProvider):
     def quote(self, state: QuoteState) -> None:
         state.apply_discount(self.amount)
         state.shipping_waived = self.waive
+        if state.coupon_discount > 0:  # spread over the lines like the real provider (K7)
+            shares = coupon_share(state.coupon_discount, [ln.line_total for ln in state.lines])
+            state.lines[:] = [
+                replace(ln, coupon_share=sh) for ln, sh in zip(state.lines, shares, strict=True)
+            ]
+            state.coupon_code = "FIXED"
+
+
+class FakeCoupon(NoopProvider):
+    """A registry-ready stand-in for the marketing provider (plan-011 C1 tests). Facts come from
+    `ctx.facts["coupon"]` (a dict with `code`, `percent`, `error`, `stamp`); it records the
+    resource hooks so tests can see who was called with what."""
+
+    name = "coupon"
+
+    def __init__(self, fail_reserve: str = "") -> None:
+        self.calls: list[tuple[str, Any]] = []
+        self.fail_reserve = fail_reserve
+
+    @staticmethod
+    def loader(*, coupon_code: str, customer: Any, now: Any) -> dict[str, Any] | None:
+        table = {
+            "TEN": {"code": "TEN", "percent": D("10"), "stamp": "s1"},
+            "EXPIRED": {"code": "EXPIRED", "error": "expired"},
+        }
+        return table.get(coupon_code.strip().upper())
+
+    def quote(self, state: QuoteState) -> None:
+        facts = state.ctx.facts.get("coupon")
+        if facts is None:
+            if state.ctx.coupon_code:
+                state.coupon_error = "invalid"
+            return
+        if facts.get("error"):
+            state.coupon_error = facts["error"]
+            return
+        discount = state.subtotal * facts["percent"] / 100
+        state.apply_discount(discount)
+        if state.coupon_discount > 0:
+            shares = coupon_share(state.coupon_discount, [ln.line_total for ln in state.lines])
+            state.lines[:] = [
+                replace(ln, coupon_share=sh) for ln, sh in zip(state.lines, shares, strict=True)
+            ]
+            state.coupon_code, state.coupon_stamp = facts["code"], facts["stamp"]
+
+    def reserve(self, order: Any, quote: Any) -> None:
+        self.calls.append(("reserve", (order.pk, quote.coupon_code)))
+        if self.fail_reserve:
+            from apps.orders.errors import CouponRefused
+
+            raise CouponRefused(code=self.fail_reserve)
+
+    def release(self, order: Any) -> None:
+        self.calls.append(("release", order.pk))
+
+    def consume(self, order: Any) -> None:
+        self.calls.append(("consume", order.pk))

@@ -1,6 +1,7 @@
 {% load i18n shop_format %}<div id="ticket" class="sa-ticket">
   {% if errors %}<ul class="sa-errors" role="alert">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
   <input type="hidden" name="expected_total" value="{{ total|floatformat:'2u' }}">
+  <input type="hidden" name="coupon_code" value="{{ coupon_code }}">
   {% if customer %}
   <div class="sa-cust">
     <input type="hidden" name="customer" value="{{ customer.pk }}">
@@ -30,6 +31,7 @@
     {% endfor %}
   </ul>
   {% if savings > 0 %}<p class="sa-saved">{% blocktranslate with a=savings|money %}Offers save {{ a }}{% endblocktranslate %}</p>{% endif %}
+  {% if coupon_line %}<div class="sa-coupon">{% include "marketing/_coupon_line.html" with line=coupon_line %}</div>{% endif %}
   {% else %}
   <p class="sa-empty">{% translate "The ticket is empty. Search a product above and tap it to add." %}</p>
   {% endif %}

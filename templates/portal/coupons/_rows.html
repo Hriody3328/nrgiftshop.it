@@ -1,0 +1,30 @@
+{% load i18n shop_format %}{% comment %}
+One card per coupon (phone) / one grid row (from 768 px). Context: `rows` (views._row), `is_owner`.
+The hidden input is the phone scroll window's dedupe key. Actions (owner only) sit behind a "..."
+menu; Pause and End now are plain POST forms, Resume opens a confirm page behind the password.
+{% endcomment %}{% for r in rows %}
+<li class="cp-row">
+  <input type="hidden" data-select-item value="{{ r.id }}">
+  <a class="cp-link" href="{{ r.url }}">
+    <span class="cp-code">{{ r.code }}{% if r.personal %} <span class="p-pill">{% translate "Personal" %}</span>{% endif %}</span>
+    <span class="cp-state"><span class="p-pill {{ r.status_class }}">{{ r.status_label }}</span></span>
+    <span class="cp-name">{{ r.name }}</span>
+    <span class="cp-kind">{{ r.kind_text }}</span>
+    <span class="cp-dates">{{ r.starts_at|date:"j M Y" }}{% if r.ends_at %} → {{ r.ends_at|date:"j M Y" }}{% endif %}</span>
+    <span class="cp-uses">{% if r.max_uses %}{% blocktranslate with n=r.uses m=r.max_uses %}Uses {{ n }} / {{ m }}{% endblocktranslate %}{% else %}{% blocktranslate with n=r.uses %}Uses {{ n }}{% endblocktranslate %}{% endif %}</span>
+    <span class="cp-given">{% blocktranslate with a=r.discount_given|money %}Discount {{ a }}{% endblocktranslate %}{% if r.discount_pending %} <small>{% blocktranslate with a=r.discount_pending|money %}({{ a }} pending){% endblocktranslate %}</small>{% endif %}{% if r.shipping_waived %} <small>{% blocktranslate with a=r.shipping_waived|money %}Shipping waived {{ a }}{% endblocktranslate %}</small>{% endif %}</span>
+  </a>
+  {% if is_owner %}
+  <details class="cp-menu">
+    <summary class="btn btn-line cp-more" aria-label="{% translate 'Actions' %}">{% include "portal/partials/icon.html" with name="more" %}</summary>
+    <div class="cp-menu-body">
+      <a class="btn btn-line" href="{{ r.edit_url }}">{% translate "Edit" %}</a>
+      <a class="btn btn-line" href="{{ r.duplicate_url }}">{% translate "Duplicate" %}</a>
+      {% if r.can_pause %}<form method="post" action="{{ r.pause_url }}">{% csrf_token %}<button class="btn btn-line" type="submit">{% translate "Pause" %}</button></form>{% endif %}
+      {% if r.can_resume %}<a class="btn btn-line" href="{{ r.resume_url }}">{% translate "Resume" %}</a>{% endif %}
+      {% if r.can_end %}<form method="post" action="{{ r.end_url }}">{% csrf_token %}<button class="btn btn-line cp-danger" type="submit">{% translate "End now" %}</button></form>{% endif %}
+    </div>
+  </details>
+  {% endif %}
+</li>
+{% endfor %}

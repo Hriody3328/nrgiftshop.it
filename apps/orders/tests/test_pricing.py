@@ -9,14 +9,21 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from apps.orders import pricing
-from apps.orders.pricing import QuoteItem, coupon_share, quote
+from apps.orders.pricing import CustomerRef, QuoteItem, coupon_share, quote
 from apps.orders.pricing_providers import (
+    DEFAULT_PROVIDERS,
     BaseProvider,
     CouponProvider,
     DepositProvider,
+    NoopProvider,
     OfferProvider,
     PricingProvider,
     ShippingProvider,
+    get_providers,
+    isolated_registry,
+    load_facts,
+    register_facts_loader,
+    register_provider,
 )
 from apps.orders.tests.pricing_helpers import FixedDiscount, info, item, make_ctx
 
@@ -238,13 +245,70 @@ def test_c_over_the_limit_uses_the_final_total():
 
 
 def test_default_provider_order_and_noop_hooks():
-    from apps.orders.pricing_providers import DEFAULT_PROVIDERS
-
     assert [p.name for p in DEFAULT_PROVIDERS] == ["base", "offer", "coupon", "shipping", "deposit"]
     for p in DEFAULT_PROVIDERS:
-        assert p.reserve(object()) is None and p.release(object()) is None
+        assert p.reserve(object(), object()) is None and p.release(object()) is None
         assert p.consume(object()) is None
     assert CouponProvider().name == "coupon"
+    with isolated_registry(empty=True):  # apps.marketing registers the real coupon provider
+        assert get_providers() == DEFAULT_PROVIDERS
+
+
+def test_registry_registers_coupon_and_offer_only_and_restores():
+    class Fake(NoopProvider):
+        name = "coupon"
+
+    before = get_providers()
+    with isolated_registry():
+        fake = Fake()
+        register_provider("coupon", fake)
+        assert get_providers()[2] is fake
+        assert [p.name for p in get_providers()] == [
+            "base", "offer", "coupon", "shipping", "deposit"
+        ]  # fmt: skip
+        with pytest.raises(ValueError):
+            register_provider("shipping", ShippingProvider())
+        with pytest.raises(ValueError):
+            register_provider("offer", fake)  # the name must equal the slot
+        with pytest.raises(ValueError):
+            register_facts_loader("base", lambda **kw: None)
+    assert get_providers() == before  # restored
+
+
+def test_load_facts_skips_blank_code_and_passes_context():
+    calls = []
+
+    def loader(*, coupon_code, customer, now):
+        calls.append((coupon_code, customer, now))
+        return {"code": coupon_code}
+
+    with isolated_registry(empty=True):
+        register_facts_loader("coupon", loader)
+        assert load_facts(coupon_code="  ", customer=None, now=make_ctx().now) == {}
+        assert calls == []
+        ref = CustomerRef(7, ("a@x.test",))
+        out = load_facts(coupon_code=" nat10 ", customer=ref, now=make_ctx().now)
+        assert out == {"coupon": {"code": "nat10"}} and calls[0][1] is ref
+
+
+def test_quote_uses_the_registered_provider_and_reports_the_coupon_fields():
+    with isolated_registry():
+        register_provider("coupon", FixedDiscount(D("5.00")))
+        q = quote([item(1, 2)], make_ctx(info(1, "10.00")))
+    assert q.coupon_discount == D("5.00") and q.coupon_code == "FIXED"
+    assert sum(ln.coupon_share for ln in q.lines) == D("5.00")
+    assert q.total_savings == q.savings + D("5.00")
+
+
+def test_shipping_fee_for_gates_like_the_shipping_provider():
+    ctx = make_ctx(info(1, "10.00"))
+    fee = ctx.methods["standard"].fee
+    assert pricing.shipping_fee_for(ctx, D("10.00")) == fee
+    assert pricing.shipping_fee_for(ctx, D("0.00")) == D("0.00")
+    assert pricing.shipping_fee_for(replace(ctx, delivery_method="pickup"), D("10.00")) == D("0.00")
+    over = ctx.settings.free_shipping_threshold
+    if over is not None:
+        assert pricing.shipping_fee_for(ctx, over) == D("0.00")
 
 
 # --- coupon_share -------------------------------------------------------------------
@@ -345,9 +409,13 @@ def test_prop_deterministic_and_order_independent(data):
     assert (a.subtotal, a.savings, a.coupon_discount, a.shipping_fee, a.total, a.deposit) == (
         b.subtotal, b.savings, b.coupon_discount, b.shipping_fee, b.total, b.deposit,
     )  # fmt: skip
-    assert sorted(a.lines, key=lambda ln: ln.variant_id) == sorted(
-        b.lines, key=lambda ln: ln.variant_id
-    )
+
+    def plain(q):  # the stub's tie-break of equal shares follows the line order
+        return sorted(
+            (replace(ln, coupon_share=D("0")) for ln in q.lines), key=lambda ln: ln.variant_id
+        )
+
+    assert plain(a) == plain(b)
 
 
 @PROP

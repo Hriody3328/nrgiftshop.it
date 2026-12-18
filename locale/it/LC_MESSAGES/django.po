@@ -7402,3 +7402,468 @@ msgstr "Un pacco di uno dei tuoi ordini è in preparazione o in viaggio."
 
 msgid "Wait until the order is delivered or cancelled, then try again."
 msgstr "Aspetta che l'ordine sia consegnato o annullato, poi riprova."
+
+msgid "These fields are locked after the first use: duplicate instead."
+msgstr "Questi campi sono bloccati dopo il primo utilizzo: duplica il coupon."
+
+msgid "This coupon changed since you opened it. Reload it."
+msgstr "Questo coupon è cambiato da quando l'hai aperto. Ricaricalo."
+
+msgid "This code is not valid."
+msgstr "Questo codice non è valido."
+
+msgid "This code has expired."
+msgstr "Questo codice è scaduto."
+
+msgid "This code has been used up."
+msgstr "Questo codice è esaurito."
+
+msgid "You have already used this code."
+msgstr "Hai già usato questo codice."
+
+msgid "Add a little more to your order to use this code."
+msgstr "Aggiungi qualcosa al tuo ordine per usare questo codice."
+
+msgid "This code does not apply to items already on offer."
+msgstr "Questo codice non si applica agli articoli già in offerta."
+
+msgid "This code does not apply to the items in your cart."
+msgstr "Questo codice non si applica agli articoli nel tuo carrello."
+
+msgid "There is no shipping charge to waive on this order."
+msgstr "Su questo ordine non ci sono spese di spedizione da azzerare."
+
+msgid "Checked at checkout."
+msgstr "Verificato alla cassa."
+
+msgid "With this code shipping is no longer free."
+msgstr "Con questo codice la spedizione non è più gratuita."
+
+#, python-format
+msgid "Add %(missing)s more to use this code."
+msgstr "Aggiungi altri %(missing)s per usare questo codice."
+
+#, python-format
+msgid "%(value)s%% off"
+msgstr "%(value)s%% di sconto"
+
+#, python-format
+msgid "%(value)s off"
+msgstr "%(value)s di sconto"
+
+#, python-format
+msgid "(up to %(max)s)"
+msgstr "(fino a %(max)s)"
+
+msgid "Enter a whole number of 1 or more."
+msgstr "Inserisci un numero intero pari o superiore a 1."
+
+msgid "Choose items that exist."
+msgstr "Scegli elementi esistenti."
+
+msgid "At most 50 recipients."
+msgstr "Al massimo 50 destinatari."
+
+msgid "Use 3 to 40 letters, digits or hyphens; start with a letter or digit."
+msgstr ""
+"Usa da 3 a 40 lettere, cifre o trattini; inizia con una lettera o una cifra."
+
+msgid "Enter a name of up to 120 characters."
+msgstr "Inserisci un nome di massimo 120 caratteri."
+
+msgid "Choose a valid status."
+msgstr "Scegli uno stato valido."
+
+msgid "Choose a valid type."
+msgstr "Scegli un tipo valido."
+
+msgid "Choose where the code applies."
+msgstr "Scegli a cosa si applica il codice."
+
+msgid "A percentage must be between 0.01 and 100."
+msgstr "La percentuale deve essere tra 0,01 e 100."
+
+msgid "The maximum discount must be more than zero."
+msgstr "Lo sconto massimo deve essere maggiore di zero."
+
+msgid "The end must be after the start."
+msgstr "La fine deve essere dopo l'inizio."
+
+msgid "Choose at least one category."
+msgstr "Scegli almeno una categoria."
+
+msgid "Choose at least one product."
+msgstr "Scegli almeno un prodotto."
+
+msgid "A personal coupon needs at least one recipient."
+msgstr "Un coupon personale richiede almeno un destinatario."
+
+msgid "At most 160 characters."
+msgstr "Al massimo 160 caratteri."
+
+msgid "This coupon has not started yet: pause it instead."
+msgstr "Questo coupon non è ancora iniziato: mettilo in pausa."
+
+msgid "Enter valid email addresses, one per line."
+msgstr "Inserisci indirizzi email validi, uno per riga."
+
+msgid "This code is already in use."
+msgstr "Questo codice è già in uso."
+
+msgid "Total uses cannot be below the uses already made."
+msgstr "Il totale degli utilizzi non può essere inferiore a quelli già fatti."
+
+msgid "A personal coupon needs a recipient."
+msgstr "Un coupon personale richiede un destinatario."
+
+msgid "Choose between 1 and 365 days."
+msgstr "Scegli un valore tra 1 e 365 giorni."
+
+msgid "This customer cannot receive a coupon."
+msgstr "Questo cliente non può ricevere un coupon."
+
+msgid ""
+"A coupon that has not ended targets this product; end the coupon first."
+msgstr ""
+"Un coupon non ancora terminato riguarda questo prodotto: termina prima il "
+"coupon."
+
+msgid "Have a discount code?"
+msgstr "Hai un codice sconto?"
+
+msgid "Discount code"
+msgstr "Codice sconto"
+
+msgid "Remove discount code"
+msgstr "Rimuovi il codice sconto"
+
+#, python-format
+msgid "Code %(code)s saved: you will see it in your cart."
+msgstr "Codice %(code)s salvato: lo vedi nel carrello."
+
+msgid "View cart"
+msgstr "Vedi il carrello"
+
+#, python-format
+msgid "Coupon %(code)s"
+msgstr "Codice %(code)s"
+
+msgid "cart/coupon/"
+msgstr "carrello/codice/"
+
+msgid "cart/coupon/remove/"
+msgstr "carrello/codice/rimuovi/"
+
+msgid "checkout/coupon/"
+msgstr "cassa/codice/"
+
+msgid "checkout/coupon/remove/"
+msgstr "cassa/codice/rimuovi/"
+
+#, python-format
+msgid "(%(a)s pending)"
+msgstr "(%(a)s in sospeso)"
+
+msgid "3 to 40 letters, digits or hyphens. It is saved in capitals."
+msgstr "Da 3 a 40 lettere, cifre o trattini. Viene salvato in maiuscolo."
+
+msgid "Actions"
+msgstr "Azioni"
+
+msgid "After the code:"
+msgstr "Dopo il codice:"
+
+msgid "Applies to"
+msgstr "Si applica a"
+
+msgid "Apply code"
+msgstr "Applica codice"
+
+msgid "Back to the coupons"
+msgstr "Torna ai coupon"
+
+msgid "Basics"
+msgstr "Dati base"
+
+msgid "Code"
+msgstr "Codice"
+
+msgid "Code or name"
+msgstr "Codice o nome"
+
+msgid "Compared with the cart after offer prices."
+msgstr "Confrontato con il carrello dopo i prezzi in offerta."
+
+#, python-format
+msgid "Coupon #%(id)s"
+msgstr "Coupon n. %(id)s"
+
+#, python-format
+msgid "Coupon %(code)s created."
+msgstr "Coupon %(code)s creato."
+
+#, python-format
+msgid "Coupon %(code)s saved."
+msgstr "Coupon %(code)s salvato."
+
+msgid "Coupon changed"
+msgstr "Coupon modificato"
+
+msgid "Coupon created"
+msgstr "Coupon creato"
+
+msgid "Coupon ended"
+msgstr "Coupon terminato"
+
+msgid "Coupon ended."
+msgstr "Coupon terminato."
+
+msgid "Coupon paused"
+msgstr "Coupon in pausa"
+
+msgid "Coupon paused."
+msgstr "Coupon messo in pausa."
+
+msgid "Coupon resumed"
+msgstr "Coupon riattivato"
+
+msgid "Coupon resumed."
+msgstr "Coupon riattivato."
+
+msgid "Coupons will show up in this list."
+msgstr "I coupon compariranno in questo elenco."
+
+msgid "Create a discount code for your customers."
+msgstr "Crea un codice sconto per i tuoi clienti."
+
+msgid "Customers can use this code again from now on."
+msgstr "I clienti potranno usare di nuovo questo codice da ora."
+
+#, python-format
+msgid "Discount %(a)s"
+msgstr "Sconto %(a)s"
+
+msgid "Discount code (optional)"
+msgstr "Codice sconto (facoltativo)"
+
+msgid "Discount given"
+msgstr "Sconto concesso"
+
+msgid "Empty: no end."
+msgstr "Vuoto: nessuna scadenza."
+
+msgid "Empty: no limit."
+msgstr "Vuoto: nessun limite."
+
+msgid "Empty: now (Italian time)."
+msgstr "Vuoto: adesso (ora italiana)."
+
+msgid "End now"
+msgstr "Termina ora"
+
+msgid "Ends"
+msgstr "Termina"
+
+msgid "Excluded categories"
+msgstr "Categorie escluse"
+
+msgid "Excluded products"
+msgstr "Prodotti esclusi"
+
+msgid "Exclusions"
+msgstr "Esclusioni"
+
+msgid "Fill in the form to see the line your customers will see."
+msgstr "Compila il modulo per vedere la riga che vedranno i clienti."
+
+msgid "Fixed amount"
+msgstr "Importo fisso"
+
+msgid ""
+"Free shipping waives the shipping fee for the whole cart. To preview it, use"
+" a sample cart below your free-shipping limit."
+msgstr ""
+"La spedizione gratuita annulla il costo di spedizione per tutto il carrello."
+" Per vederne l'anteprima usa un carrello di esempio sotto la soglia di "
+"spedizione gratuita."
+
+msgid "Generate"
+msgstr "Genera"
+
+msgid "Highest discount (€)"
+msgstr "Sconto massimo (€)"
+
+msgid "Internal name"
+msgstr "Nome interno"
+
+msgid "Items already on offer never get the discount."
+msgstr "Gli articoli già in offerta non ricevono mai lo sconto."
+
+msgid "Locked after the first use: duplicate instead."
+msgstr "Bloccato dopo il primo utilizzo: duplica il coupon."
+
+msgid "Minimum order (€)"
+msgstr "Ordine minimo (€)"
+
+msgid "No coupons yet"
+msgstr "Ancora nessun coupon"
+
+msgid "No end"
+msgstr "Nessuna scadenza"
+
+msgid "No limit"
+msgstr "Nessun limite"
+
+msgid "Only these customers can use the code. At most 50."
+msgstr "Solo questi clienti possono usare il codice. Al massimo 50."
+
+msgid "Only you see this."
+msgstr "Lo vedi solo tu."
+
+msgid "Optional cap for a percentage."
+msgstr "Tetto facoltativo per una percentuale."
+
+msgid "Pause"
+msgstr "Pausa"
+
+msgid "Paused"
+msgstr "In pausa"
+
+msgid "Percentage"
+msgstr "Percentuale"
+
+msgid "Personal"
+msgstr "Personale"
+
+msgid "Personal coupon"
+msgstr "Coupon personale"
+
+msgid "Personal coupon created"
+msgstr "Coupon personale creato"
+
+msgid "Recipients (one email per line)"
+msgstr "Destinatari (un'email per riga)"
+
+#, python-format
+msgid "Recipients: %(n)s"
+msgstr "Destinatari: %(n)s"
+
+msgid "Resume"
+msgstr "Riattiva"
+
+msgid "Resume coupon"
+msgstr "Riattiva coupon"
+
+msgid "Sample cart total (€)"
+msgstr "Totale del carrello di esempio (€)"
+
+#, python-format
+msgid "Sample cart: %(a)s"
+msgstr "Carrello di esempio: %(a)s"
+
+msgid "Scheduled"
+msgstr "Programmato"
+
+msgid "Search a product by name."
+msgstr "Cerca un prodotto per nome."
+
+msgid "Search coupons"
+msgstr "Cerca coupon"
+
+msgid "Send a sorry coupon"
+msgstr "Invia un coupon di scuse"
+
+msgid "Send the coupon"
+msgstr "Invia il coupon"
+
+#, python-format
+msgid "Shipping waived %(a)s"
+msgstr "Spedizione abbuonata %(a)s"
+
+msgid "Shown under the discount line. Empty: a standard text."
+msgstr "Mostrato sotto la riga dello sconto. Vuoto: un testo standard."
+
+msgid "Some categories"
+msgstr "Alcune categorie"
+
+msgid "Some products"
+msgstr "Alcuni prodotti"
+
+msgid "Sorry coupon sent"
+msgstr "Coupon di scuse inviato"
+
+msgid "Starts"
+msgstr "Inizia"
+
+msgid "Text for customers (English)"
+msgstr "Testo per i clienti (inglese)"
+
+msgid "Text for customers (Italian)"
+msgstr "Testo per i clienti (italiano)"
+
+msgid ""
+"The customer gets a personal one-use code by email. It is valid for the days"
+" you choose."
+msgstr ""
+"Il cliente riceve per email un codice personale monouso, valido per i giorni"
+" che scegli."
+
+msgid "The sorry coupon was created and is on its way to the customer."
+msgstr "Il coupon di scuse è stato creato ed è in arrivo al cliente."
+
+msgid "This order was not found."
+msgstr "Questo ordine non è stato trovato."
+
+msgid "Too many items chosen."
+msgstr "Troppi elementi scelti."
+
+msgid "Total uses"
+msgstr "Utilizzi totali"
+
+msgid "Used up"
+msgstr "Esaurito"
+
+#, python-format
+msgid "Uses %(n)s"
+msgstr "Utilizzi %(n)s"
+
+#, python-format
+msgid "Uses %(n)s / %(m)s"
+msgstr "Utilizzi %(n)s / %(m)s"
+
+msgid "Uses per customer"
+msgstr "Utilizzi per cliente"
+
+msgid "Valid for (days)"
+msgstr "Valido per (giorni)"
+
+msgid "Validity"
+msgstr "Validità"
+
+msgid "Who and how often"
+msgstr "Chi e quante volte"
+
+msgid "Whole cart"
+msgstr "Tutto il carrello"
+
+msgid "Discount codes"
+msgstr "Codici sconto"
+
+msgid ""
+"When you use a discount code, we keep a coded fingerprint of your email "
+"address with that use, never the address itself. It stops a one-per-customer"
+" code from being used twice, also after you delete your account. Personal "
+"codes we sent you are deleted when you delete your account."
+msgstr ""
+"Quando usi un codice sconto, conserviamo con quell'utilizzo un'impronta "
+"cifrata del tuo indirizzo email, mai l'indirizzo stesso. Serve a impedire "
+"che un codice valido una volta per cliente venga usato due volte, anche dopo"
+" la cancellazione del tuo account. I codici personali che ti abbiamo inviato"
+" vengono eliminati quando cancelli il tuo account."
+
+msgid ""
+"A sorry coupon for this order was just sent. Wait a few minutes before "
+"sending another."
+msgstr ""
+"Un coupon di scuse per questo ordine è stato appena inviato. Attendi qualche"
+" minuto prima di inviarne un altro."

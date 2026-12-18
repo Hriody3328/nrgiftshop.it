@@ -6,12 +6,13 @@ root_packages =
 include_external_packages = True
 
 [importlinter:contract:app-layers]
-name = App direction: portal/storefront > payments > orders > stock > catalogue > content > notify > shop > accounts > audit > core
+name = App direction: portal/storefront > payments > fulfilment > marketing > orders > stock > catalogue > content > notify > shop > accounts > audit > core
 type = layers
 layers =
     apps.portal | apps.storefront
     apps.payments
     apps.fulfilment
+    apps.marketing
     apps.orders
     apps.stock
     apps.catalogue
@@ -41,6 +42,7 @@ source_modules =
     apps.portal
     apps.storefront
     apps.fulfilment
+    apps.marketing
     apps.orders
     apps.stock
     apps.catalogue
@@ -75,6 +77,7 @@ source_modules =
     apps.portal
     apps.storefront
     apps.payments
+    apps.marketing
     apps.orders
     apps.stock
     apps.catalogue

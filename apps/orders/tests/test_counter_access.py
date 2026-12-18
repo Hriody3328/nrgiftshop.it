@@ -12,6 +12,7 @@ from apps.catalogue import hooks as catalogue_hooks
 from apps.core import tick_registry
 from apps.orders import checks, hooks, tokens
 from apps.orders.errors import (
+    CouponRefused,
     PaymentRefused,
     PermissionDeniedError,
     QuoteRefused,
@@ -87,8 +88,8 @@ def test_counter_sale_payment_and_input_rules(stocked, staff, customer):
         create_counter_sale(item, CounterPayment("paypal"), actor=staff)
     with pytest.raises(PermissionDeniedError):
         create_counter_sale(item, CounterPayment("cash"), actor=customer)
-    with pytest.raises(NotImplementedError):
-        create_counter_sale(item, CounterPayment("cash"), actor=staff, coupon="X")
+    with pytest.raises(CouponRefused):  # a code with no coupon provider registered
+        create_counter_sale(item, CounterPayment("cash"), actor=staff, coupon_code="X")
     with pytest.raises(QuoteRefused):
         create_counter_sale([], CounterPayment("cash"), actor=staff)
     with pytest.raises(QuoteRefused):

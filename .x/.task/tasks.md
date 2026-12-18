@@ -8,6 +8,8 @@
 - [x] plan-008 Build B part 2 built: B1 Sendcloud adapter (API v3), B2 labels/webhook/purge/privacy/checks, B5 portal label UI + Carrier delivered filter, B6 i18n/e2e/docs; 2 review + fix rounds; Lighthouse customers 96/100, activity 97/100 (2026-12-18)
 - [x] plan-008 Build B part 2: committed 0ea8833 + pushed; dev DB backed up + migrated (fulfilment 0002); VPS deployed and checked (2026-12-18)
 - [ ] plan-008 M2: real Sendcloud label + webhook once the owner adds the keys
+- [x] plan-011 Coupons built (C1–C5), reviewed, fix round 1, verified (2026-12-18)
+- [ ] plan-011: commit + push, dev DB migrate (orders 0008, marketing 0001), VPS deploy — when the user asks
 - [ ] Owner: Sendcloud account keys (SENDCLOUD_PUBLIC_KEY, SENDCLOUD_SECRET_KEY, SENDCLOUD_SHIPPING_OPTION_CODE, SENDCLOUD_SENDER_ADDRESS_ID, optional SENDCLOUD_WEBHOOK_SECRET) in .env and .env.example → manual M2 (`.x/.test/plan-008-manual.md`, `docs/ops/sendcloud.md`)
 - [x] plan-006 v2.3 written + adversarially reviewed (2026-12-15)
 - [x] plan-006 built WP1-WP9, reviewer + security-auditor x2, fix rounds 1-2, ui checks (e2e 50, portal 24/24), Lighthouse (2026-12-16)

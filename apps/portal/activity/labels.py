@@ -15,6 +15,7 @@ from django.utils.translation import gettext_lazy
 from apps.accounts.models import Role, User
 from apps.audit.models import ActivityLog
 from apps.catalogue.models import Product
+from apps.marketing.models import Coupon
 from apps.orders.models import Order
 from apps.portal.catalogue.tables import describe_activity
 from apps.portal.orders import texts as order_texts
@@ -30,6 +31,7 @@ AREAS = (
     ("shop", gettext_lazy("Shop settings")),
     ("user", gettext_lazy("Team")),
     ("customer", gettext_lazy("Customers")),
+    ("marketing", gettext_lazy("Marketing")),
     ("auth", gettext_lazy("Sign-in")),
 )
 _ID = re.compile(r"[0-9]{1,17}")
@@ -77,6 +79,13 @@ ACTION_LABELS = {
     "stock.supplier_created": gettext_lazy("Supplier added"),
     "stock.supplier_updated": gettext_lazy("Supplier changed"),
     "payments.refund_started": gettext_lazy("Refund started"),
+    "marketing.coupon.created": gettext_lazy("Coupon created"),
+    "marketing.coupon.updated": gettext_lazy("Coupon changed"),
+    "marketing.coupon.paused": gettext_lazy("Coupon paused"),
+    "marketing.coupon.resumed": gettext_lazy("Coupon resumed"),
+    "marketing.coupon.ended": gettext_lazy("Coupon ended"),
+    "marketing.coupon.personal_created": gettext_lazy("Personal coupon created"),
+    "marketing.coupon.sorry_sent": gettext_lazy("Sorry coupon sent"),
 }
 
 
@@ -139,9 +148,13 @@ def object_refs(rows: Iterable[ActivityLog], people: dict[int, User]) -> dict[in
         s.pk: s.name
         for s in Supplier.objects.filter(pk__in=_int_ids(ids["stock.supplier"])).only("name")
     }
+    coupons = {
+        c.pk: c.code
+        for c in Coupon.objects.filter(pk__in=_int_ids(ids["marketing.coupon"])).only("code")
+    }
     out: dict[int, ObjectRef] = {}
     for r in rows:
-        ref = _ref(r, orders, products, suppliers, people)
+        ref = _ref(r, orders, products, suppliers, people, coupons)
         if ref:
             out[r.pk] = ref
     return out
@@ -153,6 +166,7 @@ def _ref(
     products: dict[int, str],
     suppliers: dict[int, str],
     people: dict[int, User],
+    coupons: dict[int, str],
 ) -> ObjectRef | None:
     kind, oid = r.object_type, r.object_id
     num = int(oid) if _ID.fullmatch(oid) else None
@@ -176,6 +190,10 @@ def _ref(
         return ObjectRef(
             _("Purchase #%(id)s") % {"id": num}, _url("purchase_detail", purchase_id=num)
         )
+    if kind == "marketing.coupon":
+        if num in coupons:
+            return ObjectRef(coupons[num], _url("coupon_detail", coupon_id=num))
+        return ObjectRef(_("Coupon #%(id)s") % {"id": num})
     if kind == "accounts.user":
         person = people.get(num)
         if person is not None:

@@ -10,6 +10,7 @@ from django.utils import timezone
 from apps.orders import tokens
 from apps.orders.errors import (
     CheckoutKeyUsed,
+    CouponRefused,
     LimitReached,
     OptionNotAllowed,
     PriceChanged,
@@ -18,6 +19,12 @@ from apps.orders.errors import (
 )
 from apps.orders.models import Order, OrderEvent, OrderLine
 from apps.orders.pricing import QuoteItem
+from apps.orders.pricing_providers import (
+    isolated_registry,
+    register_facts_loader,
+    register_provider,
+)
+from apps.orders.tests.pricing_helpers import FakeCoupon
 from apps.orders.tests.svc import (
     assert_stock_ok,
     items_of,
@@ -311,3 +318,69 @@ def test_same_checkout_key_replays_for_its_owner_and_is_refused_for_others(stock
 def test_pickup_order_has_no_address_and_no_shipping(stocked):
     o = place((stocked, 1), delivery="pickup").order
     assert o.addr_street == "" and o.shipping_fee == 0 and o.total == D("25.00")
+
+
+# --- coupon seams (plan-011 C1) ------------------------------------------------------------
+@pytest.fixture
+def fake_coupon():
+    with isolated_registry():
+        provider = FakeCoupon()
+        register_provider("coupon", provider)
+        register_facts_loader("coupon", provider.loader)
+        yield provider
+
+
+def test_without_a_coupon_provider_a_code_changes_nothing(stocked):
+    o = place((stocked, 2), coupon_code="TEN").order
+    assert (o.coupon_code, o.coupon_discount, o.total) == ("", D("0.00"), D("55.90"))
+
+
+def test_place_stores_the_coupon_code_discount_and_shares(stocked, fake_coupon):
+    o = place((stocked, 2), coupon_code="ten").order
+    assert o.coupon_code == "TEN" and o.coupon_discount == D("5.00")
+    assert o.total == D("50.90")
+    assert sum(OrderLine.objects.filter(order=o).values_list("coupon_share", flat=True)) == D(
+        "5.00"
+    )
+    assert fake_coupon.calls == [("reserve", (o.pk, "TEN"))]
+
+
+def test_a_code_that_did_not_apply_is_ignored_when_the_fingerprint_matches(stocked, fake_coupon):
+    o = place((stocked, 1), coupon_code="NOPE").order  # fingerprint was made with the same state
+    assert (o.coupon_code, o.coupon_discount) == ("", D("0.00"))
+
+
+def test_coupon_refused_when_the_coupon_state_changed_and_there_is_an_error(stocked, fake_coupon):
+    fp = place_fingerprint(stocked, "TEN")  # the page showed the discount
+    with pytest.raises(CouponRefused) as exc:
+        place((stocked, 1), coupon_code="EXPIRED", fingerprint=fp)
+    assert exc.value.code == "expired"
+    assert Order.objects.count() == 0 and fake_coupon.calls == []
+
+
+def test_a_price_change_without_a_coupon_error_stays_price_changed(stocked, fake_coupon):
+    fp = place_fingerprint(stocked, "")
+    with pytest.raises(PriceChanged):
+        place((stocked, 1), coupon_code="TEN", fingerprint=fp)  # applies now, page had none
+
+
+def test_a_reserve_refusal_rolls_the_whole_placement_back(stocked, fake_coupon):
+    fake_coupon.fail_reserve = "used_up"
+    with pytest.raises(CouponRefused) as exc:
+        place((stocked, 1), coupon_code="TEN")
+    assert exc.value.code == "used_up"
+    assert Order.objects.count() == 0 and StockReservation.objects.count() == 0
+    assert_stock_ok()
+
+
+def place_fingerprint(variant, code):
+    from apps.orders.tests.svc import fingerprint_for
+
+    return fingerprint_for(
+        items_of((variant, 1)),
+        option="A",
+        delivery="standard",
+        cap="50100",
+        user=None,
+        coupon_code=code,
+    )

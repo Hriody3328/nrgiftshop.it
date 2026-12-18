@@ -1,0 +1,7 @@
+{% load i18n %}{% comment %}
+Slim strip under the header while a coupon code is saved in the session (plan-011 UI). Context:
+`sf.coupon_code`. No database check, so it cannot tell a real code from a made-up one.
+{% endcomment %}
+{% if sf.coupon_code %}
+<p class="coupon-banner" role="status"><span>{% blocktranslate with code=sf.coupon_code %}Code {{ code }} saved: you will see it in your cart.{% endblocktranslate %}</span>{% if sf.cart_enabled %} <a href="{% url 'storefront:cart' %}">{% translate "View cart" %}</a>{% endif %}</p>
+{% endif %}

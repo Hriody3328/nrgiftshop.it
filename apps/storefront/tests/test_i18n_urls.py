@@ -68,6 +68,10 @@ ROUTES = {
         "/it/ordine/NR-1/ricevuta/",
         "/en/order/NR-1/receipt/",
     ),
+    "cart_coupon": ({}, "/it/carrello/codice/", "/en/cart/coupon/"),
+    "cart_coupon_remove": ({}, "/it/carrello/codice/rimuovi/", "/en/cart/coupon/remove/"),
+    "checkout_coupon": ({}, "/it/cassa/codice/", "/en/checkout/coupon/"),
+    "checkout_coupon_remove": ({}, "/it/cassa/codice/rimuovi/", "/en/checkout/coupon/remove/"),
     "wishlist_sync": ({}, "/it/preferiti/sincronizza/", "/en/wishlist/sync/"),
     "wishlist_items": ({}, "/it/preferiti/articoli/", "/en/wishlist/items/"),
 }

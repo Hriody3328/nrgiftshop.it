@@ -44,6 +44,7 @@ KIND_LABELS = {
 # Timeline events written by `apps.orders` and `apps.fulfilment` (unknown ones fall back to a
 # readable form of the type).
 EVENT_LABELS = {
+    "sorry_sent": gettext_lazy("Sorry coupon sent"),  # marketing.coupon.sorry_sent (plan-011 D8)
     "placed": gettext_lazy("Order placed"),
     "auto_confirmed": gettext_lazy("Confirmed automatically"),
     "confirmed": gettext_lazy("Confirmed"),

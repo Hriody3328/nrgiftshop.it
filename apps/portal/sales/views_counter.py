@@ -6,7 +6,9 @@ Thin: `orders.services.counter` owns the price and the sale. The ticket is clien
 server's quote back, so the screen never computes money. The sale POST carries a `sale_key` (a
 uuid4 rendered on GET: a double tap or a replay returns the same sale) and `expected_total`
 (what the screen showed: a different fresh quote answers 409 with the new quote and writes
-nothing). A coupon field does not exist until plan-011.
+nothing). An optional discount code (plan-011 K20, D9) is priced by the live quote and by the
+sale with the same code and the same linked customer, so the totals agree; a code that does not
+apply makes the sale a 409 with the reason and writes nothing.
 """
 
 from dataclasses import dataclass
@@ -30,8 +32,12 @@ from apps.accounts.models import Role, User
 from apps.accounts.permissions import require_role
 from apps.accounts.selectors import search_customers
 from apps.catalogue.models import Variant
+from apps.marketing.identity import customer_for_user
+from apps.marketing.messages import message_for
+from apps.marketing.presenter import coupon_line
 from apps.orders import pricing
 from apps.orders.errors import (
+    CouponRefused,
     OrderError,
     PermissionDeniedError,
     PriceChanged,
@@ -55,7 +61,7 @@ from apps.portal.views import PORTAL_ROLES
 from apps.stock.errors import StockError
 from apps.stock.selectors.stock import available_for
 
-from .forms import CounterSaleForm, CustomerPick, posted_lines, private_page
+from .forms import CounterSaleForm, CustomerPick, posted_coupon, posted_lines, private_page
 
 OWNER = Role.OWNER
 MAX_QUERY = 100
@@ -181,12 +187,16 @@ def _ticket_context(
     customer: User | None,
     quote: Quote | None = None,
     malformed: bool = False,
+    coupon_code: str = "",
 ) -> dict[str, Any]:
     if not items and quote is None:  # an empty ticket needs no price (no queries)
         return {
             "ticket": [],
             "total": Decimal("0.00"),
             "savings": Decimal("0.00"),
+            "coupon_code": coupon_code,
+            "coupon_discount": Decimal("0.00"),
+            "coupon_line": None,
             "errors": [_("The ticket is not valid. Remove the item and add it again.")]
             if malformed
             else [],
@@ -196,7 +206,7 @@ def _ticket_context(
             "is_owner": _is_owner(request),
             "can_link": _can_link(request),
         }
-    q = quote or counter_quote(items)
+    q = quote or counter_quote(items, coupon_code=coupon_code, customer=customer_for_user(customer))
     codes = refusal_codes(q)
     errors = [str(ORDER_ERRORS[c]) for c in q.order_errors if c in ORDER_ERRORS] if items else []
     if malformed:
@@ -205,6 +215,11 @@ def _ticket_context(
         "ticket": _ticket(items, q),
         "total": q.total,
         "savings": q.savings,
+        "coupon_code": coupon_code,
+        "coupon_discount": q.coupon_discount,
+        "coupon_line": coupon_line(
+            q, lang=(translation.get_language() or "it")[:2], typed_code=coupon_code
+        ),
         "errors": errors,
         "sellable": codes is None and not malformed,
         "empty": not items,
@@ -223,6 +238,7 @@ def _sale_context(request: HttpRequest, ticket: dict[str, Any], key: Any) -> dic
             (StaffMethod.CARD_TERMINAL.value, _("Card terminal")),
             (StaffMethod.BANK_TRANSFER.value, _("Bank transfer")),
         ],
+        "coupon_value": ticket.get("coupon_code", ""),
         "method": request.POST.get("method", StaffMethod.CASH.value),
         "reference": request.POST.get("reference", ""),
         "reauth_url": reverse("account_reauthenticate")
@@ -250,9 +266,10 @@ def _complete_sale(request: HttpRequest) -> HttpResponse:
         customer, customer_ok, needs_password = None, True, True
     form = CounterSaleForm(request.POST)
     key = form.cleaned_data["sale_key"] if form.is_valid() else uuid4()
+    code = posted_coupon(request.POST)
 
     def again(status: int, **extra: Any) -> HttpResponse:
-        ticket = _ticket_context(request, items, customer=customer, **extra)
+        ticket = _ticket_context(request, items, customer=customer, coupon_code=code, **extra)
         return render(
             request, "portal/counter/sale.html", _sale_context(request, ticket, key), status=status
         )
@@ -276,6 +293,7 @@ def _complete_sale(request: HttpRequest) -> HttpResponse:
             CounterPayment(data["method"], data["reference"]),
             actor=request.user,  # type: ignore[arg-type]
             customer=customer,
+            coupon_code=code,
             sale_key=str(key),
             expected_total=data["expected_total"],
         )
@@ -283,9 +301,12 @@ def _complete_sale(request: HttpRequest) -> HttpResponse:
         messages.error(
             request, _("The price changed. Check the new total, then complete the sale.")
         )
-        return again(409, quote=exc.extra["quote"])
+        return again(409, quote=exc.extra.get("quote"))
     except PermissionDeniedError as exc:
         raise PermissionDenied from exc
+    except CouponRefused as exc:  # before OrderError: say why the code was refused
+        messages.error(request, message_for(exc.code or "invalid"))
+        return again(409)
     except QuoteRefused:
         messages.error(request, _("These items cannot be sold."))
         return again(422)
@@ -346,7 +367,13 @@ def counter_quote_view(request: HttpRequest) -> HttpResponse:
         )
     except LinkNeedsPassword:
         customer, needs_password = None, True
-    ctx = _ticket_context(request, items, customer=customer, malformed=not shape_ok)
+    ctx = _ticket_context(
+        request,
+        items,
+        customer=customer,
+        malformed=not shape_ok,
+        coupon_code=posted_coupon(request.POST),
+    )
     status = 200 if (ctx["sellable"] or ctx["empty"]) and shape_ok and not needs_password else 422
     if needs_password:
         ctx["errors"] = [

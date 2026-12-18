@@ -2,6 +2,12 @@
 
 Conventions, gotchas and decisions learned while working. One bullet each, newest first.
 
+- 2026-12-18: The e2e server runs `--noreload` with DEBUG off, so templates are cached: restart it after any template edit (static CSS is served fresh). A layout check that still fails after a fix is often just the old template.
+- 2026-12-18: The checkout `quote_fingerprint` is `signing.dumps(...)`, which carries a timestamp: two tokens for the same quote differ a second apart. e2e tests compare `token.split(":")[0]` (the payload).
+- 2026-12-18: Playwright `page.wait_for_function("<string>")` is blocked by the site CSP (no `unsafe-eval`); use `expect(locator).to_have_value(...)` / `to_have_text(...)` instead.
+- 2026-12-18: htmx 2.0.8 validates every `hx-include`d input when the trigger is a `<form>` without `novalidate` (a bad `#id_cap` pattern silently stops the request). Small helper forms that include fields of another form need `novalidate`.
+- 2026-12-18: With `apps.marketing` installed, the pricing registry holds the real coupon provider. Tests that need the no-op providers use `apps.orders.pricing_providers.isolated_registry(empty=True)`; tests that register a fake use `isolated_registry()`.
+- 2026-12-18: A finished background agent can keep re-sending its report ("waiting on its own background work") with no real process left; check `tasklist`, then `TaskStop` the agent.
 - 2026-12-18: Sendcloud API v2 is in maintenance mode since April 2026 (accounts made after 13 April 2026 cannot create v2 parcels): the adapter uses v3 (`/api/v3/shipments/announce`, cancel by shipment id). Settings: `SENDCLOUD_SHIPPING_OPTION_CODE` (string like `brt:standard`) and a required `SENDCLOUD_SENDER_ADDRESS_ID`. Only some numeric webhook status ids are confirmed (`apps/fulfilment/carrier_status.py`).
 - 2026-12-18: On Windows, `subprocess.run("cmd1; cmd2", shell=True)` runs cmd.exe, where `;` is not a separator: run each git command separately (a msgid collector silently scanned nothing that way and missed 13 msgids).
 - 2026-12-18: Tests that store label PDFs must point `STORAGES["private"]` at `tmp_path` AND swap `Shipment.label_file.storage` (the field keeps the storage object it was built with); see `apps/fulfilment/tests/conftest.py` `private_storage_in_tmp`. The e2e settings put labels in `.x/.tmp/e2e_private`.

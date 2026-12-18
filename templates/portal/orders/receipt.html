@@ -30,7 +30,8 @@
     </table>
     <dl class="o-sum">
       <dt>{% translate "Subtotal" %}</dt><dd>{{ r.subtotal|money }}</dd>
-      {% if r.coupon_discount %}<dt>{% translate "Coupon" %}</dt><dd>-{{ r.coupon_discount|money }}</dd>{% endif %}
+      {% if r.coupon_discount %}<dt>{% translate "Coupon" %}{% if r.coupon_code %} {{ r.coupon_code }}{% endif %}</dt><dd>-{{ r.coupon_discount|money }}</dd>
+      {% elif r.coupon_code %}<dt>{% translate "Coupon" %}</dt><dd>{{ r.coupon_code }} · {% translate "Free shipping" %}</dd>{% endif %}
       <dt>{% translate "Shipping" %}</dt><dd>{{ r.shipping_fee|money }}</dd>
       {% if r.credits %}<dt>{% translate "Credits" %}</dt><dd>-{{ r.credits|money }}</dd>{% endif %}
       <dt class="o-strong">{% translate "Total" %}</dt><dd class="o-strong">{{ r.total|money }}</dd>

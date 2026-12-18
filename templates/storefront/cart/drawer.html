@@ -8,5 +8,6 @@ Drawer content (swapped into #drawer-inner by htmx). Context: `view` (CartView),
 </div>
 <div class="d-body">
   {% include "storefront/cart/_lines.html" %}
+  {% if view.lines %}{% include "storefront/cart/_coupon.html" %}{% endif %}
 </div>
 {% if view.lines %}<div class="d-foot">{% include "storefront/cart/_summary.html" %}</div>{% endif %}

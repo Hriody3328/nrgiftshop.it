@@ -1,0 +1,26 @@
+{% load i18n %}{% comment %}
+The discount-code box inside the checkout summary (plan-011 D3). It lives inside `#co-form` in the
+page, but its controls belong to the EMPTY form `#co-coupon` (outside `#co-form`) through the
+`form` attribute, so Enter or Apply can never submit the order. Context: `coupon_line`,
+`coupon_limit`. No nested form, no inline script, no style attribute.
+{% endcomment %}
+{% url 'storefront:checkout_coupon_remove' as remove_url %}
+<div class="coupon-box co-coupon-box">
+  {% if coupon_line and coupon_line.applied %}
+  <div class="coupon-chip">
+    {% include "marketing/_coupon_line.html" with line=coupon_line %}
+    <button class="coupon-x" type="submit" form="co-coupon" formaction="{{ remove_url }}" hx-post="{{ remove_url }}" hx-target="#co-summary" hx-swap="innerHTML" hx-include="input[name=delivery_method]:checked, #id_cap, input[name=payment_option]:checked, input[name=saved_address]:checked" hx-disabled-elt="this" aria-label="{% translate 'Remove discount code' %}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  {% else %}
+  <details class="coupon-add"{% if coupon_line %} open{% endif %}>
+    <summary>{% translate "Have a discount code?" %}</summary>
+    <div class="coupon-form">
+      <label class="visually-hidden" for="co-coupon-code">{% translate "Discount code" %}</label>
+      <input id="co-coupon-code" name="code" form="co-coupon" type="text" maxlength="40" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" value="{{ coupon_line.code }}">
+      <button class="btn btn-line" type="submit" form="co-coupon">{% translate "Apply" %}</button>
+    </div>
+    {% include "marketing/_coupon_line.html" with line=coupon_line %}
+  </details>
+  {% endif %}
+  {% if coupon_limit %}<p class="coupon-line__msg coupon-limit" role="alert">{{ coupon_limit }}</p>{% endif %}
+</div>

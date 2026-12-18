@@ -13,6 +13,7 @@ from apps.stock.errors import Msg
 
 __all__ = [
     "CheckoutKeyUsed",
+    "CouponRefused",
     "LimitReached",
     "Msg",
     "OptionNotAllowed",
@@ -68,6 +69,15 @@ class StaleOrder(TransitionRefused):
 
 class PriceChanged(OrderError):
     """The re-quote differs from the signed fingerprint of the page. Nothing was created. 409"""
+
+
+class CouponRefused(OrderError):
+    """The coupon cannot be used (any more) for this order: nothing was created. 409.
+    `code` is the coupon error key (`Quote.coupon_error`, e.g. "expired", "used_up")."""
+
+    def __init__(self, message: str = "", *, code: str = "") -> None:
+        super().__init__(message)
+        self.code = code
 
 
 class QuoteRefused(OrderError):

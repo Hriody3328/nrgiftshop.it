@@ -1,0 +1,10 @@
+{% extends "emails/base.html" %}
+{% block title %}{% if LANGUAGE_CODE == "it" %}Il tuo codice sconto personale{% else %}Your personal discount code{% endif %}{% endblock %}
+{% block content %}
+<h2>{% if LANGUAGE_CODE == "it" %}Il tuo codice sconto personale{% else %}Your personal discount code{% endif %}</h2>
+<p>{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}</p>
+<p>{% if LANGUAGE_CODE == "it" %}Ci dispiace per quanto accaduto con l'ordine {{ number }}. Per scusarci ti regaliamo{% else %}We are sorry about what happened with order {{ number }}. To make up for it, here is{% endif %}
+{% if kind == "percent" %}{% if LANGUAGE_CODE == "it" %} uno sconto del {{ percent }}%{% else %} a {{ percent }}% discount{% endif %}{% elif kind == "amount" %}{% if LANGUAGE_CODE == "it" %} uno sconto di {{ amount }}{% else %} a discount of {{ amount }}{% endif %}{% else %}{% if LANGUAGE_CODE == "it" %} la spedizione gratuita{% else %} free shipping{% endif %}{% endif %}.</p>
+<p><strong>{{ code }}</strong></p>
+<p>{% if LANGUAGE_CODE == "it" %}Il codice vale fino al {{ valid_until }} e si può usare una sola volta. Inseriscilo nel carrello o alla cassa.{% else %}The code is valid until {{ valid_until }} and can be used once. Enter it in your cart or at checkout.{% endif %}</p>
+{% endblock %}

@@ -30,9 +30,16 @@ from apps.shop import selectors as shop_selectors
 from apps.shop.models import CapKind
 from apps.stock.selectors.stock import available_for
 
-from . import pin, tokens
+from . import pin, pricing_providers, tokens
 from .models import Order, OrderCredit, OrderEvent, OrderLine, OrderStatus, Payment
-from .pricing import QuoteContext, QuoteItem, SettingsSnapshot, ShippingInfo, VariantInfo
+from .pricing import (
+    CustomerRef,
+    QuoteContext,
+    QuoteItem,
+    SettingsSnapshot,
+    ShippingInfo,
+    VariantInfo,
+)
 
 ZERO = Decimal("0.00")
 
@@ -72,6 +79,8 @@ def variant_infos(variant_ids: Iterable[int]) -> dict[int, VariantInfo]:
             product_active=v.product.active,
             category_active=v.product.category.active,
             available=free.get(v.pk, 0),
+            product_id=v.product_id,
+            category_id=v.product.category_id,
         )
         for v in rows
     }
@@ -85,8 +94,13 @@ def build_context(
     payment_option: str,
     level: str = "guest",
     now: datetime | None = None,
+    coupon_code: str = "",
+    customer: CustomerRef | None = None,
 ) -> QuoteContext:
-    """Read settings, shipping methods, CAP lists, variants and availability for one quote."""
+    """Read settings, shipping methods, CAP lists, variants and availability for one quote. With
+    a coupon code the registered facts loaders run once (blank code: no loader, no query)."""
+    now = now or timezone.now()
+    code = (coupon_code or "").strip()
     return QuoteContext(
         variants=variant_infos(i.variant_id for i in items),
         settings=settings_snapshot(),
@@ -97,8 +111,11 @@ def build_context(
         delivery_method=delivery_method,
         cap=cap,
         payment_option=payment_option,
-        now=now or timezone.now(),
+        now=now,
         level=level,
+        coupon_code=code,
+        customer=customer,
+        facts=pricing_providers.load_facts(coupon_code=code, customer=customer, now=now),
     )
 
 
@@ -385,6 +402,10 @@ def tracking_view(order: Order, *, pin_allowed: bool = True) -> dict[str, Any]:
         "status": order.status,
         "delivery_method": order.delivery_method,
         "payment_option": order.payment_option,
+        "subtotal": order.subtotal,
+        "coupon_code": order.coupon_code,
+        "coupon_discount": order.coupon_discount,
+        "shipping_fee": order.shipping_fee,
         "timeline": timeline,
         "lines": lines,
         "ledger": ledger_summary(order),

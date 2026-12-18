@@ -30,6 +30,10 @@ from apps.accounts.selectors import (
 )
 from apps.audit.context import ip_key as make_ip_key
 from apps.core import ratelimit
+from apps.marketing import messages as coupon_messages
+from apps.marketing import rules as coupon_rules
+from apps.marketing import session as coupon_session
+from apps.marketing.presenter import CouponLine
 from apps.orders import gate, tokens
 from apps.orders.cart import checkout_keys
 from apps.orders.cart import services as cart_services
@@ -37,6 +41,7 @@ from apps.orders.cart import session as cart_session
 from apps.orders.cart.selectors import CartView, cart_view, current_cart
 from apps.orders.errors import (
     CheckoutKeyUsed,
+    CouponRefused,
     LimitReached,
     OptionNotAllowed,
     PriceChanged,
@@ -54,6 +59,7 @@ from apps.payments.csp import COOP, paypal_csp
 from apps.payments.selectors import pay_slot, payment_state, sdk_config
 from apps.shop import selectors as shop_selectors
 from apps.stock.errors import ShortStockError
+from apps.storefront import coupon_context
 from apps.storefront.forms_checkout import ORDER_NUMBER, CheckoutForm, QuoteForm, quote_values
 
 WINDOW = 600  # 10 minutes
@@ -218,13 +224,18 @@ def _page_context(
     cap: str,
     option: str,
     oob: bool = False,
+    coupon_line: CouponLine | None = None,
+    coupon_limit: str = "",
 ) -> dict[str, Any]:
-    """Server prices for the current choices. A denied option falls back to A."""
+    """Server prices for the current choices. A denied option falls back to A. The coupon is the
+    session code (never a posted value); `coupon_line` replaces what the quote says and
+    `coupon_limit` is the rate-limit message shown inside the coupon block."""
     level = _level(request)
-    cv = cart_view(cart, delivery=delivery, cap=cap, option=option, level=level)
+    coupon = coupon_context.pricing_kwargs(request)
+    cv = cart_view(cart, delivery=delivery, cap=cap, option=option, level=level, **coupon)
     if option != "A" and isinstance(cv.quote.options.get(option), Denied):
         option = "A"
-        cv = cart_view(cart, delivery=delivery, cap=cap, option="A", level=level)
+        cv = cart_view(cart, delivery=delivery, cap=cap, option="A", level=level, **coupon)
     q = cv.quote
     shipping_note = ""
     if q.shipping_error:
@@ -248,6 +259,8 @@ def _page_context(
         "gift_lines": [ln for ln in cv.lines if ln.gift_note or ln.gift_wrap],
         "oob": oob,
         "notices": list(cv.notices),
+        "coupon_line": coupon_line or coupon_context.line_for(request, q),
+        "coupon_limit": coupon_limit,
     }
 
 
@@ -418,6 +431,7 @@ def _input(
         placed_ip_key=client_ip(request),
         placed_session_hash=cart_session.session_hash(request.session, create=True) or "",
         user=user,  # type: ignore[arg-type]
+        coupon_code=coupon_session.get_code(request),  # the session, never the form (K14)
     )
 
 
@@ -459,6 +473,12 @@ def _place(request: HttpRequest, cart: Cart) -> HttpResponse:
         return _render_page(
             request, cart, form, key=key, outcome=_Outcome(400, [notice]), delivery_option=fallback
         )
+    except CouponRefused as exc:  # before PriceChanged: it is the more specific refusal (K15)
+        key_name = exc.code or coupon_rules.INVALID
+        if coupon_messages.is_hard(key_name):  # K24: a dead code leaves the session
+            coupon_session.clear_code(request)
+        text = coupon_messages.message_for(key_name)
+        return _render_page(request, cart, form, key=key, outcome=_Outcome(409, [text]))
     except PriceChanged as exc:
         return _render_page(request, cart, form, key=key, outcome=_Outcome(409, [_msg(exc)]))
     except (QuoteRefused, ShortStockError) as exc:
@@ -481,6 +501,7 @@ def _place(request: HttpRequest, cart: Cart) -> HttpResponse:
             outcome=_Outcome(429, [_msg(exc)], retry_after=RETRY_AFTER_LIMIT),
         )
     order = placed.order
+    coupon_session.clear_code(request)  # used up by this order, also on the replay path
     tokens.set_grant(request.session, order.pk, order.access_token_hash)  # also on a replay
     _keep_address(request, d)
     return _see_other(reverse("storefront:checkout_done", args=[order.number]))

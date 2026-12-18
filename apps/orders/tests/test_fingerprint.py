@@ -6,7 +6,13 @@ from decimal import Decimal
 import pytest
 from django.core import signing
 
-from apps.orders.fingerprint import SALT, canonical, check_fingerprint, make_fingerprint
+from apps.orders.fingerprint import (
+    SALT,
+    canonical,
+    check_fingerprint,
+    coupon_differs,
+    make_fingerprint,
+)
 from apps.orders.pricing import quote
 from apps.orders.tests.pricing_helpers import NOW, info, item, make_ctx
 
@@ -84,3 +90,27 @@ def test_the_token_holds_no_cost_and_is_not_a_price_source():
     data = canonical(q())
     assert not any("cost" in k for k in data)
     assert replace
+
+
+def test_coupon_fields_are_part_of_the_fingerprint():
+    base = q()
+    plain = make_fingerprint(base)
+    for changed in (
+        replace(base, coupon_code="TEN"),
+        replace(base, coupon_stamp="2026-12-18T10:00:00+00:00"),
+        replace(base, coupon_shipping_waived=D("5.90")),
+        replace(base, lines=tuple(replace(ln, coupon_share=D("0.01")) for ln in base.lines)),
+    ):
+        assert not check_fingerprint(plain, changed)
+        assert check_fingerprint(make_fingerprint(changed), changed)
+
+
+def test_coupon_differs_only_for_a_genuine_token_with_other_coupon_fields():
+    base = q()
+    token = make_fingerprint(base)
+    assert not coupon_differs(token, base)
+    assert not coupon_differs(token, replace(base, total=D("1.00")))  # not a coupon field
+    assert coupon_differs(token, replace(base, coupon_code="TEN", coupon_discount=D("1.00")))
+    assert coupon_differs(token, replace(base, coupon_shipping_waived=D("5.90")))
+    assert not coupon_differs("garbage", replace(base, coupon_code="TEN"))
+    assert not coupon_differs(None, base)

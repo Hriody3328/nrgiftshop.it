@@ -194,3 +194,23 @@ def test_response_is_never_cached(owner_client):
 def test_nul_in_a_search_is_harmless_on_a_stock_list(owner_client):
     assert owner_client.get("/portal/customers/", {"q": "%00"}).status_code == 200
     assert owner_client.get("/portal/suppliers/", {"q": "\x00"}).status_code == 200
+
+
+def test_marketing_area_chip_and_coupon_labels(owner_client, owner):
+    from apps.marketing.models import Coupon
+
+    coupon = Coupon.objects.create(
+        code="NATALE10",
+        name="x",
+        kind="percent",
+        value=10,
+        starts_at=owner.date_joined,
+    )
+    log_activity("marketing.coupon.created", actor=owner, obj=coupon)
+    log_activity(
+        "marketing.coupon.sorry_sent", actor=owner, object_type="orders.order", object_id=1
+    )
+    html = owner_client.get(URL, {"area": "marketing"}).content.decode()
+    assert "Coupon created" in html and "Sorry coupon sent" in html
+    assert f'href="/portal/coupons/{coupon.pk}/"' in html and "NATALE10" in html
+    assert 'value="marketing"' in owner_client.get(URL).content.decode()

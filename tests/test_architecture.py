@@ -34,6 +34,28 @@ def test_shop_sits_between_notify_and_accounts():
     assert layers.index("apps.notify") < layers.index("apps.shop") < layers.index("apps.accounts")
 
 
+def test_marketing_sits_between_fulfilment_and_orders():
+    layers = [
+        line.strip()
+        for line in _contracts()["importlinter:contract:app-layers"]["layers"].splitlines()
+    ]
+    layers = [line for line in layers if line]
+    assert (
+        layers.index("apps.fulfilment")
+        < layers.index("apps.marketing")
+        < layers.index("apps.orders")
+    )
+    assert layers.index("apps.payments") < layers.index("apps.marketing")
+
+
+def test_marketing_is_listed_in_the_money_and_carrier_contracts():
+    ledger = _contracts()["importlinter:contract:paypal-ledger-writes"]["source_modules"].split()
+    sendcloud = _contracts()["importlinter:contract:sendcloud-adapter-only-in-fulfilment"][
+        "source_modules"
+    ].split()
+    assert "apps.marketing" in ledger and "apps.marketing" in sendcloud
+
+
 def test_stock_sits_between_the_ui_apps_and_catalogue():
     layers = [
         line.strip()

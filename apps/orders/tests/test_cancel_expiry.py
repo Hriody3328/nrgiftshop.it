@@ -397,3 +397,22 @@ def test_expire_due_continues_past_a_failing_order_and_flags_it_once(stocked):
     assert second.needs_review and second.review_reason == "expiry_failed"
     assert reserved(stocked) == 1
     assert_stock_ok()
+
+
+def test_expire_and_release_call_the_registered_providers_at_call_time(stocked):
+    from apps.orders.pricing_providers import isolated_registry, register_provider
+    from apps.orders.tests.pricing_helpers import FakeCoupon
+
+    a = place((stocked, 2), option="A").order
+    with isolated_registry():
+        provider = FakeCoupon()
+        register_provider("coupon", provider)
+        age(a, minutes=1)
+        expire_due()
+        assert provider.calls == [("release", a.pk)]
+        with transaction.atomic():
+            release_stock(lock_order(a.pk))
+        assert [c[0] for c in provider.calls] == [
+            "release",
+            "release",
+        ]  # idempotent: provider's job

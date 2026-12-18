@@ -235,6 +235,10 @@ class Order(models.Model):
             ),
             models.CheckConstraint(condition=Q(total__gt=0), name="ord_total_positive"),
             models.CheckConstraint(
+                condition=Q(coupon_discount=0) | ~Q(coupon_code=""),
+                name="ord_coupon_needs_code",
+            ),
+            models.CheckConstraint(
                 condition=Q(deposit_amount__gte=0, deposit_amount__lte=F("total")),
                 name="ord_deposit_range",
             ),

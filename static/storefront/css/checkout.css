@@ -66,3 +66,8 @@
   .co-card { padding: 24px; }
   .co-submit { margin: 16px 0 0; padding-left: 0; padding-right: 0; }
 }
+
+/* Discount code box inside the summary (plan-011 D3): spacing only, the rest is in cart.css. */
+.co-coupon-box { margin: 4px 0 8px; }
+.co-coupon-box .coupon-form input { height: 48px; }
+.co-totals .save dt { overflow-wrap: anywhere; }

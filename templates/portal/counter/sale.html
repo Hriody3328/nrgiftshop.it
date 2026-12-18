@@ -1,7 +1,7 @@
 {% extends "portal/base.html" %}
 {% load i18n static shop_format %}
 {% block title %}{% translate "Counter sale" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/sales.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/sales.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
 <div class="sa-page sa-counter">
   <div class="p-head"><h1 class="p-h1">{% translate "Counter sale" %}</h1></div>
@@ -24,6 +24,16 @@
     <div id="cust-results" class="sa-results" aria-live="polite"></div>
   </section>
   {% endif %}
+
+  <section class="sa-box" aria-label="{% translate 'Discount code (optional)' %}">
+    {# a form of its own: Enter here prices the ticket and never completes the sale #}
+    <form id="coupon-box" class="cp-counter" method="post" action="{% url 'portal:counter_quote' %}" hx-post="{% url 'portal:counter_quote' %}" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML">
+      {% csrf_token %}
+      <label class="sa-lab">{% translate "Discount code (optional)" %}
+        <input type="text" name="coupon" value="{{ coupon_value }}" maxlength="40" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <button class="btn btn-line" type="submit">{% translate "Apply code" %}</button>
+    </form>
+  </section>
 
   <form id="sale-form" class="sa-sale" method="post" action="{% url 'portal:counter_sale' %}">
     {% csrf_token %}

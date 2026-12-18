@@ -247,6 +247,7 @@ def receipt_view(order: Order) -> dict[str, Any]:
         "name": order.name,
         "lines": lines,
         "subtotal": order.subtotal,
+        "coupon_code": order.coupon_code,
         "coupon_discount": order.coupon_discount,
         "shipping_fee": order.shipping_fee,
         "total": order.total,

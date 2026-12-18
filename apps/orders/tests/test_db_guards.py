@@ -197,3 +197,14 @@ def test_the_owner_user_link_is_not_frozen(order, customer):
     Order.objects.filter(pk=order.pk).update(user=customer)  # plan-007 links guest orders later
     order.refresh_from_db()
     assert order.user_id == customer.pk
+
+
+def test_coupon_code_is_frozen_and_a_discount_needs_a_code():
+    o = make_order(coupon_discount=D("5.00"), coupon_code="TEN")
+    refused_sql("UPDATE orders_order SET coupon_code = 'OTHER' WHERE id = %s", [o.pk])
+    refused_sql("UPDATE orders_order SET coupon_code = '' WHERE id = %s", [o.pk])
+    plain = make_order()
+    refused_sql("UPDATE orders_order SET coupon_code = 'TEN' WHERE id = %s", [plain.pk])
+    refused(lambda: make_order(coupon_discount=D("1.00"), coupon_code=""))
+    free_ship = make_order(coupon_code="FREESHIP")  # a code with no discount is fine (K8)
+    assert free_ship.coupon_discount == 0

@@ -1,0 +1,21 @@
+{% comment %}
+Shared coupon line (plan-011 R11). Included by the storefront cart drawer / page / checkout and by
+the portal preview. No inline script, no style attribute, no hx-on.
+Context:
+  line  apps.marketing.presenter.CouponLine or None (None renders nothing). Fields:
+        code, applied, amount_text (e.g. "-EUR6.00" via format_eur, or "Free shipping"),
+        free_shipping, discount, label (customer text in the page language), error_key,
+        message, hard (True: the message is an alert), notes (tuple of translated remarks).
+Build it with presenter.coupon_line(quote, lang=<page language>, typed_code=<typed>).
+{% endcomment %}
+{% if line %}
+<div class="coupon-line{% if line.applied %} coupon-line--applied{% else %} coupon-line--error{% endif %}" data-coupon-state="{% if line.applied %}applied{% else %}{{ line.error_key }}{% endif %}">
+  {% if line.applied %}
+  <p class="coupon-line__row"><span class="coupon-line__code">{{ line.code }}</span> <span class="coupon-line__amount">{{ line.amount_text }}</span></p>
+  {% if line.label %}<p class="coupon-line__text">{{ line.label }}</p>{% endif %}
+  {% else %}
+  <p class="coupon-line__msg"{% if line.hard %} role="alert"{% endif %}>{{ line.message }}</p>
+  {% endif %}
+  {% for note in line.notes %}<p class="coupon-line__note">{{ note }}</p>{% endfor %}
+</div>
+{% endif %}

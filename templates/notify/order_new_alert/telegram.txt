@@ -1,2 +1,2 @@
-Nuovo ordine {{ number }}: {{ name }}, € {{ total }}, opzione {{ option }}, {{ delivery }}, {{ items }} articoli.{% if url %}
+Nuovo ordine {{ number }}: {{ name }}, € {{ total }}, opzione {{ option }}, {{ delivery }}, {{ items }} articoli.{% if coupon_code %} Codice {{ coupon_code }}{% if coupon_discount != "0.00" %} (-€{{ coupon_discount }}){% else %} (spedizione gratuita){% endif %}.{% endif %}{% if url %}
 {{ url }}{% endif %}

@@ -2,7 +2,9 @@
 
 {% if LANGUAGE_CODE == "it" %}Grazie per il tuo ordine {{ number }} (totale € {{ total }}).{% else %}Thank you for your order {{ number }} (total € {{ total }}).{% endif %}
 
-{% if deposit %}{% if LANGUAGE_CODE == "it" %}Abbiamo ricevuto l'acconto di € {{ deposit }}. Il resto si paga alla consegna.{% else %}We received your deposit of € {{ deposit }}. The rest is paid on delivery.{% endif %}
+{% if coupon_code %}{% if LANGUAGE_CODE == "it" %}Codice sconto{% else %}Discount code{% endif %} {{ coupon_code }}: {% if coupon_discount != "0.00" %}-€{{ coupon_discount }}{% elif LANGUAGE_CODE == "it" %}spedizione gratuita{% else %}free shipping{% endif %}
+
+{% endif %}{% if deposit %}{% if LANGUAGE_CODE == "it" %}Abbiamo ricevuto l'acconto di € {{ deposit }}. Il resto si paga alla consegna.{% else %}We received your deposit of € {{ deposit }}. The rest is paid on delivery.{% endif %}
 
 {% endif %}{% if lines %}{% for l in lines %}- {{ l.qty }} x {{ l.name }}{% if l.gift_note %} ({% if LANGUAGE_CODE == "it" %}Biglietto{% else %}Gift note{% endif %}: {{ l.gift_note }}){% endif %}
 {% endfor %}{% endif %}

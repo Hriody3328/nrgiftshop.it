@@ -2,7 +2,8 @@
 
 One transaction: price, the Order row, then ONE `lock_stock` and `sell_unreserved` (units held by
 other orders are never touched), the cost rows, exactly one non-PayPal payment equal to the
-total, `on_delivered`. The screen is plan-008; coupon and offers are no-op seams now.
+total, `on_delivered`. An optional coupon code is priced by the registered coupon provider and
+reserved + consumed in the same transaction (plan-011 K20); offers are a no-op seam.
 """
 
 from collections.abc import Sequence
@@ -20,9 +21,16 @@ from apps.stock.models import MAX_QTY
 from apps.stock.services import reservations
 
 from .. import hooks, pricing_providers
-from ..errors import Msg, PermissionDeniedError, PriceChanged, QuoteRefused, ValidationFailed
+from ..errors import (
+    CouponRefused,
+    Msg,
+    PermissionDeniedError,
+    PriceChanged,
+    QuoteRefused,
+    ValidationFailed,
+)
 from ..models import MAX_LINE_UNITS, MAX_MONEY, Order, OrderStatus
-from ..pricing import Quote, QuoteItem, quote
+from ..pricing import CustomerRef, Quote, QuoteItem, quote
 from ..selectors import build_context
 from ._common import actor_role, add_event, fresh_actor, log, stock_for
 from ._lines import create_lines
@@ -30,9 +38,7 @@ from .ledger import insert_staff_payment, parse_method, parse_reference
 from .lifecycle import record_costs
 from .placement import _advisory_locks
 
-COUNTER_PROVIDERS = tuple(
-    p for p in pricing_providers.DEFAULT_PROVIDERS if p.name in ("base", "offer", "coupon")
-)
+COUNTER_SLOTS = ("base", "offer", "coupon")  # no shipping, no deposit at the counter
 
 
 @dataclass(frozen=True)
@@ -41,17 +47,30 @@ class CounterPayment:
     reference: str = ""
 
 
-def counter_quote(lines: Sequence[QuoteItem]) -> Quote:
+def counter_quote(
+    lines: Sequence[QuoteItem], *, coupon_code: str = "", customer: CustomerRef | None = None
+) -> Quote:
     """The pure counter price (no refusal, no writes): the same code `create_counter_sale` uses,
-    so the live preview and the sale agree. Inspect `refusal_codes(q)` before selling."""
+    so the live preview and the sale agree. Inspect `refusal_codes(q)` before selling. With a
+    `coupon_code` read `q.coupon_error` too. `customer` identifies a linked customer account (per
+    customer and personal coupons need one); None is "no customer at the counter", which is final
+    (an empty `CustomerRef`), never "pending"."""
     items = tuple(lines)
-    ctx = build_context(items, delivery_method="pickup", cap="", payment_option="A")
+    ctx = build_context(
+        items,
+        delivery_method="pickup",
+        cap="",
+        payment_option="A",
+        coupon_code=coupon_code,
+        customer=customer if customer is not None else CustomerRef(),  # K20: nobody, final
+    )
     # Availability is decided under the lock by `sell_unreserved`, not by this early read, so the
     # quote sees "plenty" and prices every line.
     # A shop counter is not the online hoarding case, so the online caps are lifted to the DB limit.
     plenty = {k: replace(v, available=MAX_QTY) for k, v in ctx.variants.items()}
     roomy = replace(ctx.settings, max_line_qty=MAX_LINE_UNITS, max_order_units=MAX_LINE_UNITS)
-    return quote(items, replace(ctx, variants=plenty, settings=roomy), providers=COUNTER_PROVIDERS)
+    providers = tuple(p for p in pricing_providers.get_providers() if p.name in COUNTER_SLOTS)
+    return quote(items, replace(ctx, variants=plenty, settings=roomy), providers=providers)
 
 
 def refusal_codes(q: Quote) -> tuple[str, ...] | None:
@@ -83,7 +102,7 @@ def create_counter_sale(
     *,
     actor: User,
     customer: User | None = None,
-    coupon: object | None = None,
+    coupon_code: str = "",
     sale_key: str = "",
     expected_total: Decimal | None = None,
 ) -> Order:
@@ -93,7 +112,7 @@ def create_counter_sale(
         payment,
         actor=actor,
         customer=customer,
-        coupon=coupon,
+        coupon_code=coupon_code,
         sale_key=sale_key,
         expected_total=expected_total,
     ).order
@@ -105,7 +124,7 @@ def place_counter_sale(
     *,
     actor: User,
     customer: User | None = None,
-    coupon: object | None = None,
+    coupon_code: str = "",
     sale_key: str = "",
     expected_total: Decimal | None = None,
 ) -> CounterSale:
@@ -116,8 +135,6 @@ def place_counter_sale(
     with the fresh quote: a mismatch raises `PriceChanged` and nothing is written."""
     if actor_role(actor) not in ("staff", "owner"):
         raise ValueError("a counter sale needs a staff or owner user")
-    if coupon is not None:
-        raise NotImplementedError("coupons arrive with plan-011")
     key = ""
     if sale_key:
         try:
@@ -144,7 +161,17 @@ def place_counter_sale(
                     Msg(gettext_noop("You cannot do this on your own order; ask a colleague."))
                 )
             _check_customer(customer)
-        q = counter_quote(items)
+        ref = (
+            CustomerRef(
+                user_id=customer.pk,
+                emails=tuple(e for e in {(customer.email or "").strip().lower()} if e),
+            )
+            if customer is not None
+            else None
+        )
+        q = counter_quote(items, coupon_code=coupon_code, customer=ref)
+        if coupon_code.strip() and not q.coupon_code:  # K20: a code that did not apply is refused
+            raise CouponRefused(code=q.coupon_error or "invalid")
         codes = refusal_codes(q)
         if codes is not None:
             raise QuoteRefused(Msg(gettext_noop("These items cannot be sold.")), codes=codes)
@@ -159,6 +186,7 @@ def place_counter_sale(
             user=customer,
             subtotal=q.subtotal,
             savings=q.savings,
+            coupon_code=q.coupon_code,
             coupon_discount=q.coupon_discount,
             shipping_fee=Decimal("0.00"),
             total=q.total,
@@ -167,13 +195,17 @@ def place_counter_sale(
             created_by=who if isinstance(who, User) else None,
             checkout_key=f"store:{actor.pk}:{key}" if key else None,
         )
-        create_lines(order, q.lines, q.coupon_discount)
+        create_lines(order, q.lines)
         stocks = stock_for(order)
         taken = reservations.sell_unreserved(
             [reservations.LineQty(ln.pk, ln.variant_id, ln.qty) for ln in order.lines.all()],
             stocks,
             user=who,
         )
+        for provider in pricing_providers.get_providers():  # lock step 5, then consume at once
+            provider.reserve(order, q)
+        for provider in pricing_providers.get_providers():
+            provider.consume(order)
         record_costs(order, taken)
         insert_staff_payment(order, staff_method, q.total, reference, who)
         add_event(order, "counter_sale", actor=who, to_status=OrderStatus.DELIVERED)

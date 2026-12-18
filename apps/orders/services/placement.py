@@ -27,6 +27,7 @@ from apps.stock.services import reservations
 from .. import pricing_providers, tokens
 from ..errors import (
     CheckoutKeyUsed,
+    CouponRefused,
     LimitReached,
     Msg,
     OptionNotAllowed,
@@ -34,9 +35,9 @@ from ..errors import (
     QuoteRefused,
     ValidationFailed,
 )
-from ..fingerprint import check_fingerprint
+from ..fingerprint import check_fingerprint, coupon_differs
 from ..models import MAX_MONEY, Order, OrderStatus
-from ..pricing import SHORT_STOCK, Quote, QuoteItem, quote
+from ..pricing import SHORT_STOCK, CustomerRef, Quote, QuoteItem, quote
 from ..rules import Denied
 from ..selectors import build_context, open_unpaid_counts
 from ._common import add_event, log, stock_for
@@ -84,6 +85,7 @@ class PlaceOrderInput:
     placed_session_hash: str
     user: User | None = None
     saved_address_id: int | None = None  # a saved account address; resolved inside the transaction
+    coupon_code: str = ""  # from the session, never from the form (plan-011 K14)
 
 
 @dataclass(frozen=True)
@@ -286,6 +288,17 @@ def _check_pay_later_exposure(inp: PlaceOrderInput, total: Decimal, limit: Decim
         )
 
 
+def _customer_ref(inp: PlaceOrderInput, email: str) -> CustomerRef:
+    """Identity for per-customer coupon rules: the account and its email, and the order email."""
+    emails = [email]
+    if inp.user is not None and inp.user.email:
+        emails.insert(0, inp.user.email.strip().lower())
+    return CustomerRef(
+        user_id=inp.user.pk if inp.user is not None else None,
+        emails=tuple(dict.fromkeys(e for e in emails if e)),
+    )
+
+
 def _refuse_quote(q: Quote) -> None:
     for ln in q.lines:
         if ln.error == SHORT_STOCK:
@@ -331,9 +344,13 @@ def place_order(inp: PlaceOrderInput) -> Placed:
             cap=cap,
             payment_option=inp.payment_option,
             level=customer_level(inp.user),
+            coupon_code=inp.coupon_code,
+            customer=_customer_ref(inp, email),
         )
         q = quote(inp.items, ctx)
         if not check_fingerprint(inp.quote_fingerprint, q):
+            if q.coupon_error and coupon_differs(inp.quote_fingerprint, q):  # K15, R5
+                raise CouponRefused(code=q.coupon_error)  # the caller maps `code` to its text
             raise PriceChanged(
                 Msg(gettext_noop("Prices or availability changed. Please check again."))
             )
@@ -376,6 +393,7 @@ def place_order(inp: PlaceOrderInput) -> Placed:
             payment_option=inp.payment_option,
             subtotal=q.subtotal,
             savings=q.savings,
+            coupon_code=q.coupon_code,
             coupon_discount=q.coupon_discount,
             shipping_fee=q.shipping_fee,
             total=q.total,
@@ -389,14 +407,14 @@ def place_order(inp: PlaceOrderInput) -> Placed:
             placed_session_hash=inp.placed_session_hash,
             placed_while_logged_in=inp.user is not None,
         )
-        create_lines(order, q.lines, q.coupon_discount)
+        create_lines(order, q.lines)
         stocks = stock_for(order)  # the ONE lock_stock call
         lines = list(order.lines.all())
         reservations.reserve(
             [reservations.LineQty(ln.pk, ln.variant_id, ln.qty) for ln in lines], stocks
         )
-        for provider in pricing_providers.DEFAULT_PROVIDERS:
-            provider.reserve(order)
+        for provider in pricing_providers.get_providers():
+            provider.reserve(order, q)  # lock step 5: after stock; a coupon refusal rolls back
         add_event(
             order,
             "placed",

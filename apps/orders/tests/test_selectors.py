@@ -84,3 +84,52 @@ def test_quote_from_real_context_matches_settings(variant, make_lot):
     make_lot(variant, 5)
     q = quote([QuoteItem(variant.pk, 2)], ctx_for(variant.pk, delivery_method="standard"))
     assert q.subtotal == Decimal("50.00") and q.total == q.subtotal + q.shipping_fee
+
+
+def test_blank_coupon_code_runs_no_facts_loader(variant):
+    from apps.orders.pricing_providers import isolated_registry, register_facts_loader
+
+    calls = []
+    with isolated_registry(empty=True):
+        register_facts_loader("coupon", lambda **kw: calls.append(kw))
+        ctx = ctx_for(variant.pk, coupon_code="   ")
+    assert calls == [] and ctx.facts == {} and ctx.coupon_code == ""
+
+
+def test_coupon_code_and_customer_reach_the_loader_and_the_context(variant):
+    from apps.orders.pricing import CustomerRef
+    from apps.orders.pricing_providers import isolated_registry, register_facts_loader
+
+    ref = CustomerRef(5, ("a@x.test",))
+    got = {}
+
+    def loader(*, coupon_code, customer, now):
+        got.update(code=coupon_code, customer=customer, now=now)
+        return {"hello": 1}
+
+    with isolated_registry(empty=True):
+        register_facts_loader("coupon", loader)
+        ctx = ctx_for(variant.pk, coupon_code=" ten ", customer=ref)
+    assert (
+        ctx.facts == {"coupon": {"hello": 1}} and ctx.customer is ref and ctx.coupon_code == "ten"
+    )
+    assert got == {"code": "ten", "customer": ref, "now": ctx.now}
+
+
+def test_variant_info_carries_product_and_category_ids(variant):
+    info = ctx_for(variant.pk).variants[variant.pk]
+    assert info.product_id == variant.product_id
+    assert info.category_id == variant.product.category_id
+
+
+def test_tracking_and_receipt_views_show_the_coupon(variant):
+    from apps.orders.customer_selectors import receipt_view
+    from apps.orders.selectors import tracking_view
+    from apps.orders.tests.factories import make_order
+
+    o = make_order(coupon_discount=Decimal("5.00"), coupon_code="TEN")
+    t = tracking_view(o)
+    assert (t["subtotal"], t["coupon_code"], t["coupon_discount"], t["shipping_fee"]) == (
+        Decimal("50.00"), "TEN", Decimal("5.00"), Decimal("5.90"),
+    )  # fmt: skip
+    assert receipt_view(o)["coupon_code"] == "TEN"

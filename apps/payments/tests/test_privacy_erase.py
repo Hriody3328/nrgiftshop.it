@@ -176,6 +176,7 @@ def test_every_app_registers_its_section_with_unique_keys_and_ranks():  # T47
         "orders",
         "fulfilment",
         "payments",
+        "marketing",
         "catalogue",
         "content",
         "notify",

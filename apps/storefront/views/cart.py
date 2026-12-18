@@ -21,6 +21,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.audit.context import ip_key as make_ip_key
 from apps.core import ratelimit
+from apps.marketing.presenter import CouponLine
 from apps.orders import gate
 from apps.orders.cart import services
 from apps.orders.cart import session as cart_session
@@ -28,6 +29,7 @@ from apps.orders.cart.selectors import cart_view, current_cart
 from apps.orders.errors import QuoteRefused, ValidationFailed
 from apps.orders.models import Cart, CartItem
 from apps.stock.errors import ShortStockError
+from apps.storefront import coupon_context
 from apps.storefront.forms_cart import CartItemForm, check_json_keys
 
 WINDOW = 600  # 10 minutes
@@ -68,18 +70,30 @@ def _cart_page_url() -> str:
 
 
 def _render_cart(
-    request: HttpRequest, *, notices: list[str] | None = None, status: int = 200, htmx: bool
+    request: HttpRequest,
+    *,
+    notices: list[str] | None = None,
+    status: int = 200,
+    htmx: bool,
+    coupon_line: CouponLine | None = None,
+    coupon_limit: str = "",
 ) -> HttpResponse:
-    """The drawer partial (htmx) or the full cart page, with the current cart."""
+    """The drawer partial (htmx) or the full cart page, with the current cart. The coupon comes
+    from the session; `coupon_line` replaces what the quote says (a code that failed the format),
+    `coupon_limit` is the rate-limit message shown inside the coupon block."""
     cart = current_cart(request)
     dropped = services.drop_unbuyable(cart) if cart is not None else []
     dropped += services.pop_merge_notices(request.session)
-    view = cart_view(cart)
+    view = cart_view(cart, **coupon_context.pricing_kwargs(request))
+    q = view.quote
     context: dict[str, Any] = {
         "view": view,
         "notices": _unique([*(notices or []), *dropped, *view.notices]),
         "in_drawer": htmx,
         "page_key": "cart",
+        "goods_total": q.subtotal - q.coupon_discount,  # what the free-shipping bar compares (K9)
+        "coupon_line": coupon_line or coupon_context.line_for(request, q),
+        "coupon_limit": coupon_limit,
     }
     template = "storefront/cart/drawer.html" if htmx else "storefront/cart/page.html"
     response = render(request, template, context, status=status)

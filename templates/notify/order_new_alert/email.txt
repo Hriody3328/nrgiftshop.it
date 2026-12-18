@@ -4,6 +4,7 @@ Cliente: {{ name }}
 Totale: € {{ total }}
 Opzione: {{ option }}
 Consegna: {{ delivery }}
-Articoli: {{ items }}{% if url %}
+Articoli: {{ items }}{% if coupon_code %}
+Codice sconto: {{ coupon_code }}{% if coupon_discount != "0.00" %} (-€{{ coupon_discount }}){% else %} (spedizione gratuita){% endif %}{% endif %}{% if url %}
 
 {{ url }}{% endif %}{% endautoescape %}{% endblock %}

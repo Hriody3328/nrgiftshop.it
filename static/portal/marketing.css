@@ -1,0 +1,108 @@
+/* Coupons screens (plan-011 C4). Mobile first: 360 px, one column, taps >= 44 px, inputs 16 px on
+   phones. From 1024 px the portal's compact text applies (13-13.5 px). No inline style anywhere. */
+.cp-page { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); max-width: 1100px; }
+.cp-page > * { min-width: 0; }
+
+/* list */
+.cp-search { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); margin: 0; }
+.cp-search .p-search { display: block; position: relative; min-width: 0; }
+.cp-search input[type=search] { width: 100%; min-height: 48px; padding: 0 14px 0 40px; font: inherit; font-size: 16px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); color: var(--ink); }
+html.js .cp-search-btn { display: none; }
+.cp-search-btn { min-height: 48px; }
+.cp-rows { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.cp-row { position: relative; margin: 0; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.cp-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "code state" "name name" "kind kind" "dates dates" "uses given"; gap: 4px 10px; align-items: center; padding: 12px 64px 12px 14px; min-height: 72px; color: inherit; text-decoration: none; }
+.cp-code { grid-area: code; font-weight: 700; letter-spacing: .02em; overflow-wrap: anywhere; }
+.cp-state { grid-area: state; justify-self: end; }
+.cp-name { grid-area: name; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.cp-kind { grid-area: kind; font-weight: 600; }
+.cp-dates { grid-area: dates; color: var(--muted); font-size: 14px; }
+.cp-uses { grid-area: uses; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cp-given { grid-area: given; justify-self: end; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cp-given small { display: block; color: var(--muted); font-size: 12px; }
+.cp-menu { position: absolute; top: 8px; right: 8px; }
+.cp-menu summary { list-style: none; }
+.cp-menu summary::-webkit-details-marker { display: none; }
+.cp-more { min-width: 44px; min-height: 44px; padding: 0 10px; }
+.cp-menu-body { position: absolute; top: 48px; right: 0; z-index: 30; display: grid; gap: 6px; min-width: 180px; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 28px -10px rgba(28, 27, 26, .35); }
+.cp-menu-body form { margin: 0; }
+.cp-menu-body .btn { width: 100%; min-height: 44px; justify-content: flex-start; }
+.cp-danger { color: var(--danger); }
+
+/* detail */
+.cp-dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 16px; margin: 0; }
+.cp-dl dt { color: var(--muted); font-size: 14px; margin-top: 8px; }
+.cp-dl dd { margin: 0; overflow-wrap: anywhere; }
+
+/* form */
+.cp-cols { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.cp-cols > * { min-width: 0; }
+.cp-form { gap: 14px; }
+.cp-side { order: -1; }
+.cp-preview { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.cp-preview > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; margin: 0; }
+.cp-sample input { max-width: 160px; }
+.cp-pv { display: grid; gap: 10px; }
+.cp-pv-sample { margin: 0; font-size: 14px; }
+.cp-pv-lang { border-top: 1px solid var(--line); padding-top: 8px; }
+.cp-pv-h { margin: 0 0 4px; font-size: 12px; letter-spacing: .08em; color: var(--muted); }
+.cp-pv-errors { margin: 0; padding-left: 18px; color: var(--danger); font-size: 14px; }
+.cp-locknote { margin: 0; }
+.cp-code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.cp-code-fld input { text-transform: uppercase; }
+.cp-gen { min-height: 48px; }
+.cp-radios { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 0 0 12px; padding: 0; min-width: 0; }
+.cp-radios legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.cp-card { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); font-weight: 500; }
+.cp-card input { width: 22px; height: 22px; accent-color: var(--red-t); flex-shrink: 0; }
+.cp-card:has(input:checked) { border-color: var(--red-t); background: var(--field, var(--card)); box-shadow: var(--ring, none); }
+.cp-card:has(input:disabled) { opacity: .6; }
+.cp-chiplist { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.cp-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 14px; max-width: 100%; }
+.cp-chip input { width: 20px; height: 20px; accent-color: var(--red-t); flex-shrink: 0; }
+.cp-chip span { overflow-wrap: anywhere; }
+.cp-chip:has(input:checked) { border-color: var(--red-t); font-weight: 600; }
+.cp-picks { display: grid; gap: 8px; }
+.cp-picks .p-search { display: block; position: relative; min-width: 0; }
+.cp-picks input[type=search] { width: 100%; min-height: 48px; padding: 0 14px 0 40px; font: inherit; font-size: 16px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); color: var(--ink); }
+.cp-form .fld textarea { min-height: 96px; }
+
+/* what shows depends on the choices above (no script): the radios and the checkbox are siblings
+   of the groups' ancestors, so :has() on the form is enough */
+.cp-form:not(:has(input[name=kind][value=percent]:checked)) .cp-max { display: none; }
+.cp-form:has(input[name=kind][value=free_shipping]:checked) .cp-needs-value,
+.cp-form:has(input[name=kind][value=free_shipping]:checked) .cp-needs-scope { display: none; }
+.cp-form:not(:has(input[name=kind][value=free_shipping]:checked)) .cp-free-note { display: none; }
+.cp-form:not(:has(input[name=personal]:checked)) .cp-recipients { display: none; }
+.cp-scope:has(input[name=applies_to][value=all]:checked) .cp-scope-cats,
+.cp-scope:has(input[name=applies_to][value=all]:checked) .cp-scope-prods,
+.cp-scope:has(input[name=applies_to][value=categories]:checked) .cp-scope-prods,
+.cp-scope:has(input[name=applies_to][value=products]:checked) .cp-scope-cats { display: none; }
+
+/* sorry coupon */
+.cp-sorry:not(:has(input[name=kind][value=percent]:checked, input[name=kind][value=amount]:checked)) .cp-sorry-value { display: none; }
+
+/* the shared coupon line, as the portal shows it (the storefront has its own styles) */
+.coupon-line { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.coupon-line p { margin: 0; }
+.coupon-line__row { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
+.coupon-line__text, .coupon-line__note { color: var(--muted); font-size: 13px; }
+.coupon-line--error { margin-top: 4px; }
+.coupon-line__msg { color: var(--danger); }
+.cp-counter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin: 0; }
+.cp-counter .btn { min-height: 48px; }
+
+@media (min-width: 768px) {
+  .cp-search { grid-template-columns: minmax(0, 1fr) auto; }
+  .cp-rows { gap: 8px; }
+  .cp-link { grid-template-columns: minmax(0, 1.2fr) 96px minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1.4fr) 110px 140px; grid-template-areas: "code state name kind dates uses given"; gap: 12px; padding: 10px 66px 10px 14px; min-height: 64px; }
+  .cp-state { justify-self: start; }
+  .cp-code { display: grid; gap: 4px; justify-items: start; }
+  .cp-dl { grid-template-columns: 220px minmax(0, 1fr); }
+  .cp-dl dt { margin-top: 0; }
+}
+@media (min-width: 1024px) {
+  .cp-cols { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
+  .cp-side { order: 0; position: sticky; top: calc(var(--top-h, 0px) + 16px); grid-column: 2; grid-row: 1; }
+  .cp-form { grid-column: 1; grid-row: 1; }
+}

@@ -45,6 +45,14 @@ class MethodChoices(forms.Form):
 class CounterSaleForm(MethodChoices):
     sale_key = forms.UUIDField()
     expected_total = forms.DecimalField(max_digits=12, decimal_places=2)
+    coupon_code = forms.CharField(max_length=40, required=False)  # the code the screen priced
+
+
+def posted_coupon(data: Any) -> str:
+    """The code to price: the box the person just typed in (`coupon`), else the one the ticket
+    carries (`coupon_code`, what the last quote used). Stripped, upper-case (K1) and cut to 40."""
+    raw = data["coupon"] if "coupon" in data else data.get("coupon_code", "")
+    return " ".join(str(raw).replace("\x00", " ").split()).upper()[:40]
 
 
 class CustomerPick(forms.Form):

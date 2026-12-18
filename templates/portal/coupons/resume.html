@@ -1,0 +1,20 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Resume coupon" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="o-page o-confirm">
+  <div class="o-confirm-card">
+    <h1 class="p-h1">{% translate "Resume coupon" %}</h1>
+    <p class="o-strong">{{ c.code }}</p>
+    <p class="o-small">{{ c.name }} · {{ kind_text }}</p>
+    <p>{% translate "Customers can use this code again from now on." %}</p>
+    {% if error %}<p class="o-error" role="alert">{{ error }}</p>{% endif %}
+    <form class="o-form" method="post" action="{{ action }}">{% csrf_token %}
+      <input type="hidden" name="issued" value="{{ issued }}">
+      <button class="btn btn-primary o-confirm-btn" type="submit">{% translate "Resume coupon" %}</button>
+      <a class="btn btn-line o-confirm-btn" href="{{ back_url }}">{% translate "Back to the coupons" %}</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -11,6 +11,7 @@ from django.conf import settings
 from django.http import HttpRequest
 
 from apps.catalogue.public_selectors import NavTerms, Term, nav_terms
+from apps.marketing.session import get_code
 from apps.orders import gate
 from apps.orders.cart.selectors import cart_count
 from apps.shop.models import ShopSettings
@@ -71,6 +72,12 @@ class StorefrontShell:
     def cart_count(self) -> int:
         """Units in the cart. No query for an anonymous visitor whose session has no cart."""
         return cart_count(self._request) if self._request is not None else 0
+
+    @property
+    def coupon_code(self) -> str:
+        """The code saved from a `?coupon=` link or typed in the cart ("" when none). Shown by
+        the banner only: no database check here, so the banner cannot reveal which codes exist."""
+        return get_code(self._request) if self._request is not None else ""
 
     @property
     def account_enabled(self) -> bool:

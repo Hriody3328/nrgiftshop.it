@@ -259,7 +259,7 @@ def _deliver_locked(order: Order, who: Actor) -> None:
     apply_transition(order, S.DELIVERED, who)
     stocks = stock_for(order)
     taken = reservations.consume(line_ids(order), stocks, user=who)
-    for provider in pricing_providers.DEFAULT_PROVIDERS:
+    for provider in pricing_providers.get_providers():
         provider.consume(order)
     record_costs(order, taken)
     log(who, "order.delivered", order, {})

@@ -7,9 +7,11 @@
   </li>
   {% endfor %}
 </ul>
+{% include "storefront/checkout/_coupon.html" %}
 <dl class="co-totals">
   <div><dt>{% translate "Subtotal" %}</dt><dd>{{ quote.subtotal|money }}</dd></div>
-  {% if quote.savings %}<div class="save"><dt>{% translate "You save" %}</dt><dd>{{ quote.savings|money }}</dd></div>{% endif %}
+  {% if quote.coupon_code %}<div class="save"><dt>{{ quote.coupon_code }}</dt><dd>{% if quote.coupon_shipping_waived %}{% translate "Free shipping" %}{% else %}-{{ quote.coupon_discount|money }}{% endif %}</dd></div>{% endif %}
+  {% if quote.total_savings %}<div class="save"><dt>{% translate "You save" %}</dt><dd>{{ quote.total_savings|money }}</dd></div>{% endif %}
   <div><dt>{% translate "Shipping" %}</dt><dd>{% if quote.shipping_error %}—{% elif quote.shipping_waived or not quote.shipping_fee %}{% translate "Free" %}{% else %}{{ quote.shipping_fee|money }}{% endif %}</dd></div>
   <div class="tot"><dt>{% translate "Total" %}</dt><dd>{{ quote.total|money }}</dd></div>
   {% if quote.deposit %}<div><dt>{% translate "Deposit to pay now" %}</dt><dd>{{ quote.deposit|money }}</dd></div>{% endif %}

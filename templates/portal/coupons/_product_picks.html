@@ -1,0 +1,14 @@
+{% load i18n %}{% comment %}
+Product picker of one group. Swapped as a whole (outerHTML) by the search box, which sends the
+checked products back, so a search never loses a choice. Context: `target` (include / exclude),
+`field` (the checkbox name), `chosen` (checked chips), `found` (up to 20 matches, unchecked).
+{% endcomment %}<div id="cp-picks-{{ target }}" class="cp-picks">
+  <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" form="cp-nobody" maxlength="100" placeholder="{% translate 'Search products' %}" aria-label="{% translate 'Search products' %}" autocomplete="off" enterkeyhint="search"
+    hx-get="{% url 'portal:coupon_products' %}?target={{ target }}" hx-trigger="input changed delay:350ms, search" hx-include="#cp-picks-{{ target }} input[name='{{ field }}']:checked" hx-sync="this:replace"
+    hx-target="#cp-picks-{{ target }}" hx-swap="outerHTML"></label>
+  <ul class="cp-chiplist">
+    {% for c in chosen %}<li><label class="cp-chip"><input type="checkbox" name="{{ field }}" value="{{ c.id }}" checked><span>{{ c.label }}</span></label></li>{% endfor %}
+    {% for c in found %}<li><label class="cp-chip cp-found"><input type="checkbox" name="{{ field }}" value="{{ c.id }}"><span>{{ c.label }}</span></label></li>{% endfor %}
+  </ul>
+  {% if not chosen and not found %}<p class="help">{% translate "Search a product by name." %}</p>{% endif %}
+</div>

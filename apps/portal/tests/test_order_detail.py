@@ -145,3 +145,31 @@ def test_owner_detail_does_not_call_owner_order_view(owner_client, costed, monke
 
     monkeypatch.setattr(owner_selectors, "owner_order_view", boom)
     assert owner_client.get(detail(costed)).status_code == 200
+
+
+# --- coupon code and the sorry-coupon link (plan-011 D8, D15) -------------------------------------
+def test_the_order_shows_its_coupon_code_and_free_shipping(staff_client):
+    discounted = make_order(
+        coupon_code="NATALE10",
+        coupon_discount=D("5.00"),
+        subtotal=D("50.00"),
+        shipping_fee=D("5.90"),
+    )
+    html = staff_client.get(detail(discounted)).content.decode()
+    assert "Coupon NATALE10" in html and "-€5.00" in html
+    free = make_order(coupon_code="SPEDIZIONE", coupon_discount=D("0.00"), shipping_fee=D("0.00"))
+    html = staff_client.get(detail(free)).content.decode()
+    assert "SPEDIZIONE · Free shipping" in html
+    plain = make_order()
+    assert (
+        "Coupon" not in staff_client.get(detail(plain)).content.decode().split('class="o-sum"')[1]
+    )
+
+
+def test_sorry_coupon_link_is_owner_only_and_needs_a_customer(owner_client, staff_client):
+    order = make_order()
+    link = f'href="/portal/coupons/sorry/{order.number}/"'
+    assert link in owner_client.get(detail(order)).content.decode()
+    assert link not in staff_client.get(detail(order)).content.decode()
+    counter = make_order(channel="store", email="", status="delivered", delivery_method=None)
+    assert "/portal/coupons/sorry/" not in owner_client.get(detail(counter)).content.decode()

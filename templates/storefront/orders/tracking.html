@@ -40,6 +40,9 @@
       {% endfor %}
     </ul>
     <dl class="co-totals">
+      <div><dt>{% translate "Subtotal" %}</dt><dd>{{ view.subtotal|money }}</dd></div>
+      {% if view.coupon_code %}<div class="save"><dt>{% blocktranslate with code=view.coupon_code %}Coupon {{ code }}{% endblocktranslate %}</dt><dd>{% if view.coupon_discount %}-{{ view.coupon_discount|money }}{% else %}{% translate "Free shipping" %}{% endif %}</dd></div>{% endif %}
+      <div><dt>{% translate "Shipping" %}</dt><dd>{{ view.shipping_fee|money }}</dd></div>
       <div class="tot"><dt>{% translate "Total" %}</dt><dd>{{ view.ledger.total|money }}</dd></div>
     </dl>
     <p class="co-paid">{% blocktranslate with paid=view.ledger.paid|money due=view.ledger.balance|money %}Paid {{ paid }} · To pay {{ due }}{% endblocktranslate %}</p>
