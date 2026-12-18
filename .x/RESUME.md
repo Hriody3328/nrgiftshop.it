@@ -1,8 +1,8 @@
 # Resume
-_Last updated: 2026-12-18. plan-011 Coupons is BUILT, reviewed (reviewer + security-auditor, fix round 1) and verified. **Not committed** (the user has not asked yet). The dev DB `nrgift_dev` is not migrated to orders 0008 / marketing 0001; the VPS still runs 0ea8833._
+_Last updated: 2026-12-18. plan-011 Coupons is built, reviewed, verified, **committed 93c274f + pushed**, the dev DB is migrated (orders 0008, marketing 0001) and the VPS preview runs 93c274f._
 
 ## Current goal
-plan-011 Coupons (docs/plan-011/plan.md: v1.1 + "Build notes v1.2" + change log 2026-12-18). Built; next is commit + push, dev DB migrate, VPS deploy — each only when the user says so.
+plan-011 Coupons (docs/plan-011/plan.md: v1.1 + "Build notes v1.2" + change log 2026-12-18). Built and shipped. What remains is owner-side (keys) and the follow-ups; next plan is plan-009 or plan-010.
 
 ## Where it stopped (2026-12-18)
 - **Owner answers:** Q1–Q7 recommended defaults; drift-check questions Q-A = yes (counter code field), Q-B = yes (only an HMAC email hash on uses after erasure + a privacy-notice sentence).
@@ -17,14 +17,13 @@ plan-011 Coupons (docs/plan-011/plan.md: v1.1 + "Build notes v1.2" + change log 
 - **Follow-ups:** `.x/.ai-suggest-me/plan-011-followups.md`.
 
 ## Next steps
-1. **Commit + push** plan-011, when the user asks. Suggested message: "feat: plan-011 Coupons (marketing app, cart/checkout/link codes, portal coupons, sorry coupon)". Never `git add` `docs/user pass.txt`.
-2. **Dev DB:** back up (`PYTHONPATH=. .venv/Scripts/python .x/.tmp/backup_dev_db.py <file>`), then `manage.py migrate` (orders 0008, marketing 0001) — ask first.
-3. **VPS:** `ssh -i ~/.ssh/nrgiftshop_vps -o IdentitiesOnly=yes deploy@173.249.14.4 /srv/apps/nrgift/deploy/update.sh` — only when the user asks. `IP_HASH_SALT` must be set there (prod already requires it).
-4. **Owner:** Sendcloud keys → M2; `.env.example` keys (the only failing unit test); Google OAuth keys; PayPal keys; SMTP; replace the weak VPS admin password before go-live.
-5. **Next plan:** plan-009 Content & live preview or plan-010 Offers (ROADMAP M4).
+1. **Owner:** Sendcloud keys → M2; `.env.example` keys (the only failing unit test); Google OAuth keys; PayPal keys; SMTP; replace the weak VPS admin password before go-live.
+2. **Next plan:** plan-009 Content & live preview or plan-010 Offers (ROADMAP M4), once the user picks one.
+3. **Follow-ups waiting:** `.x/.ai-suggest-me/plan-011-followups.md` (checkout box closes on re-quote, email amount format, account-recipient guest redemption).
+4. **VPS updates later:** `ssh -i ~/.ssh/nrgiftshop_vps -o IdentitiesOnly=yes deploy@173.249.14.4 /srv/apps/nrgift/deploy/update.sh` (only when the user asks).
 
 ## Open questions for the user
-- Commit + push plan-011? Migrate the dev DB? Deploy to the VPS?
+- Which plan next: plan-009 Content & live preview or plan-010 Offers?
 - Older ones still open: shop settings / team page form-age gap; the `late` refund decision; plan-007 Verified / erasure questions; Italian wording.
 
 ## How to verify (last real results, 2026-12-18, this PC: no `uv`, use `.venv/Scripts/...`)
@@ -35,6 +34,7 @@ plan-011 Coupons (docs/plan-011/plan.md: v1.1 + "Build notes v1.2" + change log 
   - Regression `test_cart_ui test_checkout_ui test_orders_ui test_paypal_ui test_mobile_layout test_customers_activity_ui -m mobile` → **129 passed, 5 skipped** (skip reasons not checked).
   - Browser check: Apply works with an invalid CAP in the form (`.x/.tmp/p11_dbg_novalidate.py`).
 - **Lighthouse mobile** (3 runs each): `/it/cassa/` perf 95–99, a11y 99; `/portal/coupons/` perf 95–96, a11y 100. JSON `.x/.tmp/lh/p11_*.json`.
+- **Shipped (2026-12-18):** dev DB backed up to `.x/.tmp/db_backups/nrgift_dev_before_coupons_2026-12-18.dump`, then `migrate` (orders 0008, marketing 0001), `migrate --check` clean. VPS `update.sh` 0ea8833 → 93c274f: both migrations applied, `manage.py check` clean, no errors in the web / tick / watchdog logs; `/it/?coupon=test10` → 302 to `/it/`; `/portal/coupons/` → login redirect. On the VPS the cart and checkout are OFF by design (`STOREFRONT_CART_ENABLED` / `ORDERS_CHECKOUT_OPEN` False in prod until go-live), so the client sees coupons in the portal only.
 - **Not tested:** real PayPal / Sendcloud / Google keys; Telegram channel of the sorry coupon.
 
 # History (older sessions)
