@@ -8,7 +8,8 @@
 - [x] Menu groups not opening after a boosted change (owner report): stale cached sidebar.js; static JS/CSS URLs now carry ?v=<digest> (config.storage.VersionedStaticFilesStorage), DEBUG asset_version follows mtimes (2026-12-20)
 - [x] Purchases list redesigned like the stock list: filter cards All/Mine/This month/Voided + owner month-spend card, table with header, date badge, phone cards (2026-12-20)
 - [x] plan-018 Purchase payments: number ACQ-YYYY-NNNNNN, payment type / amount / due, colours, later payments, payment void; reviewed + 1 fix round; verified (2026-12-20)
-- [ ] Commit + push + deploy the 2026-12-19/20 work (login page, stock header, SPA navigation, static versions, purchases list, plan-018 payments + migration stock 0006) when the user says yes
+- [x] Commit + push the 2026-12-19/20 work (login page, stock header, SPA navigation, static versions, purchases list, plan-018 payments + migration stock 0006, purchase form / page redesign, selling price, toasts): ae2c94b, pushed 2026-12-21
+- [ ] Deploy ae2c94b to the VPS (needs `migrate` stock 0006; back up the VPS DB first) when the user says yes
 - [ ] plan-018 owner items: R13 "nothing paid yet" switch for old (untracked) purchases? supplier credits lowering the due?
 - [~] Storefront SPA (D0011 phase 2): ON HOLD, owner 2026-12-20 "storefront jevabe ache thakok"; only if asked again
 - [x] plan-008 Build B part 1: B3 Customers + B4 Activity log (2026-12-17, office PC)
