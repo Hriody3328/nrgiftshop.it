@@ -1,0 +1,36 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "Add payment" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+{% comment %}plan-018: a later payment to the supplier. Reached only inside the edit window (the owner, or
+the author for 24 h), who may see the amounts (D3). The amount starts at what is due.{% endcomment %}
+<div class="p-confirm s-paypage">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% translate "Add payment" %}</h1></div>
+  </header>
+  <p class="s-paywho"><span class="s-pno">{{ p.number }}</span> · {{ p.supplier_name|default:_("No supplier") }} · {{ p.date|date:"d/m/Y" }}</p>
+  <dl class="s-paysum">
+    <div><dt>{% translate "Total" %}</dt><dd>{{ pay.payable|money }}</dd></div>
+    <div><dt>{% translate "Paid" %}</dt><dd>{{ pay.paid|money }}</dd></div>
+    <div class="s-paysum-key{% if pay.due %} is-due{% else %} is-paid{% endif %}"><dt>{% translate "Due" %}</dt><dd>{{ pay.due|money }}</dd></div>
+  </dl>
+  {% if error_lines or form.non_field_errors %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  <form method="post" action="{{ action }}" class="p-form s-payform" novalidate>
+    {% csrf_token %}
+    {{ form.entry_key }}
+    {% for e in form.entry_key.errors %}<p class="err">{{ e }}</p>{% endfor %}
+    <div class="s-pay-row">
+      {% include "portal/products/_field.html" with field=form.amount %}
+      {% include "portal/products/_field.html" with field=form.pay_method %}
+    </div>
+    {% include "portal/products/_field.html" with field=form.paid_on %}
+    {% include "portal/products/_field.html" with field=form.reference %}
+    <div class="p-actions">
+      <button type="submit" class="btn btn-primary">{% translate "Save payment" %}</button>
+      <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -74,3 +74,35 @@ def stock_state(available: int, threshold: int, ever_stocked: bool) -> StockStat
     if available <= threshold:
         return "low"
     return "ok"
+
+
+# ---- supplier payments (plan-018) ------------------------------------------------------------
+
+_ZERO = Decimal("0.00")
+
+
+def payable(bill_total: Decimal | None, lines_total: Decimal) -> Decimal:
+    """What the supplier is paid: the bill total when one is set, else the live lines total."""
+    return lines_total if bill_total is None else bill_total
+
+
+def pay_state(payable_amount: Decimal, paid: Decimal, *, tracked: bool) -> str:
+    """The stored state: `untracked` before the first payment row of an old purchase, `paid` when
+    the payments cover the amount to pay (an overpayment included), `partial`, else `unpaid`."""
+    if not tracked:
+        return "untracked"
+    if paid >= payable_amount:
+        return "paid"
+    if paid > 0:
+        return "partial"
+    return "unpaid"
+
+
+def due(payable_amount: Decimal, paid: Decimal) -> Decimal:
+    """What is still to pay, never below zero."""
+    return max(payable_amount - paid, _ZERO)
+
+
+def overpaid(payable_amount: Decimal, paid: Decimal) -> Decimal:
+    """What was paid above the amount to pay (an edit lowered the total), never below zero."""
+    return max(paid - payable_amount, _ZERO)

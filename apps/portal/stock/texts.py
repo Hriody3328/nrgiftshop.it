@@ -5,7 +5,8 @@ from typing import Any
 
 from django.utils.translation import gettext, gettext_lazy, gettext_noop
 
-from apps.stock.models import MovementKind
+from apps.core.templatetags.shop_format import money
+from apps.stock.models import MovementKind, SupplierPayMethod
 
 # Msgids emitted by the stock services (listed so makemessages / the .po script find them).
 STATIC = (
@@ -46,6 +47,18 @@ STATIC = (
     gettext_noop("Use at most 500 characters."),
     gettext_noop("Use at most 60 characters on one line."),
     gettext_noop("Write a reason of 3 to 300 characters."),
+    # plan-018: supplier payments
+    gettext_noop("A person must record a payment."),
+    gettext_noop("A person must void a payment."),
+    gettext_noop("Choose a payment type."),
+    gettext_noop("Enter an amount above zero."),
+    gettext_noop("Nothing is due on this purchase."),
+    gettext_noop("Set the bill total first: the rates of this purchase exclude IVA."),
+    gettext_noop("This is more than the amount to pay."),
+    gettext_noop("This is more than what is due."),
+    gettext_noop("This purchase has too many payments."),
+    gettext_noop("Type the bill total: the rates of this purchase exclude IVA."),
+    gettext_noop("Use at most 80 characters on one line."),
     gettext_noop("You can only change your own purchases."),
     gettext_noop("Write a note of 3 to 300 characters."),
     gettext_noop("Enter the unit cost."),
@@ -116,19 +129,49 @@ _FIELD_LABELS = {
     "date": gettext_lazy("date"),
     "invoice_ref": gettext_lazy("invoice no."),
     "note": gettext_lazy("note"),
+    "bill_total": gettext_lazy("bill total"),
 }
+
+
+def method_label(method: str | None) -> str:
+    """The words for a supplier payment type ("" for an unknown one)."""
+    try:
+        return str(SupplierPayMethod(method).label)
+    except ValueError:
+        return ""
+
+
+def _paid_line(data: dict[str, Any]) -> str:
+    return gettext("Paid %(amount)s (%(method)s)") % {
+        "amount": money(data.get("amount")),
+        "method": method_label(data.get("method")),
+    }
 
 
 def history_lines(action: str, data: dict[str, Any] | None) -> list[str]:
     """Human lines for one log row of a purchase (owner pages only)."""
     data = data or {}
     if action == "stock.purchase_created":
-        return [gettext("Created with %(n)d lines") % {"n": len(data.get("lines", []))}]
+        lines = [gettext("Created with %(n)d lines") % {"n": len(data.get("lines", []))}]
+        paid = data.get("payment")
+        if paid:
+            lines.append(_paid_line(paid))
+        return lines
     if action == "stock.purchase_voided":
-        return [
+        lines = [
             gettext("Voided: %(n)d lines, %(q)d pcs")
             % {"n": data.get("lines", 0), "q": data.get("qty", 0)}
         ]
+        if data.get("payments"):
+            lines.append(
+                gettext("Payments voided: %(n)d (%(amount)s)")
+                % {"n": data["payments"], "amount": money(data.get("paid"))}
+            )
+        return lines
+    if action == "stock.purchase_payment_added":
+        return [_paid_line(data)]
+    if action == "stock.purchase_payment_voided":
+        return [gettext("Payment voided: %(amount)s") % {"amount": money(data.get("amount"))}]
     if action == "stock.purchase_updated":
         lines: list[str] = []
         names = [str(_FIELD_LABELS.get(f, f)) for f in data.get("changes", {})]

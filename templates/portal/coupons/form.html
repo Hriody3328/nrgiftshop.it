@@ -17,7 +17,7 @@
         <summary class="p-h2">{% translate "Preview" %}</summary>
         <div class="fld cp-sample"><label for="cp-sample">{% translate "Sample cart total (€)" %}</label>
           <input type="text" id="cp-sample" name="sample_subtotal" value="{{ sample|floatformat:'2u' }}" inputmode="decimal" autocomplete="off" maxlength="12"></div>
-        <div id="cp-preview" class="cp-pv" aria-live="polite" hx-post="{% url 'portal:coupon_preview' %}" hx-trigger="input from:.cp-cols delay:400ms, change from:.cp-cols delay:400ms" hx-include="#coupon-form, #cp-sample" hx-swap="innerHTML" hx-sync="this:replace">
+        <div id="cp-preview" class="cp-pv" hx-disinherit="*" aria-live="polite" hx-post="{% url 'portal:coupon_preview' %}" hx-trigger="input from:.cp-cols delay:400ms, change from:.cp-cols delay:400ms" hx-include="#coupon-form, #cp-sample" hx-swap="innerHTML" hx-sync="this:replace">
           {% include "portal/coupons/_preview.html" %}
         </div>
       </details>

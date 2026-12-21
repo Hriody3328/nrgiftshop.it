@@ -2,7 +2,7 @@
 Numbered pager under a stock / purchases / suppliers list. Context: `pager` (see stock/pager.py).
 The rows-per-page menu (only when pager.key is set) posts to stock_per_page_pref and returns to page 1.
 Plain links, so it works without JS; the current page is not a link.
-{% endcomment %}{% if pager.total %}<nav class="p-pager" aria-label="{% translate 'Pages' %}"{% if pager.key %} hx-boost="true"{% endif %}>
+{% endcomment %}{% if pager.total %}<nav class="p-pager" aria-label="{% translate 'Pages' %}"{% if pager.key %} hx-boost="true" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results"{% endif %}>
   <div class="p-pager-left">
     {% if pager.key %}<form class="p-perpage" method="post" action="{% url 'portal:stock_per_page_pref' %}" hx-push-url="{{ pager.next_url }}">
       {% csrf_token %}

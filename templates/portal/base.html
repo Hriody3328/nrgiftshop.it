@@ -1,4 +1,4 @@
-{% load static i18n portal_tags %}{% get_current_language as LANGUAGE_CODE %}{% portal_nav as nav %}<!DOCTYPE html>
+{% load static i18n portal_tags core_tags %}{% get_current_language as LANGUAGE_CODE %}{% portal_nav as nav %}<!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}" translate="no">
 <head>
   <meta charset="utf-8">
@@ -7,7 +7,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"attributesToSettle":["class","width","height"],"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true,"historyCacheSize":0,"scrollIntoViewOnBoost":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"409|422","swap":true,"error":false},{"code":"[45]..","swap":false,"error":true},{"code":"...","swap":true}]}'>
+  <meta name="referrer" content="same-origin">
+  <meta name="asset-version" content="{% asset_version %}">
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"attributesToSettle":["class","width","height"],"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true,"historyCacheSize":0,"scrollIntoViewOnBoost":false,"historyRestoreAsHxRequest":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"409|422","swap":true,"error":false},{"code":"[45]..","swap":false,"error":true},{"code":"...","swap":true}]}'>
   <title>{% block title %}{% endblock %} · NR Gift Shop</title>
   <link rel="icon" href="{% static 'storefront/img/logo-120.webp' %}">
   <link rel="preload" href="{% static 'storefront/fonts/inter-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
@@ -15,31 +17,59 @@
   <link rel="stylesheet" href="{% static 'storefront/css/cards.css' %}">
   <script src="{% static 'portal/theme.js' %}"></script>
   <link rel="stylesheet" href="{% static 'portal/portal.css' %}">
+  <link rel="stylesheet" href="{% static 'shared/nav.css' %}">
   {% block extra_head %}{% endblock %}
+  {# Pages change without a browser reload (D0011): every page script is loaded here, once, and sets itself up on htmx:load. Never put a script tag in a page block. #}
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+  <script src="{% static 'shared/nav.js' %}" defer></script>
   <script src="{% static 'portal/htmx-setup.js' %}" defer></script>
   <script src="{% static 'portal/portal.js' %}" defer></script>
   <script src="{% static 'portal/catalogue.js' %}" defer></script>
   <script src="{% static 'portal/combo.js' %}" defer></script>
+  <script src="{% static 'portal/stock.js' %}" defer></script>
+  <script src="{% static 'portal/js/print.js' %}" defer></script>
 </head>
-<body class="portal{% if nav.show %} has-nav{% endif %}" data-label-show="{% translate 'Show password' %}" data-label-hide="{% translate 'Hide password' %}" data-label-no-match="{% translate 'No match' %}">
+{# hx-boost: links and forms inside the portal load the next page without a browser reload (D0011); data-shell tells nav.js which pages can be swapped in (another shell = a normal page load). #}
+<body class="portal{% if nav.show %} has-nav{% endif %}"{% if nav.show %}{% block shell %} hx-boost="true" data-shell="portal"{% endblock shell %}{% else %} data-shell="portal-auth"{% endif %} data-nav-error="{% translate 'The server answered with an error ({status}). The action may or may not have been saved: reload the page and check before you try again.' %}" data-nav-offline="{% translate 'Connection lost. The action may have been saved: reload the page and check before you try again.' %}" data-nav-reload="{% translate 'Reload page' %}" data-label-show="{% translate 'Show password' %}" data-label-hide="{% translate 'Hide password' %}" data-label-no-match="{% translate 'No match' %}">
   {% if nav.show %}
     {% include "portal/partials/sidebar.html" %}
   {% endif %}
-  <main id="main" class="{% if nav.show %}p-main{% else %}auth{% endif %}">
+  <main id="main" tabindex="-1" class="{% if nav.show %}p-main{% else %}auth{% endif %}">
+    {% if not nav.show %}
+    {# Brand panel beside the form from 1024 px; hidden on phones and tablets (the card carries the brand there). #}
+    <aside class="auth-art">
+      <a class="auth-art-brand" href="/"><img src="{% static 'storefront/img/logo-120.webp' %}" alt="" width="64" height="64"><span>NR Gift Shop</span></a>
+      <div class="auth-art-copy">
+        <p class="auth-art-kicker">{% translate "Shop portal" %}</p>
+        <p class="auth-art-title">{% translate "Orders, products and customers in one place." %}</p>
+      </div>
+    </aside>
+    {# Right column: from 1024 px a frosted card over soft brand light, with a small footer; below that just the form. #}
+    <div class="auth-side">
+    {% endif %}
     <div class="{% if nav.show %}p-page{% else %}auth-card{% endif %}">
       {% if not nav.show %}
       <a class="auth-brand" href="/"><img src="{% static 'storefront/img/logo-120.webp' %}" alt="" width="56" height="56"><span>NR Gift Shop</span></a>
       {% endif %}
-      {% if messages %}
+      {% if messages and not nav.show %}
       <ul class="p-messages" role="status">
         {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
       </ul>
       {% endif %}
       {% block content %}{% endblock %}
     </div>
+    {% if not nav.show %}
+    <p class="auth-foot">© {% now "Y" %} NR Gift Shop</p>
+    </div>
+    {% endif %}
   </main>
   {% if nav.show %}{% include "portal/partials/bottom_bar.html" %}{% endif %}
+  {% if nav.show and messages %}
+  {# After a save the messages show as toasts at the bottom right (above the bottom bar on phones), not on top of the page (owner 2026-12-20). portal.js closes them after a few seconds; errors stay until closed. #}
+  <ul class="p-messages p-toasts" role="status" aria-live="polite">
+    {% for message in messages %}<li class="p-toast {{ message.tags }}" data-toast><span class="p-toast-ico">{% if "error" in message.tags or "warning" in message.tags %}{% include "portal/partials/icon.html" with name="alert" %}{% else %}{% include "portal/partials/icon.html" with name="check" %}{% endif %}</span><span class="p-toast-text">{{ message }}</span><button type="button" class="p-toast-x" data-toast-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button></li>{% endfor %}
+  </ul>
+  {% endif %}
   {% block extra_body %}{% endblock %}
 </body>
 </html>

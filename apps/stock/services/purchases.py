@@ -38,9 +38,28 @@ from ..models import (
     Supplier,
     VariantStock,
 )
-from ._common import SYSTEM, Actor, check_qty, check_unit_cost, fresh_actor, log, require_actor
+from ._common import (
+    SYSTEM,
+    Actor,
+    check_credit,
+    check_qty,
+    check_unit_cost,
+    fresh_actor,
+    log,
+    require_actor,
+)
 from .locks import lock_stock
 from .movements import record
+from .pay_state import (
+    PaymentInput,
+    check_method,
+    check_payable,
+    check_payment_amount,
+    clean_reference,
+    insert_payment,
+    refresh_pay_state,
+    void_live_payments,
+)
 
 _BOOKING_KINDS = (MovementKind.PURCHASE_IN, MovementKind.PURCHASE_FIX)
 
@@ -285,6 +304,59 @@ def add_lot(
     return lot
 
 
+_BILL_NEEDED = gettext_noop("Type the bill total: the rates of this purchase exclude IVA.")
+
+
+@dataclass(frozen=True)
+class _EntryPayment:
+    method: str
+    amount: Decimal  # 0 = nothing to record (a free purchase paid "in full")
+    reference: str
+
+
+def _clean_payment(
+    lines: Sequence[LineInput], bill_total: Decimal | None, payment: PaymentInput | None
+) -> _EntryPayment | None:
+    """The bill total and the entry payment, checked against the posted lines before any lock."""
+    if bill_total is not None:
+        check_credit(bill_total, "bill_total")
+    lines_total = sum((i.qty * i.unit_cost for i in lines), Decimal("0.00"))
+    payable = check_payable(
+        lines_total if bill_total is None else bill_total,
+        "bill_total" if bill_total is not None else "lines",
+    )
+    if payment is None:
+        return None
+    method = check_method(payment.method)
+    reference = clean_reference(payment.reference)
+    if payment.amount is None:
+        return _EntryPayment(method, payable, reference)
+    amount = check_payment_amount(payment.amount, "pay_amount")
+    if amount > payable:
+        raise ValidationFailed(
+            errors={"pay_amount": [gettext_noop("This is more than the amount to pay.")]}
+        )
+    return _EntryPayment(method, amount, reference)
+
+
+def _pay_on_entry(
+    purchase: Purchase, pay: _EntryPayment | None, who: Actor
+) -> dict[str, str] | None:
+    """The payment made with the purchase, dated the purchase date. Returns the log part."""
+    if pay is None or pay.amount <= 0:
+        return None
+    insert_payment(
+        purchase,
+        who=who,
+        entry_key=uuid4(),
+        paid_on=purchase.date,
+        method=pay.method,
+        amount=pay.amount,
+        reference=pay.reference,
+    )
+    return {"method": pay.method, "amount": str(pay.amount)}
+
+
 def receive_purchase(
     *,
     actor: Actor | None,
@@ -295,11 +367,18 @@ def receive_purchase(
     note: str = "",
     lines: Sequence[LineInput],
     expected_rates_include_vat: bool | None = None,
+    bill_total: Decimal | None = None,
+    payment: PaymentInput | None = None,
 ) -> tuple[Purchase, bool]:
     """Book a purchase: (purchase, created). The same `entry_key` from the same user returns the
     first purchase with created=False; another user's key raises DuplicateEntryError. The IVA
     mode is copied from ShopSettings; `expected_rates_include_vat` (the chip the user saw) that
-    differs raises StaleEditError (L2)."""
+    differs raises StaleEditError (L2).
+
+    plan-018: `bill_total` is what the supplier is paid when it differs from the lines (required
+    when the rates exclude IVA). `payment` is what was paid with the purchase (None = not paid
+    yet; `amount=None` = the whole amount to pay). Money is checked before any lock, so a refused
+    payment burns no purchase number."""
     require_actor(actor)
     if actor is None:
         raise PermissionDeniedError(gettext_noop("A staff or owner actor is required."))
@@ -310,6 +389,10 @@ def receive_purchase(
     ref, text = clean_text(invoice_ref, note)
     check_date(date)
     clean = _clean_lines(lines)
+    if expected_rates_include_vat is False and bill_total is None:
+        # first, before the payment amount is compared with a lines total typed without IVA
+        raise ValidationFailed(errors={"bill_total": [_BILL_NEEDED]})
+    pay = _clean_payment(clean, bill_total, payment)
     with transaction.atomic():
         lock_stock(item.variant_id for item in clean)
         who = fresh_actor(actor)
@@ -319,6 +402,8 @@ def receive_purchase(
         if expected_rates_include_vat is not None and expected_rates_include_vat != include_vat:
             raise StaleEditError(gettext_noop("The IVA setting changed. Check the rates."))
         check_supplier(supplier_id)
+        if not include_vat and bill_total is None:
+            raise ValidationFailed(errors={"bill_total": [_BILL_NEEDED]})
         purchase = _insert_header(
             who,
             entry_key,
@@ -327,6 +412,7 @@ def receive_purchase(
             invoice_ref=ref,
             note=text,
             rates_include_vat=include_vat,
+            bill_total=bill_total,
         )
         if purchase is None:
             found = _replay(entry_key, who)
@@ -334,6 +420,8 @@ def receive_purchase(
                 raise RuntimeError("entry_key conflict without a row")
             return found, False
         _write_lines(purchase, clean, who)
+        paid = _pay_on_entry(purchase, pay, who)
+        refresh_pay_state(purchase)
         skus = dict(
             Variant.objects.filter(pk__in=[i.variant_id for i in clean]).values_list("pk", "sku")
         )
@@ -346,6 +434,8 @@ def receive_purchase(
                 "supplier_id": supplier_id,
                 "date": date.isoformat(),
                 "rates_include_vat": include_vat,
+                "bill_total": None if bill_total is None else str(bill_total),
+                "payment": paid,
                 "lines": [
                     {
                         "variant_id": i.variant_id,
@@ -363,7 +453,7 @@ def receive_purchase(
 # ---- void ---------------------------------------------------------------------------------------
 
 
-def _clean_reason(reason: str) -> str:
+def clean_reason(reason: str) -> str:
     text = (reason or "").strip()
     if not 3 <= len(text) <= 300:
         raise ValidationFailed(
@@ -378,7 +468,7 @@ def void_purchase(
     """Cancel a whole purchase: only while no lot is used and its units are free (not reserved).
     Lines and lots are voided softly; the stock goes back through `purchase_fix` movements."""
     require_actor(actor)
-    text = _clean_reason(reason)
+    text = clean_reason(reason)
     with transaction.atomic():
         purchase = Purchase.objects.select_for_update(of=("self",)).get(pk=purchase_id)
         who = fresh_actor(actor)
@@ -396,6 +486,8 @@ def void_purchase(
         check_available(state.stocks, decreases)
         now, batch = timezone.now(), uuid4()
         total = sum(void_line(ln, lot, batch=batch, who=who, now=now) for ln, lot in state.rows)
+        # plan-018: its payments go with it; the payment state stays as it was (frozen).
+        payments, paid = void_live_payments(purchase, who=who, now=now, reason=text)
         purchase.voided_at, purchase.voided_by, purchase.void_reason = now, who, text
         purchase.save(update_fields=["voided_at", "voided_by", "void_reason", "updated_at"])
         log(
@@ -403,6 +495,6 @@ def void_purchase(
             "stock.purchase_voided",
             object_type="stock.purchase",
             object_id=purchase.pk,
-            data={"lines": len(state.rows), "qty": total},
+            data={"lines": len(state.rows), "qty": total, "payments": payments, "paid": str(paid)},
         )
     return purchase

@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page
+from spa import page_change
 from test_mobile_layout import CHECK_JS, WIDTHS, _login_as_owner, _watch_console, limits
 
 pytestmark = pytest.mark.mobile
@@ -74,14 +75,14 @@ def _reauth_if_asked(page: Page, password: str) -> None:
     page.wait_for_load_state("networkidle")
     if "/accounts/reauthenticate" in page.url:
         page.fill("input[name='password']", password)
-        with page.expect_navigation():
+        with page_change(page):
             page.locator("form:has(input[name='password']) button[type='submit']").first.click()
         page.wait_for_load_state("networkidle")
 
 
 def _save(page: Page, password: str) -> None:
     """Tap Save; if the money screen asks for the password first, enter it (POST is replayed)."""
-    with page.expect_navigation():
+    with page_change(page):
         _tap_save(page)
     _reauth_if_asked(page, password)
 
@@ -210,7 +211,7 @@ def test_double_tap_on_save_does_not_conflict(owner, e2e_base_url: str, owner_cr
     try:
         page.goto(f"{e2e_base_url}{PAYMENTS}", wait_until="networkidle")
         page.fill("#id_deposit_pct", "33")
-        with page.expect_navigation():
+        with page_change(page):
             page.locator(SAVE).dblclick()
         _reauth_if_asked(page, password)
         body = page.locator("body").inner_text()

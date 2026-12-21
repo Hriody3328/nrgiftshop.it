@@ -98,7 +98,40 @@ def test_chips_filter_low_out_never(owner, owner_client, make_product, receive):
     assert names("never") == ["Delta"]
     assert names("") == ["Alfa", "Beta", "Delta", "Gamma"]
     html = owner_client.get(LIST, {"show": "low"}).content.decode()
-    assert 'class="on" aria-current="true">Low<' in html
+    assert re.search(r'class="s-stat is-low on"[^>]*aria-current="true"', html)
+    assert len(re.findall(r'class="s-stat [^"]*"[^>]*aria-current="true"', html)) == 1
+
+
+def _stat_cards(html: str) -> dict[str, str]:
+    """key -> count shown on each filter card (a link) above the stock list."""
+    cards = re.findall(r'<a class="s-stat is-([a-z_]+)[^"]*".*?class="s-stat-n">(\d+)<', html, re.S)
+    return dict(cards)
+
+
+def test_status_cards_show_counts_for_the_current_search(
+    owner, owner_client, staff_client, make_product, receive
+):
+    a, b, c, d = (make_product(n).variants.get() for n in ("Alfa", "Beta", "Gamma", "Delta"))
+    live(a, b, c, d)
+    receive(owner, (a, 10, "1.00"), (b, 2, "1.00"), (c, 1, "1.00"))
+    Variant.objects.filter(pk=b.pk).update(low_stock_threshold=3)
+    hold_stock(c, 1)
+
+    html = owner_client.get(LIST).content.decode()
+    assert "{#" not in html and "#}" not in html  # no template comment leaks onto the page
+    assert _stat_cards(html) == {"all": "4", "low": "1", "out": "1", "never": "1", "rate_up": "0"}
+    # the owner's stock value is the first box, in place of the old big summary
+    assert 'class="s-stat is-value"' in html and "stock value at cost" in html
+    assert "s-summary" not in html
+    assert 'href="/portal/stock/?show=low"' in html  # a tap on a card filters the list
+    # the cards count inside the search, whatever card is open
+    html = owner_client.get(LIST, {"q": "alfa", "show": "never"}).content.decode()
+    assert _stat_cards(html) == {"all": "1", "low": "0", "out": "0", "never": "0", "rate_up": "0"}
+    assert re.search(r'class="s-stat is-never on is-zero"[^>]*aria-current="true"', html)
+    # staff: the same cards without the owner-only Rate up
+    theirs = staff_client.get(LIST).content.decode()
+    assert _stat_cards(theirs) == {"all": "4", "low": "1", "out": "1", "never": "1"}
+    assert "rate_up" not in theirs
 
 
 def test_search_by_name_and_sku_and_empty_states(owner_client, variant, make_product):

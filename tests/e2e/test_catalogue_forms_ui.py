@@ -18,6 +18,7 @@ from collections.abc import Iterator
 import pytest
 from PIL import Image
 from playwright.sync_api import Browser, BrowserContext, Page
+from spa import page_change
 from test_mobile_layout import _login_as_owner, _watch_console
 
 pytestmark = pytest.mark.mobile
@@ -64,6 +65,13 @@ def open_add_option(page: Page) -> None:
         details.locator("summary").click()
 
 
+def add_option(page: Page) -> None:
+    """Send the 'Add an option' form and wait for its answer (an htmx fragment, not a page)."""
+    button = page.get_by_role("button", name=re.compile("Add option|Aggiungi opzione"))
+    with page.expect_response(lambda r: "/options/" in r.url and r.request.method == "POST"):
+        button.click()
+
+
 def only_real_errors(errors: list[str]) -> list[str]:
     """422 / 409 answers are the forms' normal way to say 'fix this'; they log a console line."""
     return [e for e in errors if "Content Security Policy" not in e and "422" not in e]
@@ -75,7 +83,7 @@ def create_product(page: Page, base: str, name: str, price: str = "12,50") -> in
     page.select_option("#id_category", first_category_value(page))
     page.locator("input[name='returnable'][value='1']").check(force=True)
     page.fill("#id_price", price)
-    with page.expect_navigation():
+    with page_change(page):
         page.locator(SAVE).click()
     match = re.search(r"/portal/products/(\d+)/", page.url)
     assert match, f"not on an edit page after saving: {page.url}"
@@ -92,7 +100,7 @@ def delete_product(page: Page, base: str, product_id: int) -> None:
         item = box.nth(i)
         if item.get_attribute("type") == "checkbox":
             item.check(force=True)
-    with page.expect_navigation():
+    with page_change(page):
         page.locator("button.btn-danger").click()
 
 
@@ -103,7 +111,8 @@ def test_new_product_empty_form_shows_errors_and_saves_nothing(
     errors = _watch_console(page)
     page.goto(f"{e2e_base_url}/portal/products/new/", wait_until="networkidle")
     no_browser_validation(page, "#product-form")
-    page.locator(SAVE).click()
+    with page_change(page):
+        page.locator(SAVE).click()
     page.wait_for_load_state("networkidle")
     assert page.url.rstrip("/").endswith("/portal/products/new"), page.url
     assert page.locator("[role='alert']").count() >= 1
@@ -120,7 +129,8 @@ def test_new_product_bad_price_is_refused_and_input_kept(
     page.select_option("#id_category", first_category_value(page))
     page.locator("input[name='returnable'][value='1']").check(force=True)
     page.fill("#id_price", "abc")
-    page.locator(SAVE).click()
+    with page_change(page):
+        page.locator(SAVE).click()
     page.wait_for_load_state("networkidle")
     assert page.url.rstrip("/").endswith("/portal/products/new"), page.url
     assert page.locator("#id_name_it").input_value() == unique  # nothing the user typed is lost
@@ -138,7 +148,8 @@ def test_new_product_negative_price_is_refused(
     page.select_option("#id_category", first_category_value(page))
     page.locator("input[name='returnable'][value='1']").check(force=True)
     page.fill("#id_price", "-5,00")
-    page.locator(SAVE).click()
+    with page_change(page):
+        page.locator(SAVE).click()
     page.wait_for_load_state("networkidle")
     assert page.url.rstrip("/").endswith("/portal/products/new"), page.url
     assert page.locator(".err, [role='alert']").count() >= 1
@@ -158,14 +169,15 @@ def test_product_create_edit_options_image_and_delete(
 
         # edit: a bad price shows an error, a good one is saved
         page.fill("#id_price", "1.5.5")
-        page.locator(SAVE).click()
+        with page_change(page):
+            page.locator(SAVE).click()
         page.wait_for_load_state("networkidle")
         assert page.locator(".err").count() >= 1
         page.goto(edit, wait_until="networkidle")
         page.fill("#id_price", "19,90")
         page.locator("button[data-tab='en']").first.click()
         page.fill("#id_name_en", f"{unique} EN")
-        with page.expect_navigation():
+        with page_change(page):
             page.locator(SAVE).click()
         assert page.locator("#id_price").input_value() == "19.90"  # typed 19,90
         assert page.locator("#id_name_en").input_value() == f"{unique} EN"
@@ -175,7 +187,7 @@ def test_product_create_edit_options_image_and_delete(
         page.fill("#no-it", "Colore")
         page.fill("#no-en", "Colour")
         page.fill("#no-values", "Rosso=Red, Blu")
-        page.get_by_role("button", name=re.compile("Add option|Aggiungi opzione")).click()
+        add_option(page)
         page.wait_for_selector("#panel-variants :text('Rosso')")
         page.wait_for_selector("#panel-variants :text('Blu')")
         assert page.locator("#panel-variants").get_by_text("Blu").count() >= 1
@@ -200,7 +212,7 @@ def test_product_create_edit_options_image_and_delete(
         open_add_option(page)
         page.fill("#no-it", "Colore")
         page.fill("#no-values", "Uno")
-        page.get_by_role("button", name=re.compile("Add option|Aggiungi opzione")).click()
+        add_option(page)
         page.wait_for_load_state("networkidle")
         assert page.locator("#panel-variants").count() == 1
     finally:
@@ -219,7 +231,7 @@ def test_variant_form_adds_a_variant_for_the_option_values(
         open_add_option(page)
         page.fill("#no-it", "Taglia")
         page.fill("#no-values", "S, M")
-        page.get_by_role("button", name=re.compile("Add option|Aggiungi opzione")).click()
+        add_option(page)
         page.wait_for_selector("#panel-variants :text('Taglia')")
         page.goto(
             f"{e2e_base_url}/portal/products/{product_id}/variants/new/", wait_until="networkidle"
@@ -229,7 +241,7 @@ def test_variant_form_adds_a_variant_for_the_option_values(
         page.select_option("select[name='value1']", index=1)
         page.fill("#id_price", "8,00")
         no_browser_validation(page, "form.p-edit-page")
-        with page.expect_navigation():
+        with page_change(page):
             page.locator("form.p-edit-page button[type='submit']").click()
         assert f"/portal/products/{product_id}/" in page.url
         # the same value twice is refused, we stay on the form with an error
@@ -237,7 +249,8 @@ def test_variant_form_adds_a_variant_for_the_option_values(
             f"{e2e_base_url}/portal/products/{product_id}/variants/new/", wait_until="networkidle"
         )
         page.select_option("select[name='value1']", index=1)
-        page.locator("form.p-edit-page button[type='submit']").click()
+        with page_change(page):
+            page.locator("form.p-edit-page button[type='submit']").click()
         page.wait_for_load_state("networkidle")
         assert page.locator(".err, [role='alert']").count() >= 1
     finally:
@@ -252,7 +265,8 @@ def test_category_create_edit_validate_and_delete(
     new_url = f"{e2e_base_url}/portal/categories/category/new/"
     page.goto(new_url, wait_until="networkidle")
     no_browser_validation(page, "form.p-form")
-    page.locator("button[type='submit'][form='term-form']").click()  # empty name
+    with page_change(page):
+        page.locator("button[type='submit'][form='term-form']").click()  # empty name
     page.wait_for_load_state("networkidle")
     assert page.locator(".err").count() >= 1
 
@@ -261,12 +275,13 @@ def test_category_create_edit_validate_and_delete(
     page.set_input_files(
         "#id_image", {"name": "c.png", "mimeType": "image/png", "buffer": png_bytes()}
     )
-    with page.expect_navigation():
+    with page_change(page):
         page.locator("button[type='submit'][form='term-form']").click()
     page.goto(f"{e2e_base_url}/portal/categories/", wait_until="networkidle")
     assert page.get_by_text(unique).count() >= 1
     link = page.locator(f"a:has-text('{unique}')").first
-    link.click()
+    with page_change(page):
+        link.click()
     page.wait_for_load_state("networkidle")
     assert page.locator("#id_name_it").input_value() == unique
 
@@ -275,7 +290,7 @@ def test_category_create_edit_validate_and_delete(
     page.fill("#id_name_it", f"{unique} bis")
     page.locator("details.p-more summary").click()  # the slug sits under "Advanced"
     page.fill("#id_slug", unique.lower())
-    with page.expect_navigation():
+    with page_change(page):
         page.locator("button[type='submit'][form='term-form']").click()
     page.goto(f"{e2e_base_url}/portal/categories/", wait_until="networkidle")
     assert page.locator(f"a:has-text('{unique}')").count() == 2
@@ -283,11 +298,13 @@ def test_category_create_edit_validate_and_delete(
     # delete both
     for _ in range(2):
         page.goto(f"{e2e_base_url}/portal/categories/", wait_until="networkidle")
-        page.locator(f"a:has-text('{unique}')").first.click()
+        with page_change(page):
+            page.locator(f"a:has-text('{unique}')").first.click()
         page.wait_for_load_state("networkidle")
-        page.get_by_role("link", name=re.compile("Delete|Elimina")).click()
+        with page_change(page):
+            page.get_by_role("link", name=re.compile("Delete|Elimina")).click()
         page.wait_for_load_state("networkidle")
-        with page.expect_navigation():
+        with page_change(page):
             page.locator("form.p-actions button.btn-danger").click()
     page.goto(f"{e2e_base_url}/portal/categories/", wait_until="networkidle")
     assert page.get_by_text(unique).count() == 0, "test categories were not deleted"
@@ -305,7 +322,8 @@ def test_bulk_price_preview_then_confirm_changes_the_price(
         )
         page.select_option("select[name='mode']", "pct")
         page.fill("input[name='value']", "10")
-        page.locator("form[action$='/bulk/price/'] button[type='submit']").first.click()
+        with page_change(page):
+            page.locator("form[action$='/bulk/price/'] button[type='submit']").first.click()
         page.wait_for_load_state("networkidle")
         # the owner may use IT (11,00) or EN (11.00): the portal formats numbers by language
         shown = page.get_by_text(re.compile(r"11[,.]00")).count()
@@ -319,9 +337,10 @@ def test_bulk_price_preview_then_confirm_changes_the_price(
         )
         page.select_option("select[name='mode']", "pct")
         page.fill("input[name='value']", "10")
-        page.locator("form[action$='/bulk/price/'] button[type='submit']").first.click()
+        with page_change(page):
+            page.locator("form[action$='/bulk/price/'] button[type='submit']").first.click()
         page.wait_for_load_state("networkidle")
-        with page.expect_navigation():
+        with page_change(page):
             page.locator("input[name='step'][value='confirm'] ~ .p-savebar button").click()
         page.goto(f"{e2e_base_url}/portal/products/{product_id}/", wait_until="networkidle")
         assert page.locator("#id_price").input_value() in {"11,00", "11.00"}
@@ -331,7 +350,8 @@ def test_bulk_price_preview_then_confirm_changes_the_price(
         )
         no_browser_validation(page, "form[action$='/bulk/price/']")
         page.fill("input[name='value']", "abc")
-        page.locator("form[action$='/bulk/price/'] button[type='submit']").first.click()
+        with page_change(page):
+            page.locator("form[action$='/bulk/price/'] button[type='submit']").first.click()
         page.wait_for_load_state("networkidle")
         assert page.locator(".err, [role='alert']").count() >= 1
     finally:

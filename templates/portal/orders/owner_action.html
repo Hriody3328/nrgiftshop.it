@@ -1,6 +1,8 @@
 {% extends "portal/base.html" %}
 {% load i18n static shop_format %}
 {% block title %}{{ spec.title }}{% endblock %}
+{# Money step (plan-008 R2: no HTMX on gated forms): its own shell, not boosted, so it always loads and posts normally (D0011). #}
+{% block shell %} data-shell="portal-plain"{% endblock shell %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
 <div class="o-page o-confirm">

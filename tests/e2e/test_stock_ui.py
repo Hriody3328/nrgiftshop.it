@@ -29,7 +29,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from ops_seed import clear_rate_buckets
 from playwright.sync_api import Browser, BrowserContext, Page, expect
+from spa import page_change
 from test_mobile_layout import CHECK_JS, WIDTHS, _login_as_owner, _watch_console, limits
 
 pytestmark = pytest.mark.mobile
@@ -42,7 +44,7 @@ _PRELUDE = """
 import django, json
 django.setup()
 from decimal import Decimal
-from datetime import date
+from django.utils import timezone
 from uuid import uuid4
 from apps.accounts.models import Role, User
 from apps.catalogue.models import Category, Product, Variant
@@ -109,14 +111,29 @@ def retire_products(*product_ids: int) -> None:
 
 
 def seed_purchase(
-    variant_id: int, qty: int = 4, cost: str = "10.00", supplier_id: int | None = None
+    variant_id: int,
+    qty: int = 4,
+    cost: str = "10.00",
+    supplier_id: int | None = None,
+    paid: str | None = None,
 ) -> int:
+    """A purchase booked by the owner; `paid` records a cash part payment with it (plan-018)."""
+    payment = f'PaymentInput("cash", Decimal("{paid}"))' if paid else "None"
     return _orm(f"""
+        from apps.stock.services.pay_state import PaymentInput
         p, _ = purchases.receive_purchase(
-            actor=owner, entry_key=uuid4(), supplier_id={supplier_id}, date=date.today(),
+            actor=owner, entry_key=uuid4(), supplier_id={supplier_id}, date=timezone.localdate(),
             invoice_ref="E2E-{uuid.uuid4().hex[:6]}",
-            lines=[purchases.LineInput({variant_id}, {qty}, Decimal("{cost}"))])
+            lines=[purchases.LineInput({variant_id}, {qty}, Decimal("{cost}"))],
+            payment={payment})
         print(json.dumps(p.pk))
+    """)
+
+
+def payment_of(purchase_id: int) -> int:
+    return _orm(f"""
+        from apps.stock.models import PurchasePayment
+        print(json.dumps(PurchasePayment.objects.filter(purchase_id={purchase_id}).first().pk))
     """)
 
 
@@ -169,11 +186,19 @@ def new_page(browser: Browser) -> Iterator:
         context.close()
 
 
+def _login(page: Page, base: str, email: str, password: str) -> None:
+    """Log in; a run of many short tests can hit the login rate limit: clear it and retry once."""
+    _login_as_owner(page, base, email, password)
+    if "/accounts/login" in page.url:
+        clear_rate_buckets()
+        _login_as_owner(page, base, email, password)
+
+
 @pytest.fixture
 def owner(new_page, e2e_base_url: str, owner_credentials):
     def _make(width: int = 360) -> Page:
         page = new_page(width)
-        _login_as_owner(page, e2e_base_url, *owner_credentials)
+        _login(page, e2e_base_url, *owner_credentials)
         assert "/accounts/login" not in page.url, f"owner login failed: {page.url}"
         return page
 
@@ -196,7 +221,8 @@ def layout_data() -> Iterator[dict[str, Any]]:
     stamp = _stamp()
     data = {"stamp": stamp, **seed_products(stamp)}
     data["supplier"] = seed_supplier(f"{stamp} Fornitore")
-    data["purchase"] = seed_purchase(data["rosa_variant"])
+    data["purchase"] = seed_purchase(data["rosa_variant"], paid="5.00")  # 40.00, 35.00 due
+    data["payment"] = payment_of(data["purchase"])
     try:
         yield data
     finally:
@@ -206,6 +232,9 @@ def layout_data() -> Iterator[dict[str, Any]]:
 
 def _tap(page: Page, selector: str) -> None:
     loc = page.locator(selector).first
+    # a user scrolls a button up before tapping it: at the page end it can sit half under the fixed
+    # bottom bar, whose round + button rises above the bar
+    loc.evaluate("e => e.scrollIntoView({block: 'center'})")
     if page.evaluate("'ontouchstart' in window"):
         loc.tap()
     else:
@@ -242,6 +271,16 @@ def _pick(page: Page, search: str, name: str, label: str | None = None) -> None:
     expect(sheet).to_be_hidden()
 
 
+def _pay(page: Page, mode: str = "later", method: str = "cash", amount: str = "") -> None:
+    """The payment choice of the new-purchase form (plan-018: nothing is preselected)."""
+    _tap_el(page, page.locator(f"label.s-seg-opt:has(input[value='{mode}'])").first)
+    expect(page.locator(f"input[name='pay_mode'][value='{mode}']")).to_be_checked()
+    if mode != "later":
+        page.select_option("#id_pay_method", method)
+    if amount:
+        page.fill("#id_pay_amount", amount)
+
+
 def _tap_el(page: Page, loc: Any) -> None:
     if page.evaluate("'ontouchstart' in window"):
         loc.tap()
@@ -266,10 +305,14 @@ LAYOUT_PAGES = [
     "STOCK_CARD",
     "STOCK_MOVES",
     "/portal/purchases/",
+    "/portal/purchases/?show=month",
+    "/portal/purchases/?show=due",
     "/portal/purchases/new/",
     "PURCHASE_DETAIL",
     "PURCHASE_EDIT",
     "PURCHASE_VOID",
+    "PURCHASE_PAY",
+    "PAYMENT_VOID",
     "/portal/suppliers/",
     "/portal/suppliers/new/",
     "SUPPLIER_EDIT",
@@ -283,6 +326,8 @@ def _resolve(path: str, data: dict[str, Any]) -> str:
         "PURCHASE_DETAIL": f"/portal/purchases/{data['purchase']}/",
         "PURCHASE_EDIT": f"/portal/purchases/{data['purchase']}/edit/",
         "PURCHASE_VOID": f"/portal/purchases/{data['purchase']}/void/",
+        "PURCHASE_PAY": f"/portal/purchases/{data['purchase']}/pay/",
+        "PAYMENT_VOID": f"/portal/purchases/{data['purchase']}/payments/{data['payment']}/void/",
         "SUPPLIER_EDIT": f"/portal/suppliers/{data['supplier']}/",
     }.get(path, path)
 
@@ -325,6 +370,103 @@ def test_e1_find_sheet_and_quick_supplier_layout(
     assert not problems, f"quick sheet @ {width}px:\n  " + "\n  ".join(problems)
 
 
+def _card_counts(page: Page) -> dict[str, int]:
+    cards = page.locator("nav.s-stats a.s-stat")
+    out = {}
+    for i in range(cards.count()):
+        card = cards.nth(i)
+        key = re.search(r"\bis-(\w+)", card.get_attribute("class") or "")
+        assert key
+        out[key.group(1)] = _number(card.locator(".s-stat-n").inner_text())
+    return out
+
+
+def test_e1_purchases_list_looks_like_the_stock_list(
+    owner, e2e_base_url: str, screenshot_dir: Path, layout_data
+) -> None:
+    """Owner request 2026-12-20: small cards on top (the month's spend for the owner, then All /
+    Mine / This month / Voided with their counts), one filter row, and a table with a header from
+    768 px whose columns line up with the rows. A card filters the list without a reload."""
+    page = owner(1280)
+    errors = _watch_console(page)
+    url = f"{e2e_base_url}/portal/purchases/?q={layout_data['stamp']}"
+    page.goto(url, wait_until="networkidle")
+    stats = page.locator("nav.s-stats")
+    expect(stats.locator(".s-stat.is-value")).to_be_visible()
+    assert _card_counts(page) == {"all": 1, "mine": 1, "month": 1, "due": 1, "voided": 0}
+    tops = stats.locator(".s-stat").evaluate_all(
+        "els => els.map(e => Math.round(e.getBoundingClientRect().top))"
+    )
+    assert len(tops) == 6 and len(set(tops)) == 1, tops  # one row of cards
+    toolbar = page.locator("form.s-toolbar")
+    parts = toolbar.locator(".p-search, .p-combo").evaluate_all(
+        "els => els.map(e => Math.round(e.getBoundingClientRect().top))"
+    )
+    assert len(set(parts)) == 1, parts  # search and supplier on one row
+    head = page.locator(".s-ptable .s-thead")
+    expect(head).to_be_visible()
+    row = page.locator("li.s-prow").first
+    expect(row.locator(".s-pdate")).to_be_visible()
+
+    def left(loc: Any) -> float:
+        return loc.evaluate("e => e.getBoundingClientRect().left")
+
+    heads = head.locator("span")
+    # owner request 2026-12-20: number, payment type, total, paid and due each have a named column
+    columns = (".s-text", ".s-meta", ".s-ptype", ".s-ptotal", ".s-ppaid", ".s-pdue")
+    for col, cell in enumerate(columns, start=1):
+        assert abs(left(heads.nth(col)) - left(row.locator(cell))) < 3, cell
+    expect(row.locator(".s-text .s-pno")).to_have_text(re.compile(r"^ACQ-\d{4}-\d{6}$"))
+    # the header names the cells here: their labels shrink to 1 px, for screen readers only
+    sizes = row.locator(".s-pf-l").evaluate_all(
+        "els => els.map(e => e.getBoundingClientRect().width)"
+    )
+    assert len(sizes) == 4 and max(sizes) <= 1, sizes
+    page.screenshot(path=str(screenshot_dir / "purchases-list-1280.png"), full_page=True)
+
+    tablet = owner(768)  # no items column: payment columns still line up with their header
+    tablet.goto(url, wait_until="networkidle")
+    t_head = tablet.locator(".s-ptable .s-thead span:visible")
+    t_row = tablet.locator("li.s-prow").first
+    for col, cell in enumerate((".s-text", ".s-ptype", ".s-ptotal", ".s-ppaid", ".s-pdue"), 1):
+        assert abs(left(t_head.nth(col)) - left(t_row.locator(cell))) < 3, cell
+    problems = tablet.evaluate(CHECK_JS, limits(768, portal=True))
+    assert not problems, problems
+
+    page.evaluate("() => { window.__spa = 1; }")
+    with page_change(page):
+        stats.locator("a.s-stat.is-voided").click()
+    assert page.evaluate("() => window.__spa === 1"), "the card reloaded the page"
+    assert "show=voided" in page.url
+    expect(page.locator("li.s-prow")).to_have_count(0)
+    with page_change(page):
+        page.locator("nav.s-stats a.s-stat.is-month").click()
+    expect(page.locator("nav.s-stats a.s-stat.is-month")).to_have_attribute("aria-current", "true")
+    expect(page.locator("li.s-prow")).to_have_count(1)
+    assert not _only_real_errors(errors), errors
+
+    phone = owner(390)
+    phone.goto(url, wait_until="networkidle")
+    expect(phone.locator(".s-ptable .s-thead")).to_be_hidden()
+    expect(phone.locator("li.s-prow .s-pdate").first).to_be_visible()
+    rows = phone.locator("nav.s-stats .s-stat").evaluate_all(
+        "els => new Set(els.map(e => Math.round(e.getBoundingClientRect().top))).size"
+    )
+    assert rows == 2  # owner: 6 small cards, three per row
+    card = phone.locator("li.s-prow").first
+    expect(card.locator(".s-text .s-pno")).to_be_visible()
+    strip = card.locator(".s-pfs .s-pf-l")  # payment type | paid | due, each with its label
+    expect(strip).to_have_count(3)
+    tops = strip.evaluate_all(
+        "els => els.map(e => e.checkVisibility() && Math.round(e.getBoundingClientRect().top))"
+    )
+    assert len(set(tops)) == 1 and tops[0] is not False, tops  # one row of labels
+    expect(card.locator(".s-ptotal .s-pf-l")).to_be_visible()
+    phone.screenshot(path=str(screenshot_dir / "purchases-list-390.png"), full_page=True)
+    problems = phone.evaluate(CHECK_JS, limits(390, portal=True))
+    assert not problems, problems
+
+
 # ---- E2 two-line purchase on a phone ----------------------------------------------------------
 
 
@@ -353,8 +495,12 @@ def test_e2_purchase_on_a_phone_books_stock_and_total(
     expect(line.first.locator("[data-qty]")).to_have_value("3")
     page.keyboard.press("Enter")  # qty -> rate
     expect(line.first.locator("[data-rate]")).to_be_focused()
-    page.keyboard.type("10,00")
-    page.keyboard.press("Enter")  # rate -> the find sheet opens for the next product
+    page.keyboard.type("10,00")  # the rate is selected on focus: typing replaces a typed-in one
+    expect(line.first.locator("[data-rate]")).to_have_value("10,00")
+    page.keyboard.press("Enter")  # the owner's rate -> the selling price (typed in already)
+    expect(line.first.locator("[data-sale]")).to_be_focused()
+    expect(line.first.locator("[data-sale]")).not_to_have_value("")
+    page.keyboard.press("Enter")  # sale -> the find sheet opens for the next product
     expect(page.locator("#pfind")).to_be_visible()
     expect(page.locator("[data-pfind-input]")).to_be_focused()
 
@@ -379,12 +525,38 @@ def test_e2_purchase_on_a_phone_books_stock_and_total(
     expect(line).to_have_count(2)
 
     expect(page.locator("[data-grand-total]")).to_contain_text(re.compile(MONEY_55))
+    expect(page.locator("#id_pay_amount")).to_be_hidden()  # shown only for a part payment
+    _pay(page, "part", "cash", "20,00")
     _tap(page, "button.s-save")
     page.wait_for_url(re.compile(r"/portal/purchases/\d+/$"))
     page.wait_for_load_state("networkidle")
     assert re.search(r"Saved|Salvat", page.locator(".p-messages").inner_text()), page.url
     assert re.search(MONEY_55, page.locator(".s-total").inner_text())
     assert page.locator("li.s-lot").count() == 2
+
+    # plan-018: 20,00 of 55,00 paid -> 35,00 due and coloured; the pay page clears it, in place
+    pay_box = page.locator("section.s-paybox")
+    expect(pay_box).to_have_class(re.compile(r"\bis-due\b"))
+    assert re.search(r"35[.,]00", pay_box.locator(".s-paysum-key").inner_text())
+    number = page.locator("h1 .s-pno").inner_text().strip()
+    page.evaluate("() => { window.__spa = 1; }")
+    with page_change(page):
+        _tap(page, "a.s-paybtn")
+    assert page.evaluate("() => window.__spa === 1"), "the pay page reloaded"
+    assert page.url.endswith("/pay/"), page.url
+    expect(page.locator("#id_amount")).to_have_value("35.00")
+    problems = page.evaluate(CHECK_JS, limits(360, portal=True))
+    assert not problems, problems
+    with page_change(page):
+        _tap(page, ".s-payform button[type='submit']")
+    assert page.evaluate("() => window.__spa === 1"), "saving the payment reloaded"
+    assert re.search(r"/portal/purchases/\d+/$", page.url), page.url
+    expect(page.locator("section.s-paybox .s-paysum-key")).to_have_class(re.compile(r"\bis-paid\b"))
+    expect(page.locator(".s-payitem")).to_have_count(2)
+    page.goto(f"{e2e_base_url}/portal/purchases/?q={number}", wait_until="networkidle")
+    row = page.locator("li.s-prow").first
+    expect(row).not_to_have_class(re.compile(r"\bis-due\b"))
+    expect(row.locator(".s-paid")).to_be_visible()
 
     assert _available(page, e2e_base_url, rosa_v) == before_rosa + 3
     assert _available(page, e2e_base_url, blu_v) == before_blu + 2
@@ -411,6 +583,7 @@ def test_e3_double_tap_on_save_books_one_purchase(
     line = page.locator("#pl-lines [data-line]").first
     line.locator("[data-qty]").fill("2")
     line.locator("[data-rate]").fill("10")
+    _pay(page)
     # two clicks in the same task: both submit the same entry key
     page.evaluate("""() => {
         const b = document.querySelector('button.s-save');
@@ -450,6 +623,7 @@ def test_e4_last_supplier_quick_add_and_supplier_pages(
         _pick(page, f"{stamp} Ros", f"{stamp} Rosa")
         line = page.locator("#pl-lines [data-line]").first
         line.locator("[data-rate]").fill("9,50")
+        _pay(page, "full", "bank_transfer")
         _tap(page, "button.s-save")
         page.wait_for_url(re.compile(r"/portal/purchases/\d+/$"))
         page.wait_for_load_state("networkidle")
@@ -510,7 +684,7 @@ def test_e5_staff_sees_own_purchase_rates_but_stock_pages_show_no_euro(
     try:
         page = new_page(360)
         errors = _watch_console(page)
-        _login_as_owner(page, e2e_base_url, email, password)
+        _login(page, e2e_base_url, email, password)
         assert "/accounts/login" not in page.url, f"staff login failed: {page.url}"
 
         # stock list and card: no euro sign, no stock value, no cost lots
@@ -526,6 +700,7 @@ def test_e5_staff_sees_own_purchase_rates_but_stock_pages_show_no_euro(
         line = page.locator("#pl-lines [data-line]").first
         line.locator("[data-qty]").fill("3")
         line.locator("[data-rate]").fill("10")
+        _pay(page)
         _tap(page, "button.s-save")
         page.wait_for_url(re.compile(r"/portal/purchases/\d+/$"))
         page.wait_for_load_state("networkidle")
@@ -803,7 +978,8 @@ def test_e7_damaged_mark_write_off_repair_and_to_supplier(
         assert page.locator(".s-summary").count() == 1
 
         def act(name: str, qty: str, note: str, supplier: bool = False) -> None:
-            row().locator("a.s-link, .s-dacts a", has_text=re.compile(name)).first.tap()
+            with page_change(page):
+                row().locator("a.s-link, .s-dacts a", has_text=re.compile(name)).first.tap()
             page.wait_for_load_state("networkidle")
             page.fill("#id_qty", qty)
             if supplier:
@@ -829,7 +1005,8 @@ def test_e7_damaged_mark_write_off_repair_and_to_supplier(
         assert (t["on_hand"], t["damaged"]) == (6, 1), t
 
         # too many units on the form is refused, nothing changes
-        row().locator(".s-dacts a").first.tap()
+        with page_change(page):
+            row().locator(".s-dacts a").first.tap()
         page.wait_for_load_state("networkidle")
         page.fill("#id_qty", "9")
         page.fill("#id_note", "Way too many")
@@ -858,7 +1035,7 @@ def test_e8_staff_403_on_owner_pages_and_damaged_has_no_money(
     try:
         page = new_page(360)
         errors = _watch_console(page)
-        _login_as_owner(page, e2e_base_url, email, password)
+        _login(page, e2e_base_url, email, password)
         assert "/accounts/login" not in page.url, f"staff login failed: {page.url}"
 
         for url in (
@@ -984,7 +1161,7 @@ def test_italian_build_b_pages_render_in_italian(
     """)
     try:
         page = new_page(390)
-        _login_as_owner(page, e2e_base_url, *owner_credentials)
+        _login(page, e2e_base_url, *owner_credentials)
         v = b_data["rosa_variant"]
         page.goto(f"{e2e_base_url}/portal/adjustments/new/?variant={v}", wait_until="networkidle")
         body = page.locator(".s-page").inner_text()

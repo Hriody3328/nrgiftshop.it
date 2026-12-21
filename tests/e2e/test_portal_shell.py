@@ -8,6 +8,7 @@ import itertools
 
 import pytest
 from playwright.sync_api import Page
+from spa import page_change
 from test_mobile_layout import _watch_console
 
 pytestmark = pytest.mark.mobile
@@ -162,7 +163,9 @@ def test_phone_search_bar_tucks_into_a_corner_button(make_page, e2e_base_url, wi
     assert box and box["y"] < 40 and box["x"] + box["width"] > width - 30 and box["width"] >= 44
     y = page.evaluate("scrollY")
     fab.click()
-    page.wait_for_function("document.getElementById('p-filterbar').classList.contains('is-float')")
+    page.wait_for_function(
+        "() => document.getElementById('p-filterbar').classList.contains('is-float')"
+    )
     assert fab.is_hidden() and page.evaluate("scrollY") == y  # nothing under it moved
     page.wait_for_timeout(300)  # the bar slides in (.2 s)
     top = bar.bounding_box()
@@ -191,8 +194,10 @@ def test_phone_search_bar_tucks_into_a_corner_button(make_page, e2e_base_url, wi
     box = bar.locator(".p-search input")
     with page.expect_response(lambda r: "q=zzqx" in r.url):
         box.press_sequentially("zzqx", delay=40)
-    page.wait_for_function("scrollY === 0")
-    page.wait_for_function("!document.getElementById('p-filterbar').classList.contains('is-float')")
+    page.wait_for_function("() => window.scrollY === 0")
+    page.wait_for_function(
+        "() => !document.getElementById('p-filterbar').classList.contains('is-float')"
+    )
     assert fab.is_hidden() and box.input_value() == "zzqx"
     assert page.evaluate("document.activeElement.name") == "q"
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
@@ -297,7 +302,7 @@ def test_dropdown_is_searchable_and_keyboard_driven(make_page, e2e_base_url) -> 
     page.keyboard.type(name[:3].upper())
     shown = page.locator(".p-combo.open .p-combo-opt:visible")
     assert 1 <= shown.count() < page.locator(".p-toolbar select[name='cat'] option").count()
-    with page.expect_navigation():
+    with page_change(page):
         page.keyboard.press("Enter")
     assert "cat=" in page.url and "cat=&" not in page.url
     assert page.locator(".p-count").inner_text() != total
@@ -365,7 +370,8 @@ def test_phone_list_loads_more_while_scrolling(make_page, e2e_base_url, view) ->
     first_ids = page.locator(f"{items} input[data-select-item]").evaluate_all(ids_js)
     seen: list[str] = []
     most = 0
-    for _ in range(200):
+    # the e2e database grows with every run: 500 products need ~210 steps of 500 px
+    for _ in range(max(200, total)):
         shown = page.locator(f"{items} input[data-select-item]").evaluate_all(ids_js)
         seen += [i for i in shown if i not in seen]
         most = max(most, len(shown))
@@ -378,7 +384,7 @@ def test_phone_list_loads_more_while_scrolling(make_page, e2e_base_url, view) ->
     assert most < total  # pages far above were taken out on the way down
     assert page.locator(".p-loadless").count() == 1
     # back to the top: the first page comes back, nothing is shown twice
-    for _ in range(200):
+    for _ in range(max(200, total)):
         if page.evaluate("window.scrollY") == 0 and page.locator(".p-loadless").is_hidden():
             break
         page.evaluate("window.scrollBy(0, -500)")
@@ -501,7 +507,7 @@ def test_menu_scroll_position_survives_opening_another_page(make_page, e2e_base_
     page.wait_for_timeout(200)
     before = page.evaluate("document.querySelector('.p-side-nav').scrollTop")
     assert before > 0
-    with page.expect_navigation():
+    with page_change(page):
         link.click()
     page.wait_for_load_state("networkidle")
     assert "/portal/purchases/" in page.url
@@ -618,7 +624,7 @@ def test_pager_keeps_the_scroll_position_and_rows_open_the_product(make_page, e2
     page.wait_for_selector(".p-pages [aria-current='page']:text-is('1')")
     # a click on the category cell opens the product edit page
     href = page.locator("table.p-dg tbody tr").first.locator(".p-rowlink").get_attribute("href")
-    with page.expect_navigation():
+    with page_change(page):
         page.locator("table.p-dg tbody tr").first.locator(".p-col-category").click()
     assert page.url.endswith(href)
     assert not errors, errors

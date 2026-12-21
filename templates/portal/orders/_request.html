@@ -30,14 +30,14 @@ flight, blocked PIN, counter sale. Every button is shown only when its action is
   <h2>{% translate "This order needs review" %}</h2>
   {% if review.reason %}<p>{{ review.reason }}</p>{% endif %}
   <p>{% translate "Shipping, ready and delivery are blocked until the owner clears it." %}</p>
-  {% if is_owner and money_url %}<a class="btn btn-line" href="{{ money_url }}">{% translate "Open the money panel" %}</a>{% endif %}
+  {% if is_owner and money_url %}<a class="btn btn-line" href="{{ money_url }}" hx-boost="false">{% translate "Open the money panel" %}</a>{% endif %}
 </section>
 {% endif %}
 {% if overpaid %}
 <section class="o-banner bad" id="overpaid" role="alert">
   <h2>{% translate "More money than the order costs" %}</h2>
   <p>{% translate "The owner must correct this (refund or reversal) before the order can go on." %}</p>
-  {% if is_owner and money_url %}<a class="btn btn-line" href="{{ money_url }}">{% translate "Open the money panel" %}</a>{% endif %}
+  {% if is_owner and money_url %}<a class="btn btn-line" href="{{ money_url }}" hx-boost="false">{% translate "Open the money panel" %}</a>{% endif %}
 </section>
 {% endif %}
 {% if in_flight %}

@@ -1,42 +1,49 @@
 /* Sidebar state. Loaded (blocking) right after the <aside>, so the scroll position is restored before
-   the first paint: opening another page leaves the menu exactly where it was. The hide / show choice
-   itself is applied from theme.js in <head> (html[data-side]). No inline JS (CSP). */
+   the first paint: opening another page leaves the menu exactly where it was. Pages change without a
+   reload (D0011): the new sidebar comes with the new body, so the state is applied again right after
+   that swap (htmx:afterSwap runs before the next paint). Clicks are delegated, so they work for every
+   copy of the sidebar. The hide / show choice itself is applied from theme.js in <head>
+   (html[data-side]). No inline JS (CSP). */
 (function () {
   "use strict";
+  if (window.__nrSide) { window.__nrSide(); return; }
   var SCROLL_KEY = "nr-side-scroll";
   var SIDE_KEY = "nr-side";
-  var nav = document.getElementById("p-side-nav");
-  if (nav) {
-    // Groups: open / closed state is remembered for the session; the group with the current page is always open.
-    var GROUPS_KEY = "nr-side-groups";
-    var groups = Array.prototype.slice.call(nav.querySelectorAll(".p-group"));
+  var GROUPS_KEY = "nr-side-groups";
+  var root = document.documentElement;
+
+  function sideNav() { return document.getElementById("p-side-nav"); }
+  function groupsOf(nav) { return Array.prototype.slice.call(nav.querySelectorAll(".p-group")); }
+  function setOpen(g, open) {
+    g.classList.toggle("is-open", open);
+    var head = g.querySelector(".p-ghead");
+    if (head) head.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  // Groups: open / closed state is remembered for the session; the group with the current page is always open.
+  function saveGroups(nav) {
+    var keys = groupsOf(nav).filter(function (g) { return g.classList.contains("is-open"); })
+      .map(function (g) { return g.getAttribute("data-group"); });
+    try { sessionStorage.setItem(GROUPS_KEY, JSON.stringify(keys)); } catch (e) {}
+  }
+  function saveScroll() {
+    var nav = sideNav();
+    if (nav && nav.__nrReady) {
+      try { sessionStorage.setItem(SCROLL_KEY, String(nav.scrollTop)); } catch (e) {}
+    }
+  }
+
+  function initNav() {
+    var nav = sideNav();
+    if (!nav || nav.__nrReady) return;
+    nav.__nrReady = true;
     var openKeys = null;
     try { openKeys = JSON.parse(sessionStorage.getItem(GROUPS_KEY) || "null"); } catch (e) {}
-    function setOpen(g, open) {
-      g.classList.toggle("is-open", open);
-      g.querySelector(".p-ghead").setAttribute("aria-expanded", open ? "true" : "false");
-    }
-    function saveGroups() {
-      var keys = groups.filter(function (g) { return g.classList.contains("is-open"); })
-        .map(function (g) { return g.getAttribute("data-group"); });
-      try { sessionStorage.setItem(GROUPS_KEY, JSON.stringify(keys)); } catch (e) {}
-    }
     if (Array.isArray(openKeys)) {
-      groups.forEach(function (g) {
+      groupsOf(nav).forEach(function (g) {
         setOpen(g, g.classList.contains("has-on") || openKeys.indexOf(g.getAttribute("data-group")) !== -1);
       });
     }
-    groups.forEach(function (g) {
-      g.querySelector(".p-ghead").addEventListener("click", function () {
-        var opening = !g.classList.contains("is-open");
-        setOpen(g, opening);
-        // Animate only a click-open, never the groups already open when a page loads.
-        g.classList.toggle("is-anim", opening);
-        saveGroups();
-      });
-      g.addEventListener("animationend", function () { g.classList.remove("is-anim"); });
-    });
-    saveGroups();
+    saveGroups(nav);
     try {
       var saved = sessionStorage.getItem(SCROLL_KEY);
       if (saved !== null) nav.scrollTop = parseInt(saved, 10) || 0;
@@ -54,31 +61,59 @@
       ticking = true;
       window.requestAnimationFrame(function () {
         ticking = false;
-        try { sessionStorage.setItem(SCROLL_KEY, String(nav.scrollTop)); } catch (e) {}
+        saveScroll();
       });
     }, { passive: true });
-    window.addEventListener("pagehide", function () {
-      try { sessionStorage.setItem(SCROLL_KEY, String(nav.scrollTop)); } catch (e) {}
-    });
   }
 
-  var button = document.querySelector("[data-side-toggle]");
-  if (!button) return;
-  var root = document.documentElement;
-  function sync() {
+  function syncToggle() {
+    var button = document.querySelector("[data-side-toggle]");
+    if (!button) return;
     var collapsed = root.getAttribute("data-side") === "collapsed";
     button.setAttribute("aria-expanded", collapsed ? "false" : "true");
     var label = collapsed ? button.dataset.labelShow : button.dataset.labelHide;
-    button.setAttribute("aria-label", label);
-    button.setAttribute("title", label);
+    if (label) {
+      button.setAttribute("aria-label", label);
+      button.setAttribute("title", label);
+    }
   }
-  button.addEventListener("click", function () {
-    var collapsed = root.getAttribute("data-side") === "collapsed";
-    if (collapsed) root.removeAttribute("data-side"); else root.setAttribute("data-side", "collapsed");
-    try {
-      if (collapsed) localStorage.removeItem(SIDE_KEY); else localStorage.setItem(SIDE_KEY, "collapsed");
-    } catch (e) {}
-    sync();
+
+  function init() {
+    initNav();
+    syncToggle();
+  }
+  window.__nrSide = init;
+
+  document.addEventListener("click", function (e) {
+    var t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    var head = t.closest("#p-side-nav .p-ghead");
+    if (head) {
+      var g = head.closest(".p-group");
+      var opening = !g.classList.contains("is-open");
+      setOpen(g, opening);
+      // Animate only a click-open, never the groups already open when a page loads.
+      g.classList.toggle("is-anim", opening);
+      saveGroups(sideNav());
+      return;
+    }
+    if (t.closest("[data-side-toggle]")) {
+      var collapsed = root.getAttribute("data-side") === "collapsed";
+      if (collapsed) root.removeAttribute("data-side"); else root.setAttribute("data-side", "collapsed");
+      try {
+        if (collapsed) localStorage.removeItem(SIDE_KEY); else localStorage.setItem(SIDE_KEY, "collapsed");
+      } catch (err) {}
+      syncToggle();
+    }
   });
-  sync();
+  document.addEventListener("animationend", function (e) {
+    var g = e.target instanceof Element ? e.target.closest("#p-side-nav .p-group") : null;
+    if (g) g.classList.remove("is-anim");
+  });
+  // Keep the position the menu had when a link in it was clicked (the scroll save waits for a frame).
+  document.addEventListener("htmx:beforeSwap", saveScroll);
+  document.addEventListener("htmx:afterSwap", init);
+  document.addEventListener("htmx:historyRestore", init);
+  window.addEventListener("pagehide", saveScroll);
+  init();
 })();

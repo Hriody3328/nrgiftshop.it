@@ -1,14 +1,17 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from django.db import connection
 from django.db.models import QuerySet
 from django.template import Context, Engine
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.catalogue.models import Product, Variant
 from apps.catalogue.services import products
 from apps.stock import rules
+from apps.stock.models import Purchase
 from apps.stock.selectors import purchases as pur
 from apps.stock.selectors import stock as stk
 from apps.stock.selectors import suppliers as sup
@@ -107,6 +110,25 @@ def test_list_filters_search_category_and_sort(owner, make_product, category):
     assert names(sort="-value") == ["Rosa", "Vaso blu"]  # public selector ignores the owner sort
 
 
+def test_show_counts_match_the_list_for_each_filter(owner, make_product, django_assert_num_queries):
+    a, b, c, d = (make_product(n).variants.get() for n in ("Alfa", "Beta", "Gamma", "Delta"))
+    _live()
+    receive(owner, (a, 10, "1.00"), (b, 2, "1.00"), (c, 1, "1.00"))
+    _set(c, reserved=1)  # all reserved -> sold out; Beta is low (threshold 3); Delta never stocked
+    with django_assert_num_queries(1):
+        counts = stk.stock_show_counts()
+    assert counts == {"all": 4, "low": 1, "out": 1, "never": 1}
+    for show in ("", "low", "out", "never"):
+        assert counts[show or "all"] == len(stk.stock_list(show=show)), show
+    # the search and the category narrow every count, like the list
+    assert stk.stock_show_counts(q="alfa") == {"all": 1, "low": 0, "out": 0, "never": 0}
+    # rate_up appears only when the owner's ids are given; an empty list gives 0 without a query
+    assert stk.stock_show_counts(rate_up_ids=[a.pk, d.pk, 999999])["rate_up"] == 2
+    assert stk.stock_show_counts(q="beta", rate_up_ids=[a.pk])["rate_up"] == 0
+    assert stk.stock_show_counts(rate_up_ids=[])["rate_up"] == 0
+    assert "rate_up" not in stk.stock_show_counts()
+
+
 def test_list_has_no_cost_in_sql_or_rows(owner, variant):
     _live()
     receive(owner, (variant, 3, COST))
@@ -139,7 +161,7 @@ def test_totals_flag_mixed_iva_modes(owner, variant, shop_settings):
     receive(owner, (variant, 1, "1.00"))
     shop_settings.purchase_rates_include_vat = False
     shop_settings.save()
-    receive(owner, (variant, 1, "1.00"))
+    receive(owner, (variant, 1, "1.00"), bill_total=Decimal("1.22"))
     assert stk.stock_totals_with_cost().mixed_vat is True
 
 
@@ -263,6 +285,64 @@ def test_purchase_list_query_count_does_not_grow(
     ids = [r["id"] for r in pur.purchase_list()]
     with django_assert_max_num_queries(1):
         assert len(pur.totals_with_cost(ids)) == 6
+
+
+def test_purchase_list_filter_cards_and_their_counts(owner, staff, variant, supplier):
+    """The cards above the list: all, mine, this month, voided; counts follow search + supplier."""
+    from apps.stock.services.purchases import void_purchase
+
+    today = timezone.localdate()
+    last_month = today.replace(day=1) - timedelta(days=1)
+    mine_now = receive(owner, (variant, 1, "1.00"), supplier_id=supplier.pk)
+    mine_old = receive(owner, (variant, 1, "1.00"), date=last_month)
+    theirs = receive(staff, (variant, 1, "1.00"))
+    theirs.refresh_from_db()
+    void_purchase(theirs.pk, actor=staff, loaded_at=theirs.updated_at, reason="duplicate entry")
+
+    def ids(show: str, **kw: object) -> list[int]:
+        rows = pur.purchase_list(show=show, author_id=owner.pk, today=today, **kw)  # type: ignore[arg-type]
+        return sorted(r["id"] for r in rows)
+
+    assert ids("mine") == sorted([mine_now.pk, mine_old.pk])
+    assert ids("month") == sorted([mine_now.pk, theirs.pk])
+    assert ids("voided") == [theirs.pk]
+    assert ids("mine", supplier_id=supplier.pk) == [mine_now.pk]
+    assert pur.purchase_show_counts(author_id=owner.pk, today=today) == {
+        "all": 3,
+        "mine": 2,
+        "month": 2,
+        "due": 2,  # plan-018: new purchases with no payment are due; a voided one never is
+        "voided": 1,
+    }
+    counts = pur.purchase_show_counts(supplier_id=supplier.pk, author_id=staff.pk, today=today)
+    assert counts == {"all": 1, "mine": 0, "month": 1, "due": 1, "voided": 0}
+    with CaptureQueriesContext(connection) as ctx:
+        pur.purchase_show_counts(q="x", author_id=owner.pk, today=today)
+    assert len(ctx.captured_queries) == 1 and "unit_cost" not in ctx.captured_queries[0]["sql"]
+
+
+def test_month_spend_leaves_out_voided_and_other_months(owner, variant, variant2):
+    from apps.stock.services.purchases import void_purchase
+
+    today = timezone.localdate()
+    receive(owner, (variant, 3, "10.00"), (variant2, 2, "12.00"))  # 54.00, 5 pcs
+    receive(owner, (variant, 1, "99.00"), date=today.replace(day=1) - timedelta(days=1))
+    gone = receive(owner, (variant, 1, "50.00"))
+    gone.refresh_from_db()
+    void_purchase(gone.pk, actor=owner, loaded_at=gone.updated_at, reason="duplicate entry")
+    spend = pur.month_spend_with_cost(today)
+    assert spend == {"value": Decimal("54.00"), "units": 5, "count": 1, "mixed_vat": False}
+    other = receive(owner, (variant, 1, "1.00"))
+    Purchase.objects.filter(pk=other.pk).update(rates_include_vat=not other.rates_include_vat)
+    assert pur.month_spend_with_cost(today)["mixed_vat"] is True
+    empty = pur.month_spend_with_cost(today.replace(year=today.year - 2))
+    assert empty == {"value": Decimal("0.00"), "units": 0, "count": 0, "mixed_vat": False}
+
+
+def test_month_bounds_cover_the_whole_month():
+    assert pur.month_bounds(date(2026, 12, 20)) == (date(2026, 12, 1), date(2027, 1, 1))
+    assert pur.month_bounds(date(2027, 2, 28)) == (date(2027, 2, 1), date(2027, 3, 1))
+    assert pur.month_bounds(date(2027, 1, 31)) == (date(2027, 1, 1), date(2027, 2, 1))
 
 
 def test_totals_with_cost_and_detail(owner, variant, variant2):

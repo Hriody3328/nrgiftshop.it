@@ -183,14 +183,15 @@ def seed_day() -> dict[str, Any]:
 
 
 def clear_rate_buckets() -> None:
+    """Forget the shop's rate buckets and allauth's login limits (they live in the cache)."""
     env = {
         **os.environ,
         "DJANGO_SETTINGS_MODULE": "e2e_settings",
         "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
     }
     code = (
-        "import django; django.setup(); from apps.core.models import RateBucket; "
-        "RateBucket.objects.all().delete()"
+        "import django; django.setup(); from django.core.cache import cache; "
+        "from apps.core.models import RateBucket; RateBucket.objects.all().delete(); cache.clear()"
     )
     subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, check=True, timeout=180)  # noqa: S603
 

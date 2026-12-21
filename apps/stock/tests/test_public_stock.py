@@ -1,12 +1,14 @@
 """plan-003 P3: the public stock state (never -> out, hint only for low) and seed_demo_stock."""
 
+from decimal import Decimal
+
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db.models import F
 
 from apps.catalogue.models import Product, Variant
-from apps.stock.models import StockLot, Supplier, VariantStock
+from apps.stock.models import PayState, Purchase, StockLot, Supplier, VariantStock
 from apps.stock.selectors.stock import PublicStock, public_variant_stock
 
 pytestmark = pytest.mark.django_db
@@ -65,6 +67,19 @@ def test_seed_refuses_without_debug(settings, make_product):
     with pytest.raises(CommandError):
         call_command("seed_demo_stock")
     assert not StockLot.objects.exists()
+
+
+def test_seed_works_when_rates_are_typed_without_iva(settings, make_product, shop_settings):
+    """plan-018: rates without IVA need a bill total; the demo purchase carries one, paid."""
+    settings.DEBUG = False
+    shop_settings.purchase_rates_include_vat = False
+    shop_settings.save()
+    _demo(make_product)
+    call_command("seed_demo_stock", "--force", "--qty", "3")
+    purchase = Purchase.objects.get()
+    assert not purchase.rates_include_vat
+    assert purchase.bill_total == Decimal("15.00")  # 3 x 5.00
+    assert purchase.pay_state == PayState.PAID
 
 
 def test_seed_only_demo_active_and_idempotent(settings, make_product, variant):

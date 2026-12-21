@@ -2,19 +2,41 @@
 {% load i18n allauth account %}
 {% block head_title %}{% trans "Sign in" %}{% endblock head_title %}
 {% block content %}
-    {% element h1 %}{% trans "Sign in" %}{% endelement %}
-    {% comment %}Signup is closed until plan-007: no "create account" text here.{% endcomment %}
+    <header class="auth-head">
+        <p class="auth-badge"><svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>{% trans "Staff area" %}</p>
+        {% element h1 %}{% trans "Sign in" %}{% endelement %}
+        <p class="auth-sub">{% trans "Sign in to manage orders, products and the shop." %}</p>
+    </header>
+    {% comment %}Signup is closed until plan-007: no "create account" text here.
+    Fields are rendered by hand so "Remember me" and "Forgot password?" share one row; allauth's own
+    forgot-password help text on the password field is left out (it would be a second link).{% endcomment %}
     {% url 'account_login' as login_url %}
-    {% element form form=form method="post" action=login_url tags="entrance,login" %}
-        {% slot body %}
-            {% csrf_token %}
-            {% element fields form=form %}{% endelement %}
-            {{ redirect_field }}
-        {% endslot %}
-        {% slot actions %}
-            {% element button type="submit" tags="prominent,login" %}{% trans "Sign in" %}{% endelement %}
-        {% endslot %}
-    {% endelement %}
-    <p class="p-forgot"><a class="btn btn-link" href="{% url 'account_reset_password' %}">{% trans "Forgot password?" %}</a></p>
-    {% if sf.account_enabled %}<p class="p-forgot"><a class="btn btn-link" href="{% url 'storefront:login' %}">{% trans "Are you a customer? Log in to the shop" %}</a></p>{% endif %}
+    <form class="p-form auth-form" method="post" action="{{ login_url }}">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <ul class="errorlist" role="alert">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% for field in form %}
+        {% if field.is_hidden %}{{ field }}
+        {% elif field.widget_type == "checkbox" %}
+        <div class="auth-row">
+            <div class="fld"><label class="chk" for="{{ field.id_for_label }}">{{ field }}<span>{{ field.label }}</span></label></div>
+            <a class="auth-link" href="{% url 'account_reset_password' %}">{% trans "Forgot password?" %}</a>
+        </div>
+        {% else %}
+        <div class="fld{% if field.errors %} has-error{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {% if field.name == "login" %}<div class="auth-input"><svg class="pi auth-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>{{ field }}</div>
+            {% elif field.name == "password" %}<div class="auth-input"><svg class="pi auth-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>{{ field }}</div>
+            {% else %}{{ field }}{% endif %}
+            {% for error in field.errors %}<p class="err" id="{{ field.auto_id }}_error{{ forloop.counter }}">{{ error }}</p>{% endfor %}
+            {% if field.help_text and field.name != "password" %}<div class="help">{{ field.help_text }}</div>{% endif %}
+        </div>
+        {% endif %}
+        {% endfor %}
+        {% if "remember" not in form.fields %}<p class="auth-row"><a class="auth-link" href="{% url 'account_reset_password' %}">{% trans "Forgot password?" %}</a></p>{% endif %}
+        {{ redirect_field }}
+        <div class="p-actions"><button class="btn btn-primary" type="submit">{% trans "Sign in" %}<svg class="pi auth-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    </form>
+    {% if sf.account_enabled %}<p class="auth-alt"><a href="{% url 'storefront:login' %}">{% trans "Are you a customer? Log in to the shop" %}</a></p>{% endif %}
 {% endblock content %}

@@ -7867,3 +7867,265 @@ msgid ""
 msgstr ""
 "Un coupon di scuse per questo ordine è stato appena inviato. Attendi qualche"
 " minuto prima di inviarne un altro."
+
+msgid "Sign in to manage orders, products and the shop."
+msgstr "Accedi per gestire ordini, prodotti e negozio."
+
+msgid "Shop portal"
+msgstr "Portale del negozio"
+
+msgid "Orders, products and customers in one place."
+msgstr "Ordini, prodotti e clienti in un unico posto."
+
+msgid "Staff area"
+msgstr "Area riservata"
+
+#, python-format
+msgid "%(n)s units"
+msgstr "%(n)s unità"
+
+msgid ""
+"The server answered with an error ({status}). The action may or may not have"
+" been saved: reload the page and check before you try again."
+msgstr ""
+"Il server ha risposto con un errore ({status}). L'operazione potrebbe essere"
+" stata salvata oppure no: ricarica la pagina e controlla prima di riprovare."
+
+msgid ""
+"Connection lost. The action may have been saved: reload the page and check "
+"before you try again."
+msgstr ""
+"Connessione persa. L'operazione potrebbe essere stata salvata: ricarica la "
+"pagina e controlla prima di riprovare."
+
+msgid "Reload page"
+msgstr "Ricarica la pagina"
+
+msgid "This month"
+msgstr "Questo mese"
+
+msgid "Spent this month"
+msgstr "Spesa del mese"
+
+msgctxt "purchases filter"
+msgid "Voided"
+msgstr "Annullati"
+
+msgid "Not tracked"
+msgstr "Non tracciato"
+
+msgid "Not paid"
+msgstr "Non pagato"
+
+msgid "Part paid"
+msgstr "Pagato in parte"
+
+msgid "Cheque"
+msgstr "Assegno"
+
+msgid "Part"
+msgstr "In parte"
+
+msgid "Not paid yet"
+msgstr "Non ancora"
+
+msgid "Bill total"
+msgstr "Totale fattura"
+
+msgid "Only when the bill differs from the products (IVA, shipping)."
+msgstr "Solo se la fattura è diversa dai prodotti (IVA, spedizione)."
+
+msgid "Choose how much was paid."
+msgstr "Scegli quanto è stato pagato."
+
+msgid "Paid now"
+msgstr "Pagato ora"
+
+msgid "Payment type"
+msgstr "Tipo di pagamento"
+
+msgid "Amount paid"
+msgstr "Importo pagato"
+
+msgid "Payment reference"
+msgstr "Riferimento del pagamento"
+
+msgid "Bank transfer or card reference, if any."
+msgstr "Riferimento del bonifico o della carta, se c'è."
+
+msgid "Choose a payment type."
+msgstr "Scegli il tipo di pagamento."
+
+msgid "Enter the amount paid."
+msgstr "Inserisci l'importo pagato."
+
+msgid "Paid on"
+msgstr "Pagato il"
+
+msgid "Set the bill total first: the rates of this purchase exclude IVA."
+msgstr ""
+"Prima inserisci il totale fattura: i prezzi di questo acquisto sono senza "
+"IVA."
+
+msgid "Nothing is due on this purchase."
+msgstr "Non c'è niente da pagare per questo acquisto."
+
+msgid "Payment saved."
+msgstr "Pagamento salvato."
+
+msgid "Already voided."
+msgstr "Già annullato."
+
+msgid "Payment voided."
+msgstr "Pagamento annullato."
+
+msgid "A person must record a payment."
+msgstr "Un pagamento deve registrarlo una persona."
+
+msgid "A person must void a payment."
+msgstr "Un pagamento deve annullarlo una persona."
+
+msgid "Enter an amount above zero."
+msgstr "Inserisci un importo maggiore di zero."
+
+msgid "This is more than the amount to pay."
+msgstr "È più dell'importo da pagare."
+
+msgid "This is more than what is due."
+msgstr "È più di quanto resta da pagare."
+
+msgid "This purchase has too many payments."
+msgstr "Questo acquisto ha troppi pagamenti."
+
+msgid "Type the bill total: the rates of this purchase exclude IVA."
+msgstr ""
+"Inserisci il totale fattura: i prezzi di questo acquisto sono senza IVA."
+
+msgid "Use at most 80 characters on one line."
+msgstr "Usa al massimo 80 caratteri su una riga."
+
+#, python-format
+msgid "Paid %(amount)s (%(method)s)"
+msgstr "Pagato %(amount)s (%(method)s)"
+
+#, python-format
+msgid "Payments voided: %(n)d (%(amount)s)"
+msgstr "Pagamenti annullati: %(n)d (%(amount)s)"
+
+#, python-format
+msgid "Payment voided: %(amount)s"
+msgstr "Pagamento annullato: %(amount)s"
+
+msgid "bill total"
+msgstr "totale fattura"
+
+msgid "Supplier payment recorded"
+msgstr "Pagamento al fornitore registrato"
+
+msgid "Supplier payment voided"
+msgstr "Pagamento al fornitore annullato"
+
+#, python-format
+msgid "Overpaid %(a)s"
+msgstr "Pagato in eccesso %(a)s"
+
+msgid "Number, supplier, invoice, product or SKU"
+msgstr "Numero, fornitore, fattura, prodotto o SKU"
+
+msgid "Later payments are recorded on the purchase page."
+msgstr "I pagamenti successivi si registrano nella pagina dell'acquisto."
+
+msgid "Reference & bill total"
+msgstr "Riferimento e totale fattura"
+
+msgid ""
+"Rates are typed without IVA: type the bill total with IVA, or the due misses"
+" it."
+msgstr ""
+"I prezzi sono senza IVA: inserisci il totale fattura con IVA, altrimenti il "
+"da pagare non la conta."
+
+msgid "Lines total"
+msgstr "Totale righe"
+
+msgid ""
+"Rates are typed without IVA: set the bill total (Edit) before recording "
+"payments."
+msgstr ""
+"I prezzi sono senza IVA: inserisci il totale fattura (Modifica) prima di "
+"registrare pagamenti."
+
+msgid "Saved before payments were tracked. Add a payment to start."
+msgstr ""
+"Salvato prima che i pagamenti fossero registrati. Aggiungi un pagamento per "
+"iniziare."
+
+msgid "No payments yet."
+msgstr "Ancora nessun pagamento."
+
+msgid "Add payment"
+msgstr "Aggiungi pagamento"
+
+msgid "Its payments are voided too:"
+msgstr "Vengono annullati anche i suoi pagamenti:"
+
+msgid "Save payment"
+msgstr "Salva pagamento"
+
+msgid "Void payment"
+msgstr "Annulla pagamento"
+
+#, python-format
+msgid "Void the payment of %(a)s?"
+msgstr "Annullare il pagamento di %(a)s?"
+
+msgid "What was paid goes back to the due."
+msgstr "L'importo torna nel da pagare."
+
+#: templates/portal/purchases/list.html:44
+msgid "Transaction no"
+msgstr "N. transazione"
+
+#: templates/portal/purchases/form.html
+msgid "Add a note"
+msgstr "Aggiungi una nota"
+
+#: templates/portal/purchases/form.html
+msgid "Add the products you bought."
+msgstr "Aggiungi i prodotti che hai acquistato."
+
+msgid "Sale €"
+msgstr "Vendita €"
+
+msgid "Selling price in euro"
+msgstr "Prezzo di vendita in euro"
+
+#, python-format
+msgid "Last %(c)s · %(d)s"
+msgstr "Ultimo %(c)s · %(d)s"
+
+msgid "The selling prices were not updated."
+msgstr "I prezzi di vendita non sono stati aggiornati."
+
+#, python-format
+msgid ""
+"Selling price changed by someone else meanwhile, not updated: %(names)s"
+msgstr ""
+"Prezzo di vendita cambiato nel frattempo da un altro utente, non aggiornato:"
+" %(names)s"
+
+#, python-format
+msgid "Selling price not updated for %(name)s: %(why)s"
+msgstr "Prezzo di vendita non aggiornato per %(name)s: %(why)s"
+
+msgid "This product has another selling price on an earlier line."
+msgstr "Questo prodotto ha un altro prezzo di vendita in una riga precedente."
+
+msgid "This product no longer exists."
+msgstr "Questo prodotto non esiste più."
+
+#, python-format
+msgid "Selling price updated: %(n)d product."
+msgid_plural "Selling prices updated: %(n)d products."
+msgstr[0] "Prezzo di vendita aggiornato: %(n)d prodotto."
+msgstr[1] "Prezzi di vendita aggiornati: %(n)d prodotti."

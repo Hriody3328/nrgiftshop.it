@@ -33,6 +33,7 @@ from typing import Any
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page, Route, expect
 from playwright.sync_api import Error as PlaywrightError
+from spa import page_change
 from test_mobile_layout import CHECK_JS, WIDTHS, _watch_console, limits
 from test_storefront_ui import HEIGHT, dismiss_cookie_bar, shot
 
@@ -579,7 +580,7 @@ def test_collect_screen_shows_the_qr_and_polls(
         lambda r: polls.append(r.status) if "/collect/status/" in r.url else None,
     )
     page.goto(f"{e2e_base_url}{seed['collect']['url']}", wait_until="networkidle")
-    with page.expect_navigation():
+    with page_change(page):
         page.locator(".pm-collect form button[type='submit']").first.click()
     expect(page.locator("#pay-qr svg")).to_be_visible()
     assert "?p=" in page.locator(".pm-link").inner_text()

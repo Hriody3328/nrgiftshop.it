@@ -1,20 +1,34 @@
 {% extends "portal/base.html" %}
-{% load i18n static %}
+{% load i18n static shop_format %}
 {% block title %}{% translate "Purchases" %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
 {% block content %}
-<div class="s-page">
+<div class="s-page s-listpage">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Purchases" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
     <div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:purchase_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New purchase" %}</span></a></div>
   </div>
-  <nav class="p-chips s-chips" aria-label="{% translate 'Filter' %}">
-    <a href="{{ list_url }}"{% if not mine %} class="on" aria-current="true"{% endif %}>{% translate "All" %}</a>
-    <a href="{{ mine_url }}"{% if mine %} class="on" aria-current="true"{% endif %}>{% translate "Mine" %}</a>
+  {% comment %}Small summary cards, as on the stock list: the owner's spend this month (S2: owner only), then one
+  card per filter with how many purchases it holds for the current search and supplier; a tap on a card
+  filters the list. A long money value gets `is-long`, which scales its number to the card width on phones.
+  The Due card also carries, for the owner only, what those purchases still owe (plan-018).{% endcomment %}
+  <nav class="s-stats s-pstats{% if month %} has-value{% endif %}" aria-label="{% translate 'Filter' %}">
+    {% if month %}{% with v=month.value|money %}
+    <div class="s-stat is-value" role="group" aria-label="{% translate 'Spent this month' %}">
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name="cash" %}</span>
+      <strong class="s-stat-n{% if v|length > 10 %} is-long is-xlong{% elif v|length > 8 %} is-long{% endif %}">{{ v }}</strong>
+      <span class="s-stat-label">{% translate "Spent this month" %}<span class="s-stat-units"> · {% blocktranslate with q=month.units %}{{ q }} pcs{% endblocktranslate %}</span>{% if month.mixed_vat %} <span class="p-pill warn">{% translate "mixed IVA" %}</span>{% endif %}</span>
+    </div>
+    {% endwith %}{% endif %}
+    {% for c in chips %}<a class="s-stat is-{{ c.key }}{% if c.on %} on{% endif %}{% if not c.count %} is-zero{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>
+      <span class="s-stat-label">{{ c.label }}{% if c.amount %}<span class="s-stat-sub">{{ c.amount|money }}</span>{% endif %}</span>
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name=c.icon %}</span>
+      <strong class="s-stat-n">{{ c.count }}</strong>
+    </a>{% endfor %}
   </nav>
   <form class="s-toolbar" method="get" action="{{ list_url }}" role="search">
-    {% if mine %}<input type="hidden" name="mine" value="1">{% endif %}
-    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="{% translate 'Supplier, invoice, product or SKU' %}" aria-label="{% translate 'Search purchases' %}" enterkeyhint="search" autocomplete="off"
+    {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
+    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="{% translate 'Number, supplier, invoice, product or SKU' %}" aria-label="{% translate 'Search purchases' %}" enterkeyhint="search" autocomplete="off"
       hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="closest form" hx-sync="this:replace"
       hx-target="#p-list" hx-select="#p-list" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
     <select name="supplier" data-combo data-autosubmit aria-label="{% translate 'Supplier' %}">
@@ -25,8 +39,11 @@
   </form>
   <div id="p-list" class="p-list">
   {% if rows %}
-    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results">
-      <ul id="s-rows" class="s-rows">{% include "portal/purchases/_rows.html" %}</ul>
+    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results" hx-disinherit="hx-target hx-select hx-swap hx-indicator">
+      <div class="s-table s-ptable">
+        <div class="s-thead" aria-hidden="true"><span>{% translate "Date" %}</span><span>{% translate "Transaction no" %} · {% translate "Supplier" %}</span><span class="s-th-items">{% translate "Items" %} · {% translate "Entered by" %}</span><span>{% translate "Payment type" %}</span><span class="s-th-num">{% translate "Total" %}</span><span class="s-th-num">{% translate "Paid" %}</span><span class="s-th-num">{% translate "Due" %}</span></div>
+        <ul id="s-rows" class="s-rows">{% include "portal/purchases/_rows.html" %}</ul>
+      </div>
       {% include "portal/stock/_more.html" %}
       {% include "portal/stock/_pager.html" %}
     </div>

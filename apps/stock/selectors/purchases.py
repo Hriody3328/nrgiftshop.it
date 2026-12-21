@@ -6,17 +6,39 @@ who passed `rules.can_see_purchase_costs` (owner, or the author inside the 24 h 
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Count, DecimalField, Exists, F, Max, OuterRef, Q, QuerySet, Sum
-from django.db.models.functions import Coalesce
+from django.db.models import (
+    Count,
+    DecimalField,
+    Exists,
+    F,
+    Max,
+    OuterRef,
+    Q,
+    QuerySet,
+    Subquery,
+    Sum,
+)
+from django.db.models.functions import Coalesce, Greatest
 
 from apps.audit.models import ActivityLog
 from apps.catalogue.models import Variant
 
-from ..models import MovementKind, Purchase, PurchaseLine, StockLot, StockMovement, Supplier
+from .. import rules
+from ..models import (
+    DUE_STATES,
+    MovementKind,
+    Purchase,
+    PurchaseLine,
+    PurchasePayment,
+    StockLot,
+    StockMovement,
+    Supplier,
+    SupplierPayMethod,
+)
 from . import LABEL_COLUMNS, Rows, person_name, thumb_subquery
 
 _MONEY = DecimalField(max_digits=14, decimal_places=2)
@@ -26,6 +48,8 @@ LIVE_LINES = Q(lines__voided_at__isnull=True) | Q(lines__voided_at=F("voided_at"
 
 _HEADER = (
     "id",
+    "number",
+    "pay_state",
     "date",
     "supplier_id",
     "invoice_ref",
@@ -44,11 +68,45 @@ def _names() -> dict[str, Any]:
     }
 
 
-def purchase_list(
-    *, q: str = "", supplier_id: int | None = None, author_id: int | None = None
-) -> Rows:
-    """Rows (dicts), newest first, with line and unit counts; no money. `q` matches the supplier
-    name, invoice reference, product name and SKU only."""
+PURCHASE_SHOWS = ("mine", "month", "due", "voided")
+# A purchase with something to pay. Voided ones never count: their state is frozen at the void.
+DUE = Q(voided_at__isnull=True, pay_state__in=DUE_STATES)
+
+
+def month_bounds(today: date) -> tuple[date, date]:
+    """First day of `today`'s month and first day of the next one (a range the date index uses)."""
+    first = today.replace(day=1)
+    following = (first + timedelta(days=32)).replace(day=1)
+    return first, following
+
+
+def show_condition(show: str, *, author_id: int | None, today: date | None) -> Q | None:
+    """One filter card: `mine` (entered by this user; needs `author_id`), `month` (dated in
+    today's month; needs `today`), `due` (something to pay, from the stored state: no money
+    column), `voided`. None for "All", an unknown card or a missing argument."""
+    if show == "mine":
+        return Q(created_by_id=author_id) if author_id else None
+    if show == "month":
+        if today is None:
+            return None
+        first, following = month_bounds(today)
+        return Q(date__gte=first, date__lt=following)
+    if show == "due":
+        return DUE
+    if show == "voided":
+        return Q(voided_at__isnull=False)
+    return None
+
+
+def show_conditions(*, author_id: int, today: date) -> dict[str, Q]:
+    """Every card that has a condition with these arguments."""
+    conditions = {
+        show: show_condition(show, author_id=author_id, today=today) for show in PURCHASE_SHOWS
+    }
+    return {show: c for show, c in conditions.items() if c is not None}
+
+
+def _list_base(q: str, supplier_id: int | None) -> QuerySet[Purchase]:
     qs = Purchase.objects.all()
     term = q.strip()
     if term:
@@ -58,11 +116,69 @@ def purchase_list(
             | Q(variant__product__name_en__icontains=term)
         )
         qs = qs.filter(
-            Q(supplier__name__icontains=term) | Q(invoice_ref__icontains=term) | Exists(lines)
+            Q(supplier__name__icontains=term)
+            | Q(invoice_ref__icontains=term)
+            | Q(number__icontains=term)
+            | Exists(lines)
         )
     if supplier_id:
         qs = qs.filter(supplier_id=supplier_id)
-    if author_id:
+    return qs
+
+
+def purchase_show_counts(
+    *, q: str = "", supplier_id: int | None = None, author_id: int, today: date
+) -> dict[str, int]:
+    """How many purchases each filter card gives for this search and supplier, in one query.
+    Keys: `all`, `mine`, `month`, `due`, `voided`. No money."""
+    conditions = show_conditions(author_id=author_id, today=today)
+    counts: dict[str, Any] = {"all": Count("pk")}
+    counts.update({key: Count("pk", filter=cond) for key, cond in conditions.items()})
+    totals = _list_base(q, supplier_id).aggregate(**counts)
+    return {key: int(value or 0) for key, value in totals.items()}
+
+
+def month_spend_with_cost(today: date) -> dict[str, Any]:
+    """Owner only (S2): what the purchases dated in today's month cost, voided ones left out.
+    `value` (Decimal), `units`, `count` (purchases) and `mixed_vat` (rates both with and
+    without IVA, so the sum mixes the two)."""
+    first, following = month_bounds(today)
+    base = Purchase.objects.filter(voided_at__isnull=True, date__gte=first, date__lt=following)
+    live = Q(lines__voided_at__isnull=True)
+    money = base.aggregate(
+        value=Coalesce(
+            Sum(F("lines__qty") * F("lines__unit_cost"), filter=live, output_field=_MONEY),
+            Decimal("0.00"),
+            output_field=_MONEY,
+        ),
+        units=Coalesce(Sum("lines__qty", filter=live), 0),
+    )
+    heads = base.aggregate(count=Count("pk"), kinds=Count("rates_include_vat", distinct=True))
+    return {
+        "value": money["value"],
+        "units": int(money["units"] or 0),
+        "count": int(heads["count"] or 0),
+        "mixed_vat": (heads["kinds"] or 0) > 1,
+    }
+
+
+def purchase_list(
+    *,
+    q: str = "",
+    supplier_id: int | None = None,
+    author_id: int | None = None,
+    show: str = "",
+    today: date | None = None,
+) -> Rows:
+    """Rows (dicts), newest first, with line and unit counts and the payment state; no money. `q`
+    matches the supplier name, invoice reference, purchase number, product name and SKU only.
+    `show` is one of PURCHASE_SHOWS (`mine` needs `author_id`, `month` needs `today`);
+    `author_id` alone also keeps that author's rows."""
+    qs = _list_base(q, supplier_id)
+    condition = show_condition(show, author_id=author_id, today=today)
+    if condition is not None:
+        qs = qs.filter(condition)
+    elif author_id:
         qs = qs.filter(created_by_id=author_id)
     return (
         qs.values(*_HEADER, **_names())
@@ -87,6 +203,125 @@ def totals_with_cost(purchase_ids: Iterable[int]) -> dict[int, Decimal]:
         .order_by()
     )
     return {r["pk"]: r["total"] or Decimal("0.00") for r in rows}
+
+
+# ---- supplier payments (plan-018): money, so D3 viewers only ------------------------------------
+
+
+def _lines_total() -> Coalesce:
+    """Per purchase: the lines that count (LIVE_LINES), as a subquery. Lines and payments are
+    summed in separate subqueries: joining both would multiply each sum by the other's rows."""
+    rows = (
+        PurchaseLine.objects.filter(purchase_id=OuterRef("pk"))
+        .filter(Q(voided_at__isnull=True) | Q(voided_at=OuterRef("voided_at")))
+        .order_by()
+        .values("purchase_id")
+        .annotate(t=Sum(F("qty") * F("unit_cost"), output_field=_MONEY))
+        .values("t")
+    )
+    return Coalesce(Subquery(rows, output_field=_MONEY), Decimal("0.00"), output_field=_MONEY)
+
+
+def _paid_total() -> Coalesce:
+    rows = (
+        PurchasePayment.objects.filter(purchase_id=OuterRef("pk"), voided_at__isnull=True)
+        .order_by()
+        .values("purchase_id")
+        .annotate(t=Sum("amount", output_field=_MONEY))
+        .values("t")
+    )
+    return Coalesce(Subquery(rows, output_field=_MONEY), Decimal("0.00"), output_field=_MONEY)
+
+
+def with_money(qs: QuerySet[Purchase]) -> QuerySet[Purchase]:
+    """`lines_total`, `paid` (live payments) and `payable` (the bill total, else the lines) on each
+    purchase. The one definition the services and the selectors share."""
+    return qs.annotate(lines_total=_lines_total(), paid=_paid_total()).annotate(
+        payable=Coalesce(F("bill_total"), F("lines_total"), output_field=_MONEY)
+    )
+
+
+def pay_summary_with_cost(purchase_ids: Iterable[int]) -> dict[int, dict[str, Any]]:
+    """Per purchase: total (lines), bill_total, payable, paid, due, over (paid above payable) and
+    the payment types used, oldest first. Two queries. Viewer must pass can_see_purchase_costs."""
+    ids = list(purchase_ids)
+    if not ids:
+        return {}
+    rows = with_money(Purchase.objects.filter(pk__in=ids)).values(  # type: ignore[misc]
+        "pk", "bill_total", "lines_total", "paid", "payable"
+    )
+    methods: dict[int, list[str]] = {}
+    for pid, method in (
+        PurchasePayment.objects.filter(purchase_id__in=ids, voided_at__isnull=True)
+        .order_by("purchase_id", "paid_on", "id")
+        .values_list("purchase_id", "method")
+    ):
+        seen = methods.setdefault(pid, [])
+        if method not in seen:
+            seen.append(method)
+    return {
+        r["pk"]: {
+            "total": r["lines_total"],
+            "bill_total": r["bill_total"],
+            "payable": r["payable"],
+            "paid": r["paid"],
+            "due": rules.due(r["payable"], r["paid"]),
+            "over": rules.overpaid(r["payable"], r["paid"]),
+            "methods": [str(SupplierPayMethod(m).label) for m in methods.get(r["pk"], [])],
+        }
+        for r in rows
+    }
+
+
+def due_sum_with_cost(*, q: str = "", supplier_id: int | None = None) -> Decimal:
+    """Owner only: what the purchases with something due still owe, for this search and supplier
+    (the same set the Due card counts). One query."""
+    qs = with_money(_list_base(q, supplier_id).filter(DUE))
+    total = qs.aggregate(
+        s=Coalesce(
+            Sum(Greatest(F("payable") - F("paid"), Decimal("0.00")), output_field=_MONEY),
+            Decimal("0.00"),
+            output_field=_MONEY,
+        )
+    )["s"]
+    return total
+
+
+_PAYMENT_COLUMNS = (
+    "id",
+    "purchase_id",
+    "paid_on",
+    "method",
+    "amount",
+    "reference",
+    "created_by_id",
+    "created_at",
+    "voided_at",
+    "void_reason",
+)
+
+
+def _payment_rows(qs: QuerySet[PurchasePayment]) -> Rows:
+    return qs.values(
+        *_PAYMENT_COLUMNS,
+        author=person_name("created_by"),
+        voided_by_name=person_name("voided_by"),
+    )
+
+
+def payments_with_cost(purchase_id: int) -> Rows:
+    """The payments of one purchase, voided ones included, oldest first. D3 viewers only."""
+    return _payment_rows(
+        PurchasePayment.objects.filter(purchase_id=purchase_id).order_by("paid_on", "id")
+    )
+
+
+def payment_with_cost(purchase_id: int, payment_id: int) -> dict[str, Any] | None:
+    """One payment, only when it belongs to that purchase (a payment of another purchase is
+    None, never shown through this one). D3 viewers only."""
+    return _payment_rows(
+        PurchasePayment.objects.filter(purchase_id=purchase_id, pk=payment_id)
+    ).first()
 
 
 def purchase_detail(purchase_id: int) -> dict[str, Any] | None:
@@ -183,6 +418,7 @@ def _variant_rows(qs: QuerySet[Variant]) -> Rows:
         "sku",
         "product_id",
         "active",
+        "price",  # the selling price (public): the owner's purchase form shows and may change it
         variant_id=F("pk"),
         name_it=F("product__name_it"),
         name_en=F("product__name_en"),

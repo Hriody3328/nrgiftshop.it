@@ -232,8 +232,13 @@ def test_pager_and_sort_swap_the_list_in_place(owner_client, fast_products):
     html = owner_client.get(url("product_list")).content.decode()
     box = re.search(r'<div id="p-results"[^>]*>', html).group(0)
     assert 'hx-select="#p-results"' in box and 'hx-swap="outerHTML show:none"' in box
-    assert re.search(r'<nav class="p-pager"[^>]*hx-boost="true"', html)
-    assert '<thead hx-boost="true">' in html
+    # D0011: the rows inside #p-results do not inherit its target (they open their page);
+    # the pager and the sort headers name the in-place swap themselves
+    assert 'hx-disinherit="hx-target hx-select hx-swap hx-indicator"' in box
+    pager = re.search(r'<nav class="p-pager"[^>]*>', html).group(0)
+    assert 'hx-boost="true"' in pager and 'hx-target="#p-results"' in pager
+    thead = re.search(r"<thead[^>]*>", html).group(0)
+    assert 'hx-boost="true"' in thead and 'hx-swap="outerHTML show:none"' in thead
     assert re.search(r'<form class="p-perpage"[^>]*hx-push-url="/portal/products/', html)
     assert '"scrollIntoViewOnBoost":false' in html
     # an HTMX page request still gets the whole page, so hx-select finds #p-results

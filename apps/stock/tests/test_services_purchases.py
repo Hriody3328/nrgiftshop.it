@@ -64,7 +64,8 @@ def test_receive_books_lot_counter_and_movement(staff, variant, variant2, suppli
 def test_iva_mode_is_copied_from_settings(owner, variant, shop_settings, include):
     shop_settings.purchase_rates_include_vat = include
     shop_settings.save()
-    p = receive(owner, (variant, 1, "5.00"), expected_rates_include_vat=include)
+    bill = None if include else Decimal("6.10")  # plan-018: rates without IVA need the bill
+    p = receive(owner, (variant, 1, "5.00"), expected_rates_include_vat=include, bill_total=bill)
     assert p.rates_include_vat is include
     assert lot_of(p, variant).cost_includes_vat is include
 
@@ -111,6 +112,8 @@ def test_audit_row_content_has_no_note_or_pii(staff, variant, supplier):
         "supplier_id": supplier.pk,
         "date": p.date.isoformat(),
         "rates_include_vat": True,
+        "bill_total": None,
+        "payment": None,
         "lines": [{"variant_id": variant.pk, "sku": variant.sku, "qty": 2, "unit_cost": "4.50"}],
     }
     assert "private" not in str(row.data)
@@ -302,7 +305,8 @@ def test_void_unused_gives_the_stock_back(owner, variant, variant2):
     fixes = StockMovement.objects.filter(kind=MovementKind.PURCHASE_FIX)
     assert sorted(m.on_hand_delta for m in fixes) == [-3, -2]
     (row,) = ActivityLog.objects.filter(action="stock.purchase_voided")
-    assert row.data == {"lines": 2, "qty": 5} and "wrong" not in str(row.data)
+    assert row.data == {"lines": 2, "qty": 5, "payments": 0, "paid": "0.00"}
+    assert "wrong" not in str(row.data)
 
 
 def test_void_reason_is_required(owner, variant):

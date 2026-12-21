@@ -28,6 +28,7 @@ Each plan becomes `docs/plan-<id>/plan.md` via `/plan-new <id> <title>` and is b
 | Plan | Scope | BRD | Done when |
 |---|---|---|---|
 | **plan-004 Stock & purchases** ([plan](plan-004/plan.md) ✔ **built**: Build A eee2bdd, Build B 0eb0bb7) | Suppliers, **purchase entry** (phone-first), FIFO lots **per variant**, IVA-in-cost setting (Q23), stock movements, adjustments, **damaged stock**, on hand / reserved / available, low-stock (Telegram daily digest) and rate-jump alerts, rate-change view per product | 03 · D0003 | Owner enters purchases at different rates and sees lots, stock value and old vs new margin |
+| **plan-018 Purchase payments** ([plan](plan-018/plan.md) ✔ **built** 2026-12-20, not committed yet; reviewer + security-auditor, 1 fix round) | Purchase number `ACQ-YYYY-NNNNNN` (old purchases numbered), bill total (needed when rates exclude IVA), payment on entry (full / part / later, nothing preselected), later payments in instalments with type / date / reference, payment void, due / paid / overpaid with row colours and a Due card; amounts follow the cost rule (S2/D3) | 03 (owner 2026-12-20) | A purchase shows its number; a part payment leaves a coloured due that later payments clear |
 
 ### M3 — Selling
 | Plan | Scope | BRD | Done when |

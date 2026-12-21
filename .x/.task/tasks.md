@@ -4,6 +4,13 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [x] Portal SPA navigation (D0011): boost + nav.js + middleware, review fixes, e2e page_change, full unit + e2e + Lighthouse (2026-12-20)
+- [x] Menu groups not opening after a boosted change (owner report): stale cached sidebar.js; static JS/CSS URLs now carry ?v=<digest> (config.storage.VersionedStaticFilesStorage), DEBUG asset_version follows mtimes (2026-12-20)
+- [x] Purchases list redesigned like the stock list: filter cards All/Mine/This month/Voided + owner month-spend card, table with header, date badge, phone cards (2026-12-20)
+- [x] plan-018 Purchase payments: number ACQ-YYYY-NNNNNN, payment type / amount / due, colours, later payments, payment void; reviewed + 1 fix round; verified (2026-12-20)
+- [ ] Commit + push + deploy the 2026-12-19/20 work (login page, stock header, SPA navigation, static versions, purchases list, plan-018 payments + migration stock 0006) when the user says yes
+- [ ] plan-018 owner items: R13 "nothing paid yet" switch for old (untracked) purchases? supplier credits lowering the due?
+- [~] Storefront SPA (D0011 phase 2): ON HOLD, owner 2026-12-20 "storefront jevabe ache thakok"; only if asked again
 - [x] plan-008 Build B part 1: B3 Customers + B4 Activity log (2026-12-17, office PC)
 - [x] plan-008 Build B part 2 built: B1 Sendcloud adapter (API v3), B2 labels/webhook/purge/privacy/checks, B5 portal label UI + Carrier delivered filter, B6 i18n/e2e/docs; 2 review + fix rounds; Lighthouse customers 96/100, activity 97/100 (2026-12-18)
 - [x] plan-008 Build B part 2: committed 0ea8833 + pushed; dev DB backed up + migrated (fulfilment 0002); VPS deployed and checked (2026-12-18)

@@ -3,19 +3,27 @@
 {% block title %}{% translate "Stock" %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
 {% block content %}
-<div class="s-page">
+<div class="s-page s-listpage">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Stock" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
     <div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:purchase_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New purchase" %}</span></a></div>
   </div>
-  {% if is_owner and totals %}
-  <section class="s-summary" aria-label="{% translate 'Stock value' %}">
-    <p class="s-summary-v">{{ totals.value|money }}</p>
-    <p class="s-summary-t">{% blocktranslate with n=totals.units %}stock value at cost · {{ n }} units{% endblocktranslate %}{% if totals.mixed_vat %} <span class="p-pill warn">{% translate "mixed IVA" %}</span>{% endif %}</p>
-  </section>
-  {% endif %}
-  <nav class="p-chips s-chips" aria-label="{% translate 'Filter' %}">
-    {% for c in chips %}<a href="{{ c.url }}"{% if c.on %} class="on" aria-current="true"{% endif %}>{{ c.label }}</a>{% endfor %}
+  {% comment %}Small summary cards at the top: the owner's stock value, then one card per filter with how many
+  rows it holds for the current search and category; a tap on a filter card filters the list.
+  A long money value gets `is-long`, which scales its number to the card width on phones.{% endcomment %}
+  <nav class="s-stats{% if totals %} has-value{% endif %}" aria-label="{% translate 'Filter' %}">
+    {% if is_owner and totals %}{% with v=totals.value|money %}
+    <div class="s-stat is-value" role="group" aria-label="{% translate 'Stock value' %}" title="{% blocktranslate with n=totals.units %}stock value at cost · {{ n }} units{% endblocktranslate %}">
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name="cash" %}</span>
+      <strong class="s-stat-n{% if v|length > 10 %} is-long is-xlong{% elif v|length > 8 %} is-long{% endif %}">{{ v }}</strong>
+      <span class="s-stat-label">{% translate "Value" %}<span class="s-stat-units"> · {% blocktranslate with n=totals.units %}{{ n }} units{% endblocktranslate %}</span>{% if totals.mixed_vat %} <span class="p-pill warn">{% translate "mixed IVA" %}</span>{% endif %}</span>
+    </div>
+    {% endwith %}{% endif %}
+    {% for c in chips %}<a class="s-stat is-{{ c.key }}{% if c.on %} on{% endif %}{% if not c.count %} is-zero{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>
+      <span class="s-stat-label">{{ c.label }}</span>
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name=c.icon %}</span>
+      <strong class="s-stat-n">{{ c.count }}</strong>
+    </a>{% endfor %}
   </nav>
   <form class="s-toolbar" method="get" action="{{ list_url }}" role="search">
     {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
@@ -31,8 +39,11 @@
   </form>
   <div id="p-list" class="p-list">
   {% if rows %}
-    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results">
-      <ul id="s-rows" class="s-rows">{% include "portal/stock/_rows.html" %}</ul>
+    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results" hx-disinherit="hx-target hx-select hx-swap hx-indicator">
+      <div class="s-table">
+        <div class="s-thead" aria-hidden="true"><span class="s-th-main">{% translate "Product" %}</span><span class="s-th-avail">{% translate "Available" %}</span><span class="s-th-meta">{% translate "Details" %}</span>{% if is_owner %}<span class="s-th-num">{% translate "Value" %}</span>{% endif %}</div>
+        <ul id="s-rows" class="s-rows">{% include "portal/stock/_rows.html" %}</ul>
+      </div>
       {% include "portal/stock/_more.html" %}
       {% include "portal/stock/_pager.html" %}
     </div>

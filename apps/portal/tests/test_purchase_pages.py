@@ -50,6 +50,7 @@ def new_post(rows, **over) -> dict:
         "variant[]": [str(v.pk) for v, _q, _c in rows],
         "qty[]": [str(q) for _v, q, _c in rows],
         "unit_cost[]": [str(c) for _v, _q, c in rows],
+        "pay_mode": "later",  # plan-018: the payment choice has no default
     }
     data.update(over)
     return data
@@ -326,12 +327,105 @@ def test_find_edit_mode_carries_the_flag(owner_client, variant):
 
 def test_line_fragment_hint_is_owner_only(owner, owner_client, staff_client, variant, receive):
     receive(owner, (variant, 1, COST))
-    url = f"/portal/purchases/line/?variant={variant.pk}"
+    url = f"/portal/purchases/line/?variant={variant.pk}&vat=1"
     mine = owner_client.get(url).content.decode()
-    assert "Last rate €17.31" in mine and "data-line-total" in mine
+    assert "Last €17.31" in mine and "data-line-total" in mine
+    # owner 2026-12-20: the last rate and the current selling price are typed in already
+    assert re.search(r'name="unit_cost\[\]" value="17\.31"', mine)
+    assert re.search(r'name="sale\[\]" value="10\.00"', mine)
+    assert 'name="sale_was[]" value="10.00"' in mine
     theirs = staff_client.get(url).content.decode()
-    assert COST not in theirs and "Last rate" not in theirs and "data-line-total" not in theirs
+    assert COST not in theirs and "Last " not in theirs and "data-line-total" not in theirs
     assert 'name="variant[]"' in theirs and 'name="qty[]"' in theirs
+    assert 'name="sale[]"' not in theirs and 'name="sale_was[]"' not in theirs
+    assert re.search(r'name="unit_cost\[\]" value=""', theirs)
+
+
+def test_line_fragment_types_in_only_a_rate_of_the_same_iva_mode(
+    owner, owner_client, variant, receive
+):
+    receive(owner, (variant, 1, COST))  # the shop setting: rates incl. IVA
+    html = owner_client.get(f"/portal/purchases/line/?variant={variant.pk}&vat=0").content.decode()
+    assert re.search(r'name="unit_cost\[\]" value=""', html)  # not comparable: shown only
+    assert "Last €17.31" in html and "incl. IVA" in html
+
+
+def test_find_carries_the_iva_mode_to_the_line(owner_client, variant):
+    html = owner_client.get("/portal/purchases/find/", {"q": "ros", "vat": "0"}).content.decode()
+    assert "&amp;vat=0" in html
+
+
+def _price(v) -> str:
+    from apps.catalogue.models import Variant
+
+    return f"{Variant.objects.get(pk=v.pk).price:.2f}"
+
+
+def test_new_purchase_sets_the_selling_price(owner_client, variant, variant2):
+    data = new_post(
+        [(variant, 2, "4.00"), (variant2, 1, "3.00")],
+        **{"sale[]": ["12.50", "10.00"], "sale_was[]": ["10.00", "10.00"]},
+    )
+    response = owner_client.post(NEW, data, follow=True)
+    assert response.status_code == 200
+    assert _price(variant) == "12.50" and _price(variant2) == "10.00"  # unchanged one: untouched
+    assert "Selling price updated: 1 product." in response.content.decode()
+    row = ActivityLog.objects.get(action="catalogue.price_changed", data__new="12.50")
+    assert row.data["old"] == "10.00" and row.data["new"] == "12.50"
+
+
+def test_a_selling_price_changed_meanwhile_is_left_alone(owner_client, variant):
+    from apps.catalogue.models import Variant
+
+    Variant.objects.filter(pk=variant.pk).update(price="11.00")  # someone else, after the form
+    data = new_post([(variant, 1, "4.00")], **{"sale[]": ["12.50"], "sale_was[]": ["10.00"]})
+    response = owner_client.post(NEW, data, follow=True)
+    assert Purchase.objects.count() == 1  # the purchase is saved all the same
+    assert _price(variant) == "11.00"
+    assert "changed by someone else" in response.content.decode()
+
+
+def test_a_refused_selling_price_stops_the_form_and_saves_nothing(owner_client, variant):
+    from apps.catalogue.models import Variant
+
+    Variant.objects.filter(pk=variant.pk).update(compare_at_price="12.00")
+    for sale in ("12.00", "0", "1,5x", "9.999"):
+        data = new_post([(variant, 1, "4.00")], **{"sale[]": [sale], "sale_was[]": ["10.00"]})
+        response = owner_client.post(NEW, data)
+        assert response.status_code == 422, sale
+        assert 'class="err"' in response.content.decode()
+    assert not Purchase.objects.exists() and _price(variant) == "10.00"
+
+
+def test_staff_cannot_set_a_selling_price(staff_client, variant):
+    data = new_post([(variant, 1, "4.00")], **{"sale[]": ["99.00"], "sale_was[]": ["10.00"]})
+    assert staff_client.post(NEW, data).status_code == 302
+    assert _price(variant) == "10.00"
+    assert not ActivityLog.objects.filter(
+        action="catalogue.price_changed", data__new="99.00"
+    ).exists()
+
+
+def test_a_malformed_sale_was_is_an_incomplete_form(owner_client, variant):
+    data = new_post([(variant, 1, "4.00")], **{"sale[]": ["12.50"], "sale_was[]": ["abc"]})
+    assert owner_client.post(NEW, data).status_code == 422
+    data = new_post([(variant, 1, "4.00")], **{"sale[]": ["12.50", "1"], "sale_was[]": ["10.00"]})
+    assert owner_client.post(NEW, data).status_code == 422
+    assert not Purchase.objects.exists()
+
+
+def test_edit_shows_the_selling_price_and_a_price_only_change_is_saved(
+    owner, owner_client, variant, receive
+):
+    p = receive(owner, (variant, 2, COST))
+    html = owner_client.get(edit(p)).content.decode()
+    assert re.search(r'name="sale\[\]" value="10\.00"', html)
+    rows = [(r[0], r[1], r[2], r[3], False) for r in line_rows(p)]
+    data = edit_post(owner_client, p, rows, **{"sale[]": ["14.00"], "sale_was[]": ["10.00"]})
+    response = owner_client.post(edit(p), data, follow=True)
+    page = response.content.decode()
+    assert _price(variant) == "14.00"
+    assert "Selling price updated: 1 product." in page and "Nothing changed." not in page
 
 
 def test_line_fragment_unknown_variant_is_404(owner_client):
@@ -428,6 +522,72 @@ def test_list_search_mine_supplier_and_empty(
     assert rows(supplier=supplier.pk) == 1
     assert rows(mine="1") == 1
     assert "Nothing matches" in owner_client.get(LIST, {"q": "zzzzz"}).content.decode()
+
+
+STAT_CARD = re.compile(
+    r'<a class="s-stat is-(\w+)[^"]*" href="([^"]+)"[^>]*>.*?'
+    r'<strong class="s-stat-n">(\d+)</strong>',
+    re.S,
+)
+
+
+def _cards(html: str) -> dict[str, tuple[str, int]]:
+    return {key: (href.replace("&amp;", "&"), int(n)) for key, href, n in STAT_CARD.findall(html)}
+
+
+def test_list_filter_cards_count_and_filter(owner, staff, owner_client, variant, supplier, receive):
+    """Small cards above the list, as on the stock list: All, Mine, This month, Voided."""
+    from apps.stock.services.purchases import void_purchase
+
+    receive(owner, (variant, 2, "1.00"), supplier_id=supplier.pk)
+    receive(owner, (variant, 1, "1.00"), date=timezone.localdate().replace(day=1) - timedelta(1))
+    theirs = receive(staff, (variant, 1, "1.00"))
+    theirs.refresh_from_db()
+    void_purchase(theirs.pk, actor=staff, loaded_at=theirs.updated_at, reason="duplicate entry")
+
+    html = owner_client.get(LIST).content.decode()
+    cards = _cards(html)
+    assert {k: n for k, (_, n) in cards.items()} == {
+        "all": 3,
+        "mine": 2,
+        "month": 2,
+        "due": 2,
+        "voided": 1,
+    }
+    assert cards["mine"][0] == f"{LIST}?show=mine" and cards["all"][0] == LIST
+    assert 'class="s-stat is-all on"' in html
+
+    def rows(**params):
+        return owner_client.get(LIST, params).content.decode().count("data-select-item")
+
+    assert rows(show="mine") == 2
+    assert rows(show="month") == 2
+    assert rows(show="voided") == 1
+    assert rows(show="bogus") == 3  # an unknown filter is ignored
+    filtered = owner_client.get(LIST, {"show": "month", "supplier": supplier.pk}).content.decode()
+    cards = _cards(filtered)
+    assert {k: n for k, (_, n) in cards.items()} == {
+        "all": 1,
+        "mine": 1,
+        "month": 1,
+        "due": 1,
+        "voided": 0,
+    }
+    assert cards["voided"][0] == f"{LIST}?supplier={supplier.pk}&show=voided"
+    assert 'class="s-stat is-month on"' in filtered and 'aria-current="true"' in filtered
+
+
+def test_month_spend_card_is_for_the_owner_only(
+    owner, staff, owner_client, staff_client, variant, receive
+):
+    """S2: the month's spend is money; staff never get it (not even their own recent rows)."""
+    receive(staff, (variant, 2, "10.00"))
+    receive(owner, (variant, 1, "5.50"))
+    html = owner_client.get(LIST).content.decode()
+    assert "s-stat is-value" in html and "€25.50" in html
+    staff_html = staff_client.get(LIST).content.decode()
+    assert "s-stat is-value" not in staff_html and "25.50" not in staff_html
+    assert "s-stats" in staff_html  # the filter cards are for everyone
 
 
 def test_list_empty_state_and_pager(owner, owner_client, variant, receive):
@@ -857,3 +1017,66 @@ def test_translate_formats_after_the_lookup(monkeypatch):
     assert out == "3 pezzi riservati"
     assert seen == ["%(n)d units are reserved by open orders."]
     assert texts.translate("Nothing changed.") == "%(n)d pezzi riservati"  # no params: as is
+
+
+def test_a_replayed_new_purchase_sets_no_selling_price(owner_client, variant, variant2):
+    data = new_post([(variant, 1, "4.00")], **{"sale[]": ["12.00"], "sale_was[]": ["10.00"]})
+    assert owner_client.post(NEW, data).status_code == 302
+    # Back + Save with the same entry key, but another line and price: nothing of it is applied
+    again = new_post(
+        [(variant, 1, "4.00"), (variant2, 1, "3.00")],
+        entry_key=data["entry_key"],
+        **{"sale[]": ["13.00", "15.00"], "sale_was[]": ["10.00", "10.00"]},
+    )
+    page = owner_client.post(NEW, again, follow=True).content.decode()
+    assert "Already saved." in page and "changed by someone else" not in page
+    assert _price(variant) == "12.00" and _price(variant2) == "10.00"
+
+
+def test_two_lines_of_one_product_with_two_selling_prices_are_refused(owner_client, variant):
+    data = new_post(
+        [(variant, 1, "4.00"), (variant, 2, "4.00")],
+        **{"sale[]": ["12.00", "13.00"], "sale_was[]": ["10.00", "10.00"]},
+    )
+    response = owner_client.post(NEW, data)
+    assert response.status_code == 422
+    assert "another selling price on an earlier line" in response.content.decode()
+    assert not Purchase.objects.exists() and _price(variant) == "10.00"
+
+
+def test_edit_saves_the_purchase_and_the_selling_price(owner, owner_client, variant, receive):
+    p = receive(owner, (variant, 2, COST))
+    rows = [(r[0], r[1], 3, r[3], False) for r in line_rows(p)]
+    data = edit_post(owner_client, p, rows, **{"sale[]": ["14.00"], "sale_was[]": ["10.00"]})
+    page = owner_client.post(edit(p), data, follow=True).content.decode()
+    assert "Saved." in page and "Selling price updated: 1 product." in page
+    assert _price(variant) == "14.00" and p.lines.get(voided_at__isnull=True).qty == 3
+
+
+def test_a_stale_edit_sets_no_selling_price(owner, owner_client, variant, receive):
+    p = receive(owner, (variant, 2, COST))
+    rows = [(r[0], r[1], r[2], r[3], False) for r in line_rows(p)]
+    data = edit_post(owner_client, p, rows, **{"sale[]": ["14.00"], "sale_was[]": ["10.00"]})
+    Purchase.objects.filter(pk=p.pk).update(updated_at=timezone.now())  # saved meanwhile
+    assert owner_client.post(edit(p), data).status_code == 409
+    assert _price(variant) == "10.00"
+
+
+def test_a_repeated_price_only_edit_says_nothing_changed(owner, owner_client, variant, receive):
+    p = receive(owner, (variant, 2, COST))
+    rows = [(r[0], r[1], r[2], r[3], False) for r in line_rows(p)]
+    data = edit_post(owner_client, p, rows, **{"sale[]": ["14.00"], "sale_was[]": ["10.00"]})
+    owner_client.post(edit(p), data)
+    page = owner_client.post(edit(p), data, follow=True).content.decode()  # the same post again
+    assert "Nothing changed." in page and "changed by someone else" not in page
+    assert _price(variant) == "14.00"
+
+
+def test_staff_cannot_set_a_selling_price_on_the_edit_page(staff, staff_client, variant, receive):
+    p = receive(staff, (variant, 2, COST))
+    rows = [(r[0], r[1], r[2], r[3], False) for r in line_rows(p)]
+    html = staff_client.get(edit(p)).content.decode()
+    assert 'name="sale[]"' not in html and "10.00" not in html
+    data = edit_post(staff_client, p, rows, **{"sale[]": ["99.00"], "sale_was[]": ["10.00"]})
+    staff_client.post(edit(p), data)
+    assert _price(variant) == "10.00"

@@ -11,3 +11,5 @@ All Claude memory for this project lives in this folder and travels with git. On
 - [feedback-amounts.md](feedback-amounts.md): all amounts English + €, one formatter
 - [feedback-font-size.md](feedback-font-size.md) — same font size on every desktop screen, no big-screen scaling
 - [vps.md](vps.md) — Contabo VPS: IP, key-only SSH, users, firewall, fail2ban; Docker + edge proxy + NR Gift Shop preview on https://173.249.14.4 (2026-12-17)
+- [feedback-spa-navigation.md](feedback-spa-navigation.md) — no browser reload on any click: hx-boost + top bar (D0011), rule for every future page
+- [feedback-small-ui-checks.md](feedback-small-ui-checks.md) — small UI tweaks: check in the browser and report; no new tests or long suites

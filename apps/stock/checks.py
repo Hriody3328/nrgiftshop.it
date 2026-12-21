@@ -116,6 +116,33 @@ ORDER BY ids.variant_id LIMIT %s
 """
 
 
+# plan-018: the stored payment state of a live purchase equals what its lines, bill total and
+# payments give (rules.pay_state). Voided purchases keep the state they had at the void.
+_PAY_STATE_SQL = """
+WITH m AS (
+    SELECT p.id, p.pay_state,
+           COALESCE(p.bill_total, COALESCE((
+               SELECT SUM(ln.qty * ln.unit_cost) FROM stock_purchaseline ln
+               WHERE ln.purchase_id = p.id AND ln.voided_at IS NULL), 0)) AS payable,
+           COALESCE((
+               SELECT SUM(pp.amount) FROM stock_purchasepayment pp
+               WHERE pp.purchase_id = p.id AND pp.voided_at IS NULL), 0) AS paid,
+           EXISTS (SELECT 1 FROM stock_purchasepayment pp WHERE pp.purchase_id = p.id) AS any_row
+    FROM stock_purchase p
+    WHERE p.voided_at IS NULL
+),
+s AS (
+    SELECT id, pay_state,
+           CASE WHEN pay_state = 'untracked' AND NOT any_row THEN 'untracked'
+                WHEN paid >= payable THEN 'paid'
+                WHEN paid > 0 THEN 'partial'
+                ELSE 'unpaid' END AS expected
+    FROM m
+)
+SELECT id, pay_state, expected FROM s WHERE pay_state <> expected ORDER BY id LIMIT %s
+"""
+
+
 def _rows(sql: str) -> list[tuple]:
     with connection.cursor() as cur:
         cur.execute(sql, [MAX_ROWS])
@@ -147,6 +174,15 @@ def check_purchase_lots() -> list[str]:
     ]
 
 
+def check_purchase_pay_state() -> list[str]:
+    """The stored payment state of each live purchase matches its lines and payments (plan-018).
+    States only, never an amount."""
+    return [
+        f"Purchase #{pid}: payment state {state}, expected {expected}"
+        for pid, state, expected in _rows(_PAY_STATE_SQL)
+    ]
+
+
 def check_reservations() -> list[str]:
     """Per variant: reserved = sum of the active reservations (the deferred trigger is the
     primary guard; this catches a trigger that was ever disabled)."""
@@ -161,6 +197,7 @@ def register_default_checks() -> None:
         check_variant_counters,
         check_lot_movements,
         check_purchase_lots,
+        check_purchase_pay_state,
         check_reservations,
     ):
         register_check(fn)

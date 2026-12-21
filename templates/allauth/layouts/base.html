@@ -2,3 +2,5 @@
 {% comment %}allauth pages (login, password, 2FA) are rendered inside the portal layout.
 allauth templates fill `head_title`, `content`, `extra_head` and `extra_body`.{% endcomment %}
 {% block title %}{% block head_title %}{% endblock head_title %}{% endblock title %}
+{# Own shell, not boosted (D0011): these pages (password, 2FA, passkeys) run their own scripts and always load normally. #}
+{% block shell %} data-shell="portal-account"{% endblock shell %}

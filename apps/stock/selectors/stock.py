@@ -32,6 +32,13 @@ _MONEY = DecimalField(max_digits=14, decimal_places=2)
 _OWNER_SHOW = {"rate_up"}
 _PUBLIC_SHOW = {"low", "out", "never"}
 _PUBLIC_SORT = {"name", "available", "-available"}
+# The list filter behind each `show` value, shared by the list and its counts (rate_up lives in
+# the portal: it needs the owner's rate history).
+_SHOW_FILTERS = {
+    "low": Q(ever_stocked=True, available_n__gt=0, available_n__lte=F("low_stock_threshold")),
+    "out": Q(ever_stocked=True, available_n__lte=0),
+    "never": Q(ever_stocked=False),
+}
 
 
 # ---- counters -----------------------------------------------------------------------------------
@@ -112,15 +119,28 @@ def _list_base(q: str, category: int | None, show: str) -> Rows:
         )
     if category:
         qs = qs.filter(product__category_id=category)
-    if show == "never":
-        qs = qs.filter(ever_stocked=False)
-    elif show == "out":
-        qs = qs.filter(ever_stocked=True, available_n__lte=0)
-    elif show == "low":
-        qs = qs.filter(
-            ever_stocked=True, available_n__gt=0, available_n__lte=F("low_stock_threshold")
-        )
+    if show in _SHOW_FILTERS:
+        qs = qs.filter(_SHOW_FILTERS[show])
     return qs
+
+
+def stock_show_counts(
+    *, q: str = "", category: int | None = None, rate_up_ids: Iterable[int] | None = None
+) -> dict[str, int]:
+    """How many list rows each `show` value gives for this search and category, in one query.
+    Keys: `all`, `low`, `out`, `never`; `rate_up` only when the owner's jump ids are passed (S2)."""
+    counts: dict[str, Any] = {"all": Count("pk")}
+    counts.update({key: Count("pk", filter=cond) for key, cond in _SHOW_FILTERS.items()})
+    ids = None if rate_up_ids is None else list(rate_up_ids)
+    if ids:
+        counts["rate_up"] = Count("pk", filter=Q(pk__in=ids))
+    out = {
+        key: int(value or 0)
+        for key, value in _list_base(q, category, "").aggregate(**counts).items()
+    }
+    if ids is not None and not ids:
+        out["rate_up"] = 0  # no jumps: skip an empty IN inside the aggregate
+    return out
 
 
 def _list_values(qs: QuerySet[Any], sort: str, *extra: str) -> Rows:

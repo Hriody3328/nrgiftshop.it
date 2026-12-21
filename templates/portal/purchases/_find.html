@@ -14,14 +14,14 @@ with several variants shows one chip per variant (44 px). Tapping appends the li
     {% if g.thumb_url %}<img class="s-thumb" src="{{ g.thumb_url }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="s-thumb s-thumb-empty" aria-hidden="true">{% include "portal/partials/icon.html" with name="gift" %}</span>{% endif %}
     {% if g.single %}
     {% with v=g.items.0 %}
-    <button type="button" class="s-pick" data-pfind-pick data-variant="{{ v.variant_id }}" hx-get="{% url 'portal:purchase_line' %}?variant={{ v.variant_id }}{% if edit %}&amp;edit=1{% endif %}" hx-target="#pl-lines" hx-swap="beforeend">
+    <button type="button" class="s-pick" data-pfind-pick data-variant="{{ v.variant_id }}" hx-get="{% url 'portal:purchase_line' %}?variant={{ v.variant_id }}{% if edit %}&amp;edit=1{% endif %}&amp;vat={% if include_vat %}1{% else %}0{% endif %}" hx-target="#pl-lines" hx-swap="beforeend">
       <strong>{{ g.name }}</strong>{% if g.offline %} <span class="p-pill off">{% translate "offline" %}</span>{% endif %}<small>{{ v.sku }}</small>
     </button>
     {% endwith %}
     {% else %}
     <div class="s-pick-multi">
       <strong>{{ g.name }}</strong>{% if g.offline %} <span class="p-pill off">{% translate "offline" %}</span>{% endif %}
-      <div class="s-vchips">{% for v in g.items %}<button type="button" class="s-vchip" data-pfind-pick data-variant="{{ v.variant_id }}" hx-get="{% url 'portal:purchase_line' %}?variant={{ v.variant_id }}{% if edit %}&amp;edit=1{% endif %}" hx-target="#pl-lines" hx-swap="beforeend">{{ v.label|default:v.sku }}</button>{% endfor %}</div>
+      <div class="s-vchips">{% for v in g.items %}<button type="button" class="s-vchip" data-pfind-pick data-variant="{{ v.variant_id }}" hx-get="{% url 'portal:purchase_line' %}?variant={{ v.variant_id }}{% if edit %}&amp;edit=1{% endif %}&amp;vat={% if include_vat %}1{% else %}0{% endif %}" hx-target="#pl-lines" hx-swap="beforeend">{{ v.label|default:v.sku }}</button>{% endfor %}</div>
     </div>
     {% endif %}
   </li>

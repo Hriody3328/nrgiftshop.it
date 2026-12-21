@@ -7501,3 +7501,250 @@ msgid ""
 "A sorry coupon for this order was just sent. Wait a few minutes before "
 "sending another."
 msgstr ""
+
+msgid "Sign in to manage orders, products and the shop."
+msgstr ""
+
+msgid "Shop portal"
+msgstr ""
+
+msgid "Orders, products and customers in one place."
+msgstr ""
+
+msgid "Staff area"
+msgstr ""
+
+#, python-format
+msgid "%(n)s units"
+msgstr ""
+
+msgid ""
+"The server answered with an error ({status}). The action may or may not have"
+" been saved: reload the page and check before you try again."
+msgstr ""
+
+msgid ""
+"Connection lost. The action may have been saved: reload the page and check "
+"before you try again."
+msgstr ""
+
+msgid "Reload page"
+msgstr ""
+
+msgid "This month"
+msgstr ""
+
+msgid "Spent this month"
+msgstr ""
+
+msgctxt "purchases filter"
+msgid "Voided"
+msgstr ""
+
+msgid "Not tracked"
+msgstr ""
+
+msgid "Not paid"
+msgstr ""
+
+msgid "Part paid"
+msgstr ""
+
+msgid "Cheque"
+msgstr ""
+
+msgid "Part"
+msgstr ""
+
+msgid "Not paid yet"
+msgstr ""
+
+msgid "Bill total"
+msgstr ""
+
+msgid "Only when the bill differs from the products (IVA, shipping)."
+msgstr ""
+
+msgid "Choose how much was paid."
+msgstr ""
+
+msgid "Paid now"
+msgstr ""
+
+msgid "Payment type"
+msgstr ""
+
+msgid "Amount paid"
+msgstr ""
+
+msgid "Payment reference"
+msgstr ""
+
+msgid "Bank transfer or card reference, if any."
+msgstr ""
+
+msgid "Choose a payment type."
+msgstr ""
+
+msgid "Enter the amount paid."
+msgstr ""
+
+msgid "Paid on"
+msgstr ""
+
+msgid "Set the bill total first: the rates of this purchase exclude IVA."
+msgstr ""
+
+msgid "Nothing is due on this purchase."
+msgstr ""
+
+msgid "Payment saved."
+msgstr ""
+
+msgid "Already voided."
+msgstr ""
+
+msgid "Payment voided."
+msgstr ""
+
+msgid "A person must record a payment."
+msgstr ""
+
+msgid "A person must void a payment."
+msgstr ""
+
+msgid "Enter an amount above zero."
+msgstr ""
+
+msgid "This is more than the amount to pay."
+msgstr ""
+
+msgid "This is more than what is due."
+msgstr ""
+
+msgid "This purchase has too many payments."
+msgstr ""
+
+msgid "Type the bill total: the rates of this purchase exclude IVA."
+msgstr ""
+
+msgid "Use at most 80 characters on one line."
+msgstr ""
+
+#, python-format
+msgid "Paid %(amount)s (%(method)s)"
+msgstr ""
+
+#, python-format
+msgid "Payments voided: %(n)d (%(amount)s)"
+msgstr ""
+
+#, python-format
+msgid "Payment voided: %(amount)s"
+msgstr ""
+
+msgid "bill total"
+msgstr ""
+
+msgid "Supplier payment recorded"
+msgstr ""
+
+msgid "Supplier payment voided"
+msgstr ""
+
+#, python-format
+msgid "Overpaid %(a)s"
+msgstr ""
+
+msgid "Number, supplier, invoice, product or SKU"
+msgstr ""
+
+msgid "Later payments are recorded on the purchase page."
+msgstr ""
+
+msgid "Reference & bill total"
+msgstr ""
+
+msgid ""
+"Rates are typed without IVA: type the bill total with IVA, or the due misses"
+" it."
+msgstr ""
+
+msgid "Lines total"
+msgstr ""
+
+msgid ""
+"Rates are typed without IVA: set the bill total (Edit) before recording "
+"payments."
+msgstr ""
+
+msgid "Saved before payments were tracked. Add a payment to start."
+msgstr ""
+
+msgid "No payments yet."
+msgstr ""
+
+msgid "Add payment"
+msgstr ""
+
+msgid "Its payments are voided too:"
+msgstr ""
+
+msgid "Save payment"
+msgstr ""
+
+msgid "Void payment"
+msgstr ""
+
+#, python-format
+msgid "Void the payment of %(a)s?"
+msgstr ""
+
+msgid "What was paid goes back to the due."
+msgstr ""
+
+#: templates/portal/purchases/list.html:44
+msgid "Transaction no"
+msgstr ""
+
+#: templates/portal/purchases/form.html
+msgid "Add a note"
+msgstr ""
+
+#: templates/portal/purchases/form.html
+msgid "Add the products you bought."
+msgstr ""
+
+msgid "Sale €"
+msgstr ""
+
+msgid "Selling price in euro"
+msgstr ""
+
+#, python-format
+msgid "Last %(c)s · %(d)s"
+msgstr ""
+
+msgid "The selling prices were not updated."
+msgstr ""
+
+#, python-format
+msgid ""
+"Selling price changed by someone else meanwhile, not updated: %(names)s"
+msgstr ""
+
+#, python-format
+msgid "Selling price not updated for %(name)s: %(why)s"
+msgstr ""
+
+msgid "This product has another selling price on an earlier line."
+msgstr ""
+
+msgid "This product no longer exists."
+msgstr ""
+
+#, python-format
+msgid "Selling price updated: %(n)d product."
+msgid_plural "Selling prices updated: %(n)d products."
+msgstr[0] ""
+msgstr[1] ""

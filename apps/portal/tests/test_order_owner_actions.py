@@ -2,6 +2,8 @@
 
 # ruff: noqa: F403, F405
 
+import re
+
 import pytest
 from django.urls import reverse
 
@@ -78,7 +80,11 @@ def test_confirm_page_and_422(owner_client, pay_now):
     reauth(owner_client)
     response = owner_client.get(owner_url(pay_now, "switch-to-c"))
     html = response.content.decode()
-    assert response.status_code == 200 and "hx-" not in html
+    # plan-008 R2, no HTMX on gated forms: a plain page that loads and posts normally (D0011)
+    assert response.status_code == 200
+    assert re.search(r'<body[^>]*data-shell="portal-plain"', html)
+    assert 'hx-boost="true"' not in html
+    assert not re.search(r"\bhx-(get|post|put|patch|delete|trigger|target|swap|include)=", html)
     assert response["Referrer-Policy"] == "same-origin" and "no-store" in response["Cache-Control"]
     key = response.context["form_key"]
     bad = owner_client.post(owner_url(pay_now, "switch-to-c"), post_data(pay_now, key, reason=""))

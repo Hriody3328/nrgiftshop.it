@@ -231,7 +231,7 @@
 
     <section class="p-section p-c-preview">
       <h2 class="p-h2">{% translate "Shop card" %}</h2>
-      <div id="card-preview" class="p-preview" hx-post="{% if product %}{% url 'portal:product_preview' product.pk %}{% else %}{% url 'portal:product_new_preview' %}{% endif %}" hx-trigger="input from:.p-edit-cols delay:400ms, change from:.p-edit-cols delay:400ms" hx-include="#product-form" hx-swap="innerHTML">
+      <div id="card-preview" class="p-preview" hx-disinherit="*" hx-post="{% if product %}{% url 'portal:product_preview' product.pk %}{% else %}{% url 'portal:product_new_preview' %}{% endif %}" hx-trigger="input from:.p-edit-cols delay:400ms, change from:.p-edit-cols delay:400ms" hx-include="#product-form" hx-swap="innerHTML">
         {% include "portal/products/_card.html" %}
       </div>
       <p class="help">{% translate "Updates while you type. Nothing is saved until you press Save." %}</p>

@@ -1,17 +1,36 @@
 {% load i18n shop_format %}{% comment %}
-One card per purchase. Context: `rows` (selector rows + total, show_total). `total` is filled only for rows
-the viewer may see money for (owner, or author inside the 24 h window). The hidden input is the
-scroll window's dedupe key.
-{% endcomment %}{% for p in rows %}
-<li class="s-row s-prow{% if p.voided_at %} is-off{% endif %}">
+One card per purchase on phones, a table row from 768 px. Columns: date | transaction number, supplier
+and invoice | items and who entered it (its own column from 1280 px, under the number before) | payment
+type | total | paid | due. On phones the payment cells sit in a strip under the card, each with its own
+label; from 768 px the header row names them and the labels stay only for screen readers.
+Context: `rows` (selector rows + `pay`, `due_mark`). `pay` (total to pay, paid, due, over, payment types)
+is filled only for rows the viewer may see money for (owner, or the author inside the 24 h window, D3);
+for other viewers the type, total and paid cells hold a dash and the due cell only the stored state as a
+"Due" / "Paid" mark, never an amount (plan-018). A row with something due is tinted (`is-due`) and its
+due is a red pill; an overpaid one is amber (`is-over`). A purchase saved before payments were tracked
+shows "Not tracked" and no colour; a voided one shows "Voided" (its state is frozen at the void).
+The hidden input is the scroll window's dedupe key. The date badge shows day and month (and the year
+when it is not this year); the full date is in its `datetime` and `title`.
+{% endcomment %}{% now "Y" as this_year %}{% for p in rows %}{% with pay=p.pay %}
+<li class="s-row s-prow{% if p.voided_at %} is-off{% elif pay.over %} is-over{% elif p.due_mark %} is-due{% endif %}">
   <input type="hidden" data-select-item value="{{ p.id }}">
   <a class="s-link s-plink" href="{% url 'portal:purchase_detail' purchase_id=p.id %}">
+    <time class="s-pdate" datetime="{{ p.date|date:'Y-m-d' }}" title="{{ p.date|date:'d/m/Y' }}"><b>{{ p.date|date:"j" }}</b><small>{{ p.date|date:"M" }}{% if p.date|date:"Y" != this_year %} {{ p.date|date:"y" }}{% endif %}</small></time>
     <span class="s-text">
-      <strong class="s-name">{{ p.date|date:"d/m/Y" }}{% if p.supplier_name %} · {{ p.supplier_name }}{% endif %}</strong>
-      <span class="s-label">{% blocktranslate with q=p.units count n=p.line_count %}{{ n }} line · {{ q }} pcs{% plural %}{{ n }} lines · {{ q }} pcs{% endblocktranslate %}{% if p.invoice_ref %} · {{ p.invoice_ref }}{% endif %}</span>
-      <small class="s-sku">{{ p.author|default:_("System") }}</small>
+      <strong class="s-pno">{{ p.number }}</strong>
+      <span class="s-psup">{% if p.supplier_name %}{{ p.supplier_name }}{% else %}<span class="is-none">{% translate "No supplier" %}</span>{% endif %}{% if p.invoice_ref %} · {{ p.invoice_ref }}{% endif %}</span>
     </span>
-    <span class="s-avail">{% if p.show_total and p.total is not None %}<span class="s-big s-money">{{ p.total|money }}</span>{% endif %}{% if p.voided_at %}<span class="p-pill off">{% translate "Voided" %}</span>{% endif %}</span>
+    <span class="s-meta"><span class="s-pitems">{% blocktranslate with q=p.units count n=p.line_count %}{{ n }} line · {{ q }} pcs{% plural %}{{ n }} lines · {{ q }} pcs{% endblocktranslate %}</span><span class="s-pby">{{ p.author|default:_("System") }}</span></span>
+    <span class="s-pf s-ptotal"><small class="s-pf-l">{% translate "Total" %}</small><span class="s-pf-v">{% if pay %}{{ pay.payable|money }}{% else %}<span class="s-pna">—</span>{% endif %}</span></span>
+    <span class="s-pfs">
+      <span class="s-pf s-ptype"><small class="s-pf-l">{% translate "Payment type" %}</small><span class="s-pf-v">{% if pay.methods %}{{ pay.methods|join:" + " }}{% else %}<span class="s-pna">—</span>{% endif %}</span></span>
+      <span class="s-pf s-ppaid"><small class="s-pf-l">{% translate "Paid" %}</small><span class="s-pf-v">{% if pay and not p.voided_at and p.pay_state != "untracked" %}{{ pay.paid|money }}{% else %}<span class="s-pna">—</span>{% endif %}</span></span>
+      <span class="s-pf s-pdue"><small class="s-pf-l">{% translate "Due" %}</small><span class="s-pf-v">{% if p.voided_at %}<span class="p-pill off">{% translate "Voided" %}</span>
+        {% elif p.pay_state == "untracked" %}<span class="s-pnt">{% translate "Not tracked" %}</span>
+        {% elif pay %}{% if pay.over %}<span class="p-pill warn">{% blocktranslate with a=pay.over|money %}Overpaid {{ a }}{% endblocktranslate %}</span>{% elif pay.due %}<span class="p-pill bad s-due">{{ pay.due|money }}</span>{% else %}<span class="p-pill s-paid">{% translate "Paid" %}</span>{% endif %}
+        {% elif p.due_mark %}<span class="p-pill bad s-due">{% translate "Due" %}</span>
+        {% elif p.pay_state == "paid" %}<span class="p-pill s-paid">{% translate "Paid" %}</span>{% else %}<span class="s-pna">—</span>{% endif %}</span></span>
+    </span>
   </a>
 </li>
-{% endfor %}
+{% endwith %}{% endfor %}

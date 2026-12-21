@@ -312,7 +312,7 @@ def test_create_staff_mail_failure_is_saved_with_a_warning(owner_client, monkeyp
     user = User.objects.get(email="nina@example.test")
     assert response.status_code == 302 and response["Location"] == edit_url(user)
     page = owner_client.get(response["Location"]).content.decode()
-    assert "could not be sent" in page and 'class="warning"' in page
+    assert "could not be sent" in page and 'class="p-toast warning"' in page
 
 
 # ---- W5 edit ----------------------------------------------------------------

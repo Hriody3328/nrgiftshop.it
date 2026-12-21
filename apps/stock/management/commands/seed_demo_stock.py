@@ -13,6 +13,7 @@ from django.utils import timezone
 from apps.catalogue.models import Variant
 from apps.stock.models import StockLot
 from apps.stock.services._common import SYSTEM
+from apps.stock.services.pay_state import PaymentInput
 from apps.stock.services.purchases import LineInput, receive_purchase
 from apps.stock.services.suppliers import quick_supplier
 
@@ -50,6 +51,8 @@ class Command(BaseCommand):
             return
         supplier = quick_supplier(actor=SYSTEM, name=SUPPLIER_NAME)
         for chunk in batched(todo, int(settings.STOCK_PURCHASE_MAX_LINES), strict=False):
+            # the bill total too: a shop that types rates without IVA needs one (plan-018)
+            bill = DEMO_UNIT_COST * qty * len(chunk)
             receive_purchase(
                 actor=SYSTEM,
                 entry_key=uuid.uuid4(),
@@ -57,5 +60,7 @@ class Command(BaseCommand):
                 date=timezone.localdate(),
                 note="Demo stock",
                 lines=[LineInput(pk, qty, DEMO_UNIT_COST) for pk in chunk],
+                bill_total=bill,
+                payment=PaymentInput("cash"),  # demo stock is paid in full (plan-018)
             )
         self.stdout.write(f"received {qty} units for {len(todo)} demo variants")

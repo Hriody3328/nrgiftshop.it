@@ -2,6 +2,8 @@
    Dense sizes only under the fine-pointer 1024 px query at the end. */
 .s-page { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); max-width: 1100px; padding-bottom: 72px; }
 .s-page > * { min-width: 0; }
+/* lists end with the pager (desktop) or the scroll status (phones): no extra room under them */
+.s-page.s-listpage { padding-bottom: 0; }
 .s-head .p-edithead-acts .btn, .s-save { min-height: 44px; min-width: 88px; }
 .s-sub { margin: 0; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .s-sku { color: var(--muted); font-size: 12.5px; }
@@ -14,14 +16,81 @@
 .s-summary-v { margin: 0; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .s-summary-t { margin: 2px 0 0; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
-/* toolbar */
-.s-toolbar { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); margin: 0; }
-.s-toolbar .p-search { display: block; position: relative; min-width: 0; }
-.s-toolbar input[type=search], .s-toolbar select { width: 100%; min-height: 48px; padding: 0 14px; font: inherit; font-size: 16px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); color: var(--ink); }
+/* summary cards at the top of the stock list: the owner's stock value, then one card per filter with its count.
+   Phones: three per row (staff: four), icon / number / label stacked.
+   From 640 px: one row across the whole width (the value card takes two columns).
+   From 1280 px: shorter cards, icon and number side by side with the label under them. */
+.s-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.s-stats:not(.has-value) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.s-stat {
+  --tone: #3b3835; --tone-bg: #efebe5; --tone-soft: #f8f6f2;
+  container-type: inline-size; min-width: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "ico" "n" "label"; align-content: start; justify-items: start;
+  padding: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-sm);
+  color: var(--ink); text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s, background .15s;
+}
+.s-stat-ico { grid-area: ico; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--tone-bg); color: var(--tone); transition: background .15s, color .15s; }
+.s-stat-ico .pi { width: 15px; height: 15px; stroke-width: 2; }
+.s-stat-n { grid-area: n; max-width: 100%; margin-top: 8px; font-size: 18px; line-height: 22px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* a long amount shrinks to fit its card on a phone, never breaks inside the number */
+.s-stat-n.is-long { font-size: min(18px, 15cqi); overflow-wrap: normal; white-space: nowrap; }
+.s-stat-n.is-xlong { font-size: min(18px, 13cqi); }
+.s-stat-label { grid-area: label; max-width: 100%; margin-top: 2px; overflow-wrap: break-word; font-size: 11.5px; line-height: 1.3; font-weight: 500; color: var(--muted); }
+.s-stat-label .p-pill { margin-left: 2px; }
+.s-stat-units { display: none; font-weight: 400; }
+.s-stat.is-zero:not(.on) .s-stat-n { color: var(--muted); font-weight: 600; }
+a.s-stat:hover { border-color: var(--bd-h); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.s-stat:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+.s-stat.on { background: var(--tone-soft); border-color: var(--tone); box-shadow: 0 0 0 1px var(--tone), 0 8px 20px -12px var(--tone); }
+.s-stat.on .s-stat-ico { background: var(--tone); color: #fff; }
+.s-stat.on .s-stat-label { color: var(--tone); font-weight: 600; }
+.s-stat.on .s-stat-n { color: var(--tone); }
+.s-stat.is-value { --tone: #8a6516; --tone-bg: #f6ecd6; }
+.s-stat.is-low { --tone: #9a5700; --tone-bg: #fdf0d9; --tone-soft: #fffaf0; }
+.s-stat.is-out { --tone: #b3261e; --tone-bg: #fdeceb; --tone-soft: #fff7f6; }
+.s-stat.is-never { --tone: #545b66; --tone-bg: #eceef1; --tone-soft: #f8f9fa; }
+.s-stat.is-rate_up { --tone: #5640bd; --tone-bg: #eeeaff; --tone-soft: #faf8ff; }
+html[data-theme=dark] .s-stat.is-all { --tone: #efebe6; --tone-bg: #3a3632; --tone-soft: #33302c; }
+html[data-theme=dark] .s-stat.is-value { --tone: #e2c06e; --tone-bg: #45391c; }
+html[data-theme=dark] .s-stat.is-low { --tone: #e6b35c; --tone-bg: #48391a; --tone-soft: #36302a; }
+html[data-theme=dark] .s-stat.is-out { --tone: #ff9a91; --tone-bg: #4a2724; --tone-soft: #382927; }
+html[data-theme=dark] .s-stat.is-never { --tone: #bcc2cc; --tone-bg: #3a3d42; --tone-soft: #31302e; }
+html[data-theme=dark] .s-stat.is-rate_up { --tone: #b9acff; --tone-bg: #35304f; --tone-soft: #312e38; }
+html[data-theme=dark] .s-stat.on .s-stat-ico { color: #1c1b1a; }
+@media (min-width: 640px) {
+  .s-stats, .s-stats:not(.has-value) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+  .s-stat.is-value { grid-column: span 2; }
+  .s-stat { padding: 10px 11px; }
+  .s-stat-ico { width: 28px; height: 28px; }
+  .s-stat-n { font-size: 20px; line-height: 24px; }
+  .s-stat-n.is-long { font-size: 20px; }
+  .s-stat-units { display: inline; }
+}
+@media (min-width: 1280px) {
+  .s-stat { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ico n" "label label"; align-items: center; column-gap: 10px; padding: 12px 14px; }
+  .s-stat-ico { width: 32px; height: 32px; border-radius: 10px; }
+  .s-stat-ico .pi { width: 17px; height: 17px; }
+  .s-stat-n, .s-stat-n.is-long { justify-self: end; margin-top: 0; font-size: 22px; line-height: 26px; }
+  .s-stat-label { margin-top: 8px; font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .s-stat { transition: none; } a.s-stat:hover { transform: none; } }
+
+/* list pages of the stock section: the whole width, a pill for the count, little space under the header */
+.s-listpage { max-width: none; }
+.s-listpage > .p-head { margin-bottom: 0; }
+.s-listpage .p-head .p-h1 { display: inline-flex; align-items: center; gap: 8px; }
+.s-listpage .p-head .p-count { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--tint); color: var(--red-t); font: 600 12px/1 var(--sans); letter-spacing: .01em; }
+
+/* toolbar: search and category on one row at every width */
+.s-toolbar { display: flex; align-items: stretch; gap: 8px; margin: 0; }
+.s-toolbar .p-search { display: block; position: relative; flex: 1 1 0; min-width: 0; }
+.s-toolbar > .p-combo, .s-toolbar > select { flex: 0 0 46%; min-width: 0; }
+.s-toolbar input[type=search], .s-toolbar select, .s-toolbar .p-combo-input { width: 100%; min-height: 48px; padding: 0 14px; font: inherit; font-size: 16px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); color: var(--ink); }
+.s-toolbar .p-combo-input { padding-right: 38px; }
 .s-toolbar .p-search input[type=search] { padding-left: 40px; }
-.s-toolbar .p-combo { width: 100%; }
+.s-toolbar .p-combo { width: auto; }
 html.js .s-search-btn { display: none; }
-.s-search-btn { min-height: 48px; }
+.s-search-btn { flex: 0 0 auto; min-height: 48px; }
 
 /* list rows: a card on phones, a grid row from 768 px */
 .s-rows { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
@@ -79,27 +148,137 @@ html.js .s-search-btn { display: none; }
 .s-supplier-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .s-supplier select { width: 100%; min-height: 52px; padding: 0 14px; font: inherit; font-size: 16px; color: var(--ink); background: var(--card); border: 1px solid var(--bd); border-radius: 12px; }
 .s-newsup { min-height: 52px; }
-.s-lines { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
-.s-line { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 8px; }
-.s-line.has-error { border-color: var(--danger); }
+/* purchase form layout (owner 2026-12-20: friendlier, little scrolling). The header with Save and the
+   owner's running total stays on top. Phones: one card under the other; a product is its name over a
+   row of quantity | rate | line total. A wide product box (container query, 560 px) puts each product
+   on one row under a column header. From 768 px supplier, date and invoice no. share one row; from
+   1024 px the payment card sits beside the products and stays in view. */
+.s-purchase { gap: 12px; }
+.s-purchase > .s-head { position: sticky; top: var(--safe-t); z-index: 22; margin: 0; padding: 8px 0; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.s-purchase .s-head-title { flex-direction: column; align-items: flex-start; gap: 0; }
+.s-head-total { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.25; white-space: nowrap; }
+.s-head-total strong { color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
+.s-purchase .s-form { gap: 12px; }
+.s-purchase .s-card { gap: 0; padding: 14px; }
+.s-card > .p-h2, .s-card-head { margin: 0 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.s-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.s-card-head .p-h2 { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; }
+.s-purchase .s-card-head .s-chip { margin: 0; min-height: 26px; padding: 0 10px; font-size: 12px; }
+
+/* details: the supplier, then date | invoice no. side by side; the note folds away */
+.s-det-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+.s-det-grid > .s-supplier { grid-column: 1 / -1; }
+.s-det-grid .fld { margin-bottom: 10px; }
+.s-purchase .s-supplier select, .s-purchase .s-newsup { min-height: 48px; }
+.s-purchase .s-newsup { padding: 0 14px; border-radius: 11px; }
+.s-purchase .s-supplier select { background: var(--field); border-radius: 11px; }
+.s-note > summary { min-height: 40px; font-size: 14px; }
+/* payment: the choice label looks like the field labels; type and amount side by side on phones too */
+.s-purchase .s-seg-legend { font-size: 13px; font-weight: 600; }
+.s-purchase .s-pay-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.s-purchase .s-pay:not(:has(input[value=part]:checked)) .s-pay-method { grid-column: 1 / -1; }
+.s-note .fld textarea { min-height: 84px; }
+
+/* products. Phones: the name (and the owner's line total, with the remove button) over a row of
+   quantity | rate (| the owner's selling price, each with a small label). A wide box (container
+   query) puts each product on one row under the column header: from 560 px for staff (product, qty,
+   rate), from 600 px for the owner (+ sale, total). --qw / --xw: stepper and remove widths. */
+.s-lines-box { container: plines / inline-size; --qw: 136px; --xw: 44px; --rw: 96px; }
+.s-lines-head { display: none; }
+.s-lines { list-style: none; margin: 0; padding: 0; display: grid; }
+.s-lines-empty { margin: 0; padding: 6px 4px 2px; color: var(--muted); font-size: 14px; text-align: center; }
+.s-lines-box:has(.s-line) .s-lines-empty { display: none; }
+.s-line { position: relative; display: grid; grid-template-columns: var(--qw) minmax(0, 1fr) var(--xw); grid-template-areas: "top top x" "qty rate rate"; gap: 8px 10px; align-items: end; padding: 12px 0; border-top: 1px solid var(--line); }
+[data-totals] .s-line { grid-template-columns: var(--qw) minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "top top top" "qty rate sale"; }
+.s-line:first-child { border-top: 0; padding-top: 4px; }
+.s-line.has-error { margin: 2px 0; padding: 10px 8px 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--danger) 6%, transparent); box-shadow: inset 3px 0 0 var(--danger); }
 .s-line.is-removed, .s-line.is-removed * { color: #5f5b56; text-decoration: line-through; }
-.s-line.is-removed .s-line-name { text-decoration: line-through; }
-.s-line-head { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; align-items: start; }
-.s-line-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
-.s-x { width: 44px; height: 44px; min-height: 44px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); color: var(--ink); font-size: 16px; }
-.s-x[disabled] { opacity: .35; }
-.s-used { margin: 0; color: var(--muted); font-size: 13px; }
-.s-line-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: end; }
-.s-lbl { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-.s-stepper { display: grid; grid-template-columns: 44px 56px 44px; }
-.s-step { width: 44px; height: 48px; min-height: 48px; border: 1px solid var(--bd); background: var(--card); font-size: 20px; color: var(--ink); }
-.s-step:first-child { border-radius: 12px 0 0 12px; }
-.s-step:last-child { border-radius: 0 12px 12px 0; }
-.s-stepper input, .s-rate input { min-height: 48px; padding: 0 8px; font: inherit; font-size: 16px; color: var(--ink); background: var(--field); border: 1px solid var(--bd); border-left: 0; border-right: 0; text-align: center; width: 100%; }
-.s-rate input { border: 1px solid var(--bd); border-radius: 12px; text-align: left; padding: 0 12px; }
-.s-stepper input:focus, .s-rate input:focus { outline: 2px solid var(--red-t); outline-offset: 0; }
-.s-line .s-sub, .s-hint-rate { margin: 0; font-size: 13px; color: var(--muted); }
-.s-line .err { margin: 0; color: var(--danger); font-size: 14px; }
+.s-line-top { grid-area: top; align-self: start; display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+[data-totals] .s-line-top { padding-right: calc(var(--xw) + 2px); }
+.s-line-main { grid-area: main; display: grid; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.s-line-name { min-width: 0; overflow-wrap: anywhere; font-size: 15px; line-height: 1.3; }
+.s-line-meta { display: flex; flex-wrap: wrap; gap: 0 8px; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.s-line-meta .s-sku { font-size: inherit; }
+.s-used { color: var(--muted); font-size: 12.5px; }
+.s-stepper { grid-area: qty; display: grid; grid-template-columns: 44px 48px 44px; }
+.s-step { width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1px solid var(--bd); background: var(--card); font-size: 19px; line-height: 1; color: var(--ink); cursor: pointer; }
+.s-step:hover { background: var(--hover); }
+.s-step:first-child { border-radius: 11px 0 0 11px; }
+.s-step:last-child { border-radius: 0 11px 11px 0; }
+.s-stepper input { width: 100%; min-height: 44px; padding: 0 4px; font: inherit; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; color: var(--ink); background: var(--field); border: 1px solid var(--bd); border-left: 0; border-right: 0; border-radius: 0; }
+.s-rate { grid-area: rate; display: block; min-width: 0; }
+.s-sale { grid-area: sale; }
+.s-fl { display: none; }
+[data-totals] .s-fl { display: block; margin: 0 0 3px; color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: .02em; }
+.s-inp { position: relative; display: block; }
+.s-cur { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 15px; pointer-events: none; }
+.s-rate input { width: 100%; min-height: 44px; padding: 0 10px 0 28px; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--field); border: 1px solid var(--bd); border-radius: 11px; }
+.s-sale input { background: var(--tint); border-color: color-mix(in srgb, var(--red-t) 22%, var(--bd)); }
+.s-stepper input:focus, .s-rate input:focus { outline: 2px solid var(--red-t); outline-offset: 0; position: relative; }
+.s-line-sum { grid-area: sum; margin-left: auto; padding-top: 1px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.s-x { grid-area: x; justify-self: end; align-self: start; width: var(--xw); height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 11px; background: transparent; color: var(--muted); font-size: 16px; cursor: pointer; }
+[data-totals] .s-x { position: absolute; top: 0; right: 0; }
+[data-totals] .s-line:first-child .s-x { top: -8px; }
+.s-line.has-error .s-x { top: 0; right: 4px; }
+.s-x:hover { background: var(--hover); color: var(--danger); }
+.s-x[disabled] { opacity: .35; cursor: not-allowed; }
+.s-line-errs { grid-column: 1 / -1; display: grid; gap: 2px; }
+.s-line .err { margin: 0; color: var(--danger); font-size: 13.5px; }
+.s-lines-head { padding: 0 0 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.s-lines-head > span:nth-child(2) { text-align: center; }
+.s-lines-head > span:last-child:not(:nth-child(3)) { text-align: right; }
+@container plines (min-width: 560px) {
+  form:not([data-totals]) .s-lines-box:has(.s-line) .s-lines-head { display: grid; }
+  form:not([data-totals]) .s-lines-head, form:not([data-totals]) .s-line { grid-template-columns: minmax(0, 1fr) var(--qw) 124px var(--xw); column-gap: 12px; }
+  form:not([data-totals]) .s-line { grid-template-areas: "main qty rate x"; align-items: center; padding: 8px 0; }
+  form:not([data-totals]) .s-line-top { display: contents; }
+  form:not([data-totals]) .s-line:first-child { padding-top: 8px; }
+  form:not([data-totals]) .s-stepper { justify-content: center; }
+}
+@container plines (min-width: 600px) {
+  [data-totals] .s-lines-box:has(.s-line) .s-lines-head { display: grid; }
+  [data-totals] .s-lines-head, [data-totals] .s-line { grid-template-columns: minmax(0, 1fr) var(--qw) var(--rw) var(--rw) 78px var(--xw); column-gap: 10px; }
+  [data-totals] .s-line { grid-template-areas: "main qty rate sale sum x"; align-items: center; padding: 8px 0; }
+  [data-totals] .s-line-top { display: contents; }
+  [data-totals] .s-line:first-child { padding-top: 8px; }
+  [data-totals] .s-fl { display: none; }
+  [data-totals] .s-x, [data-totals] .s-line:first-child .s-x, [data-totals] .s-line.has-error .s-x { position: static; align-self: center; }
+  [data-totals] .s-line-sum { justify-self: end; margin: 0; padding: 0; }
+  .s-rate input { padding-left: 24px; }
+  .s-cur { left: 10px; }
+}
+.s-prod-foot { display: grid; gap: 10px; margin-top: 12px; }
+.s-purchase .s-add { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-width: 1.5px; border-radius: 12px; font-size: 15px; }
+.s-purchase .s-add .pi { width: 18px; height: 18px; }
+.s-purchase .s-total { margin: 0; padding-top: 10px; border-top: 1px solid var(--line); }
+@media (min-width: 640px) {
+  .s-prod-foot { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .s-purchase .s-add { width: auto; padding: 0 20px; }
+  .s-purchase .s-total { justify-content: flex-end; gap: 14px; padding-top: 0; border-top: 0; }
+}
+@media (min-width: 768px) {
+  .s-det-grid { grid-template-columns: minmax(0, 1.5fr) minmax(150px, 190px) minmax(0, 1fr); }
+  .s-det-grid > .s-supplier { grid-column: auto; }
+}
+@media (min-width: 1024px) {
+  .s-purchase .s-form { grid-template-columns: minmax(0, 1fr) minmax(300px, 340px); grid-template-areas: "det det" "prod pay"; align-items: start; }
+  .s-details { grid-area: det; }
+  .s-products { grid-area: prod; }
+  .s-purchase .s-pay { grid-area: pay; position: sticky; top: 64px; }
+  .s-purchase > .s-head { top: 0; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .s-purchase .s-pay { top: 52px; }
+  .s-purchase .s-card { padding: 12px 14px; }
+  .s-lines-box { --qw: 120px; --xw: 36px; --rw: 88px; }
+  .s-step, .s-stepper input, .s-rate input, .s-x { height: 38px; min-height: 38px; }
+  .s-stepper { grid-template-columns: 38px 44px 38px; }
+  .s-step { width: 38px; }
+  .s-line-name { font-size: 14px; }
+  .s-rate input, .s-stepper input { font-size: 14px; }
+  .s-purchase .s-newsup { min-height: 0; font-size: 13px; } /* as tall as the select beside it */
+  .s-purchase .s-add { min-height: 40px; font-size: 14px; }
+}
 .s-add { width: 100%; min-height: 56px; border: 2px dashed var(--bd-h); border-radius: 14px; background: transparent; color: var(--red-t); font: inherit; font-weight: 600; font-size: 16px; cursor: pointer; }
 .s-add:hover { background: var(--tint); }
 
@@ -127,7 +306,7 @@ html.js .s-search-btn { display: none; }
 body.s-noscroll { overflow: hidden; }
 
 @media (min-width: 640px) {
-  .s-toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 260px) auto; }
+  .s-toolbar > .p-combo, .s-toolbar > select { flex-basis: 260px; }
   .s-actions { grid-template-columns: repeat(3, auto); justify-content: start; }
   .s-actions .btn { width: auto; }
 }
@@ -143,12 +322,10 @@ body.s-noscroll { overflow: hidden; }
   .s-sheet { inset: 5vh 50% auto auto; transform: translateX(50%); width: min(560px, 94vw); max-height: 90vh; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-md); }
   .s-quick { inset: 12vh 50% auto auto; }
 }
-@media (min-width: 1024px) {
-  .s-purchase .s-form { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); align-items: start; }
-}
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .s-head .p-edithead-acts .btn, .s-save { min-height: 36px; }
-  .s-toolbar input[type=search], .s-toolbar select { min-height: 36px; font-size: 13.5px; border-radius: 10px; }
+  .s-toolbar input[type=search], .s-toolbar select, .s-toolbar .p-combo-input { min-height: 40px; font-size: 14px; border-radius: 10px; }
+  .s-search-btn { min-height: 40px; }
   .s-link { min-height: 48px; padding: 8px 12px; }
   .s-big { font-size: 18px; }
   .s-name { font-size: 14px; }
@@ -212,3 +389,316 @@ a.s-pick { display: grid; align-content: center; }
 
 html[data-theme=dark] .s-row.is-off { background: #2a2724; }
 html[data-theme=dark] .s-row.is-off, html[data-theme=dark] .s-row.is-off *, html[data-theme=dark] .s-lot.is-voided *, html[data-theme=dark] .s-line.is-removed * { color: #cfc9c1; }
+
+/* list rows: separate cards on phones; one table card from 768 px (with a header row on the stock list).
+   Rows that open a page get a light hover animation: a soft background, a red bar on the left,
+   the photo zooms a little and the name turns red. Touch screens get a pressed background instead. */
+.s-table { display: grid; min-width: 0; }
+.s-thead { display: none; }
+.s-link { border-radius: inherit; }
+.s-link:focus-visible { outline: 2px solid var(--red-t); outline-offset: -2px; }
+@media (hover: none) { a.s-link[href]:active { background: var(--hover); } }
+@media (min-width: 768px) {
+  .s-rows, .s-table { gap: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-sm); overflow: hidden; }
+  .s-table > .s-rows { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .s-row { border: 0; border-radius: 0; }
+  .s-row + .s-row { border-top: 1px solid var(--line); }
+  .s-thead { display: grid; align-items: center; padding: 10px 14px; background: var(--hover); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  .s-th-main { grid-column: 1 / span 2; }
+  .s-th-avail { text-align: center; }
+  .s-th-num { text-align: right; }
+  /* stock rows, tablets and small screens: photo | name, SKU and details under it | available | value */
+  .s-thead, .s-table .s-link { grid-template-columns: 48px minmax(0, 1fr) 150px 120px; column-gap: 14px; }
+  .s-table .s-link { row-gap: 2px; }
+  .s-table .s-thumb { grid-column: 1; grid-row: 1 / span 2; }
+  .s-table .s-text { grid-column: 2; grid-row: 1; }
+  .s-table .s-meta { grid-column: 2; grid-row: 2; font-size: 12.5px; }
+  .s-table .s-avail { grid-column: 3; grid-row: 1 / span 2; justify-content: center; }
+  .s-table .s-value { grid-column: 4; grid-row: 1 / span 2; }
+  .s-th-meta { display: none; }
+}
+@media (min-width: 1280px) {
+  /* wide screens: the details get their own column */
+  .s-thead, .s-table .s-link { grid-template-columns: 48px minmax(0, 1.4fr) 150px minmax(0, 2fr) 130px; }
+  .s-th-meta { display: block; }
+  .s-table .s-meta { grid-column: 4; grid-row: 1 / span 2; font-size: 13px; }
+  .s-table .s-value { grid-column: 5; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .s-thead { padding: 8px 12px; font-size: 11.5px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .s-row { position: relative; transition: background-color .18s ease; }
+  .s-row::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--red-t); opacity: 0; transform: scaleY(.3); transition: transform .2s ease, opacity .2s ease; pointer-events: none; }
+  .s-row:has(> a.s-link[href]:hover) { background: color-mix(in srgb, var(--red-t) 5%, var(--card)); }
+  .s-row:has(> a.s-link[href]:hover)::before { opacity: 1; transform: scaleY(1); }
+  .s-link .s-thumb, .s-link .s-name { transition: transform .2s ease, color .2s ease; }
+  a.s-link[href]:hover .s-thumb { transform: scale(1.06); }
+  a.s-link[href]:hover .s-name { color: var(--red-t); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .s-row, .s-row::before, .s-link .s-thumb, .s-link .s-name { transition: none; }
+  a.s-link[href]:hover .s-thumb { transform: none; }
+}
+
+/* the damaged list's "cost at risk" line: a compact card, not a big block */
+.s-listpage .s-summary { justify-self: start; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; max-width: 100%; padding: 10px 14px; box-shadow: var(--shadow-sm); }
+.s-listpage .s-summary-v { font-size: 20px; line-height: 1.2; }
+.s-listpage .s-summary-t { margin: 0; font-size: 13px; }
+
+/* purchases list (same look as the stock list): filter card tones, a date badge where the stock list has
+   a photo. Phones: a card per purchase, date badge | transaction number, supplier, "lines · pcs · who" |
+   total, then a strip with three labelled cells: payment type | paid | due. From 768 px: one table card
+   with a header row, columns date | number and supplier | payment type | total | paid | due, plus an
+   items column from 1280 px. The cell labels are then read only by screen readers. */
+.s-stat.is-mine { --tone: #1d5fa8; --tone-bg: #e3eefb; --tone-soft: #f5f9ff; }
+.s-stat.is-month { --tone: #1f7a4d; --tone-bg: #e1f3e8; --tone-soft: #f4fbf7; }
+.s-stat.is-voided { --tone: #545b66; --tone-bg: #eceef1; --tone-soft: #f8f9fa; }
+html[data-theme=dark] .s-stat.is-mine { --tone: #9cc5f5; --tone-bg: #24364d; --tone-soft: #2a3038; }
+html[data-theme=dark] .s-stat.is-month { --tone: #8fd6ad; --tone-bg: #213d2e; --tone-soft: #29322c; }
+html[data-theme=dark] .s-stat.is-voided { --tone: #bcc2cc; --tone-bg: #3a3d42; --tone-soft: #31302e; }
+.s-table.s-ptable .s-plink { grid-template-columns: 48px minmax(0, 1fr) auto; row-gap: 2px; }
+.s-pdate { grid-column: 1; grid-row: 1 / span 2; display: grid; place-content: center; justify-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--tint); color: var(--red-t); line-height: 1; text-align: center; }
+.s-pdate b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.s-pdate small { margin-top: 3px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.s-table.s-ptable .s-text { grid-column: 2; grid-row: 1; gap: 1px; }
+.s-ptable .s-text .s-pno { overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-size: 14.5px; font-weight: 700; }
+.s-psup { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 500; }
+.s-psup .is-none { color: var(--muted); }
+/* one line on phones: the counts stay whole, the name gives way ("…") when space runs out */
+.s-table.s-ptable .s-meta { grid-column: 2; grid-row: 2; display: flex; gap: 6px; min-width: 0; font-size: 13px; }
+.s-pitems { flex: none; white-space: nowrap; }
+.s-pby { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-pby::before { content: "·"; margin-right: 6px; }
+.s-row.is-off .s-pdate { background: var(--line); }
+/* payment cells: a label over a value; on phones the total sits top right, the others in a strip */
+.s-pf { display: flex; flex-direction: column; justify-content: space-between; gap: 3px; min-width: 0; }
+.s-pf-l { color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: .05em; line-height: 1.25; text-transform: uppercase; }
+.s-pf-v { min-width: 0; max-width: 100%; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; overflow-wrap: anywhere; }
+.s-pf-v .p-pill { max-width: 100%; white-space: normal; line-height: 1.25; padding-top: 3px; padding-bottom: 3px; font-variant-numeric: tabular-nums; }
+.s-pna { color: var(--muted); font-weight: 400; }
+.s-pnt { color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.s-table.s-ptable .s-ptotal { grid-column: 3; grid-row: 1 / span 2; align-self: start; justify-content: start; align-items: end; text-align: right; }
+.s-ptotal .s-pf-v { font-size: 17px; font-weight: 700; line-height: 1.2; }
+.s-pfs { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--bd); }
+.s-ppaid { align-items: center; text-align: center; }
+.s-pdue { align-items: end; text-align: right; }
+/* the due (or Paid / Overpaid) pill reads as loud as the amounts next to it */
+.s-pdue .p-pill { min-height: 26px; padding-left: 10px; padding-right: 10px; font-size: 13px; font-weight: 700; letter-spacing: 0; }
+@media (min-width: 768px) {
+  .s-table.s-ptable .s-thead, .s-table.s-ptable .s-plink { grid-template-columns: 48px minmax(0, 1fr) 120px 92px 92px 112px; column-gap: 14px; }
+  .s-table.s-ptable .s-thead > span { grid-column: auto; line-height: 1.25; }
+  .s-ptable .s-th-items { display: none; }
+  .s-table.s-ptable .s-meta { font-size: 12.5px; }
+  .s-pfs { display: contents; }
+  .s-table.s-ptable .s-pf { grid-row: 1 / span 2; align-self: center; justify-content: center; }
+  .s-pf-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .s-table.s-ptable .s-ptype { grid-column: 3; align-items: start; text-align: left; }
+  .s-table.s-ptable .s-ptotal { grid-column: 4; }
+  .s-table.s-ptable .s-ppaid { grid-column: 5; align-items: end; text-align: right; }
+  .s-table.s-ptable .s-pdue { grid-column: 6; }
+  .s-ptotal .s-pf-v { font-size: 14.5px; }
+  .s-ptype .s-pf-v { font-size: 13px; font-weight: 500; }
+}
+@media (min-width: 1280px) {
+  /* wide screens: items and who entered them get their own column */
+  .s-table.s-ptable .s-thead, .s-table.s-ptable .s-plink { grid-template-columns: 48px minmax(0, 1.3fr) minmax(0, 1fr) 132px 100px 100px 124px; }
+  .s-ptable .s-th-items { display: block; }
+  .s-table.s-ptable .s-text { grid-row: 1 / span 2; }
+  .s-table.s-ptable .s-meta { grid-column: 3; grid-row: 1 / span 2; display: grid; gap: 2px; font-size: 13px; }
+  .s-table.s-ptable .s-pby::before { content: none; }
+  .s-table.s-ptable .s-ptype { grid-column: 4; }
+  .s-table.s-ptable .s-ptotal { grid-column: 5; }
+  .s-table.s-ptable .s-ppaid { grid-column: 6; }
+  .s-table.s-ptable .s-pdue { grid-column: 7; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .s-pdate { transition: transform .2s ease; }
+  a.s-link[href]:hover .s-pdate { transform: scale(1.06); }
+  .s-ptable .s-text .s-pno { transition: color .2s ease; }
+  .s-ptable a.s-link[href]:hover .s-text .s-pno { color: var(--red-t); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .s-pdate { transition: none; }
+  a.s-link[href]:hover .s-pdate { transform: none; }
+}
+
+/* ---- plan-018: supplier payments ------------------------------------------------------------
+   The number (ACQ-…) in the list, the Due card, the row tint for a purchase with something due
+   (red) or overpaid (amber), the payment choice on the form, the payment card on the detail page.
+   Amounts are drawn only for viewers who may see them; the tint and the marks are for everyone. */
+.s-pno { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* the purchase title keeps its whole number: on a phone it goes to a second line instead of "ACQ-2026..." */
+.p-edithead-title .p-h1.s-ptitle { white-space: normal; text-overflow: clip; }
+.s-stat.is-due { --tone: #b3261e; --tone-bg: #fdeceb; --tone-soft: #fff7f6; }
+html[data-theme=dark] .s-stat.is-due { --tone: #ff9a91; --tone-bg: #4a2724; --tone-soft: #382927; }
+.s-stat-sub { display: block; margin-top: 1px; color: var(--tone); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 639.98px) { .s-pstats:not(.has-value) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.s-row.is-due { background: #fff7f6; box-shadow: inset 3px 0 0 var(--danger); }
+.s-row.is-due .s-pdate { background: #fbdedb; color: var(--danger); }
+.s-row.is-over { background: #fffaf0; box-shadow: inset 3px 0 0 #b07a12; }
+.s-row.is-over .s-pdate { background: #f8ebcf; color: #7a5b17; }
+html[data-theme=dark] .s-row.is-due { background: #33211f; }
+html[data-theme=dark] .s-row.is-due .s-pdate { background: #4a2724; color: #ffb4ab; }
+html[data-theme=dark] .s-row.is-over { background: #322a1b; }
+html[data-theme=dark] .s-row.is-over .s-pdate { background: #48391a; color: #e6c26b; }
+.p-pill.s-due { font-variant-numeric: tabular-nums; }
+
+/* the payment choice on the new-purchase form: one segmented control, no choice preselected */
+.s-seg { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
+.s-seg-legend { padding: 0; margin-bottom: 6px; font-weight: 500; }
+.s-seg-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--hover); border: 1px solid var(--bd); border-radius: 14px; }
+.s-seg-opt { position: relative; display: grid; place-items: center; min-height: 44px; padding: 4px 6px; border-radius: 10px; text-align: center; font-size: 14px; line-height: 1.2; font-weight: 600; color: var(--muted); cursor: pointer; transition: background .15s, color .15s, box-shadow .15s; }
+.s-seg-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.s-seg-opt:has(input:checked) { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--bd-h), var(--shadow-sm); }
+.s-seg-opt:has(input[value=full]:checked) { color: #1d5b36; }
+.s-seg-opt:has(input[value=part]:checked) { color: #7a5b17; }
+.s-seg-opt:has(input[value=later]:checked) { color: var(--danger); }
+html[data-theme=dark] .s-seg-opt:has(input[value=full]:checked) { color: #9bd8b3; }
+html[data-theme=dark] .s-seg-opt:has(input[value=part]:checked) { color: #e6c26b; }
+.s-seg-opt:has(input:focus-visible) { outline: 2px solid var(--red-t); outline-offset: 1px; }
+.s-seg.has-error .s-seg-opts { border-color: var(--danger); }
+.s-pay-row { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 12px; }
+.s-pay:not(:has(input[value=full]:checked, input[value=part]:checked)) .s-pay-method,
+.s-pay:not(:has(input[value=part]:checked)) .s-pay-amount { display: none; }
+.s-pay-vat { color: var(--danger); }
+@media (min-width: 640px) { .s-pay-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* the payment card of a purchase, and the pay page */
+.s-paysum { margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+.s-paysum > div { min-width: 0; padding: 10px 12px; background: var(--hover); border: 1px solid var(--line); border-radius: 12px; }
+.s-paysum dt { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.s-paysum dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.s-paysum-key.is-due { background: #fdeceb; border-color: #f2c5c1; }
+.s-paysum-key.is-due dt, .s-paysum-key.is-due dd { color: var(--danger); }
+.s-paysum-key.is-paid { background: #eaf5ee; border-color: #c6e5d1; }
+.s-paysum-key.is-paid dt, .s-paysum-key.is-paid dd { color: #1d5b36; }
+.s-paysum-key.is-over { background: #fdf3dc; border-color: #ecd9a8; }
+.s-paysum-key.is-over dt, .s-paysum-key.is-over dd { color: #7a5b17; }
+html[data-theme=dark] .s-paysum-key.is-due { background: #4a2724; border-color: #6a3531; }
+html[data-theme=dark] .s-paysum-key.is-due dt, html[data-theme=dark] .s-paysum-key.is-due dd { color: #ffb4ab; }
+html[data-theme=dark] .s-paysum-key.is-paid { background: #1f3a2a; border-color: #2c5039; }
+html[data-theme=dark] .s-paysum-key.is-paid dt, html[data-theme=dark] .s-paysum-key.is-paid dd { color: #9bd8b3; }
+html[data-theme=dark] .s-paysum-key.is-over { background: #48391a; border-color: #5e4b23; }
+html[data-theme=dark] .s-paysum-key.is-over dt, html[data-theme=dark] .s-paysum-key.is-over dd { color: #e6c26b; }
+/* phones: three amounts on one row (Total, Paid, Due); four (lines and bill differ) go two by two */
+@media (max-width: 639.98px) {
+  .s-paysum { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .s-paysum:has(> div:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-paysum > div { padding: 8px 10px; border-radius: 10px; }
+  .s-paysum dt { font-size: 11.5px; }
+  .s-paysum dd { font-size: 15px; }
+}
+.s-paybox.is-due { box-shadow: inset 0 3px 0 var(--danger), var(--shadow-sm); }
+.s-paybox.is-over { box-shadow: inset 0 3px 0 #b07a12, var(--shadow-sm); }
+.s-paylist { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.s-payitem { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 2px; padding: 8px 6px 8px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.s-payitem-main { grid-column: 1; overflow-wrap: anywhere; }
+.s-payitem-main .s-money { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.s-paymethod { font-weight: 500; }
+.s-payitem-main .s-pno { color: var(--muted); }
+.s-payitem-meta { grid-column: 1; color: var(--muted); font-size: 13px; }
+.s-payvoid { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; color: var(--danger); font-size: 14px; font-weight: 600; text-decoration: none; }
+.s-payvoid:hover { background: var(--hover); }
+.s-payitem.is-voided { border-style: dashed; }
+.s-payitem.is-voided .s-payitem-main { color: var(--muted); text-decoration: line-through; }
+.s-payitem.is-empty { display: block; color: var(--muted); }
+.s-paybtn { width: 100%; }
+.s-paywho { margin: 0 0 12px; color: var(--muted); overflow-wrap: anywhere; }
+.s-paypage .p-edithead { margin-bottom: 8px; }
+@media (min-width: 640px) { .s-paybtn { width: auto; justify-self: start; } }  /* the section is a grid: no stretch */
+
+/* ---- the purchase page, laid out like its edit form (owner 2026-12-20) -----------------------
+   Sticky header with Edit and the total; details as read-only cells (one row from 768 px); each
+   product one row under a column header once the box is wide (container query); from 1024 px the
+   payment card sits beside the products and stays in view; more actions and the folded history last. */
+.s-ptitle-k { font-weight: 600; }
+.s-purchase .s-head-total { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.s-purchase .s-head-total .p-pill { min-height: 20px; padding: 0 8px; font-size: 11.5px; }
+.s-editbtn, .s-save { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.s-editbtn .pi, .s-save .pi { width: 16px; height: 16px; }
+.s-pview-grid, .s-pview-foot { display: grid; gap: 12px; min-width: 0; }
+/* details */
+.s-facts { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.s-facts > div, .s-fact-note { min-width: 0; padding: 8px 12px; background: var(--hover); border: 1px solid var(--line); border-radius: 11px; }
+.s-facts dt, .s-fact-k { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.s-facts dd { margin: 2px 0 0; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.s-fact-sup { grid-column: 1 / -1; }
+.s-fact-sup .s-tel { margin-left: 6px; font-size: 14px; white-space: nowrap; }
+.s-fact-note { margin-top: 8px; }
+.s-fact-note p:last-child { margin: 2px 0 0; font-size: 14.5px; overflow-wrap: anywhere; }
+.s-void-note { margin: 10px 0 0; }
+/* products: phones show the name over "qty · rate … line total" */
+.s-dbox { container: pdlines / inline-size; }
+.s-dhead { display: none; }
+.s-pview .s-dlines { gap: 0; }
+.s-pview .s-dline { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main q"; align-items: center; gap: 2px 12px; padding: 10px 0; font-size: 15px; }
+.s-pview .has-money .s-dline { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "main main main" "q rate sum"; }
+.s-pview .s-dline:first-child { padding-top: 0; }
+.s-dmain { grid-area: main; display: grid; gap: 1px; min-width: 0; }
+.s-dmain .s-label { font-size: 13px; }
+.s-dmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); font-size: 12.5px; }
+.s-dmeta .s-sku { font-size: inherit; }
+.s-dmeta .p-pill { min-height: 20px; padding: 0 8px; font-size: 11.5px; }
+.s-dq { grid-area: q; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.s-drate { grid-area: rate; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.s-drate::before { content: "× "; }
+.s-dsum { grid-area: sum; justify-self: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@container pdlines (min-width: 520px) {
+  .s-dhead, .s-pview .s-dline { grid-template-columns: minmax(0, 1fr) 96px; column-gap: 12px; }
+  .has-money .s-dhead, .s-pview .has-money .s-dline { grid-template-columns: minmax(0, 1fr) 84px 104px 104px; }
+  .s-dhead { display: grid; padding: 0 0 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .s-dhead > span:not(:first-child) { text-align: right; }
+  .s-pview .has-money .s-dline { grid-template-areas: "main q rate sum"; }
+  .s-pview .s-dline { padding: 9px 0; }
+  .s-pview .s-dline:first-child { padding-top: 9px; }
+  .s-dq, .s-drate { justify-self: end; }
+  .s-drate::before { content: none; }
+}
+.s-pview .s-total { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); justify-content: space-between; gap: 14px; }
+/* payment, actions, history */
+.s-pview .s-paybox .s-paybtn { width: 100%; }
+.s-actcard .s-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.s-actcard .s-actions .btn .pi { width: 16px; height: 16px; }
+.s-actcard .help { margin: 10px 0 0; }
+.s-histbox > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
+.s-histbox > summary::-webkit-details-marker { display: none; }
+.s-histbox > summary .p-h2 { margin: 0; }
+.s-histbox > summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translateY(-2px); transition: transform .15s; }
+.s-histbox[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+.s-hist .p-histlist { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.s-hist .p-histmeta { margin: 0; color: var(--muted); font-size: 13px; }
+.s-hist .p-histitem ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; font-size: 14px; overflow-wrap: anywhere; }
+@media (max-width: 639.98px) {
+  .s-ptitle-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .s-pview .s-ptitle { font-size: 18px; }
+}
+@media (min-width: 640px) {
+  .s-pview .s-total { justify-content: flex-end; }
+  .s-actcard .s-actions { grid-template-columns: repeat(2, auto); }
+}
+@media (min-width: 768px) {
+  .s-facts { grid-template-columns: minmax(0, 1.6fr) repeat(auto-fit, minmax(110px, 1fr)); }
+  .s-fact-sup { grid-column: auto; }
+}
+@media (min-width: 1024px) {
+  .s-pview-grid { grid-template-columns: minmax(0, 1fr) minmax(300px, 340px); grid-template-areas: "det det" "prod pay"; align-items: start; }
+  .s-pview-grid:not(:has(.s-paybox)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "det" "prod"; }
+  .s-pview .s-paybox { grid-area: pay; position: sticky; top: 64px; }
+  .s-pview .s-paysum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-pview .s-paysum > .s-paysum-key:nth-child(3) { grid-column: 1 / -1; }
+  .s-pview-foot { grid-template-columns: minmax(0, 1fr) minmax(300px, 340px); grid-template-areas: "hist act"; align-items: start; }
+  .s-pview-foot:not(:has(.s-hist)) { grid-template-areas: "act act"; }
+  .s-actcard { grid-area: act; }
+  .s-hist { grid-area: hist; }
+  .s-actcard .s-actions { grid-template-columns: minmax(0, 1fr); }
+  .s-actcard .s-actions .btn { width: 100%; }
+  .s-pview-foot:not(:has(.s-hist)) .s-actcard .s-actions { grid-template-columns: repeat(2, auto); justify-content: start; }
+  .s-pview-foot:not(:has(.s-hist)) .s-actcard .s-actions .btn { width: auto; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .s-pview .s-paybox { top: 52px; }
+  .s-histbox > summary { min-height: 32px; }
+  .s-pview .s-dline { font-size: 14px; }
+}

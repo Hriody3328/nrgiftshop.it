@@ -1,15 +1,27 @@
+/* Loaded on every portal page (static/portal/base.html). Pages change without a reload (D0011), so the
+   document listeners below are registered once and act on the page that is showing now; elements are
+   looked up when they are used, never kept from an earlier page. */
+
 /* Purchase form behaviour (plan-004): find sheet, quantity steppers, add / remove lines, Enter key flow,
    quick-supplier sheet, and the display-only totals (owner only: the form has data-totals).
    No inline JS, no eval; HTMX loads the line and find fragments. Markup: templates/portal/purchases/. */
 (function () {
   "use strict";
+  if (window.__nrStockPurchase) return;
+  window.__nrStockPurchase = true;
 
-  const form = document.querySelector("[data-purchase-form]");
-  const sheet = document.getElementById("pfind");
+  // the purchase page: the form with its line list (the find sheet sits outside the form)
+  let form = null;
+  let sheet = null;
+  let lines = null;
+  function current() {
+    form = document.querySelector("[data-purchase-form]");
+    lines = document.getElementById("pl-lines");
+    sheet = document.getElementById("pfind");
+    return Boolean(form && lines);
+  }
   // the quick-add reply swaps this element out of band, so it is looked up each time
   const quickSheet = () => document.getElementById("supplier-quick");
-  const lines = document.getElementById("pl-lines");
-  if (!form || !lines) return;
 
   const MAX_QTY = 99999;
   let opener = null;
@@ -61,6 +73,10 @@
     return neg + "€" + whole + "." + String(abs % 100).padStart(2, "0");
   }
   function refreshTotals() {
+    if (!current()) return;
+    // how many products the purchase has (every viewer); the money below is the owner's only
+    const count = document.querySelector("[data-line-count]");
+    if (count) count.textContent = String(activeLines().length);
     if (!form.hasAttribute("data-totals")) return;
     let sum = 0;
     lines.querySelectorAll("[data-line]").forEach((li) => {
@@ -68,11 +84,13 @@
       const qty = Number(li.querySelector("[data-qty]").value);
       const cents = parseCents(li.querySelector("[data-rate]").value);
       const ok = Number.isInteger(qty) && qty > 0 && cents !== null;
-      if (out) out.textContent = ok ? "≈ " + eur(qty * cents) : "";
+      if (out) out.textContent = ok ? eur(qty * cents) : "—";
       if (ok && !li.classList.contains("is-removed")) sum += qty * cents;
     });
-    const total = form.querySelector("[data-grand-total]");
-    if (total) total.textContent = eur(sum);
+    // the card's total and the copy in the sticky header (outside the form)
+    document.querySelectorAll("[data-grand-total], [data-head-total]").forEach((el) => {
+      el.textContent = eur(sum);
+    });
   }
 
   /* ---- focus trap: Tab stays inside an open sheet (aria-modal) ---- */
@@ -98,7 +116,7 @@
   /* ---- clicks ---- */
   document.addEventListener("click", (e) => {
     const t = e.target instanceof Element ? e.target : null;
-    if (!t) return;
+    if (!t || !current()) return;
     const open = t.closest("[data-pfind-open]");
     if (open) { openFind(open); return; }
     if (t.closest("[data-pfind-close]")) { closeFind(); return; }
@@ -129,6 +147,7 @@
   });
 
   document.addEventListener("keydown", (e) => {
+    if (!current()) return;
     trapTab(e);
     if (e.key === "Escape") {
       const q = quickSheet();
@@ -141,22 +160,30 @@
     const el = e.target;
     if (!(el instanceof HTMLInputElement) || !form.contains(el)) return;
     if (el.matches("[data-qty]")) {
-      e.preventDefault();
-      el.closest("[data-line]").querySelector("[data-rate]").focus();
-    } else if (el.matches("[data-rate]")) {
+      e.preventDefault(); // the rate may be typed in already (the owner's last rate): typing replaces it
+      const rate = el.closest("[data-line]").querySelector("[data-rate]");
+      rate.focus();
+      rate.select();
+    } else if (el.matches("[data-rate]") && el.closest("[data-line]").querySelector("[data-sale]")) {
+      e.preventDefault(); // the owner's line: rate -> selling price
+      const sale = el.closest("[data-line]").querySelector("[data-sale]");
+      sale.focus();
+      sale.select();
+    } else if (el.matches("[data-rate], [data-sale]")) {
       e.preventDefault(); // never submits: it opens the sheet for the next product
       openFind(el);
     }
   });
 
-  form.addEventListener("input", (e) => {
-    if (e.target instanceof Element && e.target.matches("[data-qty], [data-rate]")) refreshTotals();
+  document.addEventListener("input", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (t && t.matches("[data-qty], [data-rate]") && t.closest("[data-purchase-form]")) refreshTotals();
   });
 
   /* ---- a picked product: no second line for the same variant ---- */
   document.addEventListener("htmx:beforeRequest", (e) => {
     const elt = e.detail && e.detail.elt;
-    if (!elt || !elt.matches || !elt.matches("[data-pfind-pick]")) return;
+    if (!elt || !elt.matches || !elt.matches("[data-pfind-pick]") || !current()) return;
     const same = activeLines().find((li) => li.dataset.variant === elt.dataset.variant);
     if (!same) return;
     e.preventDefault();
@@ -167,7 +194,7 @@
 
   document.addEventListener("htmx:afterSwap", (e) => {
     const target = e.detail && e.detail.target;
-    if (target && target.id === "pl-lines") {
+    if (target && target.id === "pl-lines" && current()) {
       closeFind();
       const added = lines.lastElementChild;
       const qty = added && added.querySelector("[data-qty]");
@@ -183,6 +210,7 @@
     if (elt && elt.closest && elt.closest("#supplier-quick")) quickPending = true;
   });
   document.addEventListener("htmx:afterSettle", () => {
+    if (!current()) { quickPending = false; return; }
     lockScroll();
     const q = quickSheet();
     if (q && !q.hidden) {
@@ -196,94 +224,113 @@
     quickPending = false;
   });
 
+  // a new purchase page (first load, or opened without a reload): show its totals
   refreshTotals();
+  document.addEventListener("htmx:load", (e) => {
+    if (e.target instanceof Element && e.target.querySelector("[data-purchase-form]")) refreshTotals();
+  });
 })();
 
 /* Owner screens (plan-004 Build B): the product picker sheet, the adjustment mode panes and the
    credit prefill of "To supplier". Markup: templates/portal/{adjustments,damaged,stock}/. */
 (function () {
   "use strict";
+  if (window.__nrStockOwner) return;
+  window.__nrStockOwner = true;
 
-  /* ---- product picker sheet ---- */
-  const page = document.querySelector("[data-pick-page]");
-  const sheet = document.getElementById("pfind");
-  if (page && sheet) {
-    let opener = null;
-
-    const setOpen = (open) => {
-      sheet.hidden = !open;
-      document.body.classList.toggle("s-noscroll", open);
-      if (open) {
-        const input = sheet.querySelector("[data-pfind-input]");
-        if (input) input.focus();
-      } else if (opener && document.contains(opener)) {
-        opener.focus({ preventScroll: true });
-      }
-    };
-
-    document.addEventListener("click", (e) => {
-      const t = e.target instanceof Element ? e.target : null;
-      if (!t) return;
-      const open = t.closest("[data-pfind-open]");
-      if (open) { opener = open; setOpen(true); return; }
-      if (t.closest("[data-pfind-close]")) setOpen(false);
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (sheet.hidden) return;
-      if (e.key === "Escape") { e.preventDefault(); setOpen(false); return; }
-      if (e.key !== "Tab") return;
-      const items = Array.from(
-        sheet.querySelectorAll("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])")
-      ).filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
-      if (!items.length) { e.preventDefault(); return; }
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (!sheet.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
-      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    });
+  /* ---- product picker sheet (pages with data-pick-page) ---- */
+  let opener = null;
+  function pickSheet() {
+    return document.querySelector("[data-pick-page]") ? document.getElementById("pfind") : null;
   }
+  const setOpen = (sheet, open) => {
+    sheet.hidden = !open;
+    document.body.classList.toggle("s-noscroll", open);
+    if (open) {
+      const input = sheet.querySelector("[data-pfind-input]");
+      if (input) input.focus();
+    } else if (opener && document.contains(opener)) {
+      opener.focus({ preventScroll: true });
+    }
+  };
+
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    const sheet = t && pickSheet();
+    if (!sheet) return;
+    const open = t.closest("[data-pfind-open]");
+    if (open) { opener = open; setOpen(sheet, true); return; }
+    if (t.closest("[data-pfind-close]")) setOpen(sheet, false);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const sheet = pickSheet();
+    if (!sheet || sheet.hidden) return;
+    if (e.key === "Escape") { e.preventDefault(); setOpen(sheet, false); return; }
+    if (e.key !== "Tab") return;
+    const items = Array.from(
+      sheet.querySelectorAll("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])")
+    ).filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+    if (!items.length) { e.preventDefault(); return; }
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!sheet.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
 
   /* ---- adjustment modes: show the panes of the chosen mode ---- */
-  const modeForm = document.querySelector("[data-mode-form]");
-  if (modeForm) {
-    const panes = Array.from(modeForm.querySelectorAll("[data-modes]"));
-    const apply = () => {
-      const picked = modeForm.querySelector("input[name=mode]:checked");
-      const mode = picked ? picked.value : "count";
-      panes.forEach((pane) => { pane.hidden = !pane.dataset.modes.split(" ").includes(mode); });
-    };
-    modeForm.addEventListener("change", (e) => {
-      if (e.target instanceof Element && e.target.matches("input[name=mode]")) apply();
+  function applyMode(modeForm) {
+    const picked = modeForm.querySelector("input[name=mode]:checked");
+    const mode = picked ? picked.value : "count";
+    modeForm.querySelectorAll("[data-modes]").forEach((pane) => {
+      pane.hidden = !pane.dataset.modes.split(" ").includes(mode);
     });
-    apply();
   }
+  document.addEventListener("change", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    const modeForm = t && t.matches("input[name=mode]") ? t.closest("[data-mode-form]") : null;
+    if (modeForm) applyMode(modeForm);
+  });
 
   /* ---- "To supplier": the hint shows units x unit cost; the field itself stays empty ---- */
-  const creditForm = document.querySelector("[data-credit-form]");
-  if (creditForm) {
-    const qty = creditForm.querySelector("input[name=qty]");
+  document.addEventListener("input", (e) => {
+    const qty = e.target instanceof HTMLInputElement && e.target.name === "qty" ? e.target : null;
+    const creditForm = qty && qty.closest("[data-credit-form]");
+    if (!creditForm) return;
     const hint = creditForm.querySelector("[data-credit-amount]");
     const unit = /^(\d+)(?:\.(\d{1,2}))?$/.exec(creditForm.dataset.unitCost || "");
-    if (qty && hint && unit) {
-      const unitCents = Number(unit[1]) * 100 + Number(((unit[2] || "") + "00").slice(0, 2));
-      qty.addEventListener("input", () => {
-        const n = /^\d{1,5}$/.test(qty.value) ? Number(qty.value) : null;
-        if (n === null) return;
-        const cents = n * unitCents;
-        hint.textContent = "€" + Math.floor(cents / 100).toLocaleString("en-US") + "." + String(cents % 100).padStart(2, "0");
-      });
-    }
+    if (!hint || !unit) return;
+    const unitCents = Number(unit[1]) * 100 + Number(((unit[2] || "") + "00").slice(0, 2));
+    const n = /^\d{1,5}$/.test(qty.value) ? Number(qty.value) : null;
+    if (n === null) return;
+    const cents = n * unitCents;
+    hint.textContent = "€" + Math.floor(cents / 100).toLocaleString("en-US") + "." + String(cents % 100).padStart(2, "0");
+  });
+
+  // first load and every new page or fragment: the panes of the checked mode
+  function initModes(root) {
+    const forms = root.querySelectorAll ? Array.from(root.querySelectorAll("[data-mode-form]")) : [];
+    if (root instanceof Element && root.matches("[data-mode-form]")) forms.push(root);
+    forms.forEach(applyMode);
   }
+  initModes(document);
+  document.addEventListener("htmx:load", (e) => initModes(e.target));
 })();
 
 (function () {
-  /* after a refused save the message is read out and brought into view */
-  const alertBox = document.querySelector("#s-rates-alert");
-  if (alertBox) {
+  "use strict";
+  /* after a refused save the message is read out and brought into view (once per message) */
+  function showAlert() {
+    const alertBox = document.querySelector("#s-rates-alert");
+    if (!alertBox || alertBox.dataset.shown) return;
+    alertBox.dataset.shown = "1";
     alertBox.setAttribute("tabindex", "-1");
     alertBox.scrollIntoView({ block: "center" });
     alertBox.focus({ preventScroll: true });
   }
+  if (window.__nrStockAlert) return;
+  window.__nrStockAlert = true;
+  showAlert();
+  document.addEventListener("htmx:load", showAlert);
 })();

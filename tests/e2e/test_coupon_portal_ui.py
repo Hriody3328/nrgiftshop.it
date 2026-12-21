@@ -31,6 +31,7 @@ from ops_seed import (
     set_owner_language,
 )
 from playwright.sync_api import Browser, BrowserContext, Page, expect
+from spa import page_change
 from test_mobile_layout import CHECK_JS, WIDTHS, _login_as_owner, _watch_console, limits
 
 pytestmark = pytest.mark.mobile
@@ -95,14 +96,14 @@ def _reauth_if_asked(page: Page, password: str) -> bool:
     if "/accounts/reauthenticate" not in page.url:
         return False
     page.fill("input[name='password']", password)
-    with page.expect_navigation():
+    with page_change(page):
         page.locator("form:has(input[name='password']) button[type='submit']").first.click()
     page.wait_for_load_state("networkidle")
     return True
 
 
 def _go(page: Page, loc: Any, password: str = "") -> None:
-    with page.expect_navigation():
+    with page_change(page):
         loc.tap()
     page.wait_for_load_state("networkidle")
     if password:
@@ -128,7 +129,7 @@ def _menu_action(page: Page, code: str, name: str, password: str = "") -> None:
     action = card.locator(".cp-menu-body").get_by_role(
         "button" if name in ("Pause", "End now") else "link", name=name
     )
-    with page.expect_navigation():
+    with page_change(page):
         action.tap()
     page.wait_for_load_state("networkidle")
     if password:
@@ -175,12 +176,13 @@ def test_flow4_owner_creates_pauses_resumes_duplicates_and_ends(
     assert page.locator("#coupon-form [name=kind]:checked").get_attribute("value") == "percent"
 
     # Save (behind the password if the last one is older than five minutes)
-    with page.expect_navigation():
+    with page_change(page):
         page.locator("#coupon-form .p-savebar button[type=submit]").tap()
     page.wait_for_load_state("networkidle")
     _reauth_if_asked(page, password)
     if "/portal/coupons/new" in page.url:  # the replay answered 422 (token older than the password)
-        page.locator("#coupon-form .p-savebar button[type=submit]").tap()
+        with page_change(page):
+            page.locator("#coupon-form .p-savebar button[type=submit]").tap()
         page.wait_for_load_state("networkidle")
     assert page.url.rstrip("/").endswith("/portal/coupons"), page.url
     card = _card(page, CODE)
@@ -194,7 +196,7 @@ def test_flow4_owner_creates_pauses_resumes_duplicates_and_ends(
     _menu_action(page, CODE, "Resume", password)
     assert "/resume/" in page.url, page.url
     expect(page.locator(".o-confirm-card")).to_contain_text(CODE)
-    with page.expect_navigation():
+    with page_change(page):
         page.get_by_role("button", name="Resume coupon").tap()
     page.wait_for_load_state("networkidle")
     expect(_card(page, CODE).locator(".p-pill").first).to_have_text("Active")
@@ -204,7 +206,8 @@ def test_flow4_owner_creates_pauses_resumes_duplicates_and_ends(
     assert page.locator("#id_code").input_value() == ""
     assert page.locator("#coupon-form [name=status]:checked").get_attribute("value") == "paused"
     assert page.locator("#id_name").input_value() == f"E2E coupon {TAIL}"
-    page.go_back()
+    with page_change(page):
+        page.go_back()
     page.wait_for_load_state("networkidle")
     if "/portal/coupons/" not in page.url or "new" in page.url:
         _open(page, base, "/portal/coupons/")

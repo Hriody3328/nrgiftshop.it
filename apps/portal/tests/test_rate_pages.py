@@ -80,7 +80,7 @@ def test_not_comparable_when_the_iva_mode_changed(owner_client, owner, variant, 
     ShopSettings.objects.update(purchase_rates_include_vat=True)
     receive(owner, (variant, 5, OLD_COST), date=today - timedelta(days=2))
     ShopSettings.objects.update(purchase_rates_include_vat=False)
-    receive(owner, (variant, 5, NEW_COST), date=today)
+    receive(owner, (variant, 5, NEW_COST), date=today, bill_total=Decimal("99.00"))
     html = owner_client.get(card(variant)).content.decode()
     assert "Different IVA mode: not comparable." in html
     assert "Set price" not in html

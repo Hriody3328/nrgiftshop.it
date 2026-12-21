@@ -24,7 +24,8 @@ def price_of(product) -> Decimal | None:
 
 def messages_of(client, response) -> str:
     html = client.get(response["Location"]).content.decode()
-    return " ".join(re.findall(r'<li class="[^"]*">(.*?)</li>', html, flags=re.S))
+    # the messages are toasts now: <li class="p-toast success" data-toast>...</li>
+    return " ".join(re.findall(r'<li class="[^"]*"[^>]*>(.*?)</li>', html, flags=re.S))
 
 
 # --- activate / deactivate ----------------------------------------------

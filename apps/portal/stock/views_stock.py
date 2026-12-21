@@ -39,13 +39,14 @@ OWNER_PREF_KEYS = {"adjustments"}
 CARD_LOTS = 30
 CARD_MOVES = 20
 MOVES_PER_PAGE = 50
+# The status cards above the list: (show value, label, icon). Each card carries its row count.
 CHIPS = (
-    ("", _lazy("All")),
-    ("low", _lazy("Low")),
-    ("out", _lazy("Sold out")),
-    ("never", _lazy("Never stocked")),
+    ("", _lazy("All"), "layers"),
+    ("low", _lazy("Low"), "alert"),
+    ("out", _lazy("Sold out"), "close"),
+    ("never", _lazy("Never stocked"), "clock"),
 )
-OWNER_CHIPS = (("rate_up", _lazy("Rate up")),)
+OWNER_CHIPS = (("rate_up", _lazy("Rate up"), "trend"),)
 
 
 @require_role(*PORTAL_ROLES)
@@ -76,13 +77,19 @@ def stock_list(request: HttpRequest) -> HttpResponse:
     pager = numbered_pager(
         page, link, key="stock", per_page=per_page, next_url=f"{list_url}?{query_string(base)}"
     )
+    counts = stock_selectors.stock_show_counts(
+        q=q, category=category, rate_up_ids=list(jumps) if owner else None
+    )
     chips = [
         {
+            "key": value or "all",
             "label": label,
+            "icon": icon,
+            "count": counts.get(value or "all", 0),
             "url": f"{list_url}?{query_string(base, show=value)}",
             "on": show == value,
         }
-        for value, label in (*CHIPS, *(OWNER_CHIPS if owner else ()))
+        for value, label, icon in (*CHIPS, *(OWNER_CHIPS if owner else ()))
     ]
     context: dict[str, Any] = {
         "rows": rows,

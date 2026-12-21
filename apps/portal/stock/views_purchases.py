@@ -16,11 +16,13 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
-from django.utils.translation import ngettext
+from django.utils.translation import gettext_lazy as _lazy
+from django.utils.translation import ngettext, pgettext_lazy
 from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import require_role
+from apps.portal.orders.views import protect
 from apps.shop.selectors import get_settings
 from apps.stock import rules
 from apps.stock.errors import (
@@ -31,7 +33,9 @@ from apps.stock.errors import (
     StockError,
     ValidationFailed,
 )
+from apps.stock.models import DUE_STATES
 from apps.stock.selectors import purchases as selectors
+from apps.stock.services.pricing import SalePrice, apply_sale_prices, check_sale_prices
 from apps.stock.services.purchase_edit import LineEdit, update_purchase
 from apps.stock.services.purchases import LineInput, receive_purchase, void_purchase
 
@@ -50,6 +54,16 @@ from .pager import numbered_pager, paginate, query_string
 from .present import current_user, dress, is_owner
 
 PORTAL_ROLES = (Role.OWNER, Role.STAFF)
+# The filter cards above the list: (show value, label, icon). Each card carries its row count.
+PURCHASE_CHIPS = (
+    ("", _lazy("All"), "layers"),
+    ("mine", _lazy("Mine"), "pencil"),
+    ("month", _lazy("This month"), "clock"),
+    ("due", _lazy("Due"), "alert"),
+    ("voided", pgettext_lazy("purchases filter", "Voided"), "undo"),
+)
+# Service error keys of the entry payment -> the purchase form's own field names.
+_PAY_FIELDS = {"method": "pay_method", "reference": "pay_ref"}
 _BLANK_VARIANT = {"name": "", "label": "", "sku": "", "thumb_url": ""}
 _INCOMPLETE = "The form is incomplete. Reload the page and try again."
 
@@ -130,12 +144,91 @@ def _line_views(
                 "qty": row.qty,
                 "unit_cost": row.unit_cost,
                 "remove": row.remove,
+                "sale": row.sale,
+                "sale_was": row.sale_was,
                 "errors": row.errors,
                 "used_qty": used_qty,
                 "locked": row.line_id in (used_ids or set()),
             }
         )
     return out
+
+
+def _money_text(value: Any) -> str:
+    return "" if value is None else f"{value:.2f}"
+
+
+# ---- selling prices typed on the form (owner only, M5) ------------------------------------------
+
+
+def _sale_items(rows: list[LineRow]) -> list[SalePrice]:
+    """The selling prices the owner changed on the form (one per variant)."""
+    items: dict[int, SalePrice] = {}
+    for row in rows:
+        if row.sale_changed and row.variant_id not in items:
+            items[row.variant_id] = SalePrice(  # type: ignore[index]
+                row.variant_id,  # type: ignore[arg-type]
+                row.sale_value,  # type: ignore[arg-type]
+                row.sale_was_value,
+            )
+    return list(items.values())
+
+
+def _sale_errors_on_rows(rows: list[LineRow], items: list[SalePrice], user: Any) -> bool:
+    """Before saving: a price the catalogue would refuse goes on its line. True if any."""
+    if not items:
+        return False
+    errors = check_sale_prices(items, actor=user)
+    for row in rows:
+        if row.sale_changed and row.variant_id in errors:
+            for message in errors[row.variant_id]:  # type: ignore[index]
+                row.add_error("sale", texts.translate(message))
+    return bool(errors)
+
+
+def _variant_name(variants: dict[int, dict[str, Any]], variant_id: int) -> str:
+    info = variants.get(variant_id) or {}
+    name = info.get("name") or str(variant_id)
+    return f"{name} {info['label']}" if info.get("label") else name
+
+
+def _apply_sales(
+    request: HttpRequest, user: Any, items: list[SalePrice], variants: dict[int, dict[str, Any]]
+) -> tuple[set[int], bool]:
+    """After the purchase is saved: set the selling prices and say what happened. Returns the
+    variant ids now at the price the form asked for, and whether a message was added."""
+    if not items:
+        return set(), False
+    try:
+        result = apply_sale_prices(items, actor=user)
+    except StockError:
+        messages.warning(request, _("The selling prices were not updated."))
+        return set(), True
+    if result.changed:
+        messages.success(
+            request,
+            ngettext(
+                "Selling price updated: %(n)d product.",
+                "Selling prices updated: %(n)d products.",
+                len(result.changed),
+            )
+            % {"n": len(result.changed)},
+        )
+    if result.stale:
+        names = ", ".join(_variant_name(variants, v) for v in result.stale)
+        messages.warning(
+            request,
+            _("Selling price changed by someone else meanwhile, not updated: %(names)s")
+            % {"names": names},
+        )
+    for variant_id, reasons in result.refused.items():
+        why = " ".join(texts.translate(r) for r in reasons)
+        messages.warning(
+            request,
+            _("Selling price not updated for %(name)s: %(why)s")
+            % {"name": _variant_name(variants, variant_id), "why": why},
+        )
+    return result.priced, bool(result.changed or result.stale or result.refused)
 
 
 def _variant_map(ids: list[int | None]) -> dict[int, dict[str, Any]]:
@@ -180,14 +273,26 @@ def _fields_errors(form: Any, errors: dict[str, list[str]]) -> list[str]:
 # ---- list ---------------------------------------------------------------------------------------
 
 
+def _with_query(url: str, query: str) -> str:
+    return f"{url}?{query}" if query else url
+
+
 @require_role(*PORTAL_ROLES)
 @require_GET
 def purchase_list(request: HttpRequest) -> HttpResponse:
     user = current_user(request)
+    owner = is_owner(request)
     q = clean_q(request.GET.get("q"))
     supplier_id = int_or_none(request.GET.get("supplier"))
-    mine = request.GET.get("mine") == "1"
-    qs = selectors.purchase_list(q=q, supplier_id=supplier_id, author_id=user.pk if mine else None)
+    show = request.GET.get("show", "")
+    if request.GET.get("mine") == "1":  # older links
+        show = "mine"
+    if show not in selectors.PURCHASE_SHOWS:
+        show = ""
+    day = timezone.localdate()
+    qs = selectors.purchase_list(
+        q=q, supplier_id=supplier_id, show=show, author_id=user.pk if show else None, today=day
+    )
     page, per_page = paginate(user, qs, "purchases", request.GET.get("page"))
     now = timezone.now()
     rows = list(page.object_list)
@@ -196,14 +301,41 @@ def purchase_list(request: HttpRequest) -> HttpResponse:
         for r in rows
         if rules.can_see_purchase_costs(r["created_by_id"], r["created_at"], user, now)
     }
-    totals = selectors.totals_with_cost(seen) if seen else {}
-    rows = [{**r, "total": totals.get(r["id"]), "show_total": r["id"] in seen} for r in rows]
+    # plan-018: the amount to pay, paid and due of the rows the viewer may see money for (D3)
+    pays = selectors.pay_summary_with_cost(seen)
+    rows = [
+        {
+            **r,
+            "pay": pays.get(r["id"]),
+            "show_total": r["id"] in seen,
+            # the colour every viewer sees: something to pay (a state, not an amount)
+            "due_mark": r["voided_at"] is None and r["pay_state"] in DUE_STATES,
+        }
+        for r in rows
+    ]
     list_url = reverse("portal:purchase_list")
-    base = {"q": q, "supplier": supplier_id, "mine": "1" if mine else ""}
+    base = {"q": q, "supplier": supplier_id, "show": show}
 
     def link(number: int | None) -> str:
         return f"{list_url}?{query_string(base, page=number)}"
 
+    counts = selectors.purchase_show_counts(
+        q=q, supplier_id=supplier_id, author_id=user.pk, today=day
+    )
+    due_sum = selectors.due_sum_with_cost(q=q, supplier_id=supplier_id) if owner else None
+    chips = [
+        {
+            "key": value or "all",
+            "label": label,
+            "icon": icon,
+            "count": counts.get(value or "all", 0),
+            "url": _with_query(list_url, query_string(base, show=value)),
+            "on": show == value,
+            # owner only (S2): what the purchases on this card still owe
+            "amount": due_sum if value == "due" and due_sum else None,
+        }
+        for value, label, icon in PURCHASE_CHIPS
+    ]
     context = {
         "rows": rows,
         "page": page,
@@ -216,10 +348,13 @@ def purchase_list(request: HttpRequest) -> HttpResponse:
         ),
         "q": q,
         "supplier_id": supplier_id,
-        "mine": mine,
-        "mine_url": f"{list_url}?{query_string(base, mine='' if mine else '1')}",
+        "show": show,
+        "chips": chips,
+        "is_owner": owner,
+        # owner only (S2): what this month's purchases cost
+        "month": selectors.month_spend_with_cost(day) if owner else None,
         "suppliers": list(selectors.supplier_choices()),
-        "has_filters": bool(q or supplier_id or mine),
+        "has_filters": bool(q or supplier_id or show),
         "list_url": list_url,
     }
     return render(request, "portal/purchases/list.html", context)
@@ -284,8 +419,9 @@ def purchase_new(request: HttpRequest) -> HttpResponse:
         )
         return render(request, template, _form_context(request, form, [], **base))
 
+    owner = is_owner(request)
     form = PurchaseHeaderForm(request.POST)
-    rows, complete = read_lines(request.POST, edit=False)
+    rows, complete = read_lines(request.POST, edit=False, with_sale=owner)
     valid = form.is_valid()
     variants = _variant_map([r.variant_id for r in rows])
 
@@ -296,6 +432,9 @@ def purchase_new(request: HttpRequest) -> HttpResponse:
     if not complete:
         return reply(422, error_lines=[_(_INCOMPLETE)])
     if not valid or any(r.errors for r in rows):
+        return reply(422)
+    sales = _sale_items(rows) if owner else []
+    if _sale_errors_on_rows(rows, sales, user):
         return reply(422)
     data = form.cleaned_data
     try:
@@ -308,11 +447,14 @@ def purchase_new(request: HttpRequest) -> HttpResponse:
             note=data["note"],
             lines=[LineInput(r.variant_id, r.qty_value, r.cost_value) for r in rows],  # type: ignore[arg-type]
             expected_rates_include_vat=data["rates_include_vat"] == "1",
+            bill_total=data["bill_total"],
+            payment=form.payment_input(),
         )
     except PermissionDeniedError as exc:
         raise PermissionDenied from exc
     except ValidationFailed as exc:
         rest = apply_service_errors(rows, exc.errors)
+        rest = {_PAY_FIELDS.get(k, k): v for k, v in rest.items()}
         banner = _fields_errors(form, rest)
         return reply(422, error_lines=banner)
     except DuplicateEntryError as exc:
@@ -326,7 +468,6 @@ def purchase_new(request: HttpRequest) -> HttpResponse:
     if created:
         count = len(rows)
         pcs = sum(r.qty_value or 0 for r in rows)
-        _note_rate_jumps(request, purchase.pk, purchase.date)
         messages.success(
             request,
             ngettext(
@@ -336,17 +477,26 @@ def purchase_new(request: HttpRequest) -> HttpResponse:
             )
             % {"n": count, "q": pcs},
         )
+        priced, _said = _apply_sales(request, user, sales, variants)
+        _note_rate_jumps(request, purchase.pk, purchase.date, priced)
     else:
+        # a replayed post (double tap, or Back + Save): the first post set its prices; this one
+        # may carry other values the saved purchase never had, so it sets none
         messages.info(request, _("Already saved."))
     return redirect(_detail_url(purchase.pk))
 
 
-def _note_rate_jumps(request: HttpRequest, purchase_id: int, purchase_date: Any) -> None:
+def _note_rate_jumps(
+    request: HttpRequest, purchase_id: int, purchase_date: Any, priced: set[int] | None = None
+) -> None:
     """Owner only (S2): a note after saving when a new lot costs 10 % or more above the last one.
-    It carries a count, never an amount."""
+    It carries a count, never an amount. Products whose selling price was just set on the same
+    form are left out (the owner has already looked at them)."""
     if not is_owner(request):
         return
-    jumps = rates.purchase_jumps(purchase_id, purchase_date)
+    jumps = dict(rates.purchase_jumps(purchase_id, purchase_date))
+    for variant_id in priced or ():
+        jumps.pop(variant_id, None)
     if jumps:
         messages.warning(
             request,
@@ -378,9 +528,17 @@ def purchase_find(request: HttpRequest) -> HttpResponse:
         "mode": mode,
         "groups": _find_groups(rows),
         "edit": request.GET.get("edit") == "1",
+        "include_vat": _rates_mode(request),
         "q": q,
     }
     return render(request, "portal/purchases/_find.html", context)
+
+
+def _rates_mode(request: HttpRequest) -> bool:
+    """The IVA mode of the form asking (its rates are typed with or without IVA): `vat=1|0`,
+    else the shop setting."""
+    vat = request.GET.get("vat")
+    return vat == "1" if vat in ("0", "1") else get_settings().purchase_rates_include_vat
 
 
 @require_role(*PORTAL_ROLES)
@@ -392,12 +550,19 @@ def purchase_line(request: HttpRequest) -> HttpResponse:
     if info is None:
         raise Http404("No such variant")
     owner = is_owner(request)
-    hint = selectors.last_unit_cost(variant_id) if owner and variant_id else None
+    include_vat = _rates_mode(request)
+    # owner only (S2): the last rate of the variant, typed in for the form's IVA mode (a rate of
+    # the other mode is only shown, never typed in: the two are not comparable)
+    same = selectors.last_unit_cost(variant_id, includes_vat=include_vat) if owner else None  # type: ignore[arg-type]
+    hint = same or (selectors.last_unit_cost(variant_id) if owner else None)  # type: ignore[arg-type]
+    price = _money_text(info.get("price")) if owner else ""
     line = {
         **info,
         "line_id": None,
         "qty": "1",
-        "unit_cost": "",
+        "unit_cost": f"{same.unit_cost:.2f}" if same else "",
+        "sale": price,
+        "sale_was": price,
         "remove": False,
         "errors": {},
         "used_qty": 0,
@@ -408,6 +573,7 @@ def purchase_line(request: HttpRequest) -> HttpResponse:
         "edit": request.GET.get("edit") == "1",
         "is_owner": owner,
         "hint": hint,
+        "include_vat": include_vat,
     }
     return render(request, "portal/purchases/_line.html", context)
 
@@ -433,6 +599,17 @@ def purchase_detail(request: HttpRequest, purchase_id: int) -> HttpResponse:
     ]
     total = selectors.totals_with_cost([purchase_id])[purchase_id] if show_money else None
     can_change = not voided and _may_edit(header, user)
+    # plan-018: amounts and payments only for D3 viewers; others see the state mark alone
+    pay = selectors.pay_summary_with_cost([purchase_id])[purchase_id] if show_money else None
+    payments = (
+        [
+            {**py, "method_label": texts.method_label(py["method"])}
+            for py in selectors.payments_with_cost(purchase_id)
+        ]
+        if show_money
+        else []
+    )
+    need_bill = bool(pay) and not header["rates_include_vat"] and pay["bill_total"] is None
     history = []
     if owner:
         history = [
@@ -458,8 +635,14 @@ def purchase_detail(request: HttpRequest, purchase_id: int) -> HttpResponse:
         "history": history,
         "is_owner": owner,
         "pcs": sum(ln["qty"] for ln in lines),
+        "pay": pay,
+        "payments": payments,
+        "need_bill": need_bill,
+        "can_pay": can_change and bool(pay) and pay["due"] > 0 and not need_bill,
+        "due_mark": not voided and header["pay_state"] in DUE_STATES,
     }
-    return render(request, "portal/purchases/detail.html", context)
+    # payments, references and costs: never cached (a shared shop PC, Back after a logout)
+    return protect(render(request, "portal/purchases/detail.html", context), form=False)
 
 
 # ---- edit ---------------------------------------------------------------------------------------
@@ -528,15 +711,23 @@ def purchase_edit(request: HttpRequest, purchase_id: int) -> HttpResponse:
             return redirect(_detail_url(purchase_id))
         if not _may_edit(header, user):
             return _closed(request, header)
+        live = [ln for ln in selectors.lines_with_cost(purchase_id) if ln["voided_at"] is None]
+        variants = _variant_map([ln["variant_id"] for ln in live])
+        owner = is_owner(request)
+
+        def shown_price(variant_id: int) -> str:
+            return _money_text((variants.get(variant_id) or {}).get("price")) if owner else ""
+
         rows = [
             LineRow(
                 line_id=ln["id"],
                 variant_id=ln["variant_id"],
                 qty=str(ln["qty"]),
                 unit_cost=f"{ln['unit_cost']:.2f}",
+                sale=shown_price(ln["variant_id"]),
+                sale_was=shown_price(ln["variant_id"]),
             )
-            for ln in selectors.lines_with_cost(purchase_id)
-            if ln["voided_at"] is None
+            for ln in live
         ]
         form = PurchaseHeaderForm(
             edit=True,
@@ -546,14 +737,17 @@ def purchase_edit(request: HttpRequest, purchase_id: int) -> HttpResponse:
                 "supplier": header["supplier_id"] or "",
                 "invoice_ref": header["invoice_ref"],
                 "note": header["note"],
+                "bill_total": selectors.pay_summary_with_cost([purchase_id])[purchase_id][
+                    "bill_total"
+                ],
             },
         )
-        variants = _variant_map([r.variant_id for r in rows])
         ctx = _edit_context(request, header, form, _line_views(rows, variants, used, used_ids))
         return render(request, template, ctx)
 
+    owner = is_owner(request)
     form = PurchaseHeaderForm(request.POST, edit=True)
-    rows, complete = read_lines(request.POST, edit=True)
+    rows, complete = read_lines(request.POST, edit=True, with_sale=owner)
     valid = form.is_valid()
     variants = _variant_map([r.variant_id for r in rows])
 
@@ -566,6 +760,9 @@ def purchase_edit(request: HttpRequest, purchase_id: int) -> HttpResponse:
     if not complete:
         return reply(422, error_lines=[_(_INCOMPLETE)])
     if not valid or any(r.errors for r in rows):
+        return reply(422)
+    sales = _sale_items(rows) if owner else []
+    if _sale_errors_on_rows(rows, sales, user):
         return reply(422)
     data = form.cleaned_data
     try:
@@ -581,11 +778,15 @@ def purchase_edit(request: HttpRequest, purchase_id: int) -> HttpResponse:
                 LineEdit(r.line_id, r.variant_id, r.qty_value, r.cost_value, r.remove)  # type: ignore[arg-type]
                 for r in rows
             ],
+            bill_total=data["bill_total"],
         )
     except PermissionDeniedError as exc:
         raise PermissionDenied from exc
     except NothingChangedError:
-        messages.info(request, _("Nothing changed."))
+        # only selling prices changed (or nothing at all): the purchase itself stays as it was
+        _priced, said = _apply_sales(request, user, sales, variants)
+        if not said:
+            messages.info(request, _("Nothing changed."))
         return redirect(_detail_url(purchase_id))
     except ValidationFailed as exc:
         rest = apply_service_errors(rows, exc.errors)
@@ -595,6 +796,7 @@ def purchase_edit(request: HttpRequest, purchase_id: int) -> HttpResponse:
             _status_for(exc), error_lines=_banner(exc), stale=isinstance(exc, StaleEditError)
         )
     messages.success(request, _("Saved."))
+    _apply_sales(request, user, sales, variants)
     return redirect(_detail_url(purchase_id))
 
 
@@ -610,16 +812,24 @@ def purchase_void(request: HttpRequest, purchase_id: int) -> HttpResponse:
     lines = [dress(ln) for ln in selectors.lines_public(purchase_id) if ln["voided_at"] is None]
 
     def reply(form: VoidForm, status: int = 200, **extra: Any) -> HttpResponse:
+        # plan-018: the payments this void takes with it; amounts only while the viewer may see
+        # them (checked when the page is drawn, also on a POST error after the window closed)
+        payments = (
+            [py for py in selectors.payments_with_cost(purchase_id) if py["voided_at"] is None]
+            if _may_see_costs(header, user)
+            else []
+        )
         ctx = {
             "p": header,
             "form": form,
             "lines": lines,
+            "payments": payments,
             "action": reverse("portal:purchase_void", kwargs={"purchase_id": purchase_id}),
             "back_url": _detail_url(purchase_id),
             "error_lines": [],
             **extra,
         }
-        return render(request, template, ctx, status=status)
+        return protect(render(request, template, ctx, status=status))  # payments: never cached
 
     if request.method != "POST":
         if header["voided_at"] is not None:

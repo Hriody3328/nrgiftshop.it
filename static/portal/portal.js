@@ -35,6 +35,13 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && openSheet) setSheet(openSheet, false);
   });
+  // a tile in the sheet opened another page without a reload (D0011): that page comes with its sheets closed
+  document.addEventListener("htmx:afterSwap", () => {
+    if (openSheet && !openSheet.isConnected) {
+      openSheet = null;
+      opener = null;
+    }
+  });
 
   /* ---- theme buttons and the profile popover ---- */
   document.addEventListener("click", (e) => {
@@ -55,38 +62,60 @@
   });
 
   /* ---- show / hide password ---- */
-  const body = document.body;
   const eye = '<svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-  document.querySelectorAll("input[type=password]").forEach((input) => {
-    const wrap = document.createElement("div");
-    wrap.className = "pw";
-    input.parentNode.insertBefore(wrap, input);
-    wrap.appendChild(input);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "pw-toggle";
-    btn.innerHTML = eye;
-    btn.setAttribute("aria-label", body.dataset.labelShow || "Show password");
-    btn.setAttribute("aria-pressed", "false");
-    btn.addEventListener("click", () => {
-      const show = input.type === "password";
-      input.type = show ? "text" : "password";
-      btn.setAttribute("aria-pressed", show ? "true" : "false");
-      btn.setAttribute("aria-label", (show ? body.dataset.labelHide : body.dataset.labelShow) || "Password");
+  // every element matching `sel` inside `root` (root itself included): new content arrives in parts
+  function within(root, sel) {
+    const found = root.querySelectorAll ? Array.from(root.querySelectorAll(sel)) : [];
+    if (root instanceof Element && root.matches(sel)) found.unshift(root);
+    return found;
+  }
+  function addEyes(root) {
+    within(root, "input[type=password]").forEach((input) => {
+      if (input.parentNode && input.parentNode.classList && input.parentNode.classList.contains("pw")) return;
+      const labels = document.body.dataset;
+      const wrap = document.createElement("div");
+      wrap.className = "pw";
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pw-toggle";
+      btn.innerHTML = eye;
+      btn.setAttribute("aria-label", labels.labelShow || "Show password");
+      btn.setAttribute("aria-pressed", "false");
+      btn.addEventListener("click", () => {
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.setAttribute("aria-pressed", show ? "true" : "false");
+        btn.setAttribute("aria-label", (show ? document.body.dataset.labelHide : document.body.dataset.labelShow) || "Password");
+      });
+      wrap.appendChild(btn);
     });
-    wrap.appendChild(btn);
-  });
+  }
 
   /* ---- errors: tell assistive tech which input is invalid ---- */
-  document.querySelectorAll(".fld.has-error").forEach((fld) => {
-    const input = fld.querySelector("input, textarea, select");
-    const err = fld.querySelector(".err");
-    if (!input) return;
-    input.setAttribute("aria-invalid", "true");
-    if (err && err.id) input.setAttribute("aria-describedby", err.id);
-  });
+  function markErrors(root) {
+    within(root, ".fld.has-error").forEach((fld) => {
+      const input = fld.querySelector("input, textarea, select");
+      const err = fld.querySelector(".err");
+      if (!input) return;
+      input.setAttribute("aria-invalid", "true");
+      if (err && err.id) input.setAttribute("aria-describedby", err.id);
+    });
+  }
 
-  /* ---- disable submit buttons once a form is sent (no double submit) ---- */
+  // On the first load and on every new page or fragment (pages change without a reload, D0011).
+  function enhance(root) {
+    addEyes(root);
+    markErrors(root);
+  }
+  enhance(document);
+  document.addEventListener("htmx:load", (e) => enhance(e.target));
+  document.addEventListener("htmx:historyRestore", () => enhance(document));
+
+  /* ---- disable submit buttons once a form is sent (no double submit) ----
+     A boosted form (hx-boost, D0011) is sent by htmx, which cancels the browser submit:
+     static/shared/nav.js disables its buttons for the time of the request instead. */
   document.addEventListener("submit", (e) => {
     const form = e.target;
     if (!(form instanceof HTMLFormElement) || e.defaultPrevented) return;
@@ -108,4 +137,65 @@
       b.removeAttribute("aria-busy");
     });
   });
+})();
+
+/* Toasts (owner 2026-12-20): the messages of a save show at the bottom right (templates/portal/base.html)
+   and close by themselves after a few seconds; errors stay until closed. Hover or focus keeps a toast
+   open. Pages change in place (D0011), so every htmx:load arms the toasts it brought; a page kept in
+   the history is saved without its toasts, so Back never shows an old message again. */
+(function () {
+  "use strict";
+  if (window.__nrToasts) return;
+  window.__nrToasts = true;
+
+  const LIFE = { success: 5000, info: 6000, warning: 9000 }; // ms; errors: until closed
+  const armed = new WeakSet();
+
+  function close(li) {
+    if (!li || li.hidden || li.classList.contains("is-out")) return;
+    li.classList.add("is-out");
+    const done = () => { li.hidden = true; };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return; }
+    li.addEventListener("transitionend", done, { once: true });
+    window.setTimeout(done, 400);
+  }
+
+  function arm(li) {
+    if (armed.has(li)) return;
+    armed.add(li);
+    if (li.classList.contains("error")) return;
+    const kind = Object.keys(LIFE).find((k) => li.classList.contains(k));
+    let left = LIFE[kind || "success"];
+    let started = Date.now();
+    let timer = window.setTimeout(() => close(li), left);
+    const pause = () => { window.clearTimeout(timer); left -= Date.now() - started; };
+    const resume = () => {
+      started = Date.now();
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => close(li), Math.max(left, 1500));
+    };
+    li.addEventListener("mouseenter", pause);
+    li.addEventListener("mouseleave", resume);
+    li.addEventListener("focusin", pause);
+    li.addEventListener("focusout", resume);
+  }
+
+  function setUp() { document.querySelectorAll("[data-toast]").forEach(arm); }
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target instanceof Element ? e.target.closest("[data-toast-close]") : null;
+    if (btn) close(btn.closest("[data-toast]"));
+  });
+  document.addEventListener("keydown", (e) => {
+    // Escape closes the toast that holds the focus
+    if (e.key !== "Escape" || !(document.activeElement instanceof Element)) return;
+    const li = document.activeElement.closest("[data-toast]");
+    if (li) close(li);
+  });
+  document.addEventListener("htmx:beforeHistorySave", () => {
+    document.querySelectorAll("[data-toast]").forEach((li) => { li.hidden = true; });
+  });
+  document.addEventListener("htmx:load", setUp);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setUp);
+  else setUp();
 })();

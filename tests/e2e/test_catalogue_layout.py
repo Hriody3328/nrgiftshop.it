@@ -27,6 +27,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page
+from spa import page_change
 from test_mobile_layout import (
     CHECK_JS,
     WIDTHS,
@@ -121,7 +122,7 @@ def test_owner_renames_a_product_and_the_table_shows_it(
     renamed = f"{original} E2E"
     try:
         field.fill(renamed)
-        with page.expect_navigation():
+        with page_change(page):
             page.locator("button[type='submit'][form='product-form']").click()
         assert page.locator("#id_name_it").input_value() == renamed
         page.goto(
@@ -133,7 +134,7 @@ def test_owner_renames_a_product_and_the_table_shows_it(
         restore = page.locator("#id_name_it")
         if restore.input_value() != original:
             restore.fill(original)
-            with page.expect_navigation():
+            with page_change(page):
                 page.locator("button[type='submit'][form='product-form']").click()
     assert page.locator("#id_name_it").input_value() == original
     assert not errors, errors

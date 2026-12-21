@@ -20,8 +20,17 @@ from django.utils.translation import gettext_noop
 
 from ..errors import LockedError, Msg, NothingChangedError, StaleEditError, ValidationFailed
 from ..models import MovementKind, Purchase, PurchaseLine, StockLot
-from ._common import Actor, check_qty, check_unit_cost, fresh_actor, log, require_actor
+from ._common import (
+    Actor,
+    check_credit,
+    check_qty,
+    check_unit_cost,
+    fresh_actor,
+    log,
+    require_actor,
+)
 from .movements import record
+from .pay_state import refresh_pay_state
 from .purchases import (
     LineInput,
     PurchaseState,
@@ -37,6 +46,16 @@ from .purchases import (
 )
 
 _INCOMPLETE = gettext_noop("The form is incomplete. Reload the page and try again.")
+
+
+class _Unchanged:
+    """`bill_total=UNCHANGED`: the caller does not edit the bill total."""
+
+    def __repr__(self) -> str:
+        return "UNCHANGED"
+
+
+UNCHANGED = _Unchanged()
 
 
 @dataclass(frozen=True)
@@ -193,7 +212,24 @@ def _plan_header(
     date: date_type,
     invoice_ref: str,
     note: str,
+    bill_total: Decimal | _Unchanged | None = UNCHANGED,
 ) -> None:
+    if not isinstance(bill_total, _Unchanged) and bill_total != purchase.bill_total:
+        if bill_total is not None:
+            check_credit(bill_total, "bill_total")
+        elif not purchase.rates_include_vat:  # rates without IVA: the lines are not what is paid
+            raise ValidationFailed(
+                errors={
+                    "bill_total": [
+                        gettext_noop("Type the bill total: the rates of this purchase exclude IVA.")
+                    ]
+                }
+            )
+        old = purchase.bill_total
+        plan.header["bill_total"] = (
+            None if old is None else str(old),
+            None if bill_total is None else str(bill_total),
+        )
     if supplier_id != purchase.supplier_id:
         check_supplier(supplier_id, keep=purchase.supplier_id)
         plan.header["supplier_id"] = (purchase.supplier_id, supplier_id)
@@ -331,6 +367,7 @@ def update_purchase(
     invoice_ref: str,
     note: str,
     lines: Sequence[LineEdit],
+    bill_total: Decimal | _Unchanged | None = UNCHANGED,
 ) -> Purchase:
     """Correct a purchase. Every live line must be posted (with its `line_id`); new lines have
     `line_id=None`; `remove=True` drops a line (only while unused). Raises PermissionDeniedError
@@ -348,7 +385,14 @@ def update_purchase(
         new_variants = [e.variant_id for e in lines if e.line_id is None and not e.remove]
         state = lock_state(purchase.pk, new_variants)
         plan = _make_plan(
-            purchase, state, lines, supplier_id=supplier_id, date=date, invoice_ref=ref, note=text
+            purchase,
+            state,
+            lines,
+            supplier_id=supplier_id,
+            date=date,
+            invoice_ref=ref,
+            note=text,
+            bill_total=bill_total,
         )
         if plan.empty():
             raise NothingChangedError(gettext_noop("Nothing changed."))
@@ -357,8 +401,13 @@ def update_purchase(
         data = _log_data(plan)
         purchase.supplier_id, purchase.date = supplier_id, date
         purchase.invoice_ref, purchase.note = ref, text
+        if "bill_total" in plan.header:
+            purchase.bill_total = bill_total  # type: ignore[assignment]
         _apply_lines(purchase, state, plan, who)
-        purchase.save(update_fields=["supplier", "date", "invoice_ref", "note", "updated_at"])
+        purchase.save(
+            update_fields=["supplier", "date", "invoice_ref", "note", "bill_total", "updated_at"]
+        )
+        refresh_pay_state(purchase)  # plan-018: new lines, rates or bill total move the due
         log(
             who,
             "stock.purchase_updated",

@@ -2,7 +2,7 @@
 Numbered pager under the product list. Context: `pager` (see views.products._pager), `per_page`, `per_page_choices`, `view_next`.
 The rows-per-page menu posts to product_per_page_pref (saved per user) and goes back to page 1.
 Plain links (works without JS); the current page is not a link.
-{% endcomment %}{% if pager.total %}<nav class="p-pager" aria-label="{% translate 'Pages' %}" hx-boost="true">
+{% endcomment %}{% if pager.total %}<nav class="p-pager" aria-label="{% translate 'Pages' %}" hx-boost="true" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results">
   <div class="p-pager-left">
     <form class="p-perpage" method="post" action="{% url 'portal:product_per_page_pref' %}" hx-push-url="{{ view_next }}">
       {% csrf_token %}

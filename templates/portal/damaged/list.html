@@ -3,7 +3,7 @@
 {% block title %}{% translate "Damaged stock" %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
 {% block content %}
-<div class="s-page">
+<div class="s-page s-listpage">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Damaged stock" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
     {% if is_owner %}<div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:damaged_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Mark damaged" %}</span></a></div>{% endif %}
@@ -16,7 +16,7 @@
   {% endif %}
   <div id="p-list" class="p-list">
   {% if rows %}
-    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results">
+    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results" hx-disinherit="hx-target hx-select hx-swap hx-indicator">
       <ul id="s-rows" class="s-rows">{% include "portal/damaged/_rows.html" %}</ul>
       {% include "portal/stock/_more.html" %}
       {% include "portal/stock/_pager.html" %}

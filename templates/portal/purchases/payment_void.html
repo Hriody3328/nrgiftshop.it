@@ -1,0 +1,22 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "Void payment" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+{% comment %}plan-018: void one payment of a purchase (a mistake). Payments are never edited or deleted;
+the voided one stays on the purchase page, struck through, with its reason.{% endcomment %}
+<div class="p-confirm s-void">
+  <h1 class="p-h1">{% blocktranslate with a=payment.amount|money %}Void the payment of {{ a }}?{% endblocktranslate %}</h1>
+  {% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  <p class="s-paywho"><span class="s-pno">{{ p.number }}</span> · {{ payment.paid_on|date:"d/m/Y" }}{% if payment.reference %} · {{ payment.reference }}{% endif %}</p>
+  <p>{% translate "What was paid goes back to the due." %}</p>
+  <form method="post" action="{{ action }}" class="p-form" novalidate>
+    {% csrf_token %}
+    {% include "portal/products/_field.html" with field=form.reason %}
+    <div class="p-actions">
+      <button type="submit" class="btn btn-danger">{% translate "Void payment" %}</button>
+      <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

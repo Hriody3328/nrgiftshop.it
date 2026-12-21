@@ -239,6 +239,8 @@
   const PHONE = window.matchMedia("(max-width: 767px)");
 
   function initFind() {
+    // a boosted page change (D0011) replaced the list: forget the old bar
+    if (find && !find.slot.isConnected) { find.io.disconnect(); find = null; }
     const slot = document.querySelector(".p-findslot");
     const fab = document.querySelector("[data-find-open]");
     if (!slot || !fab || slot.dataset.ready || !("IntersectionObserver" in window)) return;
@@ -268,24 +270,29 @@
       render();
       fab.focus({ preventScroll: true });
     };
-    new IntersectionObserver(([e]) => {
+    f.render = render;
+    f.io = new IntersectionObserver(([e]) => {
       f.away = !e.isIntersecting && e.boundingClientRect.top < 0;
       if (!f.away) f.open = false; // back at the top: the bar is in its place
       render();
-    }).observe(slot);
-    PHONE.addEventListener("change", render);
-    // the floating bar hangs from the top of what is visible: on phones the browser bar (and on iOS the
-    // keyboard) move the visible area inside the page, so its offset is followed (--vv-top in portal.css)
-    const vv = window.visualViewport;
-    if (vv) {
-      const follow = () => document.documentElement.style.setProperty("--vv-top", Math.max(0, vv.offsetTop) + "px");
-      vv.addEventListener("resize", follow);
-      vv.addEventListener("scroll", follow);
-      follow();
-    }
+    });
+    f.io.observe(slot);
+    followViewport();
     find = f;
   }
   let find = null;
+  // Registered once for the whole visit (pages change without a reload, D0011): they act on the current bar.
+  PHONE.addEventListener("change", () => { if (find) find.render(); });
+  // the floating bar hangs from the top of what is visible: on phones the browser bar (and on iOS the
+  // keyboard) move the visible area inside the page, so its offset is followed (--vv-top in portal.css)
+  const vv = window.visualViewport;
+  function followViewport() {
+    if (vv) document.documentElement.style.setProperty("--vv-top", Math.max(0, vv.offsetTop) + "px");
+  }
+  if (vv) {
+    vv.addEventListener("resize", followViewport);
+    vv.addEventListener("scroll", followViewport);
+  }
 
   // searching from the floating bar: the new results start at the top of the list, so go there; the bar
   // then sits in its place again with the text and the caret kept (no scrolling up by hand)
@@ -474,13 +481,15 @@
   }, true);
 
   /* ---- layout switch on the product page: typed changes are lost, so ask first ---- */
-  let editDirty = false;
+  // the edited box itself is kept: once another page replaced it (D0011), nothing is unsaved any more
+  let editDirty = null;
   document.addEventListener("input", (e) => {
-    if (e.target instanceof Element && e.target.closest(".p-edit-cols")) editDirty = true;
+    const box = e.target instanceof Element ? e.target.closest(".p-edit-cols") : null;
+    if (box) editDirty = box;
   });
   document.addEventListener("click", (e) => {
     const btn = e.target instanceof Element ? e.target.closest(".p-layoutseg button") : null;
-    if (!btn || !editDirty) return;
+    if (!btn || !editDirty || !editDirty.isConnected) return;
     if (!window.confirm(btn.dataset.confirm || "Unsaved changes will be lost. Continue?")) e.preventDefault();
   });
 

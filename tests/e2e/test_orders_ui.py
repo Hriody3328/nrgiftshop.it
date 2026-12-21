@@ -23,6 +23,7 @@ from typing import Any
 import pytest
 from ops_seed import STAFF_EMAIL, STAFF_PASSWORD, seed_day, set_owner_language
 from playwright.sync_api import Browser, BrowserContext, Page, expect
+from spa import page_change
 from test_mobile_layout import CHECK_JS, _login_as_owner, _watch_console, limits
 
 pytestmark = pytest.mark.mobile
@@ -83,7 +84,7 @@ def _tap(page: Page, loc: Any) -> None:
 
 def _go(page: Page, loc: Any) -> None:
     """Tap something that navigates (a link or a form button) and wait for the new page."""
-    with page.expect_navigation():
+    with page_change(page):
         _tap(page, loc)
     page.wait_for_load_state("networkidle")
 
@@ -305,7 +306,7 @@ def test_t47_staff_day_on_a_phone(new_context, e2e_base_url: str, day: dict[str,
     after = page.locator("#pay .o-small").first.inner_text()
     assert after != before, (before, after)
     old.locator("#pay input[name=amount]").fill("5.00")
-    with old.expect_navigation():
+    with page_change(old):
         old.locator("#pay button[type=submit]").click()
     old.wait_for_load_state("networkidle")
     assert re.search("chang|already|updated", _flash(old), re.I), _flash(old)
@@ -367,7 +368,7 @@ def _reauth_if_asked(page: Page, password: str) -> bool:
     if "/accounts/reauthenticate" not in page.url:
         return False
     page.fill("input[name='password']", password)
-    with page.expect_navigation():
+    with page_change(page):
         page.locator("form:has(input[name='password']) button[type='submit']").first.click()
     page.wait_for_load_state("networkidle")
     return True
@@ -400,7 +401,7 @@ def test_t47_owner_sees_profit_and_owner_actions(
     _detail(page, base, day["switch_c"])
     link = page.locator(".o-owner-actions a", has_text="Switch to pay-later")
     expect(link).to_be_visible()
-    with page.expect_navigation():
+    with page_change(page):
         _tap(page, link)
     page.wait_for_load_state("networkidle")
     assert "/accounts/reauthenticate" in page.url, f"no password prompt first: {page.url}"
@@ -428,7 +429,7 @@ def test_t47_owner_sees_profit_and_owner_actions(
     refund.locator("select[name=reason_code]").select_option(index=0)
     refund.locator("input[name=reason]").fill("E2E refund of a cancelled order")
     page.screenshot(path=".x/.tmp/e2e/p8-owner-refund-360.png", full_page=True)
-    with page.expect_navigation():
+    with page_change(page):
         _tap(page, refund.locator("button[type=submit]"))
     _reauth_if_asked(page, password)
     _detail(page, base, day["cancelling"])

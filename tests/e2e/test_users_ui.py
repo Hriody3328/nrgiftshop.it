@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page
+from spa import page_change
 from test_mobile_layout import CHECK_JS, WIDTHS, _login_as_owner, _watch_console, limits
 
 pytestmark = pytest.mark.mobile
@@ -69,14 +70,14 @@ def _reauth_if_asked(page: Page, password: str) -> None:
     page.wait_for_load_state("networkidle")
     if "/accounts/reauthenticate" in page.url:
         page.fill("input[name='password']", password)
-        with page.expect_navigation():
+        with page_change(page):
             page.locator("form:has(input[name='password']) button[type='submit']").first.click()
         page.wait_for_load_state("networkidle")
 
 
 def _submit(page: Page, selector: str, password: str) -> None:
     """Tap a submit button, then handle the password prompt if it appears."""
-    with page.expect_navigation():
+    with page_change(page):
         if page.evaluate("'ontouchstart' in window"):
             page.locator(selector).first.tap()
         else:
@@ -104,8 +105,9 @@ def _without_hidden_file_inputs(page: Page, problems: list[str]) -> list[str]:
 
 def _open_confirm(page: Page) -> None:
     """Tap the Deactivate / Reactivate link on a user page and wait for the confirm page."""
-    page.locator("a[href$='/active/']").first.tap()
-    page.wait_for_url(re.compile(r"/portal/users/\d+/active/$"))
+    with page_change(page):
+        page.locator("a[href$='/active/']").first.tap()
+    assert re.search(r"/portal/users/\d+/active/$", page.url), page.url
     page.wait_for_load_state("networkidle")
 
 
@@ -164,7 +166,8 @@ def test_staff_life_cycle_and_owner_protection(owner, e2e_base_url: str, owner_c
         assert not re.search(r"inactive|inattiv|non attiv", pills.nth(1).inner_text(), re.I)
 
         # deactivate through the confirm page
-        card.locator("a.p-userlink").tap()
+        with page_change(page):
+            card.locator("a.p-userlink").tap()
         page.wait_for_load_state("networkidle")
         _open_confirm(page)
         _submit(page, "form.p-form button[type='submit']", password)
@@ -180,7 +183,8 @@ def test_staff_life_cycle_and_owner_protection(owner, e2e_base_url: str, owner_c
         assert flags == sorted(flags), flags
 
         # reactivate
-        card.locator("a.p-userlink").tap()
+        with page_change(page):
+            card.locator("a.p-userlink").tap()
         page.wait_for_load_state("networkidle")
         _open_confirm(page)
         _submit(page, "form.p-form button[type='submit']", password)
@@ -199,7 +203,8 @@ def test_staff_life_cycle_and_owner_protection(owner, e2e_base_url: str, owner_c
     assert "is-off" in (_card(page, email).get_attribute("class") or "")
 
     # the owner's own page: no demote / deactivate buttons, a reason line instead
-    page.locator("li.p-usercard", has_text=owner_email).locator("a.p-userlink").tap()
+    with page_change(page):
+        page.locator("li.p-usercard", has_text=owner_email).locator("a.p-userlink").tap()
     page.wait_for_load_state("networkidle")
     assert page.locator("a[href$='/active/']").count() == 0
     assert page.locator("a[href$='/role/']").count() == 0
@@ -220,7 +225,7 @@ def test_staff_cannot_sign_in_with_a_password_and_anonymous_is_redirected(
     anon.goto(f"{e2e_base_url}/accounts/login/")
     anon.fill("input[name='login']", staff_email)
     anon.fill("input[name='password']", "Made-Up-Password-98765")
-    with anon.expect_navigation():
+    with page_change(anon):
         anon.locator("form button[type='submit']").first.click()
     assert "/accounts/login" in anon.url, anon.url
     assert "/portal" not in anon.url

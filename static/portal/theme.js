@@ -30,6 +30,10 @@
   };
   try { if (localStorage.getItem("nr-side") === "collapsed") root.setAttribute("data-side", "collapsed"); } catch (e) {}
   apply();
-  document.addEventListener("DOMContentLoaded", function () { syncButtons(pref()); });
+  function resync() { syncButtons(pref()); }
+  document.addEventListener("DOMContentLoaded", resync);
+  // pages change without a reload (D0011): the new page's buttons get the pressed state too
+  document.addEventListener("htmx:afterSwap", resync);
+  document.addEventListener("htmx:historyRestore", resync);
   if (mq && mq.addEventListener) mq.addEventListener("change", apply);
 })();

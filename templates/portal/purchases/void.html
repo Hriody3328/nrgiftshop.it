@@ -1,5 +1,5 @@
 {% extends "portal/base.html" %}
-{% load i18n static %}
+{% load i18n static shop_format %}
 {% block title %}{% translate "Void purchase" %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
 {% block content %}
@@ -10,6 +10,10 @@
   <ul class="s-consq">
   {% for ln in lines %}<li>{{ ln.name }}{% if ln.label %} ({{ ln.label }}){% endif %}: {% blocktranslate with q=ln.qty %}{{ q }} pcs{% endblocktranslate %}</li>{% endfor %}
   </ul>
+  {% if payments %}<p>{% translate "Its payments are voided too:" %}</p>
+  <ul class="s-consq">
+  {% for py in payments %}<li>{{ py.amount|money }} · {{ py.paid_on|date:"d/m/Y" }}</li>{% endfor %}
+  </ul>{% endif %}
   <form method="post" action="{{ action }}" class="p-form" novalidate>
     {% csrf_token %}
     {{ form.loaded_at }}

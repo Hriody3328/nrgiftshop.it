@@ -29,6 +29,7 @@ from ops_seed import (
     set_owner_language,
 )
 from playwright.sync_api import Browser, BrowserContext, Page, expect
+from spa import page_change
 from test_mobile_layout import _login_as_owner, _watch_console
 
 pytestmark = pytest.mark.mobile
@@ -87,7 +88,7 @@ def _open(page: Page, base: str, path: str) -> Any:
 
 
 def _go(page: Page, loc: Any) -> None:
-    with page.expect_navigation():
+    with page_change(page):
         loc.tap()
     page.wait_for_load_state("networkidle")
 
@@ -97,7 +98,7 @@ def _reauth_if_asked(page: Page, password: str) -> bool:
     if "/accounts/reauthenticate" not in page.url:
         return False
     page.fill("input[name='password']", password)
-    with page.expect_navigation():
+    with page_change(page):
         page.locator("form:has(input[name='password']) button[type='submit']").first.click()
     page.wait_for_load_state("networkidle")
     return True
@@ -234,7 +235,7 @@ def test_t62_owner_remove_and_mark_verified_then_activity_log(
     def change(action_text: str, reason: str, title: str, *, prompt: bool) -> None:
         link = page.locator(".o-owner-actions a", has_text=action_text)
         expect(link).to_be_visible()
-        with page.expect_navigation():
+        with page_change(page):
             link.tap()
         page.wait_for_load_state("networkidle")
         if prompt:  # the first write must ask for the password before showing the form

@@ -17,6 +17,8 @@ log {
 		request>headers>Cookie delete
 		request>headers>Authorization delete
 		request>headers>Referer delete
+		# htmx sends the page URL (with any search terms) on every request (D0011)
+		request>headers>Hx-Current-Url delete
 		resp_headers>Set-Cookie delete
 	}
 }

@@ -38,7 +38,7 @@ password, 2FA, log out) and every menu page, grouped, as icon tiles.{% endcommen
     <div class="p-ms-prefs">
       <div class="p-ms-pref">
         <span class="p-ms-pref-label">{% include "portal/partials/icon.html" with name="globe" %}{% translate "Language" %}</span>
-        <form class="p-lang" action="{% url 'portal:set_language' %}" method="post" aria-label="{% translate 'Language' %}">
+        <form class="p-lang" action="{% url 'portal:set_language' %}" method="post" hx-boost="false" aria-label="{% translate 'Language' %}">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ request.get_full_path }}">
           {% for code, lname in LANGUAGES %}<button type="submit" name="language" value="{{ code }}" lang="{{ code }}" title="{{ lname }}"{% if code == LANGUAGE_CODE %} class="on" aria-current="true"{% endif %}>{{ code|upper }}</button>{% endfor %}
@@ -69,10 +69,10 @@ password, 2FA, log out) and every menu page, grouped, as icon tiles.{% endcommen
     </nav>
 
     <div class="p-ms-account">
-      <a href="{% url 'account_change_password' %}">{% include "portal/partials/icon.html" with name="lock" %}<span>{% translate "Change password" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</a>
-      <a href="{% url 'mfa_index' %}">{% include "portal/partials/icon.html" with name="shield" %}<span>{% translate "Two-factor authentication" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</a>
+      <a href="{% url 'account_change_password' %}" hx-boost="false">{% include "portal/partials/icon.html" with name="lock" %}<span>{% translate "Change password" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</a>
+      <a href="{% url 'mfa_index' %}" hx-boost="false">{% include "portal/partials/icon.html" with name="shield" %}<span>{% translate "Two-factor authentication" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</a>
       <a href="/" target="_blank" rel="noopener">{% include "portal/partials/icon.html" with name="external" %}<span>{% translate "View site" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</a>
-      <a class="p-danger" href="{% url 'account_logout' %}">{% include "portal/partials/icon.html" with name="logout" %}<span>{% translate "Log out" %}</span></a>
+      <a class="p-danger" href="{% url 'account_logout' %}" hx-boost="false">{% include "portal/partials/icon.html" with name="logout" %}<span>{% translate "Log out" %}</span></a>
     </div>
   </div>
 </div>

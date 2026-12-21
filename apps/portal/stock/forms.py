@@ -13,7 +13,8 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from apps.portal.catalogue.forms.products import MoneyField
-from apps.stock.models import MAX_QTY
+from apps.stock.models import MAX_QTY, SupplierPayMethod
+from apps.stock.services.pay_state import PaymentInput
 
 from . import texts
 
@@ -51,8 +52,18 @@ class StampedForm(forms.Form):
         return value
 
 
+# plan-018: how much was paid with a new purchase. No choice is preselected: a careless save
+# must not record cash that was never paid.
+PAY_MODES = [
+    ("full", gettext_lazy("Paid in full")),
+    ("part", gettext_lazy("Part")),
+    ("later", gettext_lazy("Not paid yet")),
+]
+
+
 class PurchaseHeaderForm(StampedForm):
-    """Supplier, date, invoice, note and the hidden keys of the purchase form."""
+    """Supplier, date, invoice, note, the bill total, the payment made with a new purchase, and
+    the hidden keys of the purchase form."""
 
     entry_key = forms.UUIDField(widget=forms.HiddenInput, required=False)
     rates_include_vat = forms.ChoiceField(
@@ -80,15 +91,63 @@ class PurchaseHeaderForm(StampedForm):
         widget=forms.Textarea(attrs={"rows": 3, "autocomplete": "off"}),
     )
 
+    bill_total = MoneyField(
+        label=gettext_lazy("Bill total"),
+        required=False,
+        help_text=gettext_lazy("Only when the bill differs from the products (IVA, shipping)."),
+    )
+    pay_mode = forms.ChoiceField(
+        label=gettext_lazy("Paid now"),
+        choices=PAY_MODES,
+        widget=forms.RadioSelect,
+        error_messages={"required": gettext_lazy("Choose how much was paid.")},
+    )
+    pay_method = forms.ChoiceField(
+        label=gettext_lazy("Payment type"),
+        choices=[("", "—"), *SupplierPayMethod.choices],
+        required=False,
+    )
+    pay_amount = MoneyField(label=gettext_lazy("Amount paid"), required=False)
+    pay_ref = forms.CharField(
+        label=gettext_lazy("Payment reference"),
+        max_length=80,
+        required=False,
+        help_text=gettext_lazy("Bank transfer or card reference, if any."),
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+
     def __init__(self, *args: Any, edit: bool = False, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.edit = edit
         if edit:
             self.fields["loaded_at"].required = True
+            for name in ("pay_mode", "pay_method", "pay_amount", "pay_ref"):
+                del self.fields[name]  # later payments are made on the purchase page
         else:
             self.fields["entry_key"].required = True
             self.fields["rates_include_vat"].required = True
             del self.fields["loaded_at"]
+
+    def clean(self) -> dict[str, Any]:
+        data = super().clean() or {}
+        mode = data.get("pay_mode")
+        if mode in ("full", "part") and not data.get("pay_method"):
+            self.add_error("pay_method", _("Choose a payment type."))
+        if mode == "part" and data.get("pay_amount") is None:
+            self.add_error("pay_amount", _("Enter the amount paid."))
+        return data
+
+    def clean_pay_ref(self) -> str:
+        return " ".join(self.cleaned_data.get("pay_ref", "").split())
+
+    def payment_input(self) -> PaymentInput | None:
+        """What the service records with the purchase (None = not paid yet)."""
+        data = self.cleaned_data
+        mode = data.get("pay_mode")
+        if mode not in ("full", "part"):
+            return None
+        amount = data.get("pay_amount") if mode == "part" else None
+        return PaymentInput(data["pay_method"], amount, data.get("pay_ref", ""))
 
     def clean_supplier(self) -> int | None:
         raw = (self.cleaned_data.get("supplier") or "").strip()
@@ -101,6 +160,40 @@ class PurchaseHeaderForm(StampedForm):
 
     def clean_invoice_ref(self) -> str:
         return " ".join(self.cleaned_data.get("invoice_ref", "").split())
+
+
+class PaymentForm(forms.Form):
+    """A later payment to the supplier of a purchase (plan-018)."""
+
+    entry_key = forms.UUIDField(widget=forms.HiddenInput)
+    amount = MoneyField(label=gettext_lazy("Amount"))
+    # not "method": a field of that name hides form.method in the DOM (clobbering)
+    pay_method = forms.ChoiceField(
+        label=gettext_lazy("Payment type"), choices=[("", "—"), *SupplierPayMethod.choices]
+    )
+    paid_on = forms.DateField(
+        label=gettext_lazy("Paid on"),
+        input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(attrs={"type": "date", "autocomplete": "off"}, format="%Y-%m-%d"),
+    )
+    reference = forms.CharField(
+        label=gettext_lazy("Reference"),
+        max_length=80,
+        required=False,
+        help_text=gettext_lazy("Bank transfer or card reference, if any."),
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+
+    def clean_reference(self) -> str:
+        return " ".join(self.cleaned_data.get("reference", "").split())
+
+
+class PaymentVoidForm(forms.Form):
+    reason = forms.CharField(
+        label=gettext_lazy("Reason"),
+        max_length=300,
+        widget=forms.Textarea(attrs={"rows": 3, "autocomplete": "off"}),
+    )
 
 
 class VoidForm(StampedForm):
@@ -179,16 +272,21 @@ def _decimals(text: str) -> int:
 
 @dataclass
 class LineRow:
-    """One posted line. `errors` maps a field (qty, unit_cost, variant) to messages."""
+    """One posted line. `errors` maps a field (qty, unit_cost, sale, variant) to messages.
+    `sale` / `sale_was` (owner only): the selling price typed and the one the form showed."""
 
     line_id: int | None
     variant_id: int | None
     qty: str
     unit_cost: str
     remove: bool = False
+    sale: str = ""
+    sale_was: str = ""
     errors: dict[str, list[str]] = field(default_factory=dict)
     qty_value: int | None = None
     cost_value: Decimal | None = None
+    sale_value: Decimal | None = None  # None: no selling price typed (nothing to change)
+    sale_was_value: Decimal | None = None
 
     def add_error(self, name: str, message: str) -> None:
         self.errors.setdefault(name, []).append(message)
@@ -219,22 +317,63 @@ class LineRow:
             self.cost_value = None
             self.add_error("unit_cost", _("Use at most 2 decimals."))
 
+    def parse_sale(self) -> bool:
+        """Owner only: the selling price. Blank changes nothing; a typed one must be a valid
+        amount above zero with at most 2 decimals. False when `sale_was` (a hidden value the
+        page wrote) is malformed: a crafted or stale post."""
+        try:
+            self.sale_was_value = MoneyField(required=False).clean(self.sale_was)
+        except forms.ValidationError:
+            return False
+        if self.remove or not self.sale.strip():
+            return True
+        try:
+            value = MoneyField(required=True).clean(self.sale)
+        except forms.ValidationError as exc:
+            for message in exc.messages:
+                self.add_error("sale", message)
+            return True
+        if _decimals(self.sale) > 2:
+            self.add_error("sale", _("Use at most 2 decimals."))
+        elif value is None or value <= 0:
+            self.add_error("sale", _("The price must be greater than zero."))
+        else:
+            self.sale_value = value
+        return True
 
-def read_lines(post: QueryDict, *, edit: bool) -> tuple[list[LineRow], bool]:
+    @property
+    def sale_changed(self) -> bool:
+        return (
+            not self.remove
+            and self.variant_id is not None
+            and self.sale_value is not None
+            and self.sale_value != self.sale_was_value
+        )
+
+
+def read_lines(
+    post: QueryDict, *, edit: bool, with_sale: bool = False
+) -> tuple[list[LineRow], bool]:
     """The posted line lists as rows, parsed. The flag is False when the lists have different
-    lengths or an id is malformed (a crafted or stale post: answer 422 "form incomplete")."""
+    lengths or an id is malformed (a crafted or stale post: answer 422 "form incomplete").
+    `with_sale` (the owner): read the selling prices too; a form without them changes none."""
     variants = post.getlist("variant[]")
     qtys = post.getlist("qty[]")
     costs = post.getlist("unit_cost[]")
     ids = post.getlist("line_id[]") if edit else [""] * len(variants)
     removes = post.getlist("remove[]") if edit else ["0"] * len(variants)
+    sales = post.getlist("sale[]") if with_sale else []
+    sales_was = post.getlist("sale_was[]") if with_sale else []
+    if not sales and not sales_was:
+        sales = sales_was = [""] * len(variants)
     sizes = {len(variants), len(qtys), len(costs), len(ids), len(removes)}
+    sizes |= {len(sales), len(sales_was)}
     if len(sizes) != 1 or len(variants) > MAX_POSTED_LINES:
         return [], False
     rows: list[LineRow] = []
     complete = True
-    for raw_line, raw_variant, qty, cost, raw_remove in zip(
-        ids, variants, qtys, costs, removes, strict=True
+    for raw_line, raw_variant, qty, cost, raw_remove, sale, sale_was in zip(
+        ids, variants, qtys, costs, removes, sales, sales_was, strict=True
     ):
         line_id = int_or_none(raw_line)
         if raw_line.strip() and line_id is None:
@@ -245,10 +384,26 @@ def read_lines(post: QueryDict, *, edit: bool) -> tuple[list[LineRow], bool]:
             qty=qty.strip(),
             unit_cost=cost.strip(),
             remove=raw_remove == "1" and line_id is not None,
+            sale=sale.strip(),
+            sale_was=sale_was.strip(),
         )
         row.parse()
+        if not row.parse_sale():
+            complete = False
         rows.append(row)
+    _refuse_two_sale_prices(rows)
     return rows, complete
+
+
+def _refuse_two_sale_prices(rows: list[LineRow]) -> None:
+    """Two lines of one product with different selling prices: the later line is wrong."""
+    seen: dict[int, Decimal] = {}
+    for row in rows:
+        if not row.sale_changed:
+            continue
+        first = seen.setdefault(row.variant_id, row.sale_value)  # type: ignore[arg-type]
+        if first != row.sale_value:
+            row.add_error("sale", _("This product has another selling price on an earlier line."))
 
 
 def apply_service_errors(rows: list[LineRow], errors: dict[str, list[str]]) -> dict[str, list[str]]:

@@ -11,7 +11,7 @@
     <div class="p-profile-head"><strong>{{ name }}</strong><small>{{ request.user.email }}</small></div>
     <div class="p-profile-row">
       <span class="p-profile-label">{% translate "Language" %}</span>
-      <form class="p-lang" action="{% url 'portal:set_language' %}" method="post" aria-label="{% translate 'Language' %}">
+      <form class="p-lang" action="{% url 'portal:set_language' %}" method="post" hx-boost="false" aria-label="{% translate 'Language' %}">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
         {% for code, lname in LANGUAGES %}
@@ -28,10 +28,10 @@
       </div>
     </div>
     <hr class="p-profile-hr">
-    <a href="{% url 'account_change_password' %}">{% translate "Change password" %}</a>
-    <a href="{% url 'mfa_index' %}">{% translate "Two-factor authentication" %}</a>
+    <a href="{% url 'account_change_password' %}" hx-boost="false">{% translate "Change password" %}</a>
+    <a href="{% url 'mfa_index' %}" hx-boost="false">{% translate "Two-factor authentication" %}</a>
     <a href="/" target="_blank" rel="noopener">{% translate "View site" %}</a>
-    <a class="p-danger" href="{% url 'account_logout' %}">{% translate "Log out" %}</a>
+    <a class="p-danger" href="{% url 'account_logout' %}" hx-boost="false">{% translate "Log out" %}</a>
   </div>
 </details>
 {% endwith %}

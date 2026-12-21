@@ -20,7 +20,7 @@
   </nav>
   <div id="p-list" class="p-list" aria-live="polite">
   {% if rows %}
-    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results">
+    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results" hx-disinherit="hx-target hx-select hx-swap hx-indicator">
       <ul id="cp-rows" class="cp-rows">{% include "portal/coupons/_rows.html" %}</ul>
       {% include "portal/stock/_more.html" with rows_id="cp-rows" %}
       {% include "portal/coupons/_pager.html" %}

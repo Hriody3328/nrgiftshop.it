@@ -1,7 +1,7 @@
 {% extends "portal/base.html" %}
 {% load i18n static %}
 {% block title %}{% blocktranslate with n=order.number %}Packing slip {{ n }}{% endblocktranslate %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><script src="{% static 'portal/js/print.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}">{% endblock %}
 {% block content %}
 <div class="o-page o-print">
   <div class="o-print-bar no-print">

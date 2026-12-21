@@ -43,6 +43,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
+    "apps.core.middleware.HtmxBoostMiddleware",  # boosted clicks render full pages (D0011)
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -109,7 +110,8 @@ STORAGES = {
         "BACKEND": "config.storage.PrivateFileSystemStorage",
         "OPTIONS": {"location": str(MEDIA_ROOT / "private")},
     },
-    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    # JS / CSS URLs carry ?v=<content digest>: Caddy caches /static/ as immutable (D0011).
+    "staticfiles": {"BACKEND": "config.storage.VersionedStaticFilesStorage"},
 }
 
 # --- Cache: shared by all gunicorn workers (allauth rate limits) --------

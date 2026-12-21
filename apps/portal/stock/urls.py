@@ -6,6 +6,7 @@ from django.urls import URLPattern, URLResolver, path
 from . import (
     views_adjust,
     views_damaged,
+    views_payments,
     views_purchases,
     views_rates,
     views_stock,
@@ -26,6 +27,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("purchases/<int:purchase_id>/", views_purchases.purchase_detail, name="purchase_detail"),
     path("purchases/<int:purchase_id>/edit/", views_purchases.purchase_edit, name="purchase_edit"),
     path("purchases/<int:purchase_id>/void/", views_purchases.purchase_void, name="purchase_void"),
+    path("purchases/<int:purchase_id>/pay/", views_payments.purchase_pay, name="purchase_pay"),
+    path(
+        "purchases/<int:purchase_id>/payments/<int:payment_id>/void/",
+        views_payments.payment_void,
+        name="payment_void",
+    ),
     path("suppliers/", views_suppliers.supplier_list, name="supplier_list"),
     path("suppliers/new/", views_suppliers.supplier_new, name="supplier_new"),
     path("suppliers/quick/", views_suppliers.supplier_quick, name="supplier_quick"),

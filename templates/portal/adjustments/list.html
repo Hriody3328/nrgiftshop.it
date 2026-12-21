@@ -3,14 +3,14 @@
 {% block title %}{% translate "Adjustments" %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
 {% block content %}
-<div class="s-page">
+<div class="s-page s-listpage">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Adjustments" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
     <div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:adjustment_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New adjustment" %}</span></a></div>
   </div>
   <div id="p-list" class="p-list">
   {% if rows %}
-    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results">
+    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results" hx-disinherit="hx-target hx-select hx-swap hx-indicator">
       <ul id="s-rows" class="s-rows">{% include "portal/adjustments/_rows.html" %}</ul>
       {% include "portal/stock/_more.html" %}
       {% include "portal/stock/_pager.html" %}

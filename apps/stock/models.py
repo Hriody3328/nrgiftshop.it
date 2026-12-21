@@ -3,9 +3,10 @@ rules.py (pure). The invariant triggers are in migration 0002_db_guards."""
 
 from django.conf import settings
 from django.db import models
-from django.db.models import F, Q
+from django.db.models import F, Func, Q
 from django.db.models.functions import Lower
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 MAX_QTY = 99_999
 MAX_UNIT_COST = 100_000  # exclusive: numeric(10, 2) rates stay below 100,000.00
@@ -45,7 +46,37 @@ class Supplier(models.Model):
         return self.name
 
 
+class PayState(models.TextChoices):
+    """What a purchase owes its supplier (plan-018). Written by the services under the Purchase
+    row lock and frozen when the purchase is voided. "Overpaid" is not stored: it is worked out
+    from the amounts, for viewers who may see them (D3)."""
+
+    UNTRACKED = "untracked", _("Not tracked")  # made before plan-018, no payment recorded yet
+    UNPAID = "unpaid", _("Not paid")
+    PARTIAL = "partial", _("Part paid")
+    PAID = "paid", _("Paid")
+
+
+DUE_STATES = (PayState.UNPAID, PayState.PARTIAL)
+
+
+class SupplierPayMethod(models.TextChoices):
+    CASH = "cash", _("Cash")
+    BANK_TRANSFER = "bank_transfer", _("Bank transfer")
+    CARD = "card", _("Card")
+    CHEQUE = "cheque", _("Cheque")
+    OTHER = "other", _("Other")
+
+
 class Purchase(models.Model):
+    # "ACQ-2026-000045": one global sequence, never reset; the year (Rome, at creation) is display
+    # only. The sequence and its function come from migration 0006, which also numbered the
+    # purchases made before it in id order; a trigger keeps the number fixed.
+    number = models.CharField(
+        max_length=20,
+        unique=True,
+        db_default=Func(function="stock_purchase_next_number", output_field=models.CharField()),
+    )
     supplier = models.ForeignKey(
         Supplier, null=True, blank=True, on_delete=models.PROTECT, related_name="purchases"
     )
@@ -61,6 +92,10 @@ class Purchase(models.Model):
     voided_at = models.DateTimeField(null=True, blank=True)
     voided_by = _user_fk()
     void_reason = models.CharField(max_length=300, blank=True)
+    # What the supplier is paid, when it differs from the lines (IVA on rates typed without it,
+    # shipping, a discount). Null = the live lines total. Required when the rates exclude IVA.
+    bill_total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    pay_state = models.CharField(max_length=10, choices=PayState.choices, default=PayState.UNPAID)
 
     class Meta:
         ordering = ["-date", "-id"]
@@ -79,10 +114,18 @@ class Purchase(models.Model):
                 condition=Q(voided_at__isnull=True) | Q(void_reason__regex=r"\S"),
                 name="stk_purchase_void_reason",
             ),
+            models.CheckConstraint(
+                condition=Q(bill_total__isnull=True)
+                | Q(bill_total__gte=0, bill_total__lt=MAX_CREDIT),
+                name="stk_purchase_bill_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(pay_state__in=PayState.values), name="stk_purchase_pay_state"
+            ),
         ]
 
     def __str__(self) -> str:
-        return f"Purchase #{self.pk} {self.date}"
+        return f"Purchase {self.number}"
 
 
 class PurchaseLine(models.Model):
@@ -115,6 +158,47 @@ class PurchaseLine(models.Model):
 
     def __str__(self) -> str:
         return f"Line #{self.pk}: {self.qty} x variant {self.variant_id}"
+
+
+class PurchasePayment(models.Model):
+    """One payment to the supplier of a purchase (plan-018). Append-only: a mistake is voided
+    (a trigger lets only the void columns change, once) and never edited or deleted."""
+
+    purchase = models.ForeignKey(Purchase, on_delete=models.PROTECT, related_name="payments")
+    paid_on = models.DateField()
+    method = models.CharField(max_length=16, choices=SupplierPayMethod.choices)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    reference = models.CharField(max_length=80, blank=True)  # bank or card reference
+    entry_key = models.UUIDField(unique=True)
+    created_by = _user_fk()
+    created_at = models.DateTimeField(default=timezone.now)
+    voided_at = models.DateTimeField(null=True, blank=True)
+    voided_by = _user_fk()
+    void_reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["paid_on", "id"]
+        indexes = [models.Index(fields=["purchase", "paid_on", "id"], name="stk_ppay_purchase")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(amount__gt=0, amount__lt=MAX_CREDIT), name="stk_ppay_amount_range"
+            ),
+            models.CheckConstraint(
+                condition=Q(method__in=SupplierPayMethod.values), name="stk_ppay_method"
+            ),
+            models.CheckConstraint(
+                condition=Q(voided_at__isnull=True, voided_by__isnull=True)
+                | Q(voided_at__isnull=False, voided_by__isnull=False),
+                name="stk_ppay_void_pair",
+            ),
+            models.CheckConstraint(
+                condition=Q(voided_at__isnull=True) | Q(void_reason__regex=r"\S"),
+                name="stk_ppay_void_reason",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Payment #{self.pk} {self.amount}"
 
 
 class LotSource(models.TextChoices):

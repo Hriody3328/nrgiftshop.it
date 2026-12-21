@@ -17,7 +17,7 @@
       <span class="pm-cell" data-label="{% translate 'Total' %}">{{ r.balance.total|money }}</span>
       <span class="pm-cell" data-label="{% translate 'Paid' %}">{{ r.balance.paid|money }}</span>
       <span class="pm-cell" data-label="{% translate 'Balance' %}">{{ r.balance.balance|money }}</span>
-      <span class="pm-cell"><a class="pm-open" href="{% url 'portal:payments_order' number=r.order.number %}">{% translate "Open money panel" %}</a></span>
+      <span class="pm-cell"><a class="pm-open" href="{% url 'portal:payments_order' number=r.order.number %}" hx-boost="false">{% translate "Open money panel" %}</a></span>
     </li>
     {% endfor %}
   </ul>
