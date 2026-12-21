@@ -1,5 +1,5 @@
 # Plan 021 — Purchase returns (goods back to the supplier, as supplier credit)
-Status: planned · adversarial review done 2026-12-21 (fixes below); owner answers pending (Q1, Q2, Q5, Q6) · Created: 2026-12-21 · Depends on: **plan-020** (supplier credit, ledger)
+Status: planned · adversarial review done 2026-12-21 (fixes below); all owner answers given 2026-12-21 (defaults approved) — build after plan-020 · Created: 2026-12-21 · Depends on: **plan-020** (supplier credit, ledger)
 
 > Owner (2026-12-21, paraphrased): "A return is a transaction like a purchase. When I load items, I see them purchase by
 > purchase with their rate, so I know which product was bought at which rate. The return becomes credit with the supplier,

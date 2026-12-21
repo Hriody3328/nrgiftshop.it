@@ -1,5 +1,5 @@
 # Plan 020 — Supplier payments across several purchases
-Status: planned · v1, v2, v3 reviewed 2026-12-21 (3 independent reviews); owner answers pending (Q1, Q5, Q9, Q10–Q13) · Created: 2026-12-21 · Requirement: owner 2026-12-21 (below)
+Status: planned · v1, v2, v3 reviewed 2026-12-21 (3 independent reviews); all owner answers given 2026-12-21 (defaults approved) — ready to build · Created: 2026-12-21 · Requirement: owner 2026-12-21 (below)
 
 > Owner (2026-12-21, paraphrased): "One supplier payment can cover several purchases. It is spread automatically
 > oldest first: the older purchases are paid first and the rest goes to the newest. While entering it I can see

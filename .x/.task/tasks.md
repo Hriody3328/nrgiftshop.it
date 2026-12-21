@@ -108,5 +108,6 @@
 - [x] Interview round 2: Q17–Q33 (BRD 00 §6.1), D0007 variants, BRD 13 AI chat, ROADMAP v1.1 (16 plans)
 
 ## Next (2026-12-21)
-- [ ] Owner OK on the plan-020 / plan-021 defaults, then build plan-020 (/orchestrate plan-020), then plan-021.
+- [x] Owner OK on the plan-020 / plan-021 defaults (2026-12-21).
+- [ ] Build plan-020 (/orchestrate plan-020), then plan-021.
 - [ ] Owner: add PICKUP_PIN_KEY to .env.example; VPS deploy (migrate stock 0006 + 0007).

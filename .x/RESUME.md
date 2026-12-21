@@ -12,7 +12,7 @@ _Last updated: 2026-12-21 (office PC). Everything below "2026-12-21 session" is 
 ## NEXT: plan-020 and plan-021 (written, 4 adversarial reviews done, NOT built)
 - `docs/plan-020/plan.md`: supplier payments spread over several purchases (oldest first, editable), **supplier credit** (overpay -> credit, used by itself on the next purchase save, "Paid now" removed from the new-purchase form), overpaid -> credit, **supplier ledger** (query-based, running balance, Due/Credit, CSV for Italian Excel). Reviews 1-3 are at the end of the file and override the earlier text.
 - `docs/plan-021/plan.md`: **purchase returns** (lines picked purchase-wise from lots with their rate, the return becomes supplier credit, optional cash refund, no edit / void only). The Damaged -> supplier and Adjustments "Return to supplier" paths are removed. Review 1 fixes are at the end.
-- **Waiting for the owner's OK on 11 proposed defaults** (listed in the last chat; in the plans as Q1..Q13 / Q1..Q6):
+- **APPROVED by the owner 2026-12-21: all 11 defaults below. On /resume, START BUILDING plan-020 right away (/orchestrate plan-020); do not ask again.** Then plan-021.
   - plan-020: Pay supplier owner only; inactive suppliers payable; credit counted on its paid day; untracked purchases left out of the ledger; one-time `convert_overpaid` after deploy; purchase void turns paid cash into credit; CSV `;` + decimal comma.
   - plan-021: returns owner only; old SupplierCredit notes read-only; typed credit allowed (warning > 1.25x); staff see "Returned: n pcs".
 - Build order: plan-020, then plan-021.

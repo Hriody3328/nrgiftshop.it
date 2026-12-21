@@ -21,5 +21,5 @@
 | Portal SPA navigation (D0011) | built, reviewed (architect), verified; committed ae2c94b + pushed 2026-12-21 (VPS not deployed) | 2026-12-20 | hx-boost on the portal body + static/shared/nav.js (progress line, shell guard, head merge, error/offline banner, one POST at a time) + HtmxBoostMiddleware; money / account pages stay full loads. Unit 6091 passed (1 known .env.example fail); e2e full 370 passed, 64 skipped; Lighthouse stock 94/100, orders 96/100. Same commit: login page redesign, stock list header (2026-12-19); static ?v= versions (menu bug fix) + purchases list redesign (2026-12-20). Storefront = ON HOLD (owner) |
 
 | plan-019 Confirm purchase | built 2026-12-21 (committed) |
-| plan-020 Supplier payments, credit, ledger | planned, reviewed x3, owner OK pending |
-| plan-021 Purchase returns | planned, reviewed, owner OK pending |
+| plan-020 Supplier payments, credit, ledger | planned, reviewed x3, owner approved - next to build |
+| plan-021 Purchase returns | planned, reviewed, owner approved - after plan-020 |
