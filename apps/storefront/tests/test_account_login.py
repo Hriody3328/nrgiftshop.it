@@ -188,4 +188,22 @@ def test_staff_login_keeps_the_portal_layout_and_shows_the_shop_link(client):
     r = client.get("/accounts/login/")
     assert r.status_code == 200
     assert ('data-page="auth"' not in r.text and "p-card" in r.text) or "p-form" in r.text
-    assert "Accedi al negozio" in r.text and u("login", lang="it") in r.text
+    assert "Log in to the shop" in r.text and "Accedi al negozio" not in r.text  # staff: English
+    assert u("login", lang="en") in r.text
+
+
+def test_staff_login_follows_the_shop_language_the_visitor_was_browsing(client):
+    session = client.session
+    session["nr_lang"] = "it"
+    session.save()
+    r = client.get("/accounts/login/")
+    assert "Accedi al negozio" in r.text
+
+
+def test_without_a_shop_language_login_is_english_other_accounts_pages_follow_the_browser(client):
+    """The staff login page is English (D0012); a customer opening a mailed reset link in a new
+    browser (no `nr_lang` in the session) still gets the browser language."""
+    login = client.get("/accounts/login/", HTTP_ACCEPT_LANGUAGE="it")
+    assert 'lang="en"' in login.text
+    reset = client.get("/accounts/password/reset/", HTTP_ACCEPT_LANGUAGE="it")
+    assert 'lang="it"' in reset.text

@@ -133,15 +133,19 @@ def test_inactive_user_gets_nothing(clock, low_variant, owner, staff):
     assert len(rows_for(owner)) == 1
 
 
-def test_rendering_follows_the_recipient_language_and_has_no_cost(clock, low_variant, owner, staff):
+def test_staff_rows_are_english_the_renderer_follows_a_language_and_has_no_cost(
+    clock, low_variant, owner, staff
+):
     staff.language = Language.EN
     staff.save()
     tasks.low_stock_digest()
     en = rows_for(staff)[0]
     it = rows_for(owner)[0]
-    assert it.language == "it"
+    assert it.language == "en" and en.language == "en"  # staff are always spoken to in English
     en_text = render_telegram(en.template, en.context, en.language)
-    it_text = render_telegram(it.template, it.context, it.language)
+    it_text = render_telegram(
+        it.template, it.context, "it"
+    )  # the renderer still follows a language
     assert "Low stock" in en_text and "Rose" in en_text and "ROSA-1" in en_text
     assert "2 / 5" in en_text
     assert "Scorte basse" in it_text and "Rosa" in it_text and "Rose" not in it_text

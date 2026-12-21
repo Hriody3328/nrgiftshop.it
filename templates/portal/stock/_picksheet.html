@@ -1,11 +1,15 @@
 {% load i18n %}{% comment %}
 The product picker sheet of the owner screens (full screen on phones). Context: `pick_to` (adjust | damaged).
 Opened by `[data-pfind-open]`; stock.js closes it on Escape, traps Tab and returns the focus.
-{% endcomment %}<div id="pfind" class="s-sheet" role="dialog" aria-modal="true" aria-label="{% translate 'Choose a product' %}" hidden>
+{% endcomment %}<div id="pfind" class="s-sheet" role="dialog" aria-modal="true" aria-labelledby="pfind-title" hidden>
+  <div class="s-sheet-scrim" data-pfind-close aria-hidden="true"></div>
+  <div class="s-sheet-panel">
   <div class="s-sheet-head">
-    <button type="button" class="btn btn-line s-sheet-x" data-pfind-close aria-label="{% translate 'Close' %}">✕</button>
+    <h2 class="s-sheet-title" id="pfind-title">{% translate "Choose a product" %}</h2>
+    <button type="button" class="s-sheet-x" data-pfind-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button>
     <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" maxlength="60" placeholder="{% translate 'Name or SKU' %}" aria-label="{% translate 'Search product' %}" enterkeyhint="search" autocomplete="off" data-pfind-input
       hx-get="{% url 'portal:stock_pick' %}" hx-trigger="input changed delay:300ms, search" hx-target="#pfind-results" hx-swap="innerHTML" hx-sync="this:replace" hx-vals='{"to": "{{ pick_to }}"}'></label>
   </div>
   <div id="pfind-results" class="s-sheet-body" aria-live="polite"><p class="s-hint">{% translate "Type 2 or more letters to find a product." %}</p></div>
+  </div>
 </div>

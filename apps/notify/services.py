@@ -9,6 +9,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.accounts.language import language_of
 from apps.accounts.models import Language, Role, User
 from apps.core.privacy import ERASED_DOMAIN
 from integrations.mail import MailError, get_mail_client
@@ -68,7 +69,7 @@ def notify(
         to_address=to_address,
         template=template,
         context=context or {},
-        language=language or (user.language if user else Language.IT),
+        language=language or (language_of(user) if user else Language.IT),
         status=Status.PENDING,
         dedupe_key=dedupe_key,
         next_try_at=timezone.now(),

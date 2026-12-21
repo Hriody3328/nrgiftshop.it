@@ -1,4 +1,4 @@
-{% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}
+{% load i18n %}
 {% with name=request.user.full_name|default:request.user.email %}
 <details class="p-profile">
   <summary class="p-profile-btn">
@@ -9,16 +9,6 @@
   </summary>
   <div class="p-profile-menu">
     <div class="p-profile-head"><strong>{{ name }}</strong><small>{{ request.user.email }}</small></div>
-    <div class="p-profile-row">
-      <span class="p-profile-label">{% translate "Language" %}</span>
-      <form class="p-lang" action="{% url 'portal:set_language' %}" method="post" hx-boost="false" aria-label="{% translate 'Language' %}">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        {% for code, lname in LANGUAGES %}
-        <button type="submit" name="language" value="{{ code }}" lang="{{ code }}" title="{{ lname }}"{% if code == LANGUAGE_CODE %} class="on" aria-current="true"{% endif %}>{{ code|upper }}</button>
-        {% endfor %}
-      </form>
-    </div>
     <div class="p-profile-row">
       <span class="p-profile-label">{% translate "Theme" %}</span>
       <div class="p-lang p-theme" role="group" aria-label="{% translate 'Theme' %}">

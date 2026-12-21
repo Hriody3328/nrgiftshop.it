@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 from django.conf import settings
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 
 from apps.portal import menu
 
@@ -115,41 +115,41 @@ def test_telegram_item_points_to_literal_path():
     assert telegram.url == "/portal/telegram/"
 
 
-# T29
+# T29 (the portal is English only, owner 2026-12-21)
 @pytest.mark.django_db
-def test_portal_language_follows_user_and_switch_updates_it(client, make_user):
-    user = login(client, make_user, "staff")
+@pytest.mark.parametrize("role", ["owner", "staff"])
+def test_portal_is_english_for_staff_whose_stored_language_is_italian(client, make_user, role):
+    user = login(client, make_user, role)
     assert user.language == "it"
-    assert '<html lang="it" translate="no">' in client.get("/portal/").content.decode()
-
-    response = client.post(
-        reverse("portal:set_language"), {"language": "en", "next": "/portal/orders/"}
-    )
-    assert response.status_code == 302
-    assert response["Location"] == "/portal/orders/"
-    user.refresh_from_db()
-    assert user.language == "en"
-    assert '<html lang="en" translate="no">' in client.get("/portal/").content.decode()
+    html = client.get("/portal/").content.decode()
+    assert '<html lang="en" translate="no">' in html
+    assert "Log out" in html and "Esci" not in html
 
 
 @pytest.mark.django_db
-def test_portal_language_switch_rejects_offsite_next_and_bad_language(client, make_user):
-    user = login(client, make_user, "staff")
-    response = client.post(
-        reverse("portal:set_language"), {"language": "en", "next": "https://evil.example/"}
-    )
-    assert response["Location"] == "/portal/"
-    assert client.post(reverse("portal:set_language"), {"language": "xx"}).status_code == 400
+def test_portal_language_switch_is_gone(client, make_user):
+    with pytest.raises(NoReverseMatch):
+        reverse("portal:set_language")
+    user = login(client, make_user, "owner")
+    # No view is registered: the portal catch-all answers 404 on GET and refuses a POST.
+    assert client.get("/portal/language/").status_code == 404
+    assert client.post("/portal/language/", {"language": "en"}).status_code in (404, 405)
     user.refresh_from_db()
-    assert user.language == "en"
+    assert user.language == "it"
+    html = client.get("/portal/").content.decode()
+    assert 'class="p-lang"' not in html and "/portal/language/" not in html
+    assert 'name="language"' not in html
 
 
 @pytest.mark.django_db
-def test_portal_language_switch_needs_portal_role_and_post(client, make_user):
-    assert client.post(reverse("portal:set_language"), {"language": "en"}).status_code == 302
-    login(client, make_user, "customer")
-    assert client.post(reverse("portal:set_language"), {"language": "en"}).status_code == 403
-    assert client.get(reverse("portal:set_language")).status_code == 405
+def test_accounts_pages_stay_italian_for_an_italian_customer(client, make_user):
+    customer = login(client, make_user, "customer")
+    assert customer.language == "it"
+    html = client.get("/accounts/password/change/").content.decode()
+    assert '<html lang="it"' in html
+    customer.language = "en"
+    customer.save(update_fields=["language"])
+    assert '<html lang="en"' in client.get("/accounts/password/change/").content.decode()
 
 
 # T19 (portal part)

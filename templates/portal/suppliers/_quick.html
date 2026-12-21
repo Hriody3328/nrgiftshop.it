@@ -2,9 +2,11 @@
 Quick-add supplier sheet, outside the purchase form (forms cannot nest). Context: `quick_open`, `quick_name`,
 `quick_error`, `oob` (swapped out of band by the quick-add reply). hx-include sends the current choice.
 {% endcomment %}<div id="supplier-quick" class="s-sheet s-quick" role="dialog" aria-modal="true" aria-labelledby="quick-title"{% if not quick_open %} hidden{% endif %}{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="s-sheet-scrim" data-quick-close aria-hidden="true"></div>
+  <div class="s-sheet-panel">
   <div class="s-sheet-head">
-    <h2 class="p-h2" id="quick-title">{% translate "New supplier" %}</h2>
-    <button type="button" class="btn btn-line s-sheet-x" data-quick-close aria-label="{% translate 'Close' %}">✕</button>
+    <h2 class="s-sheet-title" id="quick-title">{% translate "New supplier" %}</h2>
+    <button type="button" class="s-sheet-x" data-quick-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button>
   </div>
   <form class="s-sheet-body" method="post" action="{% url 'portal:supplier_quick' %}" hx-post="{% url 'portal:supplier_quick' %}" hx-target="#supplier-field" hx-swap="outerHTML" hx-include="#supplier-select">
     {% csrf_token %}
@@ -15,4 +17,5 @@ Quick-add supplier sheet, outside the purchase form (forms cannot nest). Context
     </div>
     <button type="submit" class="btn btn-primary">{% translate "Add supplier" %}</button>
   </form>
+  </div>
 </div>

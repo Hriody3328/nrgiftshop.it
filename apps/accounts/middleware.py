@@ -8,9 +8,11 @@ from django.utils import translation
 
 from . import reauth
 from .adapters import LANGUAGE_SESSION_KEY, reverse_in, valid_language
+from .language import STAFF_LANGUAGE, language_of
 from .models import Role
 
 PORTAL_PREFIXES = ("/portal/", "/accounts/")
+STAFF_LOGIN_PATH = "/accounts/login/"
 
 
 def _is_customer(request: HttpRequest) -> bool:
@@ -19,9 +21,11 @@ def _is_customer(request: HttpRequest) -> bool:
 
 
 class PortalLanguageMiddleware:
-    """Portal and auth pages follow `User.language` (they are outside i18n_patterns). Anonymous
-    visitors on /accounts/ (reset, cancel and error pages of customers) follow the shop language
-    they were browsing (`session["nr_lang"]`)."""
+    """Portal and auth pages are outside i18n_patterns. The portal is English only: owner and
+    staff always get English, customers on /accounts/ follow `User.language`. Anonymous visitors
+    on /accounts/ follow the shop language they were browsing (`session["nr_lang"]`, the reset
+    and cancel pages of customers); without it the staff login page is English and the other
+    pages keep the browser language (a customer opening a mailed link in a new browser)."""
 
     def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
         self.get_response = get_response
@@ -30,11 +34,13 @@ class PortalLanguageMiddleware:
         if request.path.startswith(PORTAL_PREFIXES):
             user = request.user
             if user.is_authenticated:
-                language = getattr(user, "language", None)
+                language: str | None = language_of(user)
             elif request.path.startswith("/accounts/"):
                 language = valid_language(request.session.get(LANGUAGE_SESSION_KEY))
+                if language is None and request.path == STAFF_LOGIN_PATH:
+                    language = STAFF_LANGUAGE
             else:
-                language = None
+                language = STAFF_LANGUAGE
             if language:
                 request.LANGUAGE_CODE = language
                 # `override` puts the previous language back, so it cannot leak to the next request

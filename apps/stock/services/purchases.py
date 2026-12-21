@@ -15,6 +15,7 @@ from django.db.models import F
 from django.utils import timezone
 from django.utils.translation import gettext_noop
 
+from apps.accounts.actors import is_owner
 from apps.catalogue.models import Variant
 from apps.shop.selectors import get_settings
 
@@ -134,6 +135,12 @@ def check_may_change(purchase: Purchase, who: Actor) -> None:
         raise LockedError(gettext_noop("The 24-hour edit window has closed."))
     if purchase.voided_at is not None:
         raise LockedError(gettext_noop("This purchase was voided."))
+
+
+def check_not_confirmed(purchase: Purchase) -> None:
+    """plan-019: a confirmed purchase is never edited again, by anyone."""
+    if purchase.confirmed_at is not None:
+        raise LockedError(gettext_noop("This purchase is confirmed and can no longer be edited."))
 
 
 def check_available(stocks: dict[int, VariantStock], decreases: dict[int, int]) -> None:
@@ -475,6 +482,10 @@ def void_purchase(
         if who is SYSTEM:
             raise PermissionDeniedError(gettext_noop("A person must void a purchase."))
         check_may_change(purchase, who)
+        if purchase.confirmed_at is not None and not is_owner(who):
+            raise PermissionDeniedError(
+                gettext_noop("Only the owner can void a confirmed purchase.")
+            )
         if purchase.updated_at != loaded_at:
             raise StaleEditError(gettext_noop("This purchase was changed by someone else."))
         state = lock_state(purchase.pk)
@@ -497,4 +508,34 @@ def void_purchase(
             object_id=purchase.pk,
             data={"lines": len(state.rows), "qty": total, "payments": payments, "paid": str(paid)},
         )
+    return purchase
+
+
+_NEED_BILL_TO_CONFIRM = gettext_noop(
+    "Rates are typed without IVA: set the bill total (Edit) before confirming."
+)
+
+
+def confirm_purchase(purchase_id: int, *, actor: Actor | None, loaded_at: datetime) -> Purchase:
+    """plan-019: lock a purchase against edits. Stock and payments do not change. Allowed to the
+    owner, or to the staff author inside the edit window (the edit rule); final (no unconfirm).
+    Raises PermissionDeniedError, LockedError (voided, already confirmed, window closed),
+    StaleEditError, ValidationFailed (rates without IVA and no bill total)."""
+    require_actor(actor)
+    with transaction.atomic():
+        purchase = Purchase.objects.select_for_update(of=("self",)).get(pk=purchase_id)
+        who = fresh_actor(actor)
+        if who is SYSTEM:
+            raise PermissionDeniedError(gettext_noop("A person must confirm a purchase."))
+        check_may_change(purchase, who)
+        if purchase.confirmed_at is not None:
+            raise LockedError(gettext_noop("This purchase is already confirmed."))
+        if purchase.updated_at != loaded_at:
+            raise StaleEditError(gettext_noop("This purchase was changed by someone else."))
+        if not purchase.rates_include_vat and purchase.bill_total is None:
+            # the bill total is set only through Edit, and payments need it
+            raise ValidationFailed(errors={"__all__": [_NEED_BILL_TO_CONFIRM]})
+        purchase.confirmed_at, purchase.confirmed_by = timezone.now(), who
+        purchase.save(update_fields=["confirmed_at", "confirmed_by", "updated_at"])
+        log(who, "stock.purchase_confirmed", object_type="stock.purchase", object_id=purchase.pk)
     return purchase

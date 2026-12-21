@@ -1148,10 +1148,10 @@ def test_e6_rate_up_chip_on_the_purchase_page_is_owner_only(
 # ---- Italian pages -----------------------------------------------------------------------------
 
 
-def test_italian_build_b_pages_render_in_italian(
+def test_build_b_pages_render_in_english_for_an_italian_user(
     new_page, e2e_base_url: str, owner_credentials, b_data
 ) -> None:
-    """The portal follows `User.language`; set it to Italian for this test and restore it."""
+    """The portal is English only: an owner whose `User.language` is Italian still sees English."""
     previous = _orm("""
         print(json.dumps(owner.language))
     """)
@@ -1165,12 +1165,15 @@ def test_italian_build_b_pages_render_in_italian(
         v = b_data["rosa_variant"]
         page.goto(f"{e2e_base_url}/portal/adjustments/new/?variant={v}", wait_until="networkidle")
         body = page.locator(".s-page").inner_text()
-        assert "Reso al fornitore" in body and "Conta" in body, body
+        assert "Return to supplier" in body and "Count" in body, body
+        assert "Reso al fornitore" not in body, body
         page.goto(f"{e2e_base_url}/portal/damaged/", wait_until="networkidle")
-        assert "Segna come danneggiato" in page.locator(".s-page").inner_text()
+        damaged = page.locator(".s-page").inner_text()
+        assert "Mark damaged" in damaged and "Segna come danneggiato" not in damaged
         page.goto(f"{e2e_base_url}/portal/stock/v/{v}/", wait_until="networkidle")
         card = page.locator(".s-page").inner_text()
-        assert "Rettifica" in card and "Danneggiato" in card, card
+        assert "Adjust" in card and "Damaged" in card, card
+        assert "Rettifica" not in card, card
     finally:
         _orm(f"""
             User.objects.filter(pk=owner.pk).update(language={previous!r})

@@ -200,13 +200,13 @@ def test_s3_migration_drops_only_stray_email_rows(staff, make_user):
 
 
 # R5 / R6 mail wording
-def test_r5_public_reset_mail_is_italian_for_an_italian_request(client, staff, mailoutbox):
+def test_r5_staff_reset_mail_is_english_even_for_an_italian_request(client, staff, mailoutbox):
     client.post(
         "/accounts/password/reset/", {"email": staff.email}, headers={"accept-language": "it"}
     )
     assert len(mailoutbox) == 1
-    assert "Reimposta" in mailoutbox[0].subject
-    assert "Ciao" in mailoutbox[0].body
+    assert "Reset your NR Gift Shop password" in mailoutbox[0].subject
+    assert "Reimposta" not in mailoutbox[0].subject and "Ciao" not in mailoutbox[0].body
     assert "{{" not in mailoutbox[0].body and "{%" not in mailoutbox[0].body
 
 
@@ -228,8 +228,28 @@ def test_r6_reactivation_mail_has_its_own_wording(owner, staff, mailoutbox):
     assert "reactivated" in mail.subject
     assert "reactivated" in mail.body and "new password" in mail.body
     assert "did not ask" not in mail.body and "ignore" not in mail.body
-    User.objects.filter(pk=staff.pk).update(language="it")
+    User.objects.filter(pk=staff.pk).update(language="it")  # staff mail stays English
     services.set_active(staff, False, actor=owner)
     mailoutbox.clear()
     services.set_active(staff, True, actor=owner)
-    assert "riattivato" in mailoutbox[0].subject and "ignorar" not in mailoutbox[0].body
+    assert "reactivated" in mailoutbox[0].subject and "riattivato" not in mailoutbox[0].subject
+
+
+def test_r5_owner_reset_mail_is_english_even_for_an_italian_session(client, owner, mailoutbox):
+    session = client.session
+    session["nr_lang"] = "it"
+    session.save()
+    client.post("/accounts/password/reset/", {"email": owner.email})
+    assert len(mailoutbox) == 1
+    assert "Reset your NR Gift Shop password" in mailoutbox[0].subject
+    assert "Reimposta" not in mailoutbox[0].subject
+
+
+def test_r5_customer_with_a_password_gets_the_request_language(client, customer, mailoutbox):
+    session = client.session
+    session["nr_lang"] = "it"
+    session.save()
+    client.post("/accounts/password/reset/", {"email": customer.email})
+    assert len(mailoutbox) == 1
+    assert "Reimposta" in mailoutbox[0].subject
+    assert "Reset your NR Gift Shop password" not in mailoutbox[0].subject

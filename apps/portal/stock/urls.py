@@ -27,6 +27,11 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("purchases/<int:purchase_id>/", views_purchases.purchase_detail, name="purchase_detail"),
     path("purchases/<int:purchase_id>/edit/", views_purchases.purchase_edit, name="purchase_edit"),
     path("purchases/<int:purchase_id>/void/", views_purchases.purchase_void, name="purchase_void"),
+    path(
+        "purchases/<int:purchase_id>/confirm/",
+        views_purchases.purchase_confirm,
+        name="purchase_confirm",
+    ),
     path("purchases/<int:purchase_id>/pay/", views_payments.purchase_pay, name="purchase_pay"),
     path(
         "purchases/<int:purchase_id>/payments/<int:payment_id>/void/",

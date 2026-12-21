@@ -9,7 +9,6 @@ import pytest
 from django.conf import settings
 from django.urls import reverse
 from django.utils.html import escape
-from django.utils.translation import gettext as gt
 
 from apps.audit.models import ActivityLog
 from apps.catalogue import hooks
@@ -19,6 +18,12 @@ from apps.portal.models import PortalPreference
 
 from .catalogue_fixtures import *  # noqa: F403
 from .catalogue_fixtures import HX
+
+
+def gt(text: str) -> str:
+    """The portal is English only (2026-12-21): a portal string is its msgid."""
+    return text
+
 
 LIST = "portal:product_list"
 
@@ -182,7 +187,7 @@ def test_phone_scroll_loader_points_at_the_next_page(owner_client, fast_products
     assert 'data-items="#grid"' in site
     last = owner_client.get(url("product_list"), {"page": 3}).content.decode()
     assert 'class="p-loadmore is-end"' in last and 'data-page="3"' in last
-    assert "Tutti i 45 prodotti mostrati" in last  # Italian is the default language
+    assert "All 45 products shown" in last  # the portal is English
 
 
 @pytest.mark.django_db
@@ -1085,18 +1090,18 @@ def test_category_delete_link_uses_the_list_filter_name(
 
 
 @pytest.mark.django_db
-def test_bulk_preview_problem_is_translated(owner_client, make_product):
+def test_bulk_preview_problem_is_english_in_the_portal(owner_client, make_product):
     from django.utils import translation
 
     product = make_product("Rosa", price=Decimal("10.00"))
-    with translation.override("it"):
+    with translation.override("it"):  # the portal middleware still answers in English
         response = owner_client.post(
             url("product_bulk_price"),
             {"ids": str(product.pk), "mode": "amount", "value": "-10"},
         )
         html = response.content.decode()
-        assert gt("The new price must be above zero.") in html or "sopra zero" in html
-        assert "The new price must be above zero." not in html
+        assert "The new price must be above zero." in html
+        assert "sopra zero" not in html
 
 
 @pytest.mark.django_db

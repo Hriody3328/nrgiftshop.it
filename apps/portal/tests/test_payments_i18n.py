@@ -30,40 +30,40 @@ pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("shop_ready")]
 
 
 @pytest.fixture(autouse=True)
-def italian(owner, staff):
+def italian_stored_language(owner, staff):  # the stored language must not leak into the portal
     for user in (owner, staff):
         user.language = "it"
         user.save(update_fields=["language"])
 
 
-def test_money_panel_is_in_italian(client, owner, stocked):
+def test_money_panel_is_in_english_for_italian_users(client, owner, stocked):
     order, _capture = cancelling(stocked, owner)
     client.force_login(owner)
     reauth(client)
     html = client.get(money_url(order)).content.decode()
-    assert "Registro" in html and "Tentativi di pagamento PayPal" in html
-    assert "Rimborsa tramite PayPal" in html
-    assert "Ordine annullato" in html  # the refund reason label
-    assert "Order cancelled" not in html and "Ledger" not in html
-    assert "Completed" not in html and "Captured" not in html
+    assert "Ledger" in html and "PayPal payment attempts" in html
+    assert "Refund through PayPal" in html
+    assert "Order cancelled" in html  # the refund reason label
+    assert "Registro" not in html and "Ordine annullato" not in html
 
 
-def test_collect_page_is_in_italian(client, staff, owner, stocked):
+def test_collect_page_is_in_english_for_italian_users(client, staff, owner, stocked):
     order = balance_order(owner, staff, stocked, ready=True)
     client.force_login(staff)
     html = client.post(collect_url(order)).content.decode()
-    assert "Codice QR per pagare" in html or "In attesa del pagamento" in html
-    assert "Waiting for payment" not in html
+    assert "Waiting for payment" in html or "QR code" in html
+    assert "In attesa del pagamento" not in html and "Codice QR per pagare" not in html
 
 
-def test_review_flag_text_is_in_italian(client, owner, stocked):
+def test_review_flag_text_is_in_english_for_italian_users(client, owner, stocked):
     order, _capture = cancelling(stocked, owner)
     Order.objects.filter(pk=order.pk).update(needs_review=True, review_reason="dashboard_refund")
     client.force_login(owner)
     reauth(client)
     html = client.get(money_url(order)).content.decode()
-    assert "Questo ordine richiede una verifica" in html
-    assert "Un rimborso è stato fatto nella dashboard PayPal" in html
+    assert "This order needs review" in html
+    assert "A refund was made in the PayPal dashboard" in html
+    assert "Questo ordine richiede una verifica" not in html
 
 
 def test_every_model_choice_has_a_label():

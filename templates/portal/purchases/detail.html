@@ -12,11 +12,11 @@ history (folded) come last. Money only for viewers who may see it (D3).{% endcom
     <a class="btn btn-line p-back" href="{% url 'portal:purchase_list' %}" aria-label="{% translate 'Back' %}">&larr;</a>
     <div class="p-edithead-title s-head-title">
       <h1 class="p-h1 s-ptitle"><span class="s-ptitle-k">{% translate "Purchase" %}</span> <span class="s-pno">{{ p.number }}</span></h1>
-      {% if p.voided_at or due_mark or p.pay_state == "paid" or show_money %}
-      <p class="s-head-total">{% if p.voided_at %}<span class="p-pill off">{% translate "Voided" %}</span>{% elif due_mark %}<span class="p-pill bad s-due">{% translate "Due" %}</span>{% elif p.pay_state == "paid" %}<span class="p-pill s-paid">{% translate "Paid" %}</span>{% endif %}{% if show_money %} <span>{% translate "Total" %} <strong>{{ total|money }}</strong></span>{% endif %}</p>
+      {% if p.voided_at or p.confirmed_at or due_mark or p.pay_state == "paid" or show_money %}
+      <p class="s-head-total">{% if p.confirmed_at and not p.voided_at %}<span class="p-pill s-confirmed">{% include "portal/partials/icon.html" with name="lock" %}{% translate "Confirmed" %}</span> {% endif %}{% if p.voided_at %}<span class="p-pill off">{% translate "Voided" %}</span>{% elif due_mark %}<span class="p-pill bad s-due">{% translate "Due" %}</span>{% elif p.pay_state == "paid" %}<span class="p-pill s-paid">{% translate "Paid" %}</span>{% endif %}{% if show_money %} <span>{% translate "Total" %} <strong>{{ total|money }}</strong></span>{% endif %}</p>
       {% endif %}
     </div>
-    {% if can_change %}<div class="p-edithead-acts"><a class="btn btn-primary s-editbtn" href="{% url 'portal:purchase_edit' purchase_id=p.id %}">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></a></div>{% endif %}
+    {% if can_edit %}<div class="p-edithead-acts">{% if can_confirm %}<a class="btn btn-line s-confirmbtn" href="{% url 'portal:purchase_confirm' purchase_id=p.id %}" aria-label="{% translate 'Confirm purchase' %}" title="{% translate 'Confirm purchase' %}">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Confirm" %}</span></a>{% endif %}<a class="btn btn-primary s-editbtn" href="{% url 'portal:purchase_edit' purchase_id=p.id %}">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></a></div>{% endif %}
   </header>
   <div class="s-pview-grid">
     <section class="p-section s-card s-details s-info" aria-labelledby="s-det-h">
@@ -29,6 +29,7 @@ history (folded) come last. Money only for viewers who may see it (D3).{% endcom
         {% if show_money %}<div><dt>{% translate "Rates" %}</dt><dd>{% if p.rates_include_vat %}{% translate "incl. IVA" %}{% else %}{% translate "excl. IVA" %}{% endif %}</dd></div>{% endif %}
       </dl>
       {% if p.note and show_money %}<div class="s-fact-note"><p class="s-fact-k">{% translate "Note" %}</p><p>{{ p.note|linebreaksbr }}</p></div>{% endif %}
+      {% if p.confirmed_at and not p.voided_at %}<p class="s-confirm-note" role="note">{% include "portal/partials/icon.html" with name="lock" %}<span>{% blocktranslate with who=p.confirmed_by_name|default:_("System") d=p.confirmed_at|date:"d/m/Y H:i" %}Confirmed by {{ who }} on {{ d }}. It can no longer be edited.{% endblocktranslate %}</span></p>{% endif %}
       {% if p.voided_at %}<p class="p-alert s-void-note" role="note">{% blocktranslate with who=p.voided_by_name|default:_("System") %}Voided by {{ who }}: {% endblocktranslate %}{% if show_money %}{{ p.void_reason }}{% endif %}</p>{% endif %}
     </section>
     <section class="p-section s-card s-products" aria-labelledby="s-prod-h">
@@ -94,9 +95,9 @@ history (folded) come last. Money only for viewers who may see it (D3).{% endcom
       <h2 class="p-h2" id="s-act-h">{% translate "More actions" %}</h2>
       <div class="s-actions">
         <a class="btn btn-line" href="{% url 'portal:purchase_new' %}{% if p.supplier_id %}?supplier={{ p.supplier_id }}{% endif %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New purchase (same supplier)" %}</span></a>
-        {% if can_change %}<a class="btn btn-line s-danger" href="{% url 'portal:purchase_void' purchase_id=p.id %}">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Void purchase" %}</span></a>{% endif %}
+        {% if can_void %}<a class="btn btn-line s-danger" href="{% url 'portal:purchase_void' purchase_id=p.id %}">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Void purchase" %}</span></a>{% endif %}
       </div>
-      {% if can_change and edit_until %}<p class="help">{% blocktranslate with t=edit_until|time:"H:i" %}You can edit this until {{ t }}.{% endblocktranslate %}</p>{% endif %}
+      {% if can_edit and edit_until %}<p class="help">{% blocktranslate with t=edit_until|time:"H:i" %}You can edit this until {{ t }}.{% endblocktranslate %}</p>{% endif %}
     </section>
     {% if is_owner %}
     <section class="p-section s-card s-hist">

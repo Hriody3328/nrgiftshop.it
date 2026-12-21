@@ -1,0 +1,26 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Confirm purchase" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+{% comment %}plan-019: confirming locks a purchase against edits. Stock and payments do not change.{% endcomment %}
+<div class="p-confirm s-void s-confirmbox">
+  <h1 class="p-h1">{% blocktranslate with n=p.number %}Confirm purchase {{ n }}?{% endblocktranslate %}</h1>
+  {% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  <p>{% translate "Check the products, quantities and rates first. After you confirm:" %}</p>
+  <ul class="s-consq">
+    <li>{% translate "nobody can edit this purchase any more, the owner included;" %}</li>
+    <li>{% if is_owner %}{% translate "it can still be voided, by the owner only;" %}{% else %}{% translate "only the owner can void it;" %}{% endif %}</li>
+    <li>{% translate "payments to the supplier can still be recorded." %}</li>
+  </ul>
+  <form method="post" action="{{ action }}" class="p-form" novalidate>
+    {% csrf_token %}
+    {{ form.loaded_at }}
+    {% for e in form.loaded_at.errors %}<p class="err">{{ e }}</p>{% endfor %}
+    <div class="p-actions">
+      <button type="submit" class="btn btn-primary">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Confirm purchase" %}</span></button>
+      <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

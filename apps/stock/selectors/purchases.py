@@ -58,6 +58,7 @@ _HEADER = (
     "created_at",
     "updated_at",
     "voided_at",
+    "confirmed_at",
 )
 
 
@@ -334,6 +335,7 @@ def purchase_detail(purchase_id: int) -> dict[str, Any] | None:
             "void_reason",
             supplier_phone=F("supplier__phone"),
             voided_by_name=person_name("voided_by"),
+            confirmed_by_name=person_name("confirmed_by"),
             **_names(),
         )
         .first()

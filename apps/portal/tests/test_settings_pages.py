@@ -599,14 +599,16 @@ def test_shop_info_post_needs_no_reauth(owner_client):
     assert response["Location"] == SHOP
 
 
-def test_pages_render_in_italian(client, make_user):
-    user = make_user("it-owner@example.test", "owner")  # language defaults to Italian
+def test_pages_render_in_english_even_for_an_italian_user(client, make_user):
+    user = make_user("it-owner@example.test", "owner")  # stored language is Italian
+    assert user.language == "it"
     client.force_login(user)
     html = client.get(PAYMENTS).content.decode()
-    assert "Acconto" in html
-    assert "Esempio: ordine da €60.00" in html
-    assert "Le modifiche valgono solo per i nuovi ordini." in html
-    assert "Express è attivo ma non ha CAP" in client.get(SHIPPING).content.decode()
+    assert "Deposit" in html and "Acconto" not in html
+    assert "Example: €60.00 order" in html
+    assert "Changes apply to new orders only." in html
+    shipping = client.get(SHIPPING).content.decode()
+    assert "Express is on but has no CAP" in shipping
 
 
 # plan-005 fields

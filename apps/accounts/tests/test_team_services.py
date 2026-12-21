@@ -174,9 +174,10 @@ def test_u8_add_staff_sends_one_invite_and_no_password(owner, mailoutbox):
         )
 
 
-def test_u8_add_staff_italian_invite(owner, mailoutbox):
+def test_u8_add_staff_invite_is_english_even_for_an_italian_language(owner, mailoutbox):
     services.add_staff(actor=owner, email="it@example.test", full_name="Luca", language="it")
-    assert "Benvenuto" in mailoutbox[0].subject and "Ciao" in mailoutbox[0].body
+    assert "Welcome" in mailoutbox[0].subject and "Benvenuto" not in mailoutbox[0].subject
+    assert "Ciao" not in mailoutbox[0].body
 
 
 def test_u8_add_staff_duplicates_and_bad_input(owner, staff, mailoutbox):
@@ -271,7 +272,7 @@ def test_r10_email_change_notifies_the_old_address_only(owner, staff, mailoutbox
     mail = mailoutbox[0]
     assert mail.to == ["staff@example.test"]
     assert "password/reset" not in mail.body and "/accounts/" not in mail.body
-    assert "cambiata" in mail.subject  # Italian, the user's language
+    assert "changed" in mail.subject and "cambiata" not in mail.subject  # staff mail is English
     assert "fresh@example.test" not in mail.body
 
 

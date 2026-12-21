@@ -27,7 +27,6 @@
       <div class="fld"><label>{% translate "Email" %}</label><p class="p-readonly">{{ target.email }}</p><p class="help">{% translate "An owner's email cannot be changed here." %}</p></div>
       {% endif %}
       {% include "portal/products/_field.html" with field=form.username %}
-      {% include "portal/products/_field.html" with field=form.language %}
     </section>
   </form>
   {% if not is_new %}

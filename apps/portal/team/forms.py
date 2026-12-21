@@ -6,7 +6,7 @@ from typing import Any
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from apps.accounts.models import Language, User
+from apps.accounts.models import User
 
 
 def _text(**attrs: str) -> forms.TextInput:
@@ -14,7 +14,8 @@ def _text(**attrs: str) -> forms.TextInput:
 
 
 class ProfileForm(forms.Form):
-    """Name, login name and language: the part shared by New staff and Edit."""
+    """Name and login name: the part shared by New staff and Edit. There is no language field:
+    the portal is English only (owner, 2026-12-21)."""
 
     full_name = forms.CharField(
         label=_("Full name"), max_length=150, widget=_text(autocomplete="name")
@@ -28,7 +29,6 @@ class ProfileForm(forms.Form):
             "3-30 letters, digits, dots, dashes or underscores; it starts with a letter or digit."
         ),
     )
-    language = forms.ChoiceField(label=_("Language"), choices=Language.choices)
 
     def clean_full_name(self) -> str:
         return self.cleaned_data["full_name"].strip()
@@ -50,7 +50,7 @@ def _email_field(**kwargs: Any) -> forms.EmailField:
 
 class NewStaffForm(ProfileForm):
     email = _email_field(help_text=_("An invite link is emailed to this address."))
-    field_order = ["full_name", "email", "username", "language"]
+    field_order = ["full_name", "email", "username"]
 
 
 class EditUserForm(ProfileForm):
@@ -65,7 +65,7 @@ class EditUserForm(ProfileForm):
         self.email_editable = email_editable
         if email_editable:
             self.fields["email"] = _email_field()
-            self.order_fields(["full_name", "email", "username", "language", "token"])
+            self.order_fields(["full_name", "email", "username", "token"])
 
     def service_kwargs(self) -> dict[str, Any]:
         data = self.cleaned_data
@@ -73,6 +73,6 @@ class EditUserForm(ProfileForm):
             "expected_token": data["token"],
             "full_name": data["full_name"],
             "username": data["username"],
-            "language": data["language"],
+            "language": self.target.language,  # unchanged: staff are spoken to in English
             "email": data["email"] if self.email_editable else None,
         }

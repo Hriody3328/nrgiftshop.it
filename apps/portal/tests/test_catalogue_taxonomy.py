@@ -7,11 +7,16 @@ from decimal import Decimal
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
-from django.utils.translation import gettext as gt
 from PIL import Image
 
 from apps.catalogue.models import Category, Occasion, Product, Recipient
 from apps.catalogue.services import products
+
+
+def gt(text: str) -> str:
+    """The portal is English only (2026-12-21): a portal string is its msgid."""
+    return text
+
 
 pytestmark = pytest.mark.django_db
 
@@ -125,8 +130,8 @@ def test_en_missing_pill_and_counts(owner_client, owner):
     products.create_product(actor=owner, category=cat, name_it="Rosa", price=Decimal("5.00"))
     html = owner_client.get(LIST).content.decode()
     assert html.count(gt("EN missing")) == 1
-    assert re.search(r"<span[^>]*>\s*1 prodotto\s*</span>", html)
-    assert re.search(r"<span[^>]*>\s*0 prodotti\s*</span>", html)
+    assert re.search(r"<span[^>]*>\s*1 product\s*</span>", html)
+    assert re.search(r"<span[^>]*>\s*0 products\s*</span>", html)
 
 
 # T26
@@ -215,8 +220,8 @@ def test_delete_category_with_products_is_409_and_nothing_deleted(owner_client, 
     cat = Category.objects.create(slug="a", name_it="Alpha")
     products.create_product(actor=owner, category=cat, name_it="Rosa", price=Decimal("5.00"))
     response = owner_client.get(url("taxonomy_delete", term_id=cat.pk))
-    assert response.status_code == 409 and "1 prodotto" in response.content.decode()
-    assert "Spostalo o disattivalo" in response.content.decode()
+    assert response.status_code == 409 and "1 product" in response.content.decode()
+    assert "Move or deactivate it first" in response.content.decode()
     assert owner_client.post(url("taxonomy_delete", term_id=cat.pk)).status_code == 409
     assert Category.objects.filter(pk=cat.pk).exists()
 
@@ -237,7 +242,7 @@ def test_delete_occasion_removes_links_only(owner_client, owner):
     )
     product.occasions.add(occ)
     page = owner_client.get(url("taxonomy_delete", "occasion", occ.pk))
-    assert page.status_code == 200 and "solo il collegamento" in page.content.decode()
+    assert page.status_code == 200 and "Only the link is removed" in page.content.decode()
     assert owner_client.post(url("taxonomy_delete", "occasion", occ.pk)).status_code == 302
     assert not Occasion.objects.exists()
     assert Product.objects.filter(pk=product.pk).exists()

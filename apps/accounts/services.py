@@ -17,6 +17,7 @@ from apps.audit.services import log_activity
 
 from . import hooks, selectors
 from .actors import SYSTEM, Actor, is_owner
+from .language import language_of
 from .models import (
     CustomerProfile,
     Language,
@@ -526,7 +527,7 @@ def _reset_url(user: User) -> str:
 
 def _send_mail(user: User, kind: str, url: str) -> None:
     prefix = _MAIL_TEMPLATES[kind]
-    with translation.override(user.language):
+    with translation.override(language_of(user)):
         context = {
             "user": user,
             "username": user.username,
@@ -542,7 +543,7 @@ def _send_email_changed_notice(user: User, old_email: str) -> None:
     """Tell the OLD address that the account moved (no link, nothing to click). A failure is
     logged without any address and never fails the edit."""
     try:
-        with translation.override(user.language):
+        with translation.override(language_of(user)):
             context = {"user": user, "SITE_URL": settings.SITE_URL}
             subject = " ".join(
                 render_to_string("account/email/email_changed_subject.txt", context).split()

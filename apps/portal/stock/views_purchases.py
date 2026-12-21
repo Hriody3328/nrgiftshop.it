@@ -37,10 +37,16 @@ from apps.stock.models import DUE_STATES
 from apps.stock.selectors import purchases as selectors
 from apps.stock.services.pricing import SalePrice, apply_sale_prices, check_sale_prices
 from apps.stock.services.purchase_edit import LineEdit, update_purchase
-from apps.stock.services.purchases import LineInput, receive_purchase, void_purchase
+from apps.stock.services.purchases import (
+    LineInput,
+    confirm_purchase,
+    receive_purchase,
+    void_purchase,
+)
 
 from . import rates, texts
 from .forms import (
+    ConfirmForm,
     LineRow,
     PurchaseHeaderForm,
     VoidForm,
@@ -599,6 +605,7 @@ def purchase_detail(request: HttpRequest, purchase_id: int) -> HttpResponse:
     ]
     total = selectors.totals_with_cost([purchase_id])[purchase_id] if show_money else None
     can_change = not voided and _may_edit(header, user)
+    confirmed = header["confirmed_at"] is not None
     # plan-018: amounts and payments only for D3 viewers; others see the state mark alone
     pay = selectors.pay_summary_with_cost([purchase_id])[purchase_id] if show_money else None
     payments = (
@@ -631,6 +638,11 @@ def purchase_detail(request: HttpRequest, purchase_id: int) -> HttpResponse:
         "show_money": show_money,
         "total": total,
         "can_change": can_change,
+        # plan-019: a confirmed purchase is never edited; only the owner may still void it.
+        # Payments keep the plan-018 rule (can_change) either way.
+        "can_edit": can_change and not confirmed,
+        "can_confirm": can_change and not confirmed,
+        "can_void": can_change and (not confirmed or owner),
         "edit_until": edit_until,
         "history": history,
         "is_owner": owner,
@@ -708,6 +720,9 @@ def purchase_edit(request: HttpRequest, purchase_id: int) -> HttpResponse:
     if request.method != "POST":
         if header["voided_at"] is not None:
             messages.error(request, _("This purchase was voided."))
+            return redirect(_detail_url(purchase_id))
+        if header["confirmed_at"] is not None:
+            messages.error(request, _("This purchase is confirmed and can no longer be edited."))
             return redirect(_detail_url(purchase_id))
         if not _may_edit(header, user):
             return _closed(request, header)
@@ -837,6 +852,9 @@ def purchase_void(request: HttpRequest, purchase_id: int) -> HttpResponse:
             return redirect(_detail_url(purchase_id))
         if not _may_edit(header, user):
             return _closed(request, header)
+        if header["confirmed_at"] is not None and not is_owner(request):
+            messages.error(request, _("Only the owner can void a confirmed purchase."))
+            return redirect(_detail_url(purchase_id))
         return reply(VoidForm(initial={"loaded_at": header["updated_at"].isoformat()}))
 
     form = VoidForm(request.POST)
@@ -857,4 +875,59 @@ def purchase_void(request: HttpRequest, purchase_id: int) -> HttpResponse:
     except StockError as exc:
         return reply(form, _status_for(exc), error_lines=_banner(exc))
     messages.success(request, _("Purchase voided."))
+    return redirect(_detail_url(purchase_id))
+
+
+# ---- confirm (plan-019) -------------------------------------------------------------------------
+
+
+@require_role(*PORTAL_ROLES)
+@require_http_methods(["GET", "POST"])
+def purchase_confirm(request: HttpRequest, purchase_id: int) -> HttpResponse:
+    """Lock a purchase against edits. GET shows what confirming means; POST confirms."""
+    user = current_user(request)
+    header = _header_or_404(purchase_id)
+    template = "portal/purchases/confirm.html"
+
+    def reply(form: ConfirmForm, status: int = 200, **extra: Any) -> HttpResponse:
+        ctx = {
+            "p": header,
+            "form": form,
+            "is_owner": is_owner(request),
+            "action": reverse("portal:purchase_confirm", kwargs={"purchase_id": purchase_id}),
+            "back_url": _detail_url(purchase_id),
+            "error_lines": [],
+            **extra,
+        }
+        return render(request, template, ctx, status=status)
+
+    if request.method != "POST":
+        if header["voided_at"] is not None:
+            messages.error(request, _("This purchase was voided."))
+            return redirect(_detail_url(purchase_id))
+        if header["confirmed_at"] is not None:
+            messages.info(request, _("This purchase is already confirmed."))
+            return redirect(_detail_url(purchase_id))
+        if not _may_edit(header, user):
+            return _closed(request, header)
+        return reply(ConfirmForm(initial={"loaded_at": header["updated_at"].isoformat()}))
+
+    form = ConfirmForm(request.POST)
+    if not form.is_valid():
+        return reply(form, 422)
+    try:
+        confirm_purchase(purchase_id, actor=user, loaded_at=form.cleaned_data["loaded_at"])
+    except PermissionDeniedError as exc:
+        raise PermissionDenied from exc
+    except ValidationFailed as exc:
+        lines = [texts.translate(m) for v in exc.errors.values() for m in v]
+        return reply(form, 422, error_lines=lines)
+    except StaleEditError as exc:
+        # the purchase changed (an edit or a payment): show it again with a fresh stamp
+        fresh = _header_or_404(purchase_id)
+        stamp = fresh["updated_at"].isoformat()
+        return reply(ConfirmForm(initial={"loaded_at": stamp}), 409, error_lines=_banner(exc))
+    except StockError as exc:
+        return reply(form, _status_for(exc), error_lines=_banner(exc))
+    messages.success(request, _("Purchase confirmed. It can no longer be edited."))
     return redirect(_detail_url(purchase_id))

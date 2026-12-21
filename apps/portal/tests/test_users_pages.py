@@ -71,7 +71,6 @@ def profile(client, user, **over) -> dict:
         "full_name": user.full_name,
         "email": user.email,
         "username": user.username or "",
-        "language": user.language,
     }
     data.update(over)
     return data
@@ -271,15 +270,34 @@ def test_create_staff_sends_invite_and_redirects_to_edit(owner_client):
             "full_name": "Nina New",
             "email": "Nina@Example.test",
             "username": "nina",
-            "language": "it",
+            "language": "it",  # no such field any more: ignored, new staff are English
         },
     )
     user = User.objects.get(email="nina@example.test")
+    assert user.language == "en"
     assert response.status_code == 302 and response["Location"] == edit_url(user)
     assert user.role == Role.STAFF and not user.has_usable_password()
     assert len(mail.outbox) == 1
     page = owner_client.get(response["Location"]).content.decode()
     assert "Staff user added" in page
+
+
+@pytest.mark.django_db
+def test_new_and_edit_forms_have_no_language_field(owner_client, staff):
+    for url in (NEW, edit_url(staff)):
+        html = owner_client.get(url).content.decode()
+        assert 'name="language"' not in html, url
+
+
+@pytest.mark.django_db
+def test_edit_keeps_the_stored_language_and_ignores_a_posted_one(owner_client, staff):
+    User.objects.filter(pk=staff.pk).update(language="it")
+    staff.refresh_from_db()
+    reauth(owner_client)
+    data = profile(owner_client, staff, full_name="Sam Lang", language="en")
+    assert owner_client.post(edit_url(staff), data).status_code == 302
+    staff.refresh_from_db()
+    assert staff.full_name == "Sam Lang" and staff.language == "it"
 
 
 @pytest.mark.django_db
@@ -606,14 +624,15 @@ def test_menu_shows_users_to_owner_only(client, make_user):
 
 
 @pytest.mark.django_db
-def test_pages_render_in_italian(client, make_user):
-    user = make_user("it-owner@example.test", "owner")  # language defaults to Italian
+def test_pages_render_in_english_even_for_an_italian_user(client, make_user):
+    user = make_user("it-owner@example.test", "owner")  # stored language is Italian
+    assert user.language == "it"
     client.force_login(user)
-    assert "Nuovo membro" in client.get(LIST).content.decode()
-    assert "Titolare" in client.get(LIST).content.decode()
+    listing = client.get(LIST).content.decode()
+    assert "New staff" in listing and "Nuovo membro" not in listing
     staff = make_user("it-staff@example.test", "staff")
     page = client.get(f"/portal/users/{staff.pk}/role/").content.decode()
-    assert "Capisco" in page
+    assert "Capisco" not in page and "I understand" in page
 
 
 @pytest.mark.django_db

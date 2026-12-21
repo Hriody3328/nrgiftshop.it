@@ -21,7 +21,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
-from ops_seed import STAFF_EMAIL, STAFF_PASSWORD, seed_day, set_owner_language
+from ops_seed import STAFF_EMAIL, STAFF_PASSWORD, seed_day
 from playwright.sync_api import Browser, BrowserContext, Page, expect
 from spa import page_change
 from test_mobile_layout import CHECK_JS, _login_as_owner, _watch_console, limits
@@ -40,12 +40,8 @@ def day() -> dict[str, Any]:
 
 @pytest.fixture(scope="module")
 def english_owner() -> Iterator[None]:
-    """The portal follows `User.language`; the owner of the e2e database is Italian."""
-    previous = set_owner_language("en")
-    try:
-        yield
-    finally:
-        set_owner_language(previous)
+    """The portal is English only for owner and staff, whatever `User.language` holds."""
+    yield
 
 
 @pytest.fixture

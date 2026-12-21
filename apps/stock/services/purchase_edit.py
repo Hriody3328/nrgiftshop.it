@@ -39,6 +39,7 @@ from .purchases import (
     check_available,
     check_date,
     check_may_change,
+    check_not_confirmed,
     check_supplier,
     clean_text,
     lock_state,
@@ -380,6 +381,7 @@ def update_purchase(
         purchase = Purchase.objects.select_for_update(of=("self",)).get(pk=purchase_id)
         who = fresh_actor(actor)
         check_may_change(purchase, who)
+        check_not_confirmed(purchase)
         if purchase.updated_at != loaded_at:
             raise StaleEditError(gettext_noop("This purchase was changed by someone else."))
         new_variants = [e.variant_id for e in lines if e.line_id is None and not e.remove]

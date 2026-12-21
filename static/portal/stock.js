@@ -2,6 +2,17 @@
    document listeners below are registered once and act on the page that is showing now; elements are
    looked up when they are used, never kept from an earlier page. */
 
+/* Lock the page under an open sheet without a sideways jump: the body is padded by the width of the
+   scrollbar that overflow:hidden removes (stock.css body.s-noscroll). */
+function nrSheetNoScroll(on) {
+  const body = document.body;
+  if (on && !body.classList.contains("s-noscroll")) {
+    const sbw = window.innerWidth - document.documentElement.clientWidth;
+    document.documentElement.style.setProperty("--s-sbw", `${Math.max(0, sbw)}px`);
+  }
+  body.classList.toggle("s-noscroll", on);
+}
+
 /* Purchase form behaviour (plan-004): find sheet, quantity steppers, add / remove lines, Enter key flow,
    quick-supplier sheet, and the display-only totals (owner only: the form has data-totals).
    No inline JS, no eval; HTMX loads the line and find fragments. Markup: templates/portal/purchases/. */
@@ -28,7 +39,7 @@
 
   function lockScroll() {
     const q = quickSheet();
-    document.body.classList.toggle("s-noscroll", Boolean((sheet && !sheet.hidden) || (q && !q.hidden)));
+    nrSheetNoScroll(Boolean((sheet && !sheet.hidden) || (q && !q.hidden)));
   }
 
   function setOpen(box, open, focusSel) {
@@ -245,7 +256,7 @@
   }
   const setOpen = (sheet, open) => {
     sheet.hidden = !open;
-    document.body.classList.toggle("s-noscroll", open);
+    nrSheetNoScroll(open);
     if (open) {
       const input = sheet.querySelector("[data-pfind-input]");
       if (input) input.focus();

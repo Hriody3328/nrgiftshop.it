@@ -28,7 +28,6 @@ from ops_seed import (
     STAFF_PASSWORD,
     clear_rate_buckets,
     seed_day,
-    set_owner_language,
 )
 from playwright.sync_api import Browser, BrowserContext, Page, expect
 from spa import page_change
@@ -49,11 +48,8 @@ def seeded() -> dict[str, Any]:
 
 @pytest.fixture(scope="module")
 def english_owner() -> Iterator[None]:
-    previous = set_owner_language("en")
-    try:
-        yield
-    finally:
-        set_owner_language(previous)
+    """The portal is English only for owner and staff, whatever `User.language` holds."""
+    yield
 
 
 @pytest.fixture

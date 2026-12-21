@@ -92,6 +92,9 @@ class Purchase(models.Model):
     voided_at = models.DateTimeField(null=True, blank=True)
     voided_by = _user_fk()
     void_reason = models.CharField(max_length=300, blank=True)
+    # plan-019: a confirmed purchase is never edited again (only the owner may still void it).
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    confirmed_by = _user_fk()
     # What the supplier is paid, when it differs from the lines (IVA on rates typed without it,
     # shipping, a discount). Null = the live lines total. Required when the rates exclude IVA.
     bill_total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
@@ -113,6 +116,11 @@ class Purchase(models.Model):
             models.CheckConstraint(
                 condition=Q(voided_at__isnull=True) | Q(void_reason__regex=r"\S"),
                 name="stk_purchase_void_reason",
+            ),
+            models.CheckConstraint(
+                condition=Q(confirmed_at__isnull=True, confirmed_by__isnull=True)
+                | Q(confirmed_at__isnull=False, confirmed_by__isnull=False),
+                name="stk_purchase_confirm_pair",
             ),
             models.CheckConstraint(
                 condition=Q(bill_total__isnull=True)

@@ -8,7 +8,7 @@ The supplier combo of the purchase form (replaced as a whole by the quick-add re
       <option value="">{% translate "No supplier" %}</option>
       {% for s in suppliers %}<option value="{{ s.id }}"{% if supplier_id == s.id %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
     </select>
-    <button type="button" class="btn btn-line s-newsup" data-quick-open aria-haspopup="dialog" aria-controls="supplier-quick">+ {% translate "New" %}</button>
+    <button type="button" class="btn btn-line s-newsup" data-quick-open aria-haspopup="dialog" aria-controls="supplier-quick" aria-label="{% translate 'New supplier' %}" title="{% translate 'New supplier' %}">{% include "portal/partials/icon.html" with name="plus" %}</button>
   </div>
   {% for error in form.supplier.errors %}<p class="err">{{ error }}</p>{% endfor %}
 </div>{% if oob %}{% include "portal/suppliers/_quick.html" %}{% endif %}

@@ -69,13 +69,14 @@ def test_login_page_is_another_shell_and_not_boosted(client):
 
 
 @pytest.mark.django_db
-def test_logout_language_and_downloads_load_normally(owner_client, fast_products):
+def test_logout_and_downloads_load_normally_and_there_is_no_language_form(
+    owner_client, fast_products
+):
     fast_products(3)
     html = owner_client.get(reverse("portal:home")).content.decode()
     for tag in re.findall(r"<a\b[^>]*account/logout[^>]*>", html):
         assert 'hx-boost="false"' in tag
-    langs = re.findall(r'<form class="p-lang"[^>]*>', html)
-    assert langs and all('hx-boost="false"' in f for f in langs)
+    assert 'class="p-lang"' not in html and "/portal/language/" not in html  # English only
     products = owner_client.get(reverse("portal:product_list")).content.decode()
     exports = re.findall(r"<a\b[^>]*/portal/products/export\.csv[^>]*>", products)
     assert exports and all('hx-boost="false"' in a for a in exports)

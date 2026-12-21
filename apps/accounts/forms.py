@@ -12,6 +12,8 @@ from django.urls import NoReverseMatch, reverse
 from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 
+from .language import STAFF_LANGUAGE, is_staff_role
+
 logger = logging.getLogger(__name__)
 
 # Every reset request takes at least this long (no timing oracle, S11). The reset mail is sent
@@ -70,8 +72,11 @@ class ResetPasswordForm(AllauthResetPasswordForm):
         google_only = [u for u in everyone if u not in link_users]
         self.users = link_users
         email = self.cleaned_data["email"]
+        # Owner and staff get their link mail in English (the portal is English only).
+        language = STAFF_LANGUAGE if any(is_staff_role(u) for u in link_users) else None
         try:
-            email = super().save(request, **kwargs)
+            with translation.override(language or translation.get_language()):
+                email = super().save(request, **kwargs)
         except Exception as exc:
             _log_send_failure(exc)
         finally:

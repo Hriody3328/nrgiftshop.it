@@ -208,6 +208,14 @@ class VoidForm(StampedForm):
         self.fields["loaded_at"].required = True
 
 
+class ConfirmForm(StampedForm):
+    """plan-019: confirm a purchase (only the loaded_at stamp: a stale page is refused)."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["loaded_at"].required = True
+
+
 class SupplierForm(StampedForm):
     name = forms.CharField(label=gettext_lazy("Name"), max_length=120)
     phone = forms.CharField(

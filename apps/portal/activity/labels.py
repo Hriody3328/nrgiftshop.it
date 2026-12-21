@@ -76,6 +76,7 @@ ACTION_LABELS = {
     "stock.purchase_created": gettext_lazy("Purchase recorded"),
     "stock.purchase_updated": gettext_lazy("Purchase changed"),
     "stock.purchase_voided": gettext_lazy("Purchase voided"),
+    "stock.purchase_confirmed": gettext_lazy("Purchase confirmed"),
     "stock.purchase_payment_added": gettext_lazy("Supplier payment recorded"),
     "stock.purchase_payment_voided": gettext_lazy("Supplier payment voided"),
     "stock.supplier_created": gettext_lazy("Supplier added"),

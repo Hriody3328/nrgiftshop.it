@@ -6,13 +6,18 @@ from decimal import Decimal
 import pytest
 from django.urls import reverse
 from django.utils.html import escape
-from django.utils.translation import gettext as gt
 
 from apps.audit.models import ActivityLog
 from apps.catalogue.models import Variant
 from apps.catalogue.services import bulk, prices
 
 from .catalogue_fixtures import *  # noqa: F403
+
+
+def gt(text: str) -> str:
+    """The portal is English only (2026-12-21): a portal string is its msgid."""
+    return text
+
 
 BULK = "portal:product_bulk"
 PRICE = "portal:product_bulk_price"
@@ -41,7 +46,7 @@ def test_bulk_activate_reports_done_and_skipped_with_reason(owner_client, make_p
     )
     assert response.status_code == 302 and response["Location"] == "/portal/products/?q=x"
     text = messages_of(owner_client, response)
-    assert (gt("%(n)d done") % {"n": 1}) in text and "1 saltati" in text and "foto" in text
+    assert "1 done" in text and "1 skipped" in text and "photo" in text
     ready.refresh_from_db()
     no_photo.refresh_from_db()
     assert ready.active and not no_photo.active

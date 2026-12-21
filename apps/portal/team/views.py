@@ -19,6 +19,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.accounts import selectors, services
+from apps.accounts.language import STAFF_LANGUAGE
 from apps.accounts.models import Role, User
 from apps.accounts.permissions import require_role
 from apps.accounts.services import (
@@ -157,7 +158,7 @@ def user_new(request: HttpRequest) -> HttpResponse:
 
     if request.method != "POST":
         _forget_replay(request)
-        return render(request, template, ctx(NewStaffForm(initial={"language": "it"})))
+        return render(request, template, ctx(NewStaffForm()))
     form = NewStaffForm(request.POST)
     if not form.is_valid():
         return render(request, template, ctx(form), status=422)
@@ -167,7 +168,7 @@ def user_new(request: HttpRequest) -> HttpResponse:
             actor=_actor(request),
             email=data["email"],
             full_name=data["full_name"],
-            language=data["language"],
+            language=STAFF_LANGUAGE,
             username=data["username"],
         )
     except MailNotSentError as exc:
@@ -221,7 +222,6 @@ def _edit_form(target: User, data: Any = None) -> EditUserForm:
     initial = {
         "full_name": target.full_name,
         "username": target.username or "",
-        "language": target.language,
         "email": target.email,
         "token": selectors.user_edit_token(target),
     }

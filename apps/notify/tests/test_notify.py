@@ -410,3 +410,31 @@ def test_no_email_address_in_logs_during_notify(caplog, linked_user):
     assert "leaky.person" not in caplog.text
     assert linked_user.email not in caplog.text
     assert FakeTelegramClient.sent == [] or isinstance(FakeTelegramClient.sent[0], SentMessage)
+
+
+@pytest.mark.django_db
+def test_notify_to_an_italian_language_staff_user_is_stored_in_english(make_user):
+    for role in ("owner", "staff"):
+        user = make_user(f"{role}@example.test", role)
+        user.language = "it"
+        user.save(update_fields=["language"])
+        row = services.notify(template="generic", user=user, context=_ctx())
+        assert row.language == "en", role
+
+
+@pytest.mark.django_db
+def test_notify_to_a_customer_keeps_their_language(make_user):
+    customer = make_user("cust@example.test", "customer")
+    customer.language = "it"
+    customer.save(update_fields=["language"])
+    assert services.notify(template="generic", user=customer, context=_ctx()).language == "it"
+    customer.language = "en"
+    customer.save(update_fields=["language"])
+    assert services.notify(template="generic", user=customer, context=_ctx()).language == "en"
+
+
+@pytest.mark.django_db
+def test_notify_explicit_language_still_wins(make_user):
+    owner = make_user("owner@example.test", "owner")
+    row = services.notify(template="generic", user=owner, context=_ctx(), language="it")
+    assert row.language == "it"

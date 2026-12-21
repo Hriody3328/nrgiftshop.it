@@ -1,5 +1,21 @@
 # Resume
-_Last updated: 2026-12-21. All 2026-12-19/20 work is **committed in ae2c94b and pushed** to origin/main (owner asked 2026-12-21). The VPS still runs 93c274f: not deployed (a deploy needs `migrate` for stock 0006)._
+_Last updated: 2026-12-21 (office PC). Everything below "2026-12-21 session" is committed and pushed (owner asked). The VPS still runs 93c274f: not deployed (a deploy needs `migrate` for stock 0006 + 0007)._
+
+## 2026-12-21 session (committed)
+- **English-only portal (D0012):** `apps/accounts/language.py` (`language_of(user)`: staff/owner -> en, customers -> User.language). The middleware makes /portal/ and /accounts/login/ English; other /accounts/ pages keep the browser language for customers. Staff alerts and mails are English. The language switch was removed from the portal (profile menu, bottom bar, users form, `set_language` view + service).
+- **Purchase form:** every field the same height (48 phones / 38 desktop); the New supplier button is a square "+" icon.
+- **Sheets/modals** (Add product, New supplier, Choose a product): scrim + fade/slide animation, title + round close, no page shift (`nrSheetNoScroll` scrollbar compensation). Bill total shows once on the edit page.
+- **Date picker** (`static/portal/datepicker.js` + `.css`, loaded by the base): every `<input type=date>` in the portal gets a calendar (bottom sheet on phones, popover from 768 px, Today/Yesterday, month view, keyboard). The native input stays hidden and is submitted. `data-datepicker="off"` opts out.
+- **plan-019 Confirm purchase (built):** `Purchase.confirmed_at/by` (stock 0007). A confirmed purchase is never edited (owner included); only the owner may void it; payments still work. Confirm = owner, or the staff author inside the 24 h window. Excl.-IVA without a bill total cannot be confirmed. Existing purchases stay unconfirmed. Tests: `apps/stock/tests/test_purchase_confirm.py`, `apps/portal/tests/test_purchase_confirm_pages.py`. Reviewer: no blocker; its minor fixes are applied. **Local dev + e2e DBs are migrated to 0007.**
+- **Checks at commit time:** unit 6419 passed + 1 known fail (`test_env_example_lists_every_settings_key`: PICKUP_PIN_KEY missing in `.env.example`, an owner item); stock e2e 123 passed; portal shell e2e passed; ruff / mypy / lint-imports / makemigrations clean.
+
+## NEXT: plan-020 and plan-021 (written, 4 adversarial reviews done, NOT built)
+- `docs/plan-020/plan.md`: supplier payments spread over several purchases (oldest first, editable), **supplier credit** (overpay -> credit, used by itself on the next purchase save, "Paid now" removed from the new-purchase form), overpaid -> credit, **supplier ledger** (query-based, running balance, Due/Credit, CSV for Italian Excel). Reviews 1-3 are at the end of the file and override the earlier text.
+- `docs/plan-021/plan.md`: **purchase returns** (lines picked purchase-wise from lots with their rate, the return becomes supplier credit, optional cash refund, no edit / void only). The Damaged -> supplier and Adjustments "Return to supplier" paths are removed. Review 1 fixes are at the end.
+- **Waiting for the owner's OK on 11 proposed defaults** (listed in the last chat; in the plans as Q1..Q13 / Q1..Q6):
+  - plan-020: Pay supplier owner only; inactive suppliers payable; credit counted on its paid day; untracked purchases left out of the ledger; one-time `convert_overpaid` after deploy; purchase void turns paid cash into credit; CSV `;` + decimal comma.
+  - plan-021: returns owner only; old SupplierCredit notes read-only; typed credit allowed (warning > 1.25x); staff see "Returned: n pcs".
+- Build order: plan-020, then plan-021.
 
 ## Current goal
 plan-018 (owner 2026-12-20: "a purchase needs a transaction no, a payment type and a payment amount; when something is due, show the due, and colour it"). Owner answers (all Recommended): the system makes the number; the due is paid later in instalments ("Add payment"); amounts follow the cost rule (owner, author for 24 h; other staff see only the colour and a Due / Paid mark). Next: the user decides the VPS deploy.
@@ -316,3 +332,10 @@ BRD v0.1 (docs/BRD/00–12) approved. Decisions 0001–0005 accepted. docs/ROADM
 - NEXT: plan-005 Build B (cart, checkout, tracking, emails, rate-limit views). Owner approved the order "Lighthouse first, then Build B".
 - Still open for the owner: add `PICKUP_PIN_KEY=` to `.env.example`; Express free shipping decision.
 - Other PC: `git pull`, `uv sync`, `uv lock` (hypothesis), `manage.py migrate` (content 0001, shop 0005 are new), `runserver`.
+
+## 2026-12-21 (office PC): portal English only (D0012), NOT committed yet
+- Owner: no language variant in the portal. `apps/accounts/language.py` `language_of(user)` = "en" for owner/staff, `User.language` for customers; used by PortalLanguageMiddleware, notify(), shop_alerts, accounts mails, ResetPasswordForm (staff link mail).
+- Anonymous /accounts/: session `nr_lang` -> that; else /accounts/login/ English, other pages browser language.
+- Removed portal:set_language (view/url/service), language buttons (profile menu, More sheet), Users form Language field (new staff = "en").
+- stock.css: `.s-reorder a, .s-hint a` min 44x44 (English "Edit" was 29 px wide).
+- Checks: ruff/format/mypy/lint-imports/makemigrations clean; unit 6390 passed + 1 known fail (env_example); e2e portal files -m mobile all pass (248 + rerun 130 + 50).

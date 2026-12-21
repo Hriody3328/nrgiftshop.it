@@ -18,6 +18,7 @@
   <script src="{% static 'portal/theme.js' %}"></script>
   <link rel="stylesheet" href="{% static 'portal/portal.css' %}">
   <link rel="stylesheet" href="{% static 'shared/nav.css' %}">
+  <link rel="stylesheet" href="{% static 'portal/datepicker.css' %}">
   {% block extra_head %}{% endblock %}
   {# Pages change without a browser reload (D0011): every page script is loaded here, once, and sets itself up on htmx:load. Never put a script tag in a page block. #}
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
@@ -26,6 +27,7 @@
   <script src="{% static 'portal/portal.js' %}" defer></script>
   <script src="{% static 'portal/catalogue.js' %}" defer></script>
   <script src="{% static 'portal/combo.js' %}" defer></script>
+  <script src="{% static 'portal/datepicker.js' %}" defer></script>
   <script src="{% static 'portal/stock.js' %}" defer></script>
   <script src="{% static 'portal/js/print.js' %}" defer></script>
 </head>

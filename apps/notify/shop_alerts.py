@@ -5,6 +5,7 @@ from typing import Any
 from django.utils import translation
 from django.utils.translation import gettext, gettext_lazy
 
+from apps.accounts.language import language_of
 from apps.accounts.models import Role, User
 from apps.shop.selectors import get_settings
 
@@ -56,7 +57,7 @@ def alert_owners_on_payments_change(
     shop = get_settings().shop_name
     owners = User.objects.filter(role=Role.OWNER, is_active=True).exclude(pk=actor_id)
     for owner in owners:
-        with translation.override(owner.language):
+        with translation.override(language_of(owner)):
             title = gettext("%(shop)s: payment settings changed") % {"shop": shop}
             message = "\n".join(_line(field, old, new) for field, (old, new) in changes.items())
         notify(template="generic", user=owner, context={"title": title, "message": message})

@@ -47,7 +47,7 @@ def test_sidebar_footer_holds_profile_and_theme_button(make_page, e2e_base_url) 
     box = menu.bounding_box()
     foot_box = foot.bounding_box()
     assert box and foot_box and box["y"] + box["height"] <= foot_box["y"] + 1  # opens upward
-    assert menu.locator("button[name='language']").count() == 2
+    assert menu.locator("button[name='language']").count() == 0  # English only (D0012)
     assert menu.locator("[data-theme-set]").count() == 3
     for href in ("password", "2fa", "logout"):
         assert menu.locator(f"a[href*='{href}']").count() == 1, href

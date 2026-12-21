@@ -16,7 +16,6 @@ app_name = "portal"
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("", views.PortalHomeView.as_view(), name="home"),
-    path("language/", views.set_language, name="set_language"),
     *catalogue_urlpatterns,
     *shopsettings_urlpatterns,
     *team_urlpatterns,

@@ -168,6 +168,8 @@ def history_lines(action: str, data: dict[str, Any] | None) -> list[str]:
                 % {"n": data["payments"], "amount": money(data.get("paid"))}
             )
         return lines
+    if action == "stock.purchase_confirmed":
+        return [gettext("Confirmed: it can no longer be edited")]
     if action == "stock.purchase_payment_added":
         return [_paid_line(data)]
     if action == "stock.purchase_payment_voided":
