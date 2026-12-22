@@ -93,6 +93,8 @@
     shown.id = id + "-shown";
     shown.placeholder = "Pick a date";
     shown.autocomplete = "off";
+    // a combobox may carry aria-expanded and open a dialog; a plain text input may not (axe aria-allowed-attr)
+    shown.setAttribute("role", "combobox");
     shown.setAttribute("aria-haspopup", "dialog");
     shown.setAttribute("aria-expanded", "false");
     ["aria-describedby", "aria-invalid"].forEach((a) => {

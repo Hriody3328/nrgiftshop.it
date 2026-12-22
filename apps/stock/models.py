@@ -168,6 +168,69 @@ class PurchaseLine(models.Model):
         return f"Line #{self.pk}: {self.qty} x variant {self.variant_id}"
 
 
+class SupplierPayOrigin(models.TextChoices):
+    PAYMENT = "payment", _("Payment")  # money paid on purpose (Pay supplier)
+    OVERPAID = "overpaid", _("Overpaid")  # cut off a purchase payment: credit only, no allocations
+
+
+class SupplierPayment(models.Model):
+    """One payment to a supplier that may cover several purchases (plan-020). Its parts on
+    purchases are PurchasePayment rows ("allocations", `supplier_payment` set). The part of
+    `amount` that no live allocation holds is the supplier's credit: derived, never stored.
+    Append-only like PurchasePayment (a trigger lets only the void columns change, once); the
+    migration also adds the deferred sum checks. Reports never sum `amount` over allocations."""
+
+    supplier = models.ForeignKey(
+        Supplier, on_delete=models.PROTECT, related_name="supplier_payments"
+    )
+    paid_on = models.DateField()
+    method = models.CharField(max_length=16, choices=SupplierPayMethod.choices)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    reference = models.CharField(max_length=80, blank=True)
+    origin = models.CharField(
+        max_length=10, choices=SupplierPayOrigin.choices, default=SupplierPayOrigin.PAYMENT
+    )
+    # origin "overpaid": the purchase whose payment was cut (credit made by an edit or a void)
+    source_purchase = models.ForeignKey(
+        Purchase, null=True, blank=True, on_delete=models.PROTECT, related_name="credit_headers"
+    )
+    entry_key = models.UUIDField(unique=True)
+    created_by = _user_fk()
+    created_at = models.DateTimeField(default=timezone.now)
+    voided_at = models.DateTimeField(null=True, blank=True)
+    voided_by = _user_fk()
+    void_reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-paid_on", "-id"]
+        indexes = [models.Index(fields=["supplier", "paid_on"], name="stk_spay_supplier")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(amount__gt=0, amount__lt=MAX_CREDIT), name="stk_spay_amount_range"
+            ),
+            models.CheckConstraint(
+                condition=Q(method__in=SupplierPayMethod.values), name="stk_spay_method"
+            ),
+            models.CheckConstraint(
+                condition=Q(voided_at__isnull=True, voided_by__isnull=True)
+                | Q(voided_at__isnull=False, voided_by__isnull=False),
+                name="stk_spay_void_pair",
+            ),
+            models.CheckConstraint(
+                condition=Q(voided_at__isnull=True) | Q(void_reason__regex=r"\S"),
+                name="stk_spay_void_reason",
+            ),
+            models.CheckConstraint(
+                condition=Q(origin="payment", source_purchase__isnull=True)
+                | Q(origin="overpaid", source_purchase__isnull=False),
+                name="stk_spay_origin",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Supplier payment #{self.pk} {self.amount}"
+
+
 class PurchasePayment(models.Model):
     """One payment to the supplier of a purchase (plan-018). Append-only: a mistake is voided
     (a trigger lets only the void columns change, once) and never edited or deleted."""
@@ -177,6 +240,14 @@ class PurchasePayment(models.Model):
     method = models.CharField(max_length=16, choices=SupplierPayMethod.choices)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     reference = models.CharField(max_length=80, blank=True)  # bank or card reference
+    # plan-020: set when this row is the part of a supplier payment that sits on the purchase
+    supplier_payment = models.ForeignKey(
+        SupplierPayment,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="allocations",
+    )
     entry_key = models.UUIDField(unique=True)
     created_by = _user_fk()
     created_at = models.DateTimeField(default=timezone.now)
@@ -186,7 +257,14 @@ class PurchasePayment(models.Model):
 
     class Meta:
         ordering = ["paid_on", "id"]
-        indexes = [models.Index(fields=["purchase", "paid_on", "id"], name="stk_ppay_purchase")]
+        indexes = [
+            models.Index(fields=["purchase", "paid_on", "id"], name="stk_ppay_purchase"),
+            models.Index(
+                "purchase",
+                condition=Q(supplier_payment__isnull=True, voided_at__isnull=True),
+                name="stk_ppay_single_live",
+            ),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=Q(amount__gt=0, amount__lt=MAX_CREDIT), name="stk_ppay_amount_range"

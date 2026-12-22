@@ -135,7 +135,8 @@ def void_payment(
     purchase_id: int, payment_id: int, *, actor: Actor | None, reason: str
 ) -> tuple[PurchasePayment, bool]:
     """Void one live payment of the purchase: (payment, voided now). A payment voided before
-    returns created=False. A payment of another purchase raises PurchasePayment.DoesNotExist."""
+    returns created=False. A payment of another purchase raises PurchasePayment.DoesNotExist. A
+    part of a supplier payment raises LockedError: void the supplier payment instead."""
     require_actor(actor)
     text = clean_reason(reason)
     with transaction.atomic():
@@ -144,6 +145,10 @@ def void_payment(
         payment = PurchasePayment.objects.select_for_update(of=("self",)).get(
             purchase_id=purchase.pk, pk=payment_id
         )
+        if payment.supplier_payment_id is not None:  # plan-020: only the whole payment is voided
+            raise LockedError(
+                gettext_noop("This is part of a supplier payment: void that payment.")
+            )
         if payment.voided_at is not None:
             return payment, False
         now = timezone.now()

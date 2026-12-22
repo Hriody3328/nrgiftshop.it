@@ -22,6 +22,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import require_role
+from apps.core.templatetags.shop_format import money
 from apps.portal.orders.views import protect
 from apps.shop.selectors import get_settings
 from apps.stock import rules
@@ -35,6 +36,7 @@ from apps.stock.errors import (
 )
 from apps.stock.models import DUE_STATES
 from apps.stock.selectors import purchases as selectors
+from apps.stock.selectors import supplier_payments as credit_selectors
 from apps.stock.services.pricing import SalePrice, apply_sale_prices, check_sale_prices
 from apps.stock.services.purchase_edit import LineEdit, update_purchase
 from apps.stock.services.purchases import (
@@ -68,8 +70,6 @@ PURCHASE_CHIPS = (
     ("due", _lazy("Due"), "alert"),
     ("voided", pgettext_lazy("purchases filter", "Voided"), "undo"),
 )
-# Service error keys of the entry payment -> the purchase form's own field names.
-_PAY_FIELDS = {"method": "pay_method", "reference": "pay_ref"}
 _BLANK_VARIANT = {"name": "", "label": "", "sku": "", "thumb_url": ""}
 _INCOMPLETE = "The form is incomplete. Reload the page and try again."
 
@@ -102,6 +102,16 @@ def _may_edit(header: dict[str, Any], user: Any) -> bool:
     )
 
 
+def _pay_url(header: dict[str, Any], owner: bool) -> str:
+    """Add payment: the owner pays through Pay supplier with this purchase ticked (when it has a
+    supplier and is listed there); staff, purchases with no supplier and untracked ones (Pay
+    supplier lists only purchases with something due) keep the single-purchase form."""
+    if owner and header["supplier_id"] is not None and header["pay_state"] != "untracked":
+        url = reverse("portal:supplier_pay", kwargs={"supplier_id": header["supplier_id"]})
+        return f"{url}?purchase={header['id']}"
+    return reverse("portal:purchase_pay", kwargs={"purchase_id": header["id"]})
+
+
 def _may_see_costs(header: dict[str, Any], user: Any) -> bool:
     return rules.can_see_purchase_costs(
         header["created_by_id"], header["created_at"], user, timezone.now()
@@ -130,6 +140,13 @@ def _supplier_choices(keep: int | None = None, keep_name: str = "") -> list[dict
     if keep and all(c["id"] != keep for c in choices):
         choices.append({"id": keep, "name": keep_name})  # an inactive supplier stays selectable
     return choices
+
+
+def _credit_for(supplier_id: int | None) -> Any:
+    """Owner only: the supplier's credit when there is some (shown as "will be used")."""
+    if supplier_id is None:
+        return None
+    return credit_selectors.supplier_credit_with_cost(supplier_id) or None
 
 
 def _line_views(
@@ -376,17 +393,20 @@ def _form_context(
     **extra: Any,
 ) -> dict[str, Any]:
     user = current_user(request)
+    edit = bool(extra.get("edit"))
     chosen = form["supplier"].value()
     supplier_id = int_or_none(str(chosen)) if chosen not in (None, "") else None
+    owner = is_owner(request)
     return {
         "form": form,
         "lines": lines,
+        "credit": _credit_for(supplier_id) if owner and not edit else None,
         "suppliers": _supplier_choices(
             extra.pop("keep_supplier", None), extra.pop("keep_name", "")
         ),
         "supplier_id": supplier_id,
         "include_vat": get_settings().purchase_rates_include_vat,
-        "is_owner": is_owner(request),
+        "is_owner": owner,
         "recent_groups": _find_groups(selectors.recent_variants(user, 8)),
         "error_lines": [],
         "stale": False,
@@ -423,7 +443,7 @@ def purchase_new(request: HttpRequest) -> HttpResponse:
                 "rates_include_vat": "1" if get_settings().purchase_rates_include_vat else "0",
             }
         )
-        return render(request, template, _form_context(request, form, [], **base))
+        return protect(render(request, template, _form_context(request, form, [], **base)))
 
     owner = is_owner(request)
     form = PurchaseHeaderForm(request.POST)
@@ -433,7 +453,7 @@ def purchase_new(request: HttpRequest) -> HttpResponse:
 
     def reply(status: int, **extra: Any) -> HttpResponse:
         ctx = _form_context(request, form, _line_views(rows, variants), **base, **extra)
-        return render(request, template, ctx, status=status)
+        return protect(render(request, template, ctx, status=status))
 
     if not complete:
         return reply(422, error_lines=[_(_INCOMPLETE)])
@@ -454,13 +474,11 @@ def purchase_new(request: HttpRequest) -> HttpResponse:
             lines=[LineInput(r.variant_id, r.qty_value, r.cost_value) for r in rows],  # type: ignore[arg-type]
             expected_rates_include_vat=data["rates_include_vat"] == "1",
             bill_total=data["bill_total"],
-            payment=form.payment_input(),
         )
     except PermissionDeniedError as exc:
         raise PermissionDenied from exc
     except ValidationFailed as exc:
         rest = apply_service_errors(rows, exc.errors)
-        rest = {_PAY_FIELDS.get(k, k): v for k, v in rest.items()}
         banner = _fields_errors(form, rest)
         return reply(422, error_lines=banner)
     except DuplicateEntryError as exc:
@@ -483,13 +501,45 @@ def purchase_new(request: HttpRequest) -> HttpResponse:
             )
             % {"n": count, "q": pcs},
         )
+        _note_credit_used(request, purchase)
         priced, _said = _apply_sales(request, user, sales, variants)
         _note_rate_jumps(request, purchase.pk, purchase.date, priced)
     else:
         # a replayed post (double tap, or Back + Save): the first post set its prices; this one
         # may carry other values the saved purchase never had, so it sets none
         messages.info(request, _("Already saved."))
+        _note_credit_used(request, purchase)  # the same words, read from the stored allocations
     return redirect(_detail_url(purchase.pk))
+
+
+def _note_credit_used(request: HttpRequest, purchase: Any) -> None:
+    """plan-020: when the supplier's credit was put on the new purchase, say so. Read from the
+    purchase's STORED allocations (never recomputed), so a replay shows the first message. The
+    owner sees "Credit used"; the staff author "paid from supplier credit" (D3): neither says what
+    credit the supplier has left, and only a viewer who may see the purchase's money gets it."""
+    user = current_user(request)
+    if not rules.can_see_purchase_costs(
+        purchase.created_by_id, purchase.created_at, user, timezone.now()
+    ):
+        return
+    used, due = credit_selectors.credit_used_with_cost(purchase.pk)
+    if used <= 0:
+        return
+    text = (
+        _("Credit %(used)s used, %(due)s still due")
+        if is_owner(request)
+        else _("%(used)s paid from supplier credit, %(due)s still due")
+    )
+    messages.info(request, text % {"used": money(used), "due": money(due)})
+
+
+@require_role(Role.OWNER)
+@require_GET
+def purchase_credit_hint(request: HttpRequest) -> HttpResponse:
+    """Owner only: the fragment under the bill total, "Supplier credit €x will be used", for the
+    supplier chosen on the new-purchase form (`?supplier=<id>`; empty when it has no credit)."""
+    credit = _credit_for(int_or_none(request.GET.get("supplier")))
+    return protect(render(request, "portal/purchases/_credit_hint.html", {"credit": credit}))
 
 
 def _note_rate_jumps(
@@ -608,9 +658,22 @@ def purchase_detail(request: HttpRequest, purchase_id: int) -> HttpResponse:
     confirmed = header["confirmed_at"] is not None
     # plan-018: amounts and payments only for D3 viewers; others see the state mark alone
     pay = selectors.pay_summary_with_cost([purchase_id])[purchase_id] if show_money else None
+    # plan-020: a part of a supplier payment has no Void link for anyone. The owner reads whose
+    # payment it is (date, total, purchases) with a link; staff only "Part of a supplier payment".
+    parts = (
+        {a["payment_id"]: a for a in credit_selectors.purchase_allocations_with_cost(purchase_id)}
+        if owner and show_money
+        else {}
+    )
+    alloc_ids = credit_selectors.allocation_ids(purchase_id) if show_money else set()
     payments = (
         [
-            {**py, "method_label": texts.method_label(py["method"])}
+            {
+                **py,
+                "method_label": texts.method_label(py["method"]),
+                "is_alloc": py["id"] in alloc_ids,
+                "alloc": parts.get(py["id"]) if owner else None,
+            }
             for py in selectors.payments_with_cost(purchase_id)
         ]
         if show_money
@@ -651,6 +714,7 @@ def purchase_detail(request: HttpRequest, purchase_id: int) -> HttpResponse:
         "payments": payments,
         "need_bill": need_bill,
         "can_pay": can_change and bool(pay) and pay["due"] > 0 and not need_bill,
+        "pay_url": _pay_url(header, owner),
         "due_mark": not voided and header["pay_state"] in DUE_STATES,
     }
     # payments, references and costs: never cached (a shared shop PC, Back after a logout)
@@ -674,6 +738,7 @@ def _edit_context(
         lines,
         keep_supplier=header["supplier_id"],
         keep_name=header["supplier_name"] or "",
+        edit=True,  # no credit hint on an edit: its credit is already placed
         **extra,
     )
     owner = is_owner(request)
@@ -758,7 +823,7 @@ def purchase_edit(request: HttpRequest, purchase_id: int) -> HttpResponse:
             },
         )
         ctx = _edit_context(request, header, form, _line_views(rows, variants, used, used_ids))
-        return render(request, template, ctx)
+        return protect(render(request, template, ctx))
 
     owner = is_owner(request)
     form = PurchaseHeaderForm(request.POST, edit=True)
@@ -768,9 +833,8 @@ def purchase_edit(request: HttpRequest, purchase_id: int) -> HttpResponse:
 
     def reply(status: int, **extra: Any) -> HttpResponse:
         lines = _line_views(rows, variants, used, used_ids)
-        return render(
-            request, template, _edit_context(request, header, form, lines, **extra), status=status
-        )
+        ctx = _edit_context(request, header, form, lines, **extra)
+        return protect(render(request, template, ctx, status=status))
 
     if not complete:
         return reply(422, error_lines=[_(_INCOMPLETE)])
@@ -839,6 +903,7 @@ def purchase_void(request: HttpRequest, purchase_id: int) -> HttpResponse:
             "form": form,
             "lines": lines,
             "payments": payments,
+            "is_owner": is_owner(request),
             "action": reverse("portal:purchase_void", kwargs={"purchase_id": purchase_id}),
             "back_url": _detail_url(purchase_id),
             "error_lines": [],

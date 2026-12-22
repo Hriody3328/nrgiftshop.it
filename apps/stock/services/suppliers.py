@@ -182,7 +182,7 @@ def update_supplier(
     require_actor(actor)
     data = _clean(name, phone, email, vat_no, notes)
     with transaction.atomic():
-        supplier = Supplier.objects.select_for_update(of=("self",)).get(pk=supplier_id)
+        supplier = Supplier.objects.select_for_update(no_key=True, of=("self",)).get(pk=supplier_id)
         who = fresh_actor(actor)
         if not supplier.active and not is_owner(who):
             raise PermissionDeniedError(
@@ -219,7 +219,7 @@ def set_supplier_active(supplier_id: int, active: bool, *, actor: Actor | None) 
     """Owner only. Setting the state it already has writes nothing."""
     require_actor(actor)
     with transaction.atomic():
-        supplier = Supplier.objects.select_for_update(of=("self",)).get(pk=supplier_id)
+        supplier = Supplier.objects.select_for_update(no_key=True, of=("self",)).get(pk=supplier_id)
         who = fresh_actor(actor, owner_only=True, what="Deactivating a supplier")
         if supplier.active == active:
             return supplier

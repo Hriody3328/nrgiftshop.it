@@ -10,6 +10,8 @@ from . import (
     views_purchases,
     views_rates,
     views_stock,
+    views_supplier_ledger,
+    views_supplier_pay,
     views_suppliers,
 )
 
@@ -24,6 +26,11 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("purchases/new/", views_purchases.purchase_new, name="purchase_new"),
     path("purchases/find/", views_purchases.purchase_find, name="purchase_find"),
     path("purchases/line/", views_purchases.purchase_line, name="purchase_line"),
+    path(
+        "purchases/credit-hint/",
+        views_purchases.purchase_credit_hint,
+        name="purchase_credit_hint",
+    ),
     path("purchases/<int:purchase_id>/", views_purchases.purchase_detail, name="purchase_detail"),
     path("purchases/<int:purchase_id>/edit/", views_purchases.purchase_edit, name="purchase_edit"),
     path("purchases/<int:purchase_id>/void/", views_purchases.purchase_void, name="purchase_void"),
@@ -46,6 +53,31 @@ urlpatterns: list[URLPattern | URLResolver] = [
         "suppliers/<int:supplier_id>/active/",
         views_suppliers.supplier_active,
         name="supplier_active",
+    ),
+    path(
+        "suppliers/<int:supplier_id>/pay/",
+        views_supplier_pay.supplier_pay,
+        name="supplier_pay",
+    ),
+    path(
+        "suppliers/<int:supplier_id>/payments/<int:payment_id>/void/",
+        views_supplier_pay.supplier_payment_void,
+        name="supplier_payment_void",
+    ),
+    path(
+        "suppliers/<int:supplier_id>/ledger/",
+        views_supplier_ledger.supplier_ledger,
+        name="supplier_ledger",
+    ),
+    path(
+        "suppliers/<int:supplier_id>/ledger.csv",
+        views_supplier_ledger.supplier_ledger_csv,
+        name="supplier_ledger_csv",
+    ),
+    path(
+        "reports/supplier-ledger/",
+        views_supplier_ledger.supplier_ledger_pick,
+        name="supplier_ledger_pick",
     ),
     path("adjustments/", views_adjust.adjustment_list, name="adjustment_list"),
     path("adjustments/new/", views_adjust.adjustment_new, name="adjustment_new"),

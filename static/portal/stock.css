@@ -753,3 +753,164 @@ html[data-theme=dark] .s-confirm-note { background: #1f3a2a; border-color: #2f5a
   .s-confirmbtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .s-confirmbtn .pi { width: 20px; height: 20px; }
 }
+
+/* plan-020: the bill card of the purchase form (bill total, owner's supplier-credit note, where payments go) */
+.s-credit { margin: 0 0 10px; }
+.s-credit:empty { display: none; }
+.s-credit-note { margin: 0; padding: 9px 12px; border-radius: 10px; background: #eaf5ee; border: 1px solid #c6e5d1; color: #1d5b36; font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+html[data-theme=dark] .s-credit-note { background: #1f3a2a; border-color: #2c5039; color: #9bd8b3; }
+.s-pay-later { margin: 0; }
+
+/* ---- plan-020: Pay supplier, the supplier's payments, the supplier page strip ----
+   Phone first (360 px): one column. The amount card first, then each due purchase as a card (tick 44 px,
+   date, no., Total, Due, and a 48 px amount box under them), then one sticky bar above the bottom bar with
+   the "Placed / left" line, Spread again, Save and Cancel. From 768 px the rows are a table
+   (tick | Date | No. | Total | Due | Pay now); from 1024 px the amount card sits beside it and stays in view. */
+.s-spay-pills, .s-supbar-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.s-spay-cols { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.s-spay-cols > * { min-width: 0; }
+.s-spay .s-spay-amt .fld input:not([type=checkbox]):not([type=radio]) { min-height: 48px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.s-spay-more { margin: 0 0 10px; }
+.s-spay-head { display: none; }
+.s-spay-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.s-spay-row {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px; align-items: center;
+  grid-template-areas: "tick no date" "tick tot due" ". pay pay" ". err err";
+  padding: 8px 12px 8px 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+}
+.s-spay-row.is-ticked { border-color: var(--red-t); background: var(--tint); }
+.s-spay-row.is-bad { border-color: var(--danger); }
+.s-spay-row.is-off { background: var(--hover); color: var(--muted); }
+.s-spay-tick { grid-area: tick; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.s-spay-tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--red-t); }
+.s-spay-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.s-spay-no { grid-area: no; font-weight: 600; overflow-wrap: anywhere; justify-self: start; display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
+.s-spay-date { grid-area: date; justify-self: end; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.s-spay-tot { grid-area: tot; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.s-spay-due { grid-area: due; justify-self: end; font-variant-numeric: tabular-nums; }
+.s-spay-tot small, .s-spay-due small { color: var(--muted); font-size: 12px; margin-right: 3px; }
+.s-spay-pay { grid-area: pay; margin-top: 6px; }
+.s-spay-pay input { width: 100%; min-height: 48px; padding: 0 14px; font: inherit; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); background: var(--field); border: 1px solid var(--bd); border-radius: 11px; }
+.s-spay-pay input:focus { outline: 0; background: var(--card); border-color: var(--red-t); box-shadow: var(--ring); }
+.s-spay-row.is-bad .s-spay-pay input { border-color: var(--danger); }
+.s-spay-note { grid-area: pay; font-size: 13px; color: var(--danger); }
+.s-spay-err { grid-area: err; margin: 2px 0 0; }
+.s-spay-bar { gap: 8px 10px; }
+.s-spay-line { flex: 1 1 100%; margin: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); overflow-wrap: anywhere; }
+.s-spay-line.is-credit { color: #7a5b17; }
+.s-spay-line.is-bad { color: var(--danger); }
+html[data-theme=dark] .s-spay-line.is-credit { color: #e6c26b; }
+.s-spay-bar .btn[data-spay-save] { flex: 1 1 auto; }
+.s-spay-bar .btn:disabled { opacity: .5; cursor: not-allowed; }
+.s-spay-bar [data-spay-spread][hidden] { display: none; }
+@media (min-width: 640px) { .s-spay-line { flex: 1 1 auto; } }
+@media (min-width: 768px) {
+  .s-spay-head, .s-spay-row { grid-template-columns: 44px 96px minmax(0, 1fr) 112px 112px 140px; column-gap: 10px; }
+  .s-spay-head { display: grid; align-items: center; padding: 0 12px 6px 4px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+  .s-spay-head span:nth-child(n+4), .s-spay-row .s-spay-tot, .s-spay-row .s-spay-due { text-align: right; justify-self: end; }
+  .s-spay-row { grid-template-areas: "tick date no tot due pay" ". err err err err err"; padding: 4px 12px 4px 4px; }
+  .s-spay-row .s-spay-date { justify-self: start; }
+  .s-spay-tot small, .s-spay-due small { display: none; }
+  .s-spay-pay { margin: 0; }
+  .s-spay-row.is-off { grid-template-areas: "tick date no tot due note" ". err err err err err"; }
+  .s-spay-note { grid-area: note; text-align: right; }
+}
+@media (min-width: 1024px) {
+  .s-spay-cols { grid-template-columns: 320px minmax(0, 1fr); align-items: start; }
+  .s-spay-card { position: sticky; top: 72px; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .s-spay .s-spay-amt .fld input:not([type=checkbox]):not([type=radio]) { min-height: 42px; font-size: 18px; }
+  .s-spay-row { padding-block: 2px; }
+  .s-spay-pay input { min-height: 36px; font-size: 14px; border-radius: 8px; }
+  .s-spay-line { font-size: 13.5px; }
+  .s-spay-no, .s-spay-tot, .s-spay-due { font-size: 13px; }
+  .s-spay-no { min-height: 24px; margin-block: 0; }
+}
+/* the supplier page: Due / Credit pills and the Pay supplier button */
+.s-supbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; }
+.s-supbar-pills { margin: 0; }
+.s-supbar-btn { flex: 1 1 100%; min-height: 48px; }
+@media (min-width: 640px) { .s-supbar-btn { flex: 0 0 auto; } }
+/* the supplier's payments: a supplier payment folds out "purchase no. -> amount" */
+.s-sph-parts { grid-column: 1 / -1; margin-top: 6px; }
+.s-sph-parts summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 600; }
+.s-sph-parts ul { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 2px; }
+.s-sph-parts li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; border-top: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+.s-sph-parts li > a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .s-sph-parts li > a { min-height: 24px; } }
+.s-sph-parts li.is-voided { color: var(--muted); text-decoration: line-through; }
+.s-payitem-part { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+
+/* ---- plan-020 B: the supplier ledger ----
+   Phone first (360 px): filters, a summary card, one card per row. From 768 px a table with a sticky
+   header and the totals at the foot. Print: A4, only the summary and the table. */
+.s-supbar-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
+.s-supbar-acts .s-supbar-btn { flex: 1 1 140px; }
+@media (min-width: 640px) { .s-supbar-acts { flex: 0 0 auto; } .s-supbar-acts .s-supbar-btn { flex: 0 0 auto; } }
+.s-ledger-filter { display: grid; gap: 10px; padding: 12px 14px; }
+.s-ledger-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.s-ledger-void { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.s-ledger-void input { width: 22px; height: 22px; accent-color: var(--red-t); }
+.s-ledger-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-ledger-acts .btn { flex: 1 1 auto; min-height: 44px; }
+.s-ledger-sum { padding: 12px 14px; }
+.s-ledger-sum dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+.s-ledger-sum dt { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.s-ledger-sum dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.s-ledger-plus { color: var(--danger); }
+.s-ledger-minus { color: #1d7a45; }
+html[data-theme=dark] .s-ledger-minus { color: #9bd8b3; }
+.s-ledger-cr { color: #7a5b17; font-weight: 600; }
+html[data-theme=dark] .s-ledger-cr { color: #e6c26b; }
+.s-ledger-note { margin: 0; color: var(--muted); font-size: 13px; }
+.s-ledger-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.s-lrow { padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 4px; }
+.s-lrow.is-voided .s-lrow-main, .s-lrow.is-voided .s-lrow-bal { text-decoration: line-through; color: var(--muted); }
+.s-lrow-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.s-lrow-date { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; margin-right: auto; }
+.s-lrow-main { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.s-lrow-main strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.s-lrow-ref { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.s-lrow-ref small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.s-lrow-bal { margin: 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.s-lrow-credit { margin: 0; color: #7a5b17; font-size: 13px; }
+html[data-theme=dark] .s-lrow-credit { color: #e6c26b; }
+.s-ledger-tablewrap { display: none; }
+.s-ledger-pager { margin-top: 4px; }
+@media (min-width: 768px) {
+  .s-ledger-filter { grid-template-columns: auto auto 1fr; align-items: end; }
+  .s-ledger-dates { grid-template-columns: repeat(2, 170px); }
+  .s-ledger-acts .btn { flex: 0 0 auto; }
+  .s-ledger-sum dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .s-ledger-cards { display: none; }
+  .s-ledger-tablewrap { display: block; overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .s-ledger-table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .s-ledger-table th, .s-ledger-table td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .s-ledger-table thead th { position: sticky; top: 0; background: var(--hover); color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; z-index: 1; }
+  .s-ledger-table .num { text-align: right; white-space: nowrap; }
+  .s-ledger-table small { color: var(--muted); margin-left: 4px; }
+  .s-ledger-table tr.is-voided td { text-decoration: line-through; color: var(--muted); }
+  .s-ledger-table tr.is-voided .p-pill { text-decoration: none; }
+  .s-ledger-table .s-ledger-open td { background: var(--hover); font-weight: 600; }
+  .s-ledger-table tfoot th, .s-ledger-table tfoot td { font-weight: 700; border-top: 2px solid var(--line); border-bottom: 0; background: var(--hover); }
+  .s-ledger-table .s-sph-parts summary { min-height: 28px; font-size: 12.5px; }
+}
+@media print {
+  .p-side, .p-bottom, .p-toasts, .s-ledger-filter, .s-ledger-pager, .s-head .p-back, .p-pager { display: none !important; }
+  .p-main { margin: 0 !important; padding: 0 !important; }
+  .s-ledger { max-width: none; padding: 0; }
+  .s-ledger-cards { display: none; }
+  .s-ledger-tablewrap { display: block !important; overflow: visible; border: 0; }
+  .s-ledger-table { width: 100%; font-size: 11px; }
+  .s-ledger-table thead th { position: static; }
+  .s-ledger-table .s-sph-parts:not([open]) ul { display: block; }
+  .s-ledger-table .s-sph-parts summary { display: none; }
+  .s-ledger-table .s-sph-parts li > a { min-height: 0; }
+  /* a closed <details> hides its content in ::details-content; on paper the purchases paid must show.
+     Kept as its own rule: a browser that does not know the pseudo-element drops only this one. */
+  .s-ledger-table .s-sph-parts::details-content { content-visibility: visible; display: block; }
+  .s-ledger-table .s-lrow-credit { display: block; margin: 0; font-size: 10px; color: #000; }
+  .s-ledger-plus, .s-ledger-minus, .s-ledger-cr { color: #000; }
+  @page { size: A4; margin: 12mm; }
+}

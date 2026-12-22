@@ -1,0 +1,32 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "Void supplier payment" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+{% comment %}plan-020: void a supplier payment as a whole (owner only). Lists every purchase that owes again.
+A payment is never edited or deleted; the voided one stays in the history, struck through, with its reason.{% endcomment %}
+<div class="p-confirm s-void">
+  <h1 class="p-h1">{% blocktranslate with a=payment.amount|money %}Void the payment of {{ a }}?{% endblocktranslate %}</h1>
+  {% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  <p class="s-paywho">{{ supplier.name }} · {{ payment.paid_on|date:"d/m/Y" }} · {{ payment.method_label }}{% if payment.reference %} · {{ payment.reference }}{% endif %}</p>
+  {% if payment.origin == "overpaid" %}
+  <p>{% blocktranslate with n=payment.source_number|default:"—" %}This money was cut off a payment on purchase {{ n }} when that purchase became overpaid, and kept as supplier credit. It was a refund-type correction. Voiding it removes the credit; the original payment stays voided.{% endblocktranslate %}</p>
+  {% endif %}
+  {% if payment.allocations %}
+  <p>{% translate "These purchases owe again:" %}</p>
+  <ul class="s-consq">
+  {% for a in payment.allocations %}<li><a href="{% url 'portal:purchase_detail' purchase_id=a.purchase_id %}">{{ a.number }}</a>: {{ a.amount|money }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if payment.credit_now > 0 %}<p>{% blocktranslate with c=payment.credit_now|money %}The unused credit of {{ c }} goes away.{% endblocktranslate %}</p>{% endif %}
+  {% if not payment.allocations and not payment.credit_now > 0 %}<p>{% translate "No purchase is affected." %}</p>{% endif %}
+  <form method="post" action="{{ action }}" class="p-form" novalidate>
+    {% csrf_token %}
+    {% include "portal/products/_field.html" with field=form.reason %}
+    <div class="p-actions">
+      <button type="submit" class="btn btn-danger">{% translate "Void payment" %}</button>
+      <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

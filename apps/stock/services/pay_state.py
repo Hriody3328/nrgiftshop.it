@@ -5,9 +5,8 @@ A leaf module: it imports models, rules, the purchase money selector and `_commo
 the caller's transaction, under the Purchase row lock (H4: the Purchase row is the first lock).
 """
 
-from dataclasses import dataclass
+from collections.abc import Iterable
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -19,21 +18,19 @@ from apps.core.money import quantize_money
 
 from .. import rules
 from ..errors import ValidationFailed
-from ..models import MAX_CREDIT, PayState, Purchase, PurchasePayment, SupplierPayMethod
+from ..models import (
+    MAX_CREDIT,
+    PayState,
+    Purchase,
+    PurchasePayment,
+    SupplierPayment,
+    SupplierPayMethod,
+)
 from ..selectors.purchases import with_money
 from ._common import SYSTEM, Actor, check_credit
 
 MAX_PAYMENTS = 50  # payment rows per purchase, voided ones included
 MAX_REFERENCE = 80
-
-
-@dataclass(frozen=True)
-class PaymentInput:
-    """The payment made with a new purchase. `amount=None` pays the whole amount to pay."""
-
-    method: str
-    amount: Decimal | None = None
-    reference: str = ""
 
 
 def check_method(method: str) -> str:
@@ -98,6 +95,52 @@ def refresh_pay_state(purchase: Purchase, *, touch: bool = False) -> str:
     return state
 
 
+def refresh_pay_states(purchase_ids: Iterable[int], *, touch: bool = True) -> dict[int, str]:
+    """`refresh_pay_state` for many purchases the caller holds locked: one `with_money` query, one
+    more only when an untracked purchase is among them, and one UPDATE per resulting state. Rows
+    whose state is unchanged are written only to move `updated_at` (`touch`, as plan-018: a form
+    left open gets a stale-edit error). Voided purchases are skipped (frozen). Returns
+    {purchase id: state} of the live ones."""
+    ids = sorted(set(purchase_ids))
+    if not ids:
+        return {}
+    rows = list(
+        with_money(Purchase.objects.filter(pk__in=ids, voided_at__isnull=True))
+        .order_by("pk")
+        .values("pk", "pay_state", "payable", "paid")  # type: ignore[misc]
+    )
+    untracked = [r["pk"] for r in rows if r["pay_state"] == PayState.UNTRACKED]
+    started = (
+        set(
+            PurchasePayment.objects.filter(purchase_id__in=untracked).values_list(
+                "purchase_id", flat=True
+            )
+        )
+        if untracked
+        else set()
+    )
+    now = timezone.now()
+    new_states: dict[int, str] = {}
+    by_state: dict[str, list[int]] = {}
+    unchanged: list[int] = []
+    for r in rows:
+        tracked = r["pay_state"] != PayState.UNTRACKED or r["pk"] in started
+        state = rules.pay_state(r["payable"], r["paid"], tracked=tracked)
+        new_states[r["pk"]] = state
+        if state != r["pay_state"]:
+            by_state.setdefault(state, []).append(r["pk"])
+        else:
+            unchanged.append(r["pk"])
+    for state, state_ids in by_state.items():
+        fields: dict[str, object] = {"pay_state": state}
+        if touch:
+            fields["updated_at"] = now
+        Purchase.objects.filter(pk__in=state_ids).update(**fields)
+    if touch and unchanged:
+        Purchase.objects.filter(pk__in=unchanged).update(updated_at=now)
+    return new_states
+
+
 def insert_payment(
     purchase: Purchase,
     *,
@@ -107,8 +150,11 @@ def insert_payment(
     method: str,
     amount: Decimal,
     reference: str,
+    supplier_payment: SupplierPayment | None = None,
 ) -> PurchasePayment | None:
-    """Savepoint insert: None when another request won the UNIQUE(entry_key) race."""
+    """Savepoint insert: None when another request won the UNIQUE(entry_key) race. With
+    `supplier_payment` the row is an allocation of that header (plan-020): date, type and
+    reference must equal the header's (a DB trigger checks)."""
     try:
         with transaction.atomic():
             return PurchasePayment.objects.create(
@@ -117,6 +163,7 @@ def insert_payment(
                 method=method,
                 amount=amount,
                 reference=reference,
+                supplier_payment=supplier_payment,
                 entry_key=entry_key,
                 created_by=None if who is SYSTEM else who,
             )
@@ -124,19 +171,3 @@ def insert_payment(
         if PurchasePayment.objects.filter(entry_key=entry_key).exists():
             return None
         raise
-
-
-def void_live_payments(
-    purchase: Purchase, *, who: Actor, now: datetime, reason: str
-) -> tuple[int, Decimal]:
-    """Void every live payment of a purchase that is being voided: (count, amount)."""
-    rows = list(
-        PurchasePayment.objects.select_for_update(of=("self",))
-        .filter(purchase_id=purchase.pk, voided_at__isnull=True)
-        .order_by("id")
-    )
-    if rows:
-        PurchasePayment.objects.filter(pk__in=[r.pk for r in rows]).update(
-            voided_at=now, voided_by=who, void_reason=reason
-        )
-    return len(rows), sum((r.amount for r in rows), Decimal("0.00"))

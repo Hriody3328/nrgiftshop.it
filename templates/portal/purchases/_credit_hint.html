@@ -1,0 +1,4 @@
+{% load i18n shop_format %}{% comment %}
+Owner only, new purchase form: what the chosen supplier's credit will do on save. Context: `credit` (a
+positive amount, or empty for none). Empty output when there is no credit (the box then takes no room).
+{% endcomment %}{% if credit %}<p class="s-credit-note">{% blocktranslate with amount=credit|money %}Supplier credit {{ amount }} will be used.{% endblocktranslate %}</p>{% endif %}

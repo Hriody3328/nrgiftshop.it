@@ -231,8 +231,18 @@ function nrSheetNoScroll(on) {
       // the supplier was added: the reply replaced the select, so focus the new one
       const select = document.getElementById("supplier-select");
       if (select) select.focus({ preventScroll: true });
+      refreshCredit();
     }
     quickPending = false;
+  });
+
+  /* ---- owner: the "supplier credit will be used" hint follows the chosen supplier (htmx fragment) ---- */
+  function refreshCredit() {
+    const box = document.getElementById("supplier-credit");
+    if (box && window.htmx) window.htmx.trigger(box, "supplier-changed");
+  }
+  document.addEventListener("change", (e) => {
+    if (e.target instanceof Element && e.target.id === "supplier-select" && current()) refreshCredit();
   });
 
   // a new purchase page (first load, or opened without a reload): show its totals

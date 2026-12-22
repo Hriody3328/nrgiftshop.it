@@ -24,12 +24,11 @@ from apps.stock.errors import (
 )
 from apps.stock.models import PayState, Purchase, PurchasePayment, SupplierPayMethod
 from apps.stock.selectors import purchases as sel
-from apps.stock.services.pay_state import PaymentInput
 from apps.stock.services.purchase_edit import LineEdit, update_purchase
 from apps.stock.services.purchase_payments import add_payment, void_payment
 from apps.stock.services.purchases import void_purchase
 
-from .purchase_helpers import edit_kwargs, post_lines, receive, set_created_at, today
+from .purchase_helpers import PaymentInput, edit_kwargs, post_lines, receive, set_created_at, today
 from .test_races_core import TIMEOUT, run_threads
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("shop_settings")]
@@ -91,7 +90,7 @@ def test_rules_due_and_overpaid_never_negative():
 # ---- receive_purchase with payments ------------------------------------------------------------
 
 
-def test_receive_pays_in_full(staff, variant):
+def test_receive_then_pay_in_full(staff, variant):
     p = receive(staff, (variant, 2, "5.00"), payment=PaymentInput("cash"))
     assert p.pay_state == PayState.PAID == _state(p)
     (pay,) = p.payments.all()
@@ -103,7 +102,7 @@ def test_receive_pays_in_full(staff, variant):
     )
 
 
-def test_receive_part_payment_is_partial(staff, variant):
+def test_receive_then_part_payment_is_partial(staff, variant):
     p = receive(staff, (variant, 2, "5.00"), payment=PaymentInput("card", D("3.00"), "ref  1"))
     assert _state(p) == "partial"
     assert p.payments.get().reference == "ref 1"
@@ -119,28 +118,6 @@ def test_receive_free_purchase_paid_in_full_is_paid_without_row(staff, variant):
     assert _state(p) == "paid" and not p.payments.exists()
 
 
-def test_receive_amount_above_total_refused_and_burns_no_number(staff, variant):
-    before = _next_seq()
-    with pytest.raises(ValidationFailed) as e:
-        receive(staff, (variant, 2, "5.00"), payment=PaymentInput("cash", D("10.01")))
-    assert "pay_amount" in e.value.errors
-    assert not Purchase.objects.exists()
-    assert _next_seq() == before
-
-
-def test_receive_zero_amount_refused(staff, variant):
-    with pytest.raises(ValidationFailed) as e:
-        receive(staff, (variant, 2, "5.00"), payment=PaymentInput("cash", D("0")))
-    assert "pay_amount" in e.value.errors
-    assert not Purchase.objects.exists()
-
-
-def test_receive_bad_method_refused(staff, variant):
-    with pytest.raises(ValidationFailed) as e:
-        receive(staff, (variant, 2, "5.00"), payment=PaymentInput("bitcoin"))
-    assert "method" in e.value.errors
-
-
 def test_receive_excl_vat_needs_bill_total(shop_settings, staff, variant):
     _excl_vat(shop_settings)
     before = _next_seq()
@@ -153,45 +130,22 @@ def test_receive_excl_vat_needs_bill_total(shop_settings, staff, variant):
     assert _state(p) == "paid"
 
 
-def test_receive_excl_vat_asks_for_the_bill_total_before_the_part_amount(
-    shop_settings, staff, variant
-):
-    """A part with IVA (12.20) is above the lines typed without IVA (10.00): the user is first
-    told to type the bill total, not that the part is too high."""
-    _excl_vat(shop_settings)
-    with pytest.raises(ValidationFailed) as e:
-        receive(
-            staff,
-            (variant, 2, "5.00"),
-            expected_rates_include_vat=False,
-            payment=PaymentInput("cash", D("12.20")),
-        )
-    assert set(e.value.errors) == {"bill_total"}
-
-
 def test_receive_bill_total_overrides_lines(staff, variant):
     p = receive(staff, (variant, 2, "5.00"), bill_total=D("8.00"), payment=PaymentInput("cash"))
     assert p.payments.get().amount == D("8.00")
     over = receive(staff, (variant, 2, "5.00"), bill_total=D("8.00"))
     with pytest.raises(ValidationFailed):  # a part above the bill total, though below the lines
-        receive(
-            staff, (variant, 2, "5.00"), bill_total=D("8.00"), payment=PaymentInput("cash", D("9"))
-        )
+        _pay(over, staff, "9")
     assert _state(over) == "unpaid"
 
 
-def test_receive_log_has_bill_total_and_payment(staff, variant):
-    receive(
-        staff,
-        (variant, 2, "5.00"),
-        bill_total=D("9.00"),
-        payment=PaymentInput("cash", D("4"), "SECRET"),
-    )
+def test_receive_log_has_bill_total_and_no_payment(staff, variant):
+    """plan-020: "Paid now" is gone, a new purchase carries no payment (credit only, see
+    test_supplier_credit.py); the log notes the credit used (none here)."""
+    receive(staff, (variant, 2, "5.00"), bill_total=D("9.00"))
     (row,) = ActivityLog.objects.filter(action="stock.purchase_created")
     assert row.data["bill_total"] == "9.00"
-    assert row.data["payment"]["method"] == "cash"
-    assert D(row.data["payment"]["amount"]) == D("4")
-    assert "SECRET" not in str(row.data)
+    assert "payment" not in row.data and row.data["credit"] == "0.00"
 
 
 def test_purchase_numbers_unique_and_increasing(staff, variant):

@@ -10,7 +10,7 @@ import pytest
 from django.utils import timezone
 
 from apps.stock.models import PayState, Purchase, PurchasePayment
-from apps.stock.services.pay_state import PaymentInput
+from apps.stock.tests.purchase_helpers import PaymentInput
 
 from .stock_fixtures import *  # noqa: F403
 from .stock_fixtures import COST, COST_B, age
@@ -70,61 +70,27 @@ def stamp(client, url: str) -> str:
 # ---- the new-purchase form ----------------------------------------------------------------------
 
 
-def test_new_form_has_a_payment_choice_with_nothing_preselected(owner_client):
+def test_new_form_has_no_paid_now_section(owner_client):
+    """plan-020: payments are made after saving; the card keeps only the bill total."""
     html = owner_client.get(NEW).content.decode()
-    for value in ("full", "part", "later"):
-        assert f'value="{value}"' in html
-    assert not re.search(r'name="pay_mode"[^>]*checked', html)
-    assert 'name="pay_method"' in html and 'name="pay_amount"' in html
-    assert 'name="bill_total"' in html and 'name="pay_ref"' in html
+    for name in ("pay_mode", "pay_method", "pay_amount", "pay_ref"):
+        assert f'name="{name}"' not in html
+    assert "Paid now" not in html and "Paid in full" not in html
+    assert 'name="bill_total"' in html
+    assert "Payments are recorded on the purchase page after saving." in html
 
 
-def test_a_post_without_a_payment_choice_is_422(owner_client, variant):
-    data = new_post([(variant, 1, COST)])
-    del data["pay_mode"]
-    response = owner_client.post(NEW, data)
-    assert response.status_code == 422
-    assert "Choose how much was paid." in response.content.decode()
-    assert not Purchase.objects.exists()
-
-
-@pytest.mark.parametrize("who", ["owner_client", "staff_client"])
-def test_paid_in_full_records_one_payment_of_the_total(request, who, variant):
-    client = request.getfixturevalue(who)
-    response = client.post(
-        NEW, new_post([(variant, 2, COST)], pay_mode="full", pay_method="bank_transfer")
-    )
-    assert response.status_code == 302
+def test_a_new_purchase_starts_unpaid_with_no_payment_row(owner_client, variant):
+    assert owner_client.post(NEW, new_post([(variant, 2, COST)])).status_code == 302
     purchase = Purchase.objects.get()
-    assert purchase.pay_state == PayState.PAID
-    (payment,) = PurchasePayment.objects.filter(purchase=purchase)
-    assert payment.amount == Decimal("34.62") and payment.method == "bank_transfer"
-    assert payment.paid_on == purchase.date
-    assert re.match(r"^ACQ-\d{4}-\d{6,}$", purchase.number)
+    assert purchase.pay_state == PayState.UNPAID
+    assert not PurchasePayment.objects.exists()
 
 
-def test_part_payment_leaves_a_due(owner_client, variant):
-    data = new_post([(variant, 2, COST)], pay_mode="part", pay_method="cash", pay_amount="10,00")
+def test_old_pay_fields_in_a_post_are_ignored(owner_client, variant):
+    data = new_post([(variant, 2, COST)], pay_mode="full", pay_method="cash", pay_amount="5")
     assert owner_client.post(NEW, data).status_code == 302
-    purchase = Purchase.objects.get()
-    assert purchase.pay_state == PayState.PARTIAL
-    assert PurchasePayment.objects.get().amount == Decimal("10.00")
-
-
-@pytest.mark.parametrize(
-    ("over", "field_error"),
-    [
-        ({"pay_mode": "part", "pay_method": "cash"}, "Enter the amount paid."),
-        ({"pay_mode": "full", "pay_method": ""}, "Choose a payment type."),
-        ({"pay_mode": "part", "pay_method": "cash", "pay_amount": "999.00"}, "more than"),
-        ({"pay_mode": "part", "pay_method": "cash", "pay_amount": "0"}, "above zero"),
-    ],
-)
-def test_payment_errors_are_422_and_save_nothing(owner_client, variant, over, field_error):
-    response = owner_client.post(NEW, new_post([(variant, 2, COST)], **over))
-    assert response.status_code == 422
-    assert field_error in response.content.decode()
-    assert not Purchase.objects.exists() and not PurchasePayment.objects.exists()
+    assert not PurchasePayment.objects.exists()
 
 
 def test_rates_without_iva_need_the_bill_total(owner_client, variant, shop_settings):
@@ -132,13 +98,13 @@ def test_rates_without_iva_need_the_bill_total(owner_client, variant, shop_setti
     shop_settings.save()
     html = owner_client.get(NEW).content.decode()
     assert "type the bill total with IVA" in html
-    data = new_post([(variant, 2, COST)], rates_include_vat="0", pay_mode="full", pay_method="card")
+    data = new_post([(variant, 2, COST)], rates_include_vat="0")
     response = owner_client.post(NEW, data)
     assert response.status_code == 422
     assert "Type the bill total" in response.content.decode()
     data["bill_total"] = "42.24"
     assert owner_client.post(NEW, data).status_code == 302
-    assert PurchasePayment.objects.get().amount == Decimal("42.24")
+    assert Purchase.objects.get().bill_total == Decimal("42.24")
 
 
 def test_edit_form_keeps_the_bill_total_and_no_payment_choice(

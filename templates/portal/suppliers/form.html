@@ -9,6 +9,16 @@
     <div class="p-edithead-title"><h1 class="p-h1">{% if is_new %}{% translate "New supplier" %}{% else %}{{ s.name }}{% endif %}</h1>{% if not is_new and not s.active %} <span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</div>
     <div class="p-edithead-acts"><button type="submit" class="btn btn-primary s-save" form="supplier-form">{% translate "Save" %}</button></div>
   </header>
+  {% if not is_new and is_owner %}
+  {% comment %}plan-020: what the supplier is owed and its credit; Pay supplier is the owner's alone (D3).{% endcomment %}
+  <section class="p-section s-card s-supbar" aria-label="{% translate 'Payments to this supplier' %}">
+    <p class="s-supbar-pills"><span class="p-pill{% if due %} bad{% else %} s-paid{% endif %}">{% translate "Due" %} {{ due|money }}</span>{% if credit > 0 %} <span class="p-pill warn">{% translate "Credit" %} {{ credit|money }}</span>{% endif %}</p>
+    <div class="s-supbar-acts">
+      <a class="btn btn-primary s-supbar-btn" href="{% url 'portal:supplier_pay' supplier_id=s.id %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Pay supplier" %}</span></a>
+      <a class="btn btn-line s-supbar-btn" href="{% url 'portal:supplier_ledger' supplier_id=s.id %}">{% include "portal/partials/icon.html" with name="receipt" %}<span>{% translate "Ledger" %}</span></a>
+    </div>
+  </section>
+  {% endif %}
   {% if stale %}<div class="p-alert" role="alert"><p>{% for line in error_lines %}{{ line }} {% endfor %}{% translate "Nothing was saved." %} <a href="{{ action }}">{% translate "Reload the latest version" %}</a></p></div>
   {% elif form.errors or error_lines %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for e in form.loaded_at.errors %}<p>{{ e }}</p>{% endfor %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
   <form id="supplier-form" class="p-form s-form" method="post" action="{{ action }}" novalidate>
@@ -46,13 +56,14 @@
     {% for r in s.recent %}
       <li class="s-lot{% if r.voided_at %} is-voided{% endif %}">
         <a class="s-lot-s" href="{% url 'portal:purchase_detail' purchase_id=r.id %}">{{ r.date|date:"d/m/Y" }}</a>
-        <span class="s-lot-q">{% blocktranslate with n=r.line_count q=r.units %}{{ n }} lines · {{ q }} pcs{% endblocktranslate %}</span>
+        <span class="s-lot-q">{% blocktranslate with q=r.units count n=r.line_count %}{{ n }} line · {{ q }} pcs{% plural %}{{ n }} lines · {{ q }} pcs{% endblocktranslate %}</span>
         {% if r.total is not None %}<span class="s-lot-c">{{ r.total|money }}</span>{% endif %}
         {% if r.voided_at %}<span class="p-pill off">{% translate "Voided" %}</span>{% endif %}
       </li>
     {% empty %}<li class="s-lot s-lot-empty">{% translate "No purchases yet." %}</li>{% endfor %}
     </ul>
   </section>
+  {% if is_owner %}{% include "portal/suppliers/_history.html" %}{% endif %}
   {% endif %}
 </div>
 {% endblock %}

@@ -20,6 +20,7 @@ from django.utils.translation import gettext_noop
 
 from ..errors import LockedError, Msg, NothingChangedError, StaleEditError, ValidationFailed
 from ..models import MovementKind, Purchase, PurchaseLine, StockLot
+from ..selectors.supplier_payments import has_live_payment
 from ._common import (
     Actor,
     check_credit,
@@ -29,6 +30,7 @@ from ._common import (
     log,
     require_actor,
 )
+from .credit import release_excess
 from .movements import record
 from .pay_state import refresh_pay_state
 from .purchases import (
@@ -47,6 +49,10 @@ from .purchases import (
 )
 
 _INCOMPLETE = gettext_noop("The form is incomplete. Reload the page and try again.")
+SUPPLIER_LOCKED = gettext_noop(
+    "The supplier cannot be changed while this purchase has payments. "
+    "Void its payments first, or add a new purchase."
+)
 
 
 class _Unchanged:
@@ -233,6 +239,10 @@ def _plan_header(
         )
     if supplier_id != purchase.supplier_id:
         check_supplier(supplier_id, keep=purchase.supplier_id)
+        # plan-020 (Review 3): a purchase with ANY live payment keeps its supplier, so credit
+        # and payments cannot land on the wrong one. Only "no supplier -> a supplier" is free.
+        if purchase.supplier_id is not None and has_live_payment(purchase.pk):
+            raise ValidationFailed(errors={"supplier": [SUPPLIER_LOCKED]})
         plan.header["supplier_id"] = (purchase.supplier_id, supplier_id)
     if date != purchase.date:
         check_date(date)
@@ -409,7 +419,15 @@ def update_purchase(
         purchase.save(
             update_fields=["supplier", "date", "invoice_ref", "note", "bill_total", "updated_at"]
         )
+        # plan-020: a payable that fell below what was paid returns the extra to supplier credit
+        # (allocations trimmed first, then single payments converted). Raising it places nothing.
+        released = release_excess(purchase, who=who)
         refresh_pay_state(purchase)  # plan-018: new lines, rates or bill total move the due
+        if released.total:
+            data["credit"] = {
+                "trimmed": str(released.trimmed),
+                "converted": str(released.converted),
+            }
         log(
             who,
             "stock.purchase_updated",

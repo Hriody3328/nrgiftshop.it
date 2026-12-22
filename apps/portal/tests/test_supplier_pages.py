@@ -348,4 +348,6 @@ def test_query_counts_do_not_grow(request, who, owner, supplier, variant, receiv
         receive(owner, (variant, 1, "1.00"), supplier_id=extra.pk)
         receive(owner, (variant, 1, "1.00"), supplier_id=supplier.pk)
     assert counts() == small
-    assert max(small) <= 12
+    # plan-020: the owner's supplier page also reads Due, Credit and the payments (3 more queries,
+    # constant); the number must stay constant, which `counts() == small` pins
+    assert max(small) <= 16

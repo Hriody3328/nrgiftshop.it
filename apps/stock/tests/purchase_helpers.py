@@ -1,6 +1,7 @@
 """Small builders shared by the purchase, edit, selector and race tests."""
 
 import uuid
+from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -9,17 +10,48 @@ from django.utils import timezone
 
 from apps.stock.models import Purchase, StockLot
 from apps.stock.services.purchase_edit import LineEdit
+from apps.stock.services.purchase_payments import add_payment
 from apps.stock.services.purchases import LineInput, receive_purchase
 
 
+@dataclass(frozen=True)
+class PaymentInput:
+    """Test shorthand. plan-020 removed "Paid now" from `receive_purchase`: `receive(payment=...)`
+    now receives the purchase and then pays it with `add_payment` (dated the purchase date).
+    `amount=None` pays the whole payable."""
+
+    method: str
+    amount: Decimal | None = None
+    reference: str = ""
+
+
 def receive(actor: Any, *items: tuple[Any, int, str], **kw: Any) -> Purchase:
-    """Receive a purchase of (variant, qty, unit_cost) items; returns the purchase."""
+    """Receive a purchase of (variant, qty, unit_cost) items; returns the purchase. `payment=`
+    (a `PaymentInput`) pays it afterwards, as the purchase page does."""
+    payment: PaymentInput | None = kw.pop("payment", None)
     kw.setdefault("entry_key", uuid.uuid4())
     kw.setdefault("supplier_id", None)
     kw.setdefault("date", timezone.localdate())
     lines = [LineInput(v.pk, qty, Decimal(cost)) for v, qty, cost in items]
     purchase, created = receive_purchase(actor=actor, lines=lines, **kw)
     assert created
+    if payment is not None:
+        bill = kw.get("bill_total")
+        payable = (
+            bill if bill is not None else sum((i.qty * i.unit_cost for i in lines), Decimal(0))
+        )
+        amount = payable if payment.amount is None else payment.amount
+        if amount > 0:
+            add_payment(
+                purchase.pk,
+                actor=actor,
+                entry_key=uuid.uuid4(),
+                paid_on=purchase.date,
+                method=payment.method,
+                amount=amount,
+                reference=payment.reference,
+            )
+            purchase.refresh_from_db()
     return purchase
 
 

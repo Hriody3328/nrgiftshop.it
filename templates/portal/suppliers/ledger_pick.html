@@ -1,0 +1,33 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Supplier ledger" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+<div class="s-page s-listpage">
+  <div class="p-head"><h1 class="p-h1">{% translate "Supplier ledger" %} <span class="p-count">{{ page.paginator.count }}</span></h1></div>
+  <p class="p-text">{% translate "Choose a supplier to see what was bought, what was paid and the balance." %}</p>
+  <form class="s-toolbar" method="get" action="{{ pick_url }}" role="search">
+    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="{% translate 'Name or phone' %}" aria-label="{% translate 'Search suppliers' %}" enterkeyhint="search" autocomplete="off"></label>
+    <button class="btn btn-line s-search-btn" type="submit">{% translate "Search" %}</button>
+  </form>
+  {% if rows %}
+  <ul class="s-rows">
+    {% for s in rows %}
+    <li class="s-row s-srow{% if not s.active %} is-off{% endif %}">
+      <a class="s-link s-plink" href="{{ s.ledger_url }}">
+        <span class="s-text">
+          <strong class="s-name">{{ s.name }}</strong>
+          <span class="s-label">{% blocktranslate count n=s.purchase_count %}{{ n }} purchase{% plural %}{{ n }} purchases{% endblocktranslate %}{% if s.last_purchase %} · {% blocktranslate with d=s.last_purchase|date:"d/m/Y" %}last {{ d }}{% endblocktranslate %}{% endif %}</span>
+          {% if s.phone %}<small class="s-sku">{{ s.phone }}</small>{% endif %}
+        </span>
+        <span class="s-avail">{% if not s.active %}<span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% include "portal/stock/_pager.html" %}
+  {% else %}
+  <div class="p-empty"><h2 class="p-h2">{% translate "No suppliers found" %}</h2></div>
+  {% endif %}
+</div>
+{% endblock %}

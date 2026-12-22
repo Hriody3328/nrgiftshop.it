@@ -113,7 +113,7 @@ def test_audit_row_content_has_no_note_or_pii(staff, variant, supplier):
         "date": p.date.isoformat(),
         "rates_include_vat": True,
         "bill_total": None,
-        "payment": None,
+        "credit": "0.00",
         "lines": [{"variant_id": variant.pk, "sku": variant.sku, "qty": 2, "unit_cost": "4.50"}],
     }
     assert "private" not in str(row.data)
@@ -305,7 +305,14 @@ def test_void_unused_gives_the_stock_back(owner, variant, variant2):
     fixes = StockMovement.objects.filter(kind=MovementKind.PURCHASE_FIX)
     assert sorted(m.on_hand_delta for m in fixes) == [-3, -2]
     (row,) = ActivityLog.objects.filter(action="stock.purchase_voided")
-    assert row.data == {"lines": 2, "qty": 5, "payments": 0, "paid": "0.00"}
+    assert row.data == {
+        "lines": 2,
+        "qty": 5,
+        "payments": 0,
+        "paid": "0.00",
+        "credit_returned": "0.00",
+        "credit_made": "0.00",
+    }
     assert "wrong" not in str(row.data)
 
 

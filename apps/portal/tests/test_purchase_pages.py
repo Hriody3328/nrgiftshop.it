@@ -50,7 +50,6 @@ def new_post(rows, **over) -> dict:
         "variant[]": [str(v.pk) for v, _q, _c in rows],
         "qty[]": [str(q) for _v, q, _c in rows],
         "unit_cost[]": [str(c) for _v, _q, c in rows],
-        "pay_mode": "later",  # plan-018: the payment choice has no default
     }
     data.update(over)
     return data

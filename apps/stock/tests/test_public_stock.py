@@ -70,7 +70,9 @@ def test_seed_refuses_without_debug(settings, make_product):
 
 
 def test_seed_works_when_rates_are_typed_without_iva(settings, make_product, shop_settings):
-    """plan-018: rates without IVA need a bill total; the demo purchase carries one, paid."""
+    """plan-018: rates without IVA need a bill total; the demo purchase carries one.
+
+    It stays unpaid: plan-020 removed "Paid now"."""
     settings.DEBUG = False
     shop_settings.purchase_rates_include_vat = False
     shop_settings.save()
@@ -79,7 +81,7 @@ def test_seed_works_when_rates_are_typed_without_iva(settings, make_product, sho
     purchase = Purchase.objects.get()
     assert not purchase.rates_include_vat
     assert purchase.bill_total == Decimal("15.00")  # 3 x 5.00
-    assert purchase.pay_state == PayState.PAID
+    assert purchase.pay_state == PayState.UNPAID
 
 
 def test_seed_only_demo_active_and_idempotent(settings, make_product, variant):

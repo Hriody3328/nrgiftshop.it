@@ -1,5 +1,6 @@
 """Pure stock rules: no queries, no writes. Selectors and services call them."""
 
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
@@ -106,3 +107,19 @@ def due(payable_amount: Decimal, paid: Decimal) -> Decimal:
 def overpaid(payable_amount: Decimal, paid: Decimal) -> Decimal:
     """What was paid above the amount to pay (an edit lowered the total), never below zero."""
     return max(paid - payable_amount, _ZERO)
+
+
+# ---- supplier payments over several purchases (plan-020) -----------------------------------------
+
+
+def spread_oldest_first(amount: Decimal, dues: Sequence[Decimal]) -> list[Decimal]:
+    """Share `amount` over purchases listed oldest first: each gets min(its due, what is left)
+    until the amount is used up; the rest get 0. A due at or below zero gets 0. What does not fit
+    in any due stays unplaced (it becomes supplier credit). The portal JS applies the same rule."""
+    left = max(amount, _ZERO)
+    parts: list[Decimal] = []
+    for owed in dues:
+        part = min(max(owed, _ZERO), left)
+        parts.append(part)
+        left -= part
+    return parts

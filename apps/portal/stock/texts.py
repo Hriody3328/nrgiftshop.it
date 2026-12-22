@@ -80,6 +80,18 @@ STATIC = (
     gettext_noop("Enter a valid amount."),
     gettext_noop("Write decimals with a point, like 1240.00."),
     gettext_noop("This amount is too large."),
+    # plan-020: supplier payments over several purchases
+    gettext_noop("The amounts changed since you opened this."),
+    gettext_noop("Too many purchases in one payment."),
+    gettext_noop("A purchase is listed twice."),
+    gettext_noop("The amount is less than what is placed on purchases."),
+    gettext_noop("Choose purchases of this supplier."),
+    gettext_noop("This is part of a supplier payment: void that payment."),
+    gettext_noop("This purchase has too many payments to lower its total."),
+    gettext_noop(
+        "The supplier cannot be changed while this purchase has payments. "
+        "Void its payments first, or add a new purchase."
+    ),
 )
 
 

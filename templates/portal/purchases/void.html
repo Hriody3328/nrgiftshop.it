@@ -10,7 +10,14 @@
   <ul class="s-consq">
   {% for ln in lines %}<li>{{ ln.name }}{% if ln.label %} ({{ ln.label }}){% endif %}: {% blocktranslate with q=ln.qty %}{{ q }} pcs{% endblocktranslate %}</li>{% endfor %}
   </ul>
-  {% if payments %}<p>{% translate "Its payments are voided too:" %}</p>
+  {% if p.supplier_id %}
+  {% comment %}plan-020: the money paid on a purchase with a supplier is kept as that supplier's credit.
+  Staff get a neutral line: never the supplier's credit (D3).{% endcomment %}
+  {% if is_owner and payments %}<p>{% translate "The money already paid on it is kept as supplier credit:" %}</p>
+  <ul class="s-consq">
+  {% for py in payments %}<li>{{ py.amount|money }} · {{ py.paid_on|date:"d/m/Y" }}</li>{% endfor %}
+  </ul>{% elif payments %}<p>{% translate "Its payments are kept on the supplier's account." %}</p>{% endif %}
+  {% elif payments %}<p>{% translate "Its payments are voided too:" %}</p>
   <ul class="s-consq">
   {% for py in payments %}<li>{{ py.amount|money }} · {{ py.paid_on|date:"d/m/Y" }}</li>{% endfor %}
   </ul>{% endif %}

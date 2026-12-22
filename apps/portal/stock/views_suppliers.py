@@ -14,6 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import require_role
+from apps.portal.orders.views import protect
 from apps.stock.errors import (
     NothingChangedError,
     PermissionDeniedError,
@@ -22,6 +23,7 @@ from apps.stock.errors import (
 )
 from apps.stock.models import Supplier
 from apps.stock.selectors import purchases as purchase_selectors
+from apps.stock.selectors import supplier_payments as money_selectors
 from apps.stock.selectors import suppliers as selectors
 from apps.stock.services import suppliers as services
 
@@ -130,7 +132,16 @@ def supplier_edit(request: HttpRequest, supplier_id: int) -> HttpResponse:
     template = "portal/suppliers/form.html"
 
     def page_ctx(form: SupplierForm, detail: Any, **extra: Any) -> dict[str, Any]:
+        # plan-020: what is owed to the supplier, its credit and its payments are the owner's (D3)
+        money: dict[str, Any] = {}
+        if owner:
+            money = {
+                "due": money_selectors.supplier_due_with_cost(supplier_id),
+                "credit": money_selectors.supplier_credit_with_cost(supplier_id),
+                "history": money_selectors.supplier_history_with_cost(supplier_id),
+            }
         return {
+            **money,
             "form": form,
             "is_new": False,
             "s": detail,
@@ -158,10 +169,10 @@ def supplier_edit(request: HttpRequest, supplier_id: int) -> HttpResponse:
                 "loaded_at": detail.updated_at.isoformat(),
             },
         )
-        return render(request, template, page_ctx(form, detail))
+        return protect(render(request, template, page_ctx(form, detail)))
     form = SupplierForm(request.POST, edit=True)
     if not form.is_valid():
-        return render(request, template, page_ctx(form, detail), status=422)
+        return protect(render(request, template, page_ctx(form, detail), status=422))
     try:
         services.update_supplier(
             supplier_id,
@@ -178,10 +189,11 @@ def supplier_edit(request: HttpRequest, supplier_id: int) -> HttpResponse:
         return redirect("portal:supplier_list")
     except ValidationFailed as exc:
         lines = _service_errors(form, exc)
-        return render(request, template, page_ctx(form, detail, error_lines=lines), status=422)
+        ctx = page_ctx(form, detail, error_lines=lines)
+        return protect(render(request, template, ctx, status=422))
     except StockError as exc:  # stale form: the typed values stay
         ctx = page_ctx(form, detail, error_lines=_banner(exc), stale=True)
-        return render(request, template, ctx, status=409)
+        return protect(render(request, template, ctx, status=409))
     messages.success(request, _("Saved."))
     return redirect("portal:supplier_list")
 

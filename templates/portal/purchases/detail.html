@@ -35,7 +35,7 @@ history (folded) come last. Money only for viewers who may see it (D3).{% endcom
     <section class="p-section s-card s-products" aria-labelledby="s-prod-h">
       <div class="s-card-head">
         <h2 class="p-h2" id="s-prod-h">{% translate "Products" %}</h2>
-        <span class="s-chip">{% blocktranslate with n=lines|length q=pcs %}{{ n }} lines · {{ q }} pcs{% endblocktranslate %}</span>
+        <span class="s-chip">{% blocktranslate with q=pcs count n=lines|length %}{{ n }} line · {{ q }} pcs{% plural %}{{ n }} lines · {{ q }} pcs{% endblocktranslate %}</span>
       </div>
       <div class="s-dbox{% if show_money %} has-money{% endif %}">
         <div class="s-dhead" aria-hidden="true"><span>{% translate "Product" %}</span><span>{% translate "Qty" %}</span>{% if show_money %}<span>{% translate "Rate €" %}</span><span>{% translate "Total" %}</span>{% endif %}</div>
@@ -80,13 +80,14 @@ history (folded) come last. Money only for viewers who may see it (D3).{% endcom
         <li class="s-payitem{% if py.voided_at %} is-voided{% endif %}">
           <span class="s-payitem-main"><strong class="s-money">{{ py.amount|money }}</strong> <span class="s-paymethod">{{ py.method_label }}</span>{% if py.reference %} <span class="s-pno">{{ py.reference }}</span>{% endif %}</span>
           <small class="s-payitem-meta">{{ py.paid_on|date:"d/m/Y" }} · {{ py.author|default:_("System") }}{% if py.voided_at %} · {% translate "Voided" %}: {{ py.void_reason }}{% endif %}</small>
-          {% if can_change and not py.voided_at %}<a class="s-payvoid" href="{% url 'portal:payment_void' purchase_id=p.id payment_id=py.id %}">{% translate "Void payment" %}</a>{% endif %}
+          {% if py.is_alloc %}<small class="s-payitem-part">{% if py.alloc %}<a href="{% url 'portal:supplier_edit' supplier_id=py.alloc.supplier_id %}#payments">{% blocktranslate count n=py.alloc.purchase_count with d=py.alloc.paid_on|date:"d/m/Y" t=py.alloc.total|money %}Part of supplier payment of {{ d }} ({{ t }}, {{ n }} purchase){% plural %}Part of supplier payment of {{ d }} ({{ t }}, {{ n }} purchases){% endblocktranslate %}</a>{% else %}{% translate "Part of a supplier payment" %}{% endif %}</small>
+          {% elif can_change and not py.voided_at %}<a class="s-payvoid" href="{% url 'portal:payment_void' purchase_id=p.id payment_id=py.id %}">{% translate "Void payment" %}</a>{% endif %}
         </li>
       {% empty %}
         <li class="s-payitem is-empty">{% translate "No payments yet." %}</li>
       {% endfor %}
       </ul>
-      {% if can_pay %}<a class="btn btn-primary s-paybtn" href="{% url 'portal:purchase_pay' purchase_id=p.id %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Add payment" %}</span></a>{% endif %}
+      {% if can_pay %}<a class="btn btn-primary s-paybtn" href="{{ pay_url }}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Add payment" %}</span></a>{% endif %}
     </section>
     {% endif %}
   </div>

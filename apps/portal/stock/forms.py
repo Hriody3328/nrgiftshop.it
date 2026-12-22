@@ -14,7 +14,6 @@ from django.utils.translation import gettext_lazy
 
 from apps.portal.catalogue.forms.products import MoneyField
 from apps.stock.models import MAX_QTY, SupplierPayMethod
-from apps.stock.services.pay_state import PaymentInput
 
 from . import texts
 
@@ -52,18 +51,9 @@ class StampedForm(forms.Form):
         return value
 
 
-# plan-018: how much was paid with a new purchase. No choice is preselected: a careless save
-# must not record cash that was never paid.
-PAY_MODES = [
-    ("full", gettext_lazy("Paid in full")),
-    ("part", gettext_lazy("Part")),
-    ("later", gettext_lazy("Not paid yet")),
-]
-
-
 class PurchaseHeaderForm(StampedForm):
-    """Supplier, date, invoice, note, the bill total, the payment made with a new purchase, and
-    the hidden keys of the purchase form."""
+    """Supplier, date, invoice, note, the bill total and the hidden keys of the purchase form.
+    Payments are made after the purchase is saved (plan-020 removed "Paid now")."""
 
     entry_key = forms.UUIDField(widget=forms.HiddenInput, required=False)
     rates_include_vat = forms.ChoiceField(
@@ -96,58 +86,16 @@ class PurchaseHeaderForm(StampedForm):
         required=False,
         help_text=gettext_lazy("Only when the bill differs from the products (IVA, shipping)."),
     )
-    pay_mode = forms.ChoiceField(
-        label=gettext_lazy("Paid now"),
-        choices=PAY_MODES,
-        widget=forms.RadioSelect,
-        error_messages={"required": gettext_lazy("Choose how much was paid.")},
-    )
-    pay_method = forms.ChoiceField(
-        label=gettext_lazy("Payment type"),
-        choices=[("", "—"), *SupplierPayMethod.choices],
-        required=False,
-    )
-    pay_amount = MoneyField(label=gettext_lazy("Amount paid"), required=False)
-    pay_ref = forms.CharField(
-        label=gettext_lazy("Payment reference"),
-        max_length=80,
-        required=False,
-        help_text=gettext_lazy("Bank transfer or card reference, if any."),
-        widget=forms.TextInput(attrs={"autocomplete": "off"}),
-    )
 
     def __init__(self, *args: Any, edit: bool = False, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.edit = edit
         if edit:
             self.fields["loaded_at"].required = True
-            for name in ("pay_mode", "pay_method", "pay_amount", "pay_ref"):
-                del self.fields[name]  # later payments are made on the purchase page
         else:
             self.fields["entry_key"].required = True
             self.fields["rates_include_vat"].required = True
             del self.fields["loaded_at"]
-
-    def clean(self) -> dict[str, Any]:
-        data = super().clean() or {}
-        mode = data.get("pay_mode")
-        if mode in ("full", "part") and not data.get("pay_method"):
-            self.add_error("pay_method", _("Choose a payment type."))
-        if mode == "part" and data.get("pay_amount") is None:
-            self.add_error("pay_amount", _("Enter the amount paid."))
-        return data
-
-    def clean_pay_ref(self) -> str:
-        return " ".join(self.cleaned_data.get("pay_ref", "").split())
-
-    def payment_input(self) -> PaymentInput | None:
-        """What the service records with the purchase (None = not paid yet)."""
-        data = self.cleaned_data
-        mode = data.get("pay_mode")
-        if mode not in ("full", "part"):
-            return None
-        amount = data.get("pay_amount") if mode == "part" else None
-        return PaymentInput(data["pay_method"], amount, data.get("pay_ref", ""))
 
     def clean_supplier(self) -> int | None:
         raw = (self.cleaned_data.get("supplier") or "").strip()
@@ -186,6 +134,98 @@ class PaymentForm(forms.Form):
 
     def clean_reference(self) -> str:
         return " ".join(self.cleaned_data.get("reference", "").split())
+
+
+class SupplierPayForm(forms.Form):
+    """plan-020: one payment to a supplier. The purchase rows are posted beside it (see
+    `read_pay_rows`); `from_purchase` is the purchase page the owner came from (go back there)."""
+
+    entry_key = forms.UUIDField(widget=forms.HiddenInput)
+    amount = MoneyField(label=gettext_lazy("Amount"))
+    pay_method = forms.ChoiceField(
+        label=gettext_lazy("Payment type"),
+        choices=SupplierPayMethod.choices,
+        widget=forms.RadioSelect,
+    )
+    paid_on = forms.DateField(
+        label=gettext_lazy("Paid on"),
+        input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(attrs={"type": "date", "autocomplete": "off"}, format="%Y-%m-%d"),
+    )
+    reference = forms.CharField(
+        label=gettext_lazy("Reference"),
+        max_length=80,
+        required=False,
+        help_text=gettext_lazy("Bank transfer or card reference, if any."),
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+    from_purchase = forms.IntegerField(required=False, min_value=1, widget=forms.HiddenInput)
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        # the page script (supplier-pay.js) finds the amount by this marker
+        self.fields["amount"].widget.attrs.update({"data-spay-amount": "", "enterkeyhint": "done"})
+
+    def clean_reference(self) -> str:
+        return " ".join(self.cleaned_data.get("reference", "").split())
+
+
+MAX_POSTED_PAY_ROWS = 200  # the Pay supplier screen lists at most this many purchases
+_PURCHASE_ID = re.compile(r"^[0-9]{1,12}$")
+_DUE_SEEN = re.compile(r"^[0-9]{1,12}\.[0-9]{2}$")
+
+
+@dataclass
+class PayRow:
+    """One purchase row of the Pay supplier form: what was posted for it."""
+
+    purchase_id: int
+    due_seen: Decimal
+    ticked: bool
+    text: str  # the typed amount, as posted
+    amount: Decimal | None = None  # parsed (ticked rows only)
+    error: str = ""
+
+
+def read_pay_rows(post: QueryDict) -> list[PayRow] | None:
+    """The rows of the Pay supplier form. Every listed purchase posts `purchase[]`, `amount[]` and
+    `due_seen[]` (three lists of the same length, in the same order); the checkbox `tick[]`
+    carries the ids of the ticked ones. A purchase that is not ticked is never paid, whatever its
+    amount says. None when the lists are malformed (the caller answers 422 "incomplete"); a ticked
+    row with a missing or bad amount, or an unticked one with a typed amount, gets `error` instead
+    (the page shows it on that row)."""
+    ids, texts_, seen = (
+        post.getlist("purchase[]"),
+        post.getlist("amount[]"),
+        post.getlist("due_seen[]"),
+    )
+    if not (len(ids) == len(texts_) == len(seen)) or len(ids) > MAX_POSTED_PAY_ROWS:
+        return None
+    if not all(_PURCHASE_ID.match(i) for i in ids) or not all(_DUE_SEEN.match(d) for d in seen):
+        return None
+    ticks = post.getlist("tick[]")
+    if not all(_PURCHASE_ID.match(t) for t in ticks):
+        return None
+    ticked = {int(t) for t in ticks}
+    numbers = [int(i) for i in ids]
+    if len(set(numbers)) != len(numbers) or not ticked <= set(numbers):
+        return None
+    parser = MoneyField(required=False)
+    rows: list[PayRow] = []
+    for number, text, due in zip(numbers, texts_, seen, strict=True):
+        row = PayRow(number, Decimal(due), number in ticked, text.strip())
+        if row.ticked:
+            try:
+                row.amount = parser.clean(row.text)
+            except forms.ValidationError as exc:
+                row.error = str(exc.messages[0])
+            else:
+                if row.amount is None or row.amount <= 0:
+                    row.error = _("Enter an amount above zero.")
+        elif row.text:  # without JS an unticked row could silently turn into credit: refuse it
+            row.error = _("Tick the purchase or clear its amount.")
+        rows.append(row)
+    return rows
 
 
 class PaymentVoidForm(forms.Form):

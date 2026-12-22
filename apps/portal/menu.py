@@ -151,6 +151,13 @@ GROUPS: tuple[MenuGroup, ...] = (
             MenuItem("reports-cash", _("Cash collection"), plan="plan-014"),
             MenuItem("reports-stock", _("Stock report"), plan="plan-014"),
             MenuItem("reports-purchases", _("Purchases report"), plan="plan-014"),
+            MenuItem(
+                "reports-supplier-ledger",
+                _("Supplier ledger"),
+                OWNER_ONLY,
+                path="/portal/reports/supplier-ledger/",
+                icon="receipt",
+            ),
             MenuItem("reports-profit", _("Profit"), OWNER_ONLY, plan="plan-014"),
             MenuItem("reports-rate-change", _("Rate change"), OWNER_ONLY, plan="plan-014"),
         ),

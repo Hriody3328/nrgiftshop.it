@@ -6,7 +6,7 @@
 {% comment %}New / edit purchase. Made to need little scrolling (owner 2026-12-20): the header with Save (and
 the owner's running total) stays at the top while scrolling; supplier, date and invoice no. share one card
 (one row from 768 px); each product is one row in a wide box (two rows on a phone) under one column header;
-from 1024 px the payment card sits beside the products and stays in view. Laid out like the purchase
+from 1024 px the bill card sits beside the products and stays in view. Laid out like the purchase
 page (detail.html), so viewing and editing look the same. The owner also sees and sets each product's
 selling price ("Sale"), saved to the product after the purchase.{% endcomment %}
 <div class="s-page s-purchase">
@@ -51,37 +51,18 @@ selling price ("Sale"), saved to the product after the purchase.{% endcomment %}
         {% if is_owner %}<p class="s-total">{% translate "Total" %} <strong data-grand-total>€0.00</strong></p>{% endif %}
       </div>
     </section>
-    {% comment %}plan-018: what was paid with the purchase. No choice is preselected (a careless save must
-    not record cash that was never paid); the type and the amount show only for the choices that use
-    them (CSS :has). Rates typed without IVA need the bill total, so its box opens by itself.{% endcomment %}
+    {% comment %}The bill card (plan-020 removed "Paid now": payments are made after saving, on the purchase
+    page). It holds the bill total (rates typed without IVA need it, so the field stays open), for the owner
+    the supplier credit that will be used (a small htmx fragment, refreshed when the supplier changes: see
+    stock.js), and a line saying where payments go.{% endcomment %}
     <section class="p-section s-card s-pay" aria-labelledby="s-pay-h">
-      <h2 class="p-h2" id="s-pay-h">{% translate "Payment" %}</h2>
-      {% if not edit %}
-      <fieldset class="s-seg{% if form.pay_mode.errors %} has-error{% endif %}">
-        <legend class="s-seg-legend">{{ form.pay_mode.label }}</legend>
-        <div class="s-seg-opts">{% for radio in form.pay_mode %}<label class="s-seg-opt" for="{{ radio.id_for_label }}">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
-        {% for e in form.pay_mode.errors %}<p class="err">{{ e }}</p>{% endfor %}
-      </fieldset>
-      <div class="s-pay-row">
-        <div class="s-pay-method">{% include "portal/products/_field.html" with field=form.pay_method %}</div>
-        <div class="s-pay-amount">{% include "portal/products/_field.html" with field=form.pay_amount %}</div>
-      </div>
-      {% else %}
-      <p class="help">{% translate "Later payments are recorded on the purchase page." %}</p>
-      {% endif %}
-      {% if edit %}
+      <h2 class="p-h2" id="s-pay-h">{% translate "Bill total" %}</h2>
       <div class="s-pay-bill">
         {% include "portal/products/_field.html" with field=form.bill_total %}
         {% if not include_vat %}<p class="help s-pay-vat">{% translate "Rates are typed without IVA: type the bill total with IVA, or the due misses it." %}</p>{% endif %}
       </div>
-      {% else %}
-      <details class="p-more"{% if not include_vat or form.bill_total.value or form.bill_total.errors or form.pay_ref.value or form.pay_ref.errors %} open{% endif %}>
-        <summary>{% translate "Reference & bill total" %}</summary>
-        <div class="s-pay-ref">{% include "portal/products/_field.html" with field=form.pay_ref %}</div>
-        {% include "portal/products/_field.html" with field=form.bill_total %}
-        {% if not include_vat %}<p class="help s-pay-vat">{% translate "Rates are typed without IVA: type the bill total with IVA, or the due misses it." %}</p>{% endif %}
-      </details>
-      {% endif %}
+      {% if is_owner and not edit %}<div id="supplier-credit" class="s-credit" aria-live="polite" hx-get="{% url 'portal:purchase_credit_hint' %}" hx-trigger="supplier-changed" hx-include="#supplier-select" hx-swap="innerHTML">{% include "portal/purchases/_credit_hint.html" %}</div>{% endif %}
+      <p class="help s-pay-later">{% if edit %}{% translate "Later payments are recorded on the purchase page." %}{% else %}{% translate "Payments are recorded on the purchase page after saving." %}{% endif %}</p>
     </section>
   </form>
 </div>

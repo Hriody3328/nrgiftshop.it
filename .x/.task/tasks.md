@@ -4,6 +4,12 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [x] plan-020 built: SupplierPayment + credit + overpaid conversion + ledger (stock 0008-0010), Pay supplier / ledger / CSV / picker pages, "Paid now" removed; reviews + 2 fix rounds; unit 6631 passed (1 known .env.example fail); e2e pay 41 + stock (2026-12-22)
+- [x] Commit plan-020 (2026-12-22, local only)
+- [ ] Push plan-020 when the owner says so
+- [ ] Deploy to the VPS when the owner says yes: back up the DB, migrate stock 0006-0010, `convert_overpaid --dry-run`, then for real
+- [ ] Owner: staff credit probe decision (.x/.ai-suggest-me/2026-12-22-plan020-staff-credit-probe.md)
+- [ ] plan-021 Purchase returns: build after plan-020 (approved 2026-12-21)
 - [x] Portal SPA navigation (D0011): boost + nav.js + middleware, review fixes, e2e page_change, full unit + e2e + Lighthouse (2026-12-20)
 - [x] Menu groups not opening after a boosted change (owner report): stale cached sidebar.js; static JS/CSS URLs now carry ?v=<digest> (config.storage.VersionedStaticFilesStorage), DEBUG asset_version follows mtimes (2026-12-20)
 - [x] Purchases list redesigned like the stock list: filter cards All/Mine/This month/Voided + owner month-spend card, table with header, date badge, phone cards (2026-12-20)

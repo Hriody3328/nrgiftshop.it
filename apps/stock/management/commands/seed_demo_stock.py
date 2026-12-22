@@ -13,7 +13,6 @@ from django.utils import timezone
 from apps.catalogue.models import Variant
 from apps.stock.models import StockLot
 from apps.stock.services._common import SYSTEM
-from apps.stock.services.pay_state import PaymentInput
 from apps.stock.services.purchases import LineInput, receive_purchase
 from apps.stock.services.suppliers import quick_supplier
 
@@ -61,6 +60,5 @@ class Command(BaseCommand):
                 note="Demo stock",
                 lines=[LineInput(pk, qty, DEMO_UNIT_COST) for pk in chunk],
                 bill_total=bill,
-                payment=PaymentInput("cash"),  # demo stock is paid in full (plan-018)
             )
         self.stdout.write(f"received {qty} units for {len(todo)} demo variants")

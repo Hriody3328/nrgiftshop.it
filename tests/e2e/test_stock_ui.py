@@ -117,15 +117,17 @@ def seed_purchase(
     supplier_id: int | None = None,
     paid: str | None = None,
 ) -> int:
-    """A purchase booked by the owner; `paid` records a cash part payment with it (plan-018)."""
-    payment = f'PaymentInput("cash", Decimal("{paid}"))' if paid else "None"
+    """A purchase booked by the owner; `paid` then records a cash part payment on it (plan-018)."""
     return _orm(f"""
-        from apps.stock.services.pay_state import PaymentInput
+        from apps.stock.services import purchase_payments
         p, _ = purchases.receive_purchase(
             actor=owner, entry_key=uuid4(), supplier_id={supplier_id}, date=timezone.localdate(),
             invoice_ref="E2E-{uuid.uuid4().hex[:6]}",
-            lines=[purchases.LineInput({variant_id}, {qty}, Decimal("{cost}"))],
-            payment={payment})
+            lines=[purchases.LineInput({variant_id}, {qty}, Decimal("{cost}"))])
+        if {paid!r}:
+            purchase_payments.add_payment(
+                p.pk, actor=owner, entry_key=uuid4(), paid_on=timezone.localdate(),
+                method="cash", amount=Decimal({paid!r} or "0"))
         print(json.dumps(p.pk))
     """)
 
@@ -269,16 +271,6 @@ def _pick(page: Page, search: str, name: str, label: str | None = None) -> None:
     else:
         _tap_el(page, item.first.locator("button.s-vchip", has_text=label).first)
     expect(sheet).to_be_hidden()
-
-
-def _pay(page: Page, mode: str = "later", method: str = "cash", amount: str = "") -> None:
-    """The payment choice of the new-purchase form (plan-018: nothing is preselected)."""
-    _tap_el(page, page.locator(f"label.s-seg-opt:has(input[value='{mode}'])").first)
-    expect(page.locator(f"input[name='pay_mode'][value='{mode}']")).to_be_checked()
-    if mode != "later":
-        page.select_option("#id_pay_method", method)
-    if amount:
-        page.fill("#id_pay_amount", amount)
 
 
 def _tap_el(page: Page, loc: Any) -> None:
@@ -525,8 +517,11 @@ def test_e2_purchase_on_a_phone_books_stock_and_total(
     expect(line).to_have_count(2)
 
     expect(page.locator("[data-grand-total]")).to_contain_text(re.compile(MONEY_55))
-    expect(page.locator("#id_pay_amount")).to_be_hidden()  # shown only for a part payment
-    _pay(page, "part", "cash", "20,00")
+    # plan-020: no "Paid now" on the form; a purchase is saved unpaid, payments come after saving
+    assert page.locator("input[name='pay_mode']").count() == 0
+    page.select_option(
+        "#supplier-select", ""
+    )  # no supplier: the plain purchase pay page (plan-018)
     _tap(page, "button.s-save")
     page.wait_for_url(re.compile(r"/portal/purchases/\d+/$"))
     page.wait_for_load_state("networkidle")
@@ -534,23 +529,35 @@ def test_e2_purchase_on_a_phone_books_stock_and_total(
     assert re.search(MONEY_55, page.locator(".s-total").inner_text())
     assert page.locator("li.s-lot").count() == 2
 
-    # plan-018: 20,00 of 55,00 paid -> 35,00 due and coloured; the pay page clears it, in place
+    # plan-018 / plan-020: saved unpaid -> 55,00 due and coloured; a 20,00 part payment
+    # leaves 35,00, the pay page then clears the rest, both in place
     pay_box = page.locator("section.s-paybox")
     expect(pay_box).to_have_class(re.compile(r"\bis-due\b"))
-    assert re.search(r"35[.,]00", pay_box.locator(".s-paysum-key").inner_text())
+    assert re.search(r"55[.,]00", pay_box.locator(".s-paysum-key").inner_text())
     number = page.locator("h1 .s-pno").inner_text().strip()
     page.evaluate("() => { window.__spa = 1; }")
     with page_change(page):
         _tap(page, "a.s-paybtn")
     assert page.evaluate("() => window.__spa === 1"), "the pay page reloaded"
     assert page.url.endswith("/pay/"), page.url
-    expect(page.locator("#id_amount")).to_have_value("35.00")
+    expect(page.locator("#id_amount")).to_have_value("55.00")
     problems = page.evaluate(CHECK_JS, limits(360, portal=True))
     assert not problems, problems
+    page.fill("#id_amount", "20,00")
+    page.select_option("#id_pay_method", "cash")
     with page_change(page):
         _tap(page, ".s-payform button[type='submit']")
     assert page.evaluate("() => window.__spa === 1"), "saving the payment reloaded"
     assert re.search(r"/portal/purchases/\d+/$", page.url), page.url
+    expect(pay_box).to_have_class(re.compile(r"\bis-due\b"))
+    assert re.search(r"35[.,]00", pay_box.locator(".s-paysum-key").inner_text())
+    with page_change(page):
+        _tap(page, "a.s-paybtn")
+    expect(page.locator("#id_amount")).to_have_value("35.00")
+    page.select_option("#id_pay_method", "cash")
+    with page_change(page):
+        _tap(page, ".s-payform button[type='submit']")
+    assert page.evaluate("() => window.__spa === 1"), "saving the payment reloaded"
     expect(page.locator("section.s-paybox .s-paysum-key")).to_have_class(re.compile(r"\bis-paid\b"))
     expect(page.locator(".s-payitem")).to_have_count(2)
     page.goto(f"{e2e_base_url}/portal/purchases/?q={number}", wait_until="networkidle")
@@ -583,7 +590,6 @@ def test_e3_double_tap_on_save_books_one_purchase(
     line = page.locator("#pl-lines [data-line]").first
     line.locator("[data-qty]").fill("2")
     line.locator("[data-rate]").fill("10")
-    _pay(page)
     # two clicks in the same task: both submit the same entry key
     page.evaluate("""() => {
         const b = document.querySelector('button.s-save');
@@ -623,11 +629,23 @@ def test_e4_last_supplier_quick_add_and_supplier_pages(
         _pick(page, f"{stamp} Ros", f"{stamp} Rosa")
         line = page.locator("#pl-lines [data-line]").first
         line.locator("[data-rate]").fill("9,50")
-        _pay(page, "full", "bank_transfer")
         _tap(page, "button.s-save")
         page.wait_for_url(re.compile(r"/portal/purchases/\d+/$"))
         page.wait_for_load_state("networkidle")
         assert name in page.locator(".s-info").inner_text()
+        # plan-020: saved unpaid; with a supplier the owner's Add payment opens Pay supplier
+        # with this purchase ticked, and paying it there settles it
+        _tap(page, "a.s-paybtn")
+        page.wait_for_url(re.compile(r"/portal/suppliers/\d+/pay/\?purchase=\d+"))
+        page.wait_for_load_state("networkidle")
+        expect(page.locator("[data-spay-tick]:checked")).to_have_count(1)
+        _tap_el(page, page.locator("label.s-seg-opt:has(input[value='bank_transfer'])").first)
+        _tap(page, "[data-spay-save]")
+        page.wait_for_url(re.compile(r"/portal/purchases/\d+/$"))
+        page.wait_for_load_state("networkidle")
+        expect(page.locator("section.s-paybox .s-paysum-key")).to_have_class(
+            re.compile(r"\bis-paid\b")
+        )
 
         # the next purchase pre-selects the last supplier
         page.goto(f"{e2e_base_url}/portal/purchases/new/", wait_until="networkidle")
@@ -700,7 +718,6 @@ def test_e5_staff_sees_own_purchase_rates_but_stock_pages_show_no_euro(
         line = page.locator("#pl-lines [data-line]").first
         line.locator("[data-qty]").fill("3")
         line.locator("[data-rate]").fill("10")
-        _pay(page)
         _tap(page, "button.s-save")
         page.wait_for_url(re.compile(r"/portal/purchases/\d+/$"))
         page.wait_for_load_state("networkidle")

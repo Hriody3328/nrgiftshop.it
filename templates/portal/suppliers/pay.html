@@ -1,0 +1,74 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% blocktranslate with n=supplier.name %}Pay {{ n }}{% endblocktranslate %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+{% comment %}plan-020: one payment to a supplier over several purchases (owner only). Rows are listed oldest
+first; the server draws the default spread, so the form works without JS. static/portal/supplier-pay.js
+(loaded by the base) keeps the same rule while the owner types, ticks and edits rows.
+Posted: purchase[], amount[], due_seen[] for EVERY listed purchase (same order) and tick[] with the ticked ids.{% endcomment %}
+<div class="s-page s-spay">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% blocktranslate with n=supplier.name %}Pay {{ n }}{% endblocktranslate %}</h1>{% if not supplier.active %} <span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</div>
+  </header>
+  {% if error_lines or form.non_field_errors or form.entry_key.errors %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for e in form.entry_key.errors %}<p>{{ e }}</p>{% endfor %}{% if stale %}<p>{% translate "Check the amounts below, then save again." %}</p>{% endif %}</div>{% endif %}
+  <form method="post" action="{{ action }}" id="spay-form" class="p-form s-spay-form" novalidate data-spay{% if keep %} data-spay-keep{% endif %}
+        data-t-placed="{% translate 'Placed {placed} of {amount}' %}" data-t-left="{% translate '{left} left' %}"
+        data-t-credit="{% translate '{left} goes to credit' %}" data-t-over="{% translate '{left} over' %}">
+    {% csrf_token %}
+    {{ form.entry_key }}
+    {{ form.from_purchase }}
+    <p class="s-spay-pills">
+      <span class="p-pill{% if due_total %} bad{% else %} s-paid{% endif %}">{% translate "Due" %} {{ due_total|money }}</span>
+      {% if credit > 0 %}<span class="p-pill warn">{% translate "Credit" %} {{ credit|money }}</span>{% endif %}
+    </p>
+    <div class="s-spay-cols">
+      <section class="p-section s-card s-spay-card" aria-labelledby="s-spay-h">
+        <h2 class="p-h2" id="s-spay-h">{% translate "Payment" %}</h2>
+        <div class="s-spay-amt">{% include "portal/products/_field.html" with field=form.amount %}</div>
+        {% include "portal/products/_field.html" with field=form.paid_on %}
+        <fieldset class="s-seg{% if form.pay_method.errors %} has-error{% endif %}">
+          <legend class="s-seg-legend">{{ form.pay_method.label }}</legend>
+          <div class="s-seg-opts">{% for radio in form.pay_method %}<label class="s-seg-opt" for="{{ radio.id_for_label }}">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+          {% for e in form.pay_method.errors %}<p class="err">{{ e }}</p>{% endfor %}
+        </fieldset>
+        {% include "portal/products/_field.html" with field=form.reference %}
+      </section>
+      <section class="p-section s-card s-spay-list" aria-labelledby="s-spay-rh">
+        <div class="s-card-head"><h2 class="p-h2" id="s-spay-rh">{% translate "Purchases" %}</h2></div>
+        {% if more %}<p class="help s-spay-more" role="note">{% blocktranslate with n=limit %}Only the oldest {{ n }} purchases are listed. Newer ones are hidden: pay these first.{% endblocktranslate %}</p>{% endif %}
+        {% if rows %}
+        <div class="s-spay-head" aria-hidden="true"><span></span><span>{% translate "Date" %}</span><span>{% translate "Purchase no." %}</span><span>{% translate "Total" %}</span><span>{% translate "Due" %}</span><span>{% translate "Pay now" %}</span></div>
+        <ul class="s-spay-rows">
+        {% for r in rows %}
+          <li class="s-spay-row{% if r.bill_total_missing %} is-off{% endif %}{% if r.error %} has-error{% endif %}" data-spay-row data-due="{{ r.due_cents }}">
+            {% if not r.bill_total_missing %}<input type="hidden" name="purchase[]" value="{{ r.id }}"><input type="hidden" name="due_seen[]" value="{{ r.seen }}">{% endif %}
+            <label class="s-spay-tick"><input type="checkbox" name="tick[]" value="{{ r.id }}" data-spay-tick{% if r.ticked %} checked{% endif %}{% if r.bill_total_missing %} disabled{% endif %}><span class="s-spay-vh">{% blocktranslate with n=r.number %}Pay purchase {{ n }}{% endblocktranslate %}</span></label>
+            <span class="s-spay-date">{{ r.date|date:"d/m/Y" }}</span>
+            <a class="s-spay-no s-pno" href="{% url 'portal:purchase_detail' purchase_id=r.id %}">{{ r.number }}</a>
+            <span class="s-spay-tot"><small>{% translate "Total" %}</small> {{ r.total|money }}</span>
+            <span class="s-spay-due"><small>{% translate "Due" %}</small> <strong>{{ r.due|money }}</strong></span>
+            {% if r.bill_total_missing %}
+            <span class="s-spay-note">{% translate "Set the bill total first" %}</span>
+            {% else %}
+            <span class="s-spay-pay"><input type="text" name="amount[]" value="{{ r.part }}" inputmode="decimal" autocomplete="off" maxlength="14" placeholder="0.00" data-spay-part aria-label="{% blocktranslate with n=r.number %}Amount to pay on purchase {{ n }}{% endblocktranslate %}"></span>
+            {% endif %}
+            {% if r.error %}<p class="err s-spay-err">{{ r.error }}</p>{% endif %}
+          </li>
+        {% endfor %}
+        </ul>
+        {% else %}
+        <p class="help">{% translate "Nothing is due. An amount typed here is kept as credit and used on the next purchase of this supplier." %}</p>
+        {% endif %}
+      </section>
+    </div>
+    <div class="p-savebar s-spay-bar">
+      <p class="s-spay-line" data-spay-line role="status" aria-live="polite"></p>
+      <button type="button" class="btn btn-line s-spay-spread" data-spay-spread hidden>{% translate "Spread again" %}</button>
+      <button type="submit" class="btn btn-primary" data-spay-save>{% translate "Pay supplier" %}</button>
+      <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

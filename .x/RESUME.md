@@ -1,7 +1,44 @@
 # Resume
+_Last updated: 2026-12-22 (home PC). **plan-020 is built, reviewed, verified and COMMITTED locally (owner 2026-12-22: "commit now, no push yet"); NOT pushed.** Before it, HEAD was 795f225 (pulled from the office PC). The VPS still runs 93c274f: not deployed (a deploy needs `migrate` for stock 0006 – 0010)._
+
+## Current goal
+plan-020 Supplier payments, credit, ledger (`docs/plan-020/plan.md`, see "Build notes (2026-12-22, home PC)" at its end). Next: the owner's word on commit / push / deploy, then plan-021 Purchase returns.
+
+## Where it stopped (2026-12-22)
+- **plan-020 built** (in the local commit after 795f225, see `git log`; not pushed):
+  - Data: `stock 0008_supplier_payment` (SupplierPayment + `PurchasePayment.supplier_payment` + triggers), `0009_purchase_alloc_guard` (a purchase holding a live allocation keeps its supplier and cannot be voided), `0010_allocation_not_on_voided` (no allocation on a voided purchase; reverse refuses while supplier payments exist). **This PC's dev DB `nrgift_dev` and the e2e DB `nrgift_e2e_run` are migrated to 0010.**
+  - Services: `apps/stock/services/supplier_payments.py` (`pay_supplier`, `void_supplier_payment`), `credit.py` (`lock_supplier`, `place_credit`, `void_purchase_payments`, `release_excess`), changes in `purchases.py` (Supplier lock first, credit placed on receive, "Paid now" removed), `purchase_edit.py`, `purchase_payments.py`, `pay_state.py`, `suppliers.py` (no_key locks). Command `convert_overpaid` (`--dry-run`).
+  - Selectors: `apps/stock/selectors/supplier_payments.py`, `supplier_ledger.py` (raw SQL, params only).
+  - Portal: Pay supplier `/portal/suppliers/<id>/pay/` + its void page; supplier page (Due / Credit pills, Pay supplier, Ledger, Payments); ledger `/portal/suppliers/<id>/ledger/` + `ledger.csv` + picker `/portal/reports/supplier-ledger/` (Reports menu, owner only); purchase page shows parts of supplier payments by role; new-purchase form has the credit hint and no "Paid now". JS `static/portal/supplier-pay.js`; CSS in `stock.css`.
+  - Docs: plan-020 status + build notes, plan-004 H4b note, plan-018 note ("Paid now" removed).
+- **Reviews:** reviewer, security-auditor, architect adversarial (review 3), fix round 1; ui-verifier; architect second pass (review 4: no Blocker / Major), fix round 2. Details in the plan's build notes.
+- **Shared fixes in the same work (not plan-020 only):** date picker shown input `role="combobox"` (`static/portal/datepicker.js`); "1 line · n pcs" singular on the supplier and purchase pages.
+- **e2e server on port 8001:** stopped at the end of the session.
+
+## Next steps
+1. Push only when the owner says so (commit done 2026-12-22; owner: "push korar dorkar nay ekhon"). Another PC cannot resume plan-020 until it is pushed.
+2. Ask the owner: deploy to the VPS? Only on an explicit yes: back up the VPS DB, `migrate` (stock 0006 – 0010), then `python manage.py convert_overpaid --dry-run`, check the list, then run it for real (Q11).
+3. Owner decision: the staff credit probe (`.x/.ai-suggest-me/2026-12-22-plan020-staff-credit-probe.md`, 3 options).
+4. Then build plan-021 Purchase returns (`/orchestrate plan-021`, approved 2026-12-21).
+5. On another PC: `git pull`, `pip install`, `python manage.py migrate` (stock 0008 – 0010 are new).
+
+## Open questions for the user
+- Push plan-020? Deploy (needs migrate stock 0006 – 0010 + `convert_overpaid`)?
+- Staff credit probe: keep / owner-only credit placing / hide the credit line from staff?
+- Older, unchanged: plan-018 R13 switch for old purchases; `.env.example` keys (the one failing unit test); Sendcloud / Google / PayPal / SMTP keys; Italian wording.
+
+## How to verify (last real results, 2026-12-22, this PC)
+- Static: `ruff check .` clean; `ruff format` clean; `mypy` 192 files clean; `lint-imports` 5 kept / 0 broken; `makemigrations --check` no changes.
+- Unit (full, 3 parallel parts with `TEST_DB_NAME`, after fix round 2): `apps/stock` **643 passed**; `apps/portal` **1449 passed, 1 skipped**; the rest (`apps tests --ignore=tests/e2e --ignore=apps/stock --ignore=apps/portal`) **4539 passed, 1 failed** = only `test_env_example_lists_every_settings_key` (owner's `.env.example` keys). Logs `.x/.tmp/plan020/r2_*.log`.
+- e2e (server `PYTHONPATH=".x/.tmp;." DJANGO_SETTINGS_MODULE=e2e_settings .venv/Scripts/python manage.py runserver 8001 --noreload`; run e2e FILES ONE AFTER ANOTHER): `tests/e2e/test_supplier_pay_ui.py` **41 passed** (after fix round 2); `tests/e2e/test_stock_ui.py` **119 passed, 4 failed** only while the PC went to sleep (`net::ERR_NETWORK_IO_SUSPENDED`, run took 2 h); the failed layout tests (payment void + suppliers pages) rerun: **12 passed**.
+- UI (ui-verifier + fix round 2 check `.x/.tmp/plan020/check3.py`): ledger / picker / supplier / new purchase at 360 / 390 / 768 / 1280 (+ dark): 0 layout problems, 0 console errors; print shows the purchases paid; Lighthouse mobile Pay supplier 92 / 95, ledger 92 / 94 (perf / a11y; thresholds 85 / 90) — measured before the combobox fix.
+- `tests/e2e/test_spa_nav.py` 11 passed after fix round 1. Not run after plan-020: the other e2e files (account, cart, checkout, coupons, orders, paypal, storefront, users, mobile_layout, portal_shell).
+
+# History (older sessions)
+## 2026-12-19 – 21 (committed ae2c94b, 099598d, 795f225; this was the top of RESUME before 2026-12-22)
 _Last updated: 2026-12-21 (office PC). Everything below "2026-12-21 session" is committed and pushed (owner asked). The VPS still runs 93c274f: not deployed (a deploy needs `migrate` for stock 0006 + 0007)._
 
-## 2026-12-21 session (committed)
+### 2026-12-21 session (committed)
 - **English-only portal (D0012):** `apps/accounts/language.py` (`language_of(user)`: staff/owner -> en, customers -> User.language). The middleware makes /portal/ and /accounts/login/ English; other /accounts/ pages keep the browser language for customers. Staff alerts and mails are English. The language switch was removed from the portal (profile menu, bottom bar, users form, `set_language` view + service).
 - **Purchase form:** every field the same height (48 phones / 38 desktop); the New supplier button is a square "+" icon.
 - **Sheets/modals** (Add product, New supplier, Choose a product): scrim + fade/slide animation, title + round close, no page shift (`nrSheetNoScroll` scrollbar compensation). Bill total shows once on the edit page.
@@ -9,7 +46,7 @@ _Last updated: 2026-12-21 (office PC). Everything below "2026-12-21 session" is 
 - **plan-019 Confirm purchase (built):** `Purchase.confirmed_at/by` (stock 0007). A confirmed purchase is never edited (owner included); only the owner may void it; payments still work. Confirm = owner, or the staff author inside the 24 h window. Excl.-IVA without a bill total cannot be confirmed. Existing purchases stay unconfirmed. Tests: `apps/stock/tests/test_purchase_confirm.py`, `apps/portal/tests/test_purchase_confirm_pages.py`. Reviewer: no blocker; its minor fixes are applied. **Local dev + e2e DBs are migrated to 0007.**
 - **Checks at commit time:** unit 6419 passed + 1 known fail (`test_env_example_lists_every_settings_key`: PICKUP_PIN_KEY missing in `.env.example`, an owner item); stock e2e 123 passed; portal shell e2e passed; ruff / mypy / lint-imports / makemigrations clean.
 
-## NEXT: plan-020 and plan-021 (written, 4 adversarial reviews done, NOT built)
+### (DONE 2026-12-22: plan-020 built, see the top) was NEXT: plan-020 and plan-021
 - `docs/plan-020/plan.md`: supplier payments spread over several purchases (oldest first, editable), **supplier credit** (overpay -> credit, used by itself on the next purchase save, "Paid now" removed from the new-purchase form), overpaid -> credit, **supplier ledger** (query-based, running balance, Due/Credit, CSV for Italian Excel). Reviews 1-3 are at the end of the file and override the earlier text.
 - `docs/plan-021/plan.md`: **purchase returns** (lines picked purchase-wise from lots with their rate, the return becomes supplier credit, optional cash refund, no edit / void only). The Damaged -> supplier and Adjustments "Return to supplier" paths are removed. Review 1 fixes are at the end.
 - **APPROVED by the owner 2026-12-21: all 11 defaults below. On /resume, START BUILDING plan-020 right away (/orchestrate plan-020); do not ask again.** Then plan-021.
@@ -17,10 +54,10 @@ _Last updated: 2026-12-21 (office PC). Everything below "2026-12-21 session" is 
   - plan-021: returns owner only; old SupplierCredit notes read-only; typed credit allowed (warning > 1.25x); staff see "Returned: n pcs".
 - Build order: plan-020, then plan-021.
 
-## Current goal
+### Current goal
 plan-018 (owner 2026-12-20: "a purchase needs a transaction no, a payment type and a payment amount; when something is due, show the due, and colour it"). Owner answers (all Recommended): the system makes the number; the due is paid later in instalments ("Add payment"); amounts follow the cost rule (owner, author for 24 h; other staff see only the colour and a Due / Paid mark). Next: the user decides the VPS deploy.
 
-## plan-018 (2026-12-20, built)
+### plan-018 (2026-12-20, built)
 - **Data (stock 0006, hand-written):** `Purchase.number` (`ACQ-YYYY-NNNNNN`, Postgres sequence + `stock_purchase_next_number()` db_default; old rows backfilled in id order), `bill_total` (null; required when the rates exclude IVA), stored `pay_state` (untracked = old rows / unpaid / partial / paid; refreshed under the Purchase row lock, frozen at void); `PurchasePayment` ledger (append-only trigger: only a one-time void; no delete). **Both DBs migrated:** e2e `nrgift_e2e_run` and the owner's dev `nrgift_dev` (1 purchase -> `ACQ-2026-000001`, untracked), so the 8000 server keeps working.
 - **Code:** `apps/stock/rules.py` (payable / pay_state / due / overpaid), `selectors/purchases.py` (`with_money`, `pay_summary_with_cost`, `due_sum_with_cost`, `payments_with_cost`, `payment_with_cost`, `show_condition`, Due card), `services/pay_state.py` (leaf), `services/purchase_payments.py` (`add_payment`, `void_payment`), `services/purchases.py` (payment on entry, bill total, void voids payments), `services/purchase_edit.py` (bill total), `checks.check_purchase_pay_state` (hourly). Portal: `forms.py` (pay_mode full / part / later, nothing preselected; `PaymentForm.pay_method` — never a field named `method`), `views_purchases.py`, new `views_payments.py` (`purchase_pay`, `payment_void`), urls, texts / activity labels, templates `_rows`, `list`, `form`, `detail`, `void`, new `pay.html`, `payment_void.html`, `static/portal/stock.css`; 51 IT msgids (polib).
 - **Review round:** reviewer (no blocker; 1 test gap + 5 nits) and security-auditor (1 low: no-store) — all fixed with tests: `no-store` on detail / pay / payment void / purchase void; deterministic post-lock replay race test (`pg_locks`), mutation-checked; render-time money check test; bill total asked before the part amount; `show="due"/"voided"` without author / day; demo seed passes a bill total; voided card hides "Paid".
@@ -28,13 +65,13 @@ plan-018 (owner 2026-12-20: "a purchase needs a transaction no, a payment type a
 - Plan docs: `docs/plan-018/plan.md` (v1.1 + Build notes), plan-004 S2 note (a payment status is not money), ROADMAP row.
 - **List columns (owner follow-up, same night: "the list does not show transaction no, payment type, amount, due"):** the owner's dev DB has one untracked purchase, so the old combined "Payment" cell showed nothing. Now `_rows.html` + `list.html` header: Date | Transaction no · Supplier | Items · Entered by (>= 1280 px) | Payment type | Total | Paid | Due; phones: number + supplier + "Total" on top, a strip of 3 labelled cells (Payment type | Paid | Due). "Not tracked" for old purchases, dashes for viewers outside D3. CSS scoped `.s-ptable` (`.s-pf`, `.s-pfs`, `.s-pf-l`, `.s-pdue .p-pill`); old `.s-ppay` / `.s-ppaid` rules removed. New msgid "Transaction no" = "N. transazione". Tests: `test_purchase_payment_pages.py` (`cell()` helper; owner columns, phone labels, overpaid amber, staff dashes, untracked "Not tracked"), e2e `test_e1_...` checks header / cell alignment at 1280 and 768 and the phone strip.
 
-## Latest (2026-12-20, after the SPA work)
+### Latest (2026-12-20, after the SPA work)
 - **Owner report: sidebar menu groups did not open after a page change until a refresh.** Cause (reproduced): the browser ran an OLD cached `sidebar.js` (bound clicks to the first sidebar only). File names are not hashed and Caddy sends `/static/` as `immutable` 1 year, so the same would have hit every staff browser after a deploy. Fix: `config/storage.py` `VersionedStaticFilesStorage` (base.py STORAGES) adds `?v=<sha256[:12]>` to every `.js` / `.css` URL (fonts / images stay plain so preloads match the CSS); `core_tags.asset_version` follows file mtimes under DEBUG (1 s memo) so an edit makes the open tab load normally. test.py keeps plain `StaticFilesStorage`. Tests: `apps/core/tests/test_static_versions.py` (7), `test_spa_shell.py::test_portal_scripts_and_styles_carry_a_version`, e2e `test_spa_nav.py::test_menus_open_after_every_page_change`. D0011 rule 8 + memory updated. The owner's 8000 server already serves `?v=` URLs (one normal refresh needed once).
 - **Purchases list redesigned like the stock list** (owner request): filter cards All / Mine / This month / Voided with counts (`?show=`; old `?mine=1` still works) + owner-only "Spent this month" card (S2: staff never get it); one filter row; table with header from 768 px (Date / Supplier / Items / Entered by / Total), date badge, phone cards with one meta line. Files: `apps/stock/selectors/purchases.py` (`PURCHASE_SHOWS`, `month_bounds`, `show_conditions`, `_list_base`, `purchase_show_counts`, `month_spend_with_cost`, `purchase_list(show=, today=)`), `apps/portal/stock/views_purchases.py` (`PURCHASE_CHIPS`, `_with_query`), `templates/portal/purchases/list.html` + `_rows.html`, `static/portal/stock.css` (scoped `.s-ptable`, suppliers untouched), i18n "This month" / "Spent this month" / ctx "purchases filter" "Voided" = "Annullati" (polib, `.x/.tmp/add_po_purchases*.py`). Tests: selectors (3 new), portal (2 new), e2e `test_e1_purchases_list_looks_like_the_stock_list` + layout `?show=month`.
 - e2e test fix: `test_phone_list_loads_more_while_scrolling` loops scale with the product count (e2e DB has 510 products now).
 - e2e DB only: 7 demo purchases (`ZZDEMO` products, suppliers Fiori Toscani srl / Pelletteria Rossi & Figli / Dolciaria Fiorentina, `.x/.tmp/purchases_ui/seed.py`); 190 open NEW orders freed of their localhost ip key. The owner's dev DB was not touched.
 
-## Where it stopped (2026-12-20)
+### Where it stopped (2026-12-20)
 - **Also from 2026-12-19 (in ae2c94b):** portal login page redesign (right panel, phone shows only the form), stock list header (6 small summary cards, one filter row, row hover, phone layout).
 - **SPA navigation (D0011), built:**
   - `templates/portal/base.html`: `<body hx-boost="true" data-shell="portal">`, `main#main tabindex=-1`, referrer + asset-version metas, `historyRestoreAsHxRequest:false`, nav.js / nav.css, all page JS from the base (page-block scripts removed).
@@ -56,7 +93,7 @@ plan-018 (owner 2026-12-20: "a purchase needs a transaction no, a payment type a
 - **Toasts (2026-12-20, late, in ae2c94b):** portal messages no longer sit on top of the page; `templates/portal/base.html` renders them after `<main>` as `ul.p-messages.p-toasts` (bottom right; above the bottom bar on phones / tablets), `portal.js` closes success after 5 s / info 6 s / warning 9 s, errors stay until closed; hover / focus pauses, Esc closes, toasts are hidden before an htmx history save. Login (no nav) keeps the inline messages. New icon `check`. Checked: screenshots 390 / 768 / 1280 light + dark, auto close, CHECK_JS 0; e2e spa_nav + stock E2 12 passed.
 - **Purchase page like the form (2026-12-20, late, in ae2c94b):** `templates/portal/purchases/detail.html` rewritten: sticky header with the status pill, total (money viewers) and Edit; Details card of read-only cells (one row from 768 px); Products card with a column header (Product / Qty / Rate / Total) once the box is 520 px wide (container `pdlines`), name over "qty × rate … total" on phones; payment card beside the products and sticky from 1024 px; "More actions" card (new purchase same supplier, Void purchase, edit-until help) and a folded History card at the bottom. CSS block at the end of `static/portal/stock.css` (`.s-pview…`). Test selectors kept (`.s-info`, `li.s-lot`, one `.s-total`, `section.s-paybox`, `a.s-paybtn`, `.s-payitem`). Checked: screenshots 360 / 390 / 768 / 1024 / 1280 light + dark, a 2-line paid purchase and a voided one, CHECK_JS 0, 0 console errors, boosted click from the list (no reload); unit test_purchase_pages + test_purchase_payment_pages 116 passed; e2e E2, E4, E6 rate-up chip 3 passed.
 - **Selling price on the purchase form (2026-12-20, late, in ae2c94b):** owner only. Each line has "Sale €" (current `Variant.price`) + hidden `sale_was[]`; adding a product types in the last rate of a lot in the form's IVA mode and the current price (`purchase_line`, `vat=1|0` from the find sheet). Changed prices: `pricing.check_sale_prices` before the save (422 on the line, nothing saved), `pricing.apply_sale_prices` after the purchase transaction (one Variant lock per item, never inside a stock transaction; already = skipped; moved meanwhile = stale, reported; partial failure reported, never raised). A replayed new purchase ("Already saved.") sets no price; a price-only edit saves prices without "Nothing changed.". Form header now has the check icon on Save and the number on edit; line layout rebuilt (`.s-line-top`, container 600 px for the owner's 6 columns). Enter: qty -> rate (selected) -> sale -> find. Notes in `docs/plan-018/plan.md` build notes. Reviewer agent: 4 minor findings, all fixed with tests. Also fixed 2 tests broken by the toasts (`test_catalogue_bulk` messages_of regex, `test_users_pages` `p-toast warning`). Checked: unit apps/stock + apps/portal + apps/catalogue + architecture 2074 passed / 2 failed (the toast tests, fixed: rerun of those + purchase + pricing 216 passed); e2e stock E1-find, E2-E6 14 passed, after the review fixes E2, E3, E5 3 passed; screenshots 360 / 390 / 768 / 1024 / 1280 + dark, CHECK_JS 0, 0 console errors; a real UI save set the price (e2e variant 1103 restored to 10.00).
-## Next steps
+### Next steps
 1. On another PC: `git pull`, then `.venv` + `pip install`, and `python manage.py migrate` on that PC's dev DB (stock 0006 is new since 93c274f). This PC's `nrgift_dev` and the e2e DB are already migrated.
 2. Ask the user: deploy ae2c94b to the VPS? Only on an explicit yes: back up the VPS DB, then `migrate` (stock 0006). A full e2e run before the deploy is worth doing once (not run after the last UI work).
 3. plan-018 owner items: R13 "nothing paid yet" switch for old purchases; supplier credits lowering the due.
@@ -64,13 +101,13 @@ plan-018 (owner 2026-12-20: "a purchase needs a transaction no, a payment type a
 5. Owner items unchanged: Sendcloud / Google / PayPal / SMTP keys, `.env.example` keys (the one failing unit test), replace the weak VPS admin password before go-live.
 6. Next plan: plan-009 or plan-010 (user picks).
 
-## Open questions for the user
+### Open questions for the user
 - Deploy ae2c94b (2026-12-19/20 work, with plan-018 + migration stock 0006) to the VPS?
 - plan-018: R13 switch for old purchases? supplier credits lower the due?
 - Which plan next: plan-009 Content & live preview or plan-010 Offers?
 - Older: shop settings / team page form-age gap; the `late` refund decision; plan-007 Verified / erasure questions; Italian wording.
 
-## How to verify (last real results, this PC)
+### How to verify (last real results, this PC)
 - **Before the commit ae2c94b (2026-12-21):** `ruff check .` clean; `ruff format --check .` 866 files; `manage.py check` OK (only accounts.W001: no Google keys on this PC); `makemigrations --check` no changes. Unit (full) `.venv/Scripts/python -m pytest apps tests --ignore=tests/e2e -q` -> **6374 passed, 1 failed, 1 skipped** (10 min 25 s, log `.x/.tmp/commit/unit_full.log`); the failure is only `test_env_example_lists_every_settings_key` (owner's `.env.example` keys). mypy, lint-imports and the full e2e were NOT run for this commit.
 - **List columns follow-up (2026-12-20, late):** purchase / supplier / i18n / architecture unit tests -> **377 passed**; e2e `test_stock_ui.py` + `test_spa_nav.py -m mobile` -> **134 passed** (log `.x/.tmp/plan018/e2e_list_cols.log`); screenshots list / due / voided at 360 / 390 / 768 / 1024 / 1280 (+ dark 390 / 1280): CHECK_JS 0 problems, 0 console errors; Lighthouse mobile `/portal/purchases/` 84 (first run, right after the e2e load), then **95 / 100** twice; `ruff check` + `ruff format --check` clean. Full unit suite NOT rerun after this follow-up (template / CSS / tests only).
 - **plan-018, after the review fixes:** `ruff check .` clean; `ruff format --check .` 865 files; `mypy` 188 files clean; `lint-imports` 5 kept; `makemigrations --check` no changes.
@@ -80,7 +117,7 @@ plan-018 (owner 2026-12-20: "a purchase needs a transaction no, a payment type a
   - Lighthouse mobile (owner, e2e DB): `/portal/purchases/` 94 / 100, `/pay/` 96 / 100, detail 96 / 100.
   - Not run after plan-018: the other e2e files (account, cart, checkout, coupons, orders, paypal, storefront, users...).
 
-### Older results
+#### Older results
 - **Static:** `ruff check .` clean; `ruff format --check .` 858 files; `mypy` 186 files clean; `lint-imports` 5 kept.
 - **Unit (full):** `.venv/Scripts/python -m pytest apps -q -p no:randomly -p no:cacheprovider` -> **6104 passed, 1 failed, 1 skipped** (18 min); the failure is only `test_env_example_lists_every_settings_key` (owner adds the `.env.example` keys).
 - **e2e:** clear rate buckets + cache (and free open NEW orders of the localhost ip key, e2e DB only), then `E2E_OWNER_PASSWORD=... E2E_BASE_URL=http://localhost:8001 .venv/Scripts/python -m pytest tests/e2e/... -m mobile -q -p no:randomly -p no:cacheprovider`.
@@ -90,7 +127,6 @@ plan-018 (owner 2026-12-20: "a purchase needs a transaction no, a payment type a
 - **Lighthouse mobile** (owner session, e2e DB): `/portal/purchases/` perf 94 / 93 (first cold run 87) / a11y 100; `/portal/stock/` perf 92 / a11y 100 (`.x/.tmp/purchases_ui/lh_*.json`).
 - **Screenshots:** purchases list 360 / 390 / 768 / 1280, light / dark, all layout checks OK: `.x/.tmp/purchases_ui/shots/`.
 
-# History (older sessions)
 ## 2026-12-18 — plan-011 Coupons committed 93c274f + pushed; dev DB migrated (orders 0008, marketing 0001); VPS runs 93c274f
 - Unit 6214 passed (1 known fail); coupon e2e 14 passed; regression 129 passed; Lighthouse `/it/cassa/` 95-99 / 99, `/portal/coupons/` 95-96 / 100. Follow-ups `.x/.ai-suggest-me/plan-011-followups.md`.
 
