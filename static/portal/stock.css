@@ -1218,3 +1218,88 @@ html[data-theme=dark] .s-surow.is-due .s-pdate { background: #4a2724; color: #ff
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .s-supgrid:has(.s-supaside) .s-supaside { top: 52px; }
 }
+
+/* ---- Stock edit pages: the top bar is as slim as a list header (owner 2026-12-22) ----
+   Purchase new / edit / page, supplier page, pay, refund, returns, adjustments, damaged, stock card: no extra
+   padding and no rule under it, so the first card starts where a list's first card starts. From 768 px it is
+   one row: back, the title, the number / total / pills beside it, the actions. It still stays at the top while
+   scrolling, on a see-through background (the 6 px padding is cancelled by the margin, so it only pads the
+   background when it is stuck). The purchase pages use the full width, like the purchase list. */
+.s-page > .p-edithead.s-head { position: sticky; top: var(--safe-t); z-index: 22; margin: -6px 0; padding: 6px 0; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 0; }
+.s-page > .s-head .s-head-total { margin-top: 1px; }
+@media (min-width: 768px) {
+  .s-page > .s-head .s-head-title { flex-direction: row; align-items: center; gap: 4px 12px; }
+  .s-page > .s-head .s-head-title .p-h1 { flex: 0 1 auto; max-width: none; }
+  .s-page > .s-head .s-head-total { flex: 0 0 auto; margin: 0; }
+}
+@media (min-width: 1024px) { .s-page > .p-edithead.s-head { top: 0; } }
+.s-page.s-purchase { max-width: none; }
+
+/* "New supplier" dialog on the supplier list (suppliers/_new_dialog.html): a bottom sheet on phones that
+   scrolls when the keyboard is up, a 560 px dialog from 768 px. Name on its own row, then phone | email from
+   480 px, VAT no., notes; Cancel | Save supplier at the foot. */
+.s-newsup-sheet .s-sheet-panel { max-height: calc(100dvh - 24px); }
+.s-newsup-sheet .s-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: block; padding-bottom: 16px; }
+.s-newsup-intro { margin-bottom: 12px; padding-bottom: 12px; }
+.s-newsup-intro .help { margin: 0; }
+.s-newsup-sheet .s-supav-lg { width: 48px; height: 48px; font-size: 17px; }
+.s-newsup-sheet .s-supav-lg .pi { width: 22px; height: 22px; }
+.s-newsup-fields { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.s-newsup-fields textarea { min-height: 76px; height: 76px; }
+.s-newsup-acts { display: flex; gap: 10px; margin-top: 16px; }
+.s-newsup-sheet .s-newsup-acts .btn { flex: 1 1 auto; width: auto; min-height: 48px; }
+.s-newsup-sheet.is-again .s-sheet-panel, .s-newsup-sheet.is-again .s-sheet-scrim { animation: none; }
+.s-newsup-acts .s-newsup-save { flex-grow: 2; gap: 8px; white-space: nowrap; }
+.s-newsup-save .pi { width: 18px; height: 18px; stroke-width: 2.2; }
+@media (min-width: 480px) { .s-newsup-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 768px) {
+  .s-newsup-sheet.s-quick { padding-top: 8vh; }
+  .s-newsup-sheet.s-quick .s-sheet-panel { width: min(560px, 100%); max-height: 86vh; }
+  .s-newsup-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-newsup-acts { justify-content: flex-end; }
+  .s-newsup-sheet .s-newsup-acts .btn { flex: 0 0 auto; min-width: 120px; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .s-newsup-sheet .s-newsup-acts .btn { min-height: 40px; } }
+
+
+/* ---- The supplier page in view mode, Edit in place; full width (owner 2026-12-22) ----
+   A saved supplier opens with its details shown: an icon tile, the label and the value (phone and email are
+   links, notes keep their lines), up to four in a row. The header's Edit button turns the same card into the
+   form (static/portal/stock.js, the page's is-editing class): the boxes, Save in the header, Cancel / Save
+   changes at the foot. The supplier page, Pay supplier and the ledger use the full width like the purchase
+   pages; from 1440 px the side column is wider and Recent purchases | Payments sit side by side. The fields
+   follow the card's own width (a container), so the owner's narrower column and staff's wide one both fit. */
+.s-supedit:not(.is-editing) [data-edit-only], .s-supedit.is-editing [data-view-only] { display: none; }
+.s-supedit-btn { gap: 6px; }
+.s-supedit-btn .pi { width: 16px; height: 16px; flex: none; }
+.s-supdetails { container: supdet / inline-size; }
+.s-supdetails[data-sup-details] { scroll-margin-top: 76px; }
+.s-supdetails[data-sup-details]:focus { outline: none; }
+.s-supdetails[data-sup-details]:focus-visible { outline: 2px solid var(--red-t); outline-offset: 2px; }
+.s-supinfo { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(200px, calc((100% - 60px) / 4)), 1fr)); gap: 16px 20px; margin: 0; }
+.s-supinfo-item { position: relative; min-width: 0; min-height: 40px; padding-left: 52px; }
+.s-supinfo-wide { grid-column: 1 / -1; }
+.s-supinfo-item dt { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.s-supinfo-ic { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--hover); color: var(--muted); }
+.s-supinfo-ic .pi { width: 18px; height: 18px; }
+.s-supinfo-item dd { margin: 3px 0 0; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+.s-supinfo-link { padding-block: 10px; color: var(--red-t); font-weight: 600; text-decoration: none; }
+.s-supinfo-link:hover { text-decoration: underline; }
+.s-supinfo-link:focus-visible { outline: 2px solid var(--red-t); outline-offset: 2px; border-radius: 4px; }
+.s-supinfo-none { color: var(--muted); font-weight: 400; }
+@container supdet (min-width: 900px) {
+  .s-supfields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .s-supfields .s-supf-wide:first-child { grid-column: span 2; }
+  .s-supfields .s-supf-wide:last-child { grid-column: span 3; }
+}
+.s-page.s-supview, .s-page.s-spay:not(.is-narrow), .s-page.s-ledger { max-width: none; }
+@media (min-width: 1280px) {
+  /* staff (no side column): Details | Recent purchases */
+  .s-supgrid:not(:has(.s-supaside)):has(.s-suprecent) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+}
+@media (min-width: 1440px) {
+  .s-supgrid:has(.s-supaside) { grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; }
+  .s-supgrid:has(.s-supaside) .s-supmain { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+  .s-supgrid:has(.s-supaside) .s-supmain > #supplier-form, .s-supgrid:has(.s-supaside) .s-supmain > .s-sup-o4 { grid-column: 1 / -1; }
+  .s-spay-cols { grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; }
+}

@@ -6,7 +6,7 @@
 <div class="s-page s-listpage s-suplist">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Suppliers" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
-    <div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:supplier_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New supplier" %}</span></a></div>
+    <div class="p-head-acts"><a class="btn btn-primary s-newsup-btn" href="{% url 'portal:supplier_new' %}" data-dialog="supplier-new" aria-haspopup="dialog" hx-boost="false">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New supplier" %}</span></a></div>
   </div>
   {% comment %}Summary cards, as on the purchase list: the owner's "Owed to suppliers" (D3: owner only), then one card
   per filter with how many suppliers it holds for the current search; a tap filters the list. Due, Credit and
@@ -52,9 +52,10 @@
     <div class="p-empty">
       <h2 class="p-h2">{% translate "No suppliers yet" %}</h2>
       <p class="p-text">{% translate "Add the people you buy from." %}</p>
-      <a class="btn btn-primary" href="{% url 'portal:supplier_new' %}">+ {% translate "New supplier" %}</a>
+      <a class="btn btn-primary" href="{% url 'portal:supplier_new' %}" data-dialog="supplier-new" aria-haspopup="dialog" hx-boost="false">+ {% translate "New supplier" %}</a>
     </div>
   {% endif %}
   </div>
+  {% include "portal/suppliers/_new_dialog.html" with dialog_open=False %}
 </div>
 {% endblock %}

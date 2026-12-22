@@ -1,6 +1,7 @@
 """Suppliers: list, new, edit, owner deactivate / reactivate, and the quick add inside the
 purchase form (F2). Thin: forms check shape, `apps.stock` services own the rules."""
 
+import json
 from decimal import Decimal
 from typing import Any
 
@@ -51,6 +52,21 @@ def _service_errors(form: Any, exc: ValidationFailed) -> list[str]:
 
 def _banner(exc: StockError) -> list[str]:
     return [texts.translate(r) for r in exc.reasons] or [_("Something went wrong.")]
+
+
+NEW_DIALOG = "portal/suppliers/_new_dialog.html"
+
+
+def _dialog_form(data: Any = None) -> SupplierForm:
+    """The form of the "New supplier" dialog on the list: its own ids (the list may hold other
+    fields); the name box takes the focus when the dialog opens and feeds the initials badge."""
+    form = SupplierForm(data, auto_id="sn_%s")
+    form.fields["name"].widget.attrs.update({"data-dialog-focus": "", "data-sup-name": ""})
+    return form
+
+
+def _in_dialog(request: HttpRequest) -> bool:
+    return request.POST.get("in_dialog") == "1" and request.headers.get("HX-Request") == "true"
 
 
 # ---- list ---------------------------------------------------------------------------------------
@@ -168,6 +184,7 @@ def supplier_list(request: HttpRequest) -> HttpResponse:
         "has_filters": bool(q or show),
         "is_owner": owner,
         "list_url": list_url,
+        "new_form": _dialog_form(),
     }
     return render(request, "portal/suppliers/list.html", context)
 
@@ -193,17 +210,35 @@ def supplier_new(request: HttpRequest) -> HttpResponse:
 
     if request.method != "POST":
         return render(request, template, ctx(SupplierForm()))
-    form = SupplierForm(request.POST)
+    # from the dialog on the list: an error comes back as the open dialog (swapped in place), a save
+    # moves to the list without a reload (HX-Location) and shows the toast there
+    in_dialog = _in_dialog(request)
+    form = _dialog_form(request.POST) if in_dialog else SupplierForm(request.POST)
+
+    def refused(lines: list[str]) -> HttpResponse:
+        if in_dialog:
+            for name in form.errors:  # htmx focuses the first box to fix once the dialog is back
+                if name in form.fields:
+                    form.fields[name].widget.attrs["autofocus"] = ""
+                    break
+            dialog = {"new_form": form, "dialog_open": True, "error_lines": lines}
+            return render(request, NEW_DIALOG, dialog, status=422)
+        return render(request, template, ctx(form, error_lines=lines), status=422)
+
     if not form.is_valid():
-        return render(request, template, ctx(form), status=422)
+        return refused([])
     try:
         services.create_supplier(actor=current_user(request), **form.service_kwargs())
     except PermissionDeniedError as exc:
         raise PermissionDenied from exc
     except ValidationFailed as exc:
-        lines = _service_errors(form, exc)
-        return render(request, template, ctx(form, error_lines=lines), status=422)
+        return refused(_service_errors(form, exc))
     messages.success(request, _("Supplier added."))
+    if in_dialog:
+        reply = HttpResponse(status=204)
+        to_list = {"path": reverse("portal:supplier_list"), "target": "body"}
+        reply["HX-Location"] = json.dumps(to_list)
+        return reply
     return redirect("portal:supplier_list")
 
 
@@ -232,6 +267,8 @@ def supplier_edit(request: HttpRequest, supplier_id: int) -> HttpResponse:
             "action": reverse("portal:supplier_edit", kwargs={"supplier_id": supplier_id}),
             "back_url": reverse("portal:supplier_list"),
             "is_owner": owner,
+            # view mode with an Edit button; a form sent back with errors is shown open
+            "editing": form.is_bound,
             "error_lines": [],
             "stale": False,
             "now": timezone.now(),
@@ -270,7 +307,7 @@ def supplier_edit(request: HttpRequest, supplier_id: int) -> HttpResponse:
         raise Http404("No such supplier") from exc
     except NothingChangedError:
         messages.info(request, _("Nothing changed."))
-        return redirect("portal:supplier_list")
+        return redirect("portal:supplier_edit", supplier_id=supplier_id)
     except ValidationFailed as exc:
         lines = _service_errors(form, exc)
         ctx = page_ctx(form, detail, error_lines=lines)
@@ -279,7 +316,8 @@ def supplier_edit(request: HttpRequest, supplier_id: int) -> HttpResponse:
         ctx = page_ctx(form, detail, error_lines=_banner(exc), stale=True)
         return protect(render(request, template, ctx, status=409))
     messages.success(request, _("Saved."))
-    return redirect("portal:supplier_list")
+    # back to the supplier page, in view mode, with the toast (owner 2026-12-22)
+    return redirect("portal:supplier_edit", supplier_id=supplier_id)
 
 
 @require_role(Role.OWNER)

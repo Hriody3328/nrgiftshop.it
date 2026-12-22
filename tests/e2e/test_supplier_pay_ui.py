@@ -248,6 +248,109 @@ def test_pay_page_in_place_navigation_and_back(
     assert not _only_real_errors(errors), errors
 
 
+# ---- the back arrow goes back to the page it came from (owner 2026-12-22) ---------------------
+
+
+def _go(page: Page, selector: str) -> None:
+    with page_change(page):
+        _tap(page, selector)
+
+
+def _here(page: Page) -> str:
+    return page.evaluate("() => location.pathname + location.search")
+
+
+def _arrow(page: Page) -> str:
+    return page.locator("a.p-back").first.get_attribute("href") or ""
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_back_arrow_goes_to_the_page_it_came_from(
+    owner, e2e_base_url: str, pay_data, width: int
+) -> None:
+    """Supplier list -> supplier -> a purchase, the ledger, a new return, Pay: each arrow goes back
+    to the supplier, the supplier's to the filtered list. A sent form is never a place to go back
+    to; the browser's back button keeps the trail; the supplier page shows its data and edits in
+    place; a page opened in a new tab uses the server's link. No page change reloads."""
+    sid, stamp = pay_data["supplier"], pay_data["stamp"]
+    sup = f"/portal/suppliers/{sid}/"
+    listed = f"/portal/suppliers/?q={stamp}"
+    page = owner(width)
+    errors = _watch_console(page)
+    page.goto(f"{e2e_base_url}{listed}", wait_until="networkidle")
+    page.evaluate("() => { window.__spa = 1; }")
+    _go(page, f"li.s-suprow a.s-link[href='{sup}']")
+    assert _here(page) == sup and _arrow(page) == listed
+
+    # each related page goes back to the supplier
+    for opener in (
+        "a.s-surlink",  # a recent purchase
+        "a.s-supbar-btn[href$='/ledger/']",
+        "a.s-supbar-btn[href*='/purchase-returns/new/']",
+        "a.s-suppay",
+    ):
+        _go(page, opener)
+        assert _arrow(page) == sup, (opener, _here(page))
+        _go(page, "a.p-back")
+        assert _here(page) == sup, opener
+    _go(page, "a.s-suppay")
+    assert page.locator("a.s-spay-cancel").get_attribute("href") == sup
+    _go(page, "a.s-spay-cancel")
+    assert _here(page) == sup and _arrow(page) == listed
+
+    # a new purchase saved from the supplier: its page goes back to the supplier, not to the form
+    _go(page, "a.s-supbar-btn[href*='/purchases/new/']")
+    _pick(page, f"{stamp} Ros", f"{stamp} Rosa")
+    page.locator("#pl-lines [data-line]").first.locator("[data-rate]").fill("5")
+    _go(page, "button.s-save")
+    assert re.fullmatch(r"/portal/purchases/\d+/", _here(page)), _here(page)
+    assert _arrow(page) == sup
+    _go(page, "a.p-back")
+    assert _here(page) == sup
+
+    # Pay all, saved: back on the supplier page, whose arrow still goes to the list
+    _go(page, "a.s-suppay")
+    _tap(page, "[data-spay-all]")
+    _method(page)
+    _save(page)
+    assert _here(page) == sup and _arrow(page) == listed
+    # the browser's back button: the pay form again, and its arrow to the supplier
+    with page_change(page):
+        page.go_back()
+    assert _here(page) == f"{sup}pay/" and _arrow(page) == sup
+    _go(page, "a.p-back")
+    assert _here(page) == sup and _arrow(page) == listed
+
+    # the supplier's data is shown; Edit opens the form in place; Save stays on the page
+    expect(page.locator(".s-supinfo")).to_be_visible()
+    expect(page.locator("#supplier-form [name='phone']")).to_be_hidden()
+    _tap(page, "[data-sup-edit]")
+    expect(page.locator("#supplier-form [name='phone']")).to_be_visible()
+    expect(page.locator(".s-supinfo")).to_be_hidden()
+    assert not _problems(page, width, errors)
+    page.fill("#supplier-form [name='phone']", "+39 06 5550001")
+    _go(page, "#supplier-form button.s-supnew-save")
+    assert _here(page) == sup and "Saved." in _toasts(page)
+    expect(page.locator(".s-supinfo a[href^='tel:']")).to_have_text("+39065550001")
+    expect(page.locator("#supplier-form [name='phone']")).to_be_hidden()
+    # Cancel puts the saved value back
+    _tap(page, "[data-sup-edit]")
+    page.fill("#supplier-form [name='phone']", "+39 06 1")
+    _tap(page, "[data-sup-cancel]")
+    expect(page.locator(".s-supinfo")).to_be_visible()
+    assert page.locator("#supplier-form [name='phone']").input_value() == "+39065550001"
+
+    _go(page, "a.p-back")
+    assert _here(page) == listed
+    assert page.evaluate("() => window.__spa === 1"), "a page change reloaded the page"
+    assert not _only_real_errors(errors), errors
+
+    # a purchase opened in a new tab: its arrow is the server's link, the purchase list
+    tab = page.context.new_page()
+    tab.goto(f"{e2e_base_url}/portal/purchases/{pay_data['purchases'][0]}/")
+    assert tab.locator("a.p-back").first.get_attribute("href") == "/portal/purchases/"
+
+
 # ---- amount, ticks and rows -------------------------------------------------------------------
 
 

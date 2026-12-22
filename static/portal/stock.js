@@ -483,8 +483,10 @@ function nrSheetNoScroll(on) {
   });
 })();
 
-/* New supplier (templates/portal/suppliers/form.html): the round badge shows the initials of the name while it
-   is typed, the same rule as the list (apps/portal/stock/views_suppliers.py _initials). */
+/* New supplier (the dialog on the supplier list, templates/portal/suppliers/_new_dialog.html, and the page
+   templates/portal/suppliers/form.html): the round badge of a [data-sup-new] form shows the initials of the
+   name while it is typed, the same rule as the list (apps/portal/stock/views_suppliers.py _initials); a box
+   with an error drops it once it is typed in. */
 (function () {
   if (window.__nrSupInitials) return;
   window.__nrSupInitials = true;
@@ -494,19 +496,76 @@ function nrSheetNoScroll(on) {
     if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
     return (words[0][0] + words[1][0]).toUpperCase();
   }
-  function paint() {
-    const badge = document.querySelector("[data-sup-initials]");
-    const input = document.querySelector("#supplier-form [name='name']");
+  function paint(form) {
+    const badge = form.querySelector("[data-sup-initials]");
+    const input = form.querySelector("[name='name']");
     if (!badge || !input) return;
     const text = initials(input.value);
     const letters = badge.querySelector("[data-sup-letters]");
     if (letters) letters.textContent = text;
     badge.classList.toggle("has-letters", text !== "");
   }
+  const paintAll = () => document.querySelectorAll("[data-sup-new]").forEach(paint);
   document.addEventListener("input", (e) => {
-    if (e.target.matches && e.target.matches("#supplier-form [name='name']")) paint();
+    const form = e.target.closest ? e.target.closest("[data-sup-new]") : null;
+    if (!form) return;
+    if (e.target.matches("[name='name']")) paint(form);
+    // a box being fixed drops its old error (the server checks it again on save)
+    const fld = e.target.closest(".fld.has-error");
+    if (fld) {
+      fld.classList.remove("has-error");
+      fld.querySelectorAll(".err").forEach((el) => el.remove());
+    }
   });
-  document.addEventListener("htmx:load", paint);
-  if (document.readyState !== "loading") paint();
-  else document.addEventListener("DOMContentLoaded", paint);
+  document.addEventListener("htmx:load", paintAll);
+  if (document.readyState !== "loading") paintAll();
+  else document.addEventListener("DOMContentLoaded", paintAll);
+})();
+
+/* The supplier page opens in view mode (owner 2026-12-22): Edit turns the Details card into the form
+   in place (the page's is-editing class shows the boxes and Save, hides the values and Edit); Cancel
+   puts the saved values back and shows them again. No request: the form is already in the page. A
+   form sent back with errors comes open, and its Cancel is a link that loads the saved values. */
+(function () {
+  if (window.__nrSupEdit) return;
+  window.__nrSupEdit = true;
+  const fine = window.matchMedia("(pointer: fine)");
+  document.addEventListener("click", (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    const edit = el && el.closest("[data-sup-edit]");
+    const cancel = el && el.closest("[data-sup-cancel]");
+    const page = (edit || cancel) && (edit || cancel).closest("[data-sup-page]");
+    if (!page) return;
+    const card = page.querySelector("[data-sup-details]");
+    if (edit) {
+      page.classList.add("is-editing");
+      // a mouse goes to the name box; on a phone the keyboard waits until a box is tapped
+      const name = page.querySelector("#supplier-form [name='name']");
+      if (fine.matches && name) {
+        name.focus({ preventScroll: true });
+        name.setSelectionRange(name.value.length, name.value.length);
+      } else if (card) {
+        card.focus({ preventScroll: true });
+      }
+      if (card) card.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const form = page.querySelector("#supplier-form");
+    if (form) form.reset();
+    page.querySelectorAll("#supplier-form .fld.has-error").forEach((fld) => {
+      fld.classList.remove("has-error");
+      fld.querySelectorAll(".err").forEach((n) => n.remove());
+    });
+    page.classList.remove("is-editing");
+    const again = page.querySelector("[data-sup-edit]");
+    if (again) again.focus({ preventScroll: true });
+  });
+  // the edit form: a box being fixed drops its old error, as on the new supplier form
+  document.addEventListener("input", (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    const fld = el && el.closest("[data-sup-page] #supplier-form .fld.has-error");
+    if (!fld) return;
+    fld.classList.remove("has-error");
+    fld.querySelectorAll(".err").forEach((n) => n.remove());
+  });
 })();

@@ -688,6 +688,51 @@ def test_e4_last_supplier_quick_add_and_supplier_pages(
         retire_suppliers(name, page_name)
 
 
+def test_e4b_new_supplier_dialog_on_the_list(owner, e2e_base_url: str) -> None:
+    """Owner 2026-12-22: "New supplier" opens a dialog in place; an error stays in it; a save
+    lands on the list without a reload, with the toast."""
+    stamp = _stamp()
+    names: list[str] = []
+    try:
+        for width in (360, 1280):
+            page = owner(width)
+            errors = _watch_console(page)
+            page.goto(f"{e2e_base_url}/portal/suppliers/", wait_until="networkidle")
+            page.evaluate("window.__spa = 1")
+            dialog = page.locator("#supplier-new")
+            expect(dialog).to_be_hidden()
+            _tap(page, "a.s-newsup-btn")
+            expect(dialog).to_be_visible()
+            assert page.url.endswith("/portal/suppliers/")
+            assert page.evaluate("document.activeElement.id") == "sn_name"
+            assert not _page_problems(page, width, errors)
+            # Escape closes it
+            page.keyboard.press("Escape")
+            expect(dialog).to_be_hidden()
+            # an empty name is refused inside the dialog, which stays open
+            _tap(page, "a.s-newsup-btn")
+            expect(dialog).to_be_visible()
+            _tap(page, "#supplier-new button[type='submit']")
+            expect(page.locator("#supplier-new .err").first).to_be_visible()
+            expect(page.locator("#supplier-new")).to_be_visible()
+            assert page.url.endswith("/portal/suppliers/")
+            # a good name saves and lands on the list in place
+            name = f"{stamp} Dialog {width} Srl"
+            names.append(name)
+            page.fill("#sn_name", name)
+            page.fill("#sn_phone", "+39 06 555")
+            _tap(page, "#supplier-new button[type='submit']")
+            expect(page.locator(".p-toast-text").first).to_contain_text("Supplier added.")
+            expect(page.locator("#supplier-new")).to_be_hidden()
+            assert page.evaluate("window.__spa") == 1, "the save reloaded the page"
+            assert not page.evaluate("document.body.classList.contains('s-noscroll')")
+            page.goto(f"{e2e_base_url}/portal/suppliers/?q={stamp}", wait_until="networkidle")
+            assert page.locator("li.s-suprow", has_text=name).count() == 1
+            assert not _only_real_errors(errors), errors
+    finally:
+        retire_suppliers(*names)
+
+
 # ---- E5 staff sees no money -------------------------------------------------------------------
 
 

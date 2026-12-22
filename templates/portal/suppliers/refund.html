@@ -27,7 +27,7 @@ more than the credit shown. No JavaScript: a plain form that works after a boost
     </section>
     <div class="p-savebar s-spay-bar">
       <button type="submit" class="btn btn-primary s-spay-save">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save refund" %}</span></button>
-      <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+      <a class="btn btn-line" href="{{ back_url }}" data-back>{% translate "Cancel" %}</a>
     </div>
   </form>
 </div>

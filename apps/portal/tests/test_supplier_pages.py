@@ -1,6 +1,7 @@
 """Supplier screens: list, new, edit, owner deactivate, quick add in the purchase form
 (plan-004 Build A: V1, V13, F2, T10)."""
 
+import json
 import re
 from decimal import Decimal
 
@@ -149,6 +150,55 @@ def test_create_blank_and_bad_fields(owner_client):
     assert not Supplier.objects.exists()
 
 
+# ---- new, in the dialog on the list (owner 2026-12-22) ------------------------------------------
+
+HX = {"HTTP_HX_REQUEST": "true"}
+
+
+@pytest.mark.parametrize("who", ["owner_client", "staff_client"])
+def test_list_holds_the_new_supplier_dialog(request, who):
+    html = request.getfixturevalue(who).get(LIST).content.decode()
+    # the button opens the dialog in place (not boosted); its href is the page (new tab, no JS)
+    assert 'data-dialog="supplier-new"' in html and 'hx-boost="false"' in html
+    assert f'href="{NEW}"' in html
+    box = html[html.index('id="supplier-new"') :]
+    assert "data-dialog-box" in box[:400] and " hidden" in box[:400]
+    assert 'name="in_dialog" value="1"' in box and 'id="sn_name"' in box
+    assert "data-dialog-focus" in box
+
+
+def test_dialog_error_comes_back_as_the_open_dialog(owner_client, supplier):
+    response = owner_client.post(NEW, {"in_dialog": "1", "name": "FIORITA srl"}, **HX)
+    assert response.status_code == 422
+    html = response.content.decode()
+    assert "<html" not in html and html.count('id="supplier-new"') == 1
+    assert "already exists" in html and 'value="FIORITA srl"' in html and "is-again" in html
+    assert " hidden" not in html[: html.index("data-dialog-box") + 40]
+    assert "autofocus" in html  # the box to fix takes the focus
+    assert Supplier.objects.count() == 1
+    blank = owner_client.post(NEW, {"in_dialog": "1", "name": ""}, **HX)
+    assert blank.status_code == 422 and "This field is required." in blank.content.decode()
+
+
+@pytest.mark.parametrize("who", ["owner_client", "staff_client"])
+def test_dialog_save_moves_to_the_list_without_a_reload(request, who):
+    client = request.getfixturevalue(who)
+    data = {"in_dialog": "1", "name": "Nuovo Srl", "phone": "+39 06 555"}
+    response = client.post(NEW, data, **HX)
+    assert response.status_code == 204
+    assert json.loads(response["HX-Location"]) == {"path": LIST, "target": "body"}
+    assert Supplier.objects.get().name == "Nuovo Srl"
+    assert "Supplier added." in client.get(LIST).content.decode()
+
+
+def test_dialog_field_without_htmx_falls_back_to_the_page(owner_client):
+    # no HX-Request header (no JS): the plain page flow, whatever the hidden field says
+    page = owner_client.post(NEW, {"in_dialog": "1", "name": ""})
+    assert page.status_code == 422 and page.content.decode().count("<html") == 1
+    response = owner_client.post(NEW, {"in_dialog": "1", "name": "Altro Srl"})
+    assert response.status_code == 302 and response["Location"] == LIST
+
+
 # ---- edit ---------------------------------------------------------------------------------------
 
 
@@ -167,9 +217,44 @@ def test_edit_supplier(request, who, supplier):
 def test_edit_nothing_changed(owner_client, supplier):
     data = fields(supplier, loaded_at=stamp(owner_client, page(supplier)))
     response = owner_client.post(page(supplier), data)
-    assert response.status_code == 302
-    assert "Nothing changed." in owner_client.get(LIST).content.decode()
+    assert response.status_code == 302 and response["Location"] == page(supplier)
+    assert "Nothing changed." in owner_client.get(page(supplier)).content.decode()
     assert not ActivityLog.objects.filter(action="stock.supplier_updated").exists()
+
+
+@pytest.mark.parametrize("who", ["owner_client", "staff_client"])
+def test_supplier_page_opens_in_view_mode(request, who, owner, supplier):
+    """Owner 2026-12-22: the data is shown; the header's Edit opens the form in place."""
+    Supplier.objects.filter(pk=supplier.pk).update(phone="+390655512", email="ordini@fiorita.it")
+    html = request.getfixturevalue(who).get(page(supplier)).content.decode()
+    assert "data-sup-page" in html and "is-editing" not in html
+    assert "data-sup-edit" in html and 'class="s-supinfo"' in html
+    assert 'href="tel:+390655512"' in html and 'href="mailto:ordini@fiorita.it"' in html
+    assert "data-sup-cancel" in html  # Cancel puts the saved values back without a request
+    # the form is in the page, hidden until Edit
+    assert re.search(r'<div class="s-supfields" data-edit-only>', html)
+    assert 'name="name"' in html
+
+
+def test_edit_save_returns_to_the_supplier_page(owner_client, supplier):
+    loaded = stamp(owner_client, page(supplier))
+    data = fields(supplier, notes="Consegna il lunedì", loaded_at=loaded)
+    response = owner_client.post(page(supplier), data)
+    assert response.status_code == 302 and response["Location"] == page(supplier)
+    html = owner_client.get(page(supplier)).content.decode()
+    assert "Saved." in html and "Consegna il lunedì" in html and "is-editing" not in html
+
+
+def test_edit_error_comes_back_open_with_a_cancel_link(owner_client, owner, supplier):
+    other = Supplier.objects.create(name="Altro", created_by=owner)
+    data = fields(other, name="fiorita srl", loaded_at=stamp(owner_client, page(other)))
+    response = owner_client.post(page(other), data)
+    assert response.status_code == 422
+    html = response.content.decode()
+    assert "s-supedit is-editing" in html
+    # Cancel loads the saved values again (the typed ones are in the boxes)
+    acts = html.split('class="s-supnew-acts s-supedit-acts"')[1].split("</div>")[0]
+    assert f'href="{page(other)}"' in acts and "data-sup-cancel" not in acts
 
 
 def test_edit_stale_is_409_and_keeps_typed_values(owner_client, supplier):

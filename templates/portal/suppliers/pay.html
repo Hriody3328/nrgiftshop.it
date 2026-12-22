@@ -42,7 +42,7 @@ inside it stays in view on the right.{% endcomment %}
           <p class="s-spay-line" data-spay-line role="status" aria-live="polite"></p>
           <button type="submit" class="btn btn-primary s-spay-save" data-spay-save>{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Pay supplier" %}</span></button>
           <button type="button" class="btn btn-line s-spay-spread" data-spay-spread hidden>{% translate "Spread again" %}</button>
-          <a class="btn btn-line s-spay-cancel" href="{{ back_url }}">{% translate "Cancel" %}</a>
+          <a class="btn btn-line s-spay-cancel" href="{{ back_url }}" data-back>{% translate "Cancel" %}</a>
         </div>
       </div>
       <section class="p-section s-card s-spay-list" aria-labelledby="s-spay-rh">

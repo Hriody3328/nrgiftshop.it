@@ -15,6 +15,9 @@
 - [ ] Owner decisions: return credit-total confirm, apply credit to due, staff credit probe (.x/.ai-suggest-me/)
 - [x] Supplier pages redesign: list, supplier page, pay, new, refund (2026-12-22 night, committed locally)
 - [ ] Push + deploy the supplier pages redesign when the owner says so (no migration)
+- [x] Full-width purchase forms + slim top bar; New supplier as a dialog on the list; supplier page view mode with Edit in place; back arrow trail (static/portal/back.js); full width supplier page / pay / ledger (2026-12-22, committed locally after f82b973)
+- [ ] Push + deploy that commit with the supplier redesign when the owner says so (no migration)
+- [ ] Owner: other stock forms (returns, adjustments, damaged, refund) full width too?
 - [x] Portal SPA navigation (D0011): boost + nav.js + middleware, review fixes, e2e page_change, full unit + e2e + Lighthouse (2026-12-20)
 - [x] Menu groups not opening after a boosted change (owner report): stale cached sidebar.js; static JS/CSS URLs now carry ?v=<digest> (config.storage.VersionedStaticFilesStorage), DEBUG asset_version follows mtimes (2026-12-20)
 - [x] Purchases list redesigned like the stock list: filter cards All/Mine/This month/Voided + owner month-spend card, table with header, date badge, phone cards (2026-12-20)

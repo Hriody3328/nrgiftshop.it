@@ -7,8 +7,12 @@
 under it, Save at the right; a Details card with the form, recent purchases and the payments in the main
 column; the owner's Balance card (Due and Credit tiles, Pay supplier, the other actions) and the Status card
 in the side column from 1024 px. On phones everything is one column and the Balance card comes first.
-Money (Due, Credit, payments, Status) is the owner's alone (D3).{% endcomment %}
-<div class="s-page s-supview{% if is_new %} is-narrow{% endif %}">
+Money (Due, Credit, payments, Status) is the owner's alone (D3).
+A saved supplier opens in view mode (owner 2026-12-22): the Details card shows the data (phone and email are
+links) and the header's Edit button turns the card into the form in place (static/portal/stock.js, the page's
+is-editing class), with Save in the header and Cancel / Save changes at the card's foot. A form that comes back
+with errors is shown open; its Cancel loads the saved values again.{% endcomment %}
+<div class="s-page s-supview{% if not is_new %} s-supedit{% if editing %} is-editing{% endif %}{% endif %}"{% if not is_new %} data-sup-page{% endif %}>
   <header class="p-edithead s-head">
     <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
     <div class="p-edithead-title s-head-title">
@@ -17,7 +21,7 @@ Money (Due, Credit, payments, Status) is the owner's alone (D3).{% endcomment %}
       <p class="s-head-total">{% if is_owner %}<span class="s-supbar-pills"><span class="p-pill{% if due %} bad{% else %} s-paid{% endif %}">{% translate "Due" %} {{ due|money }}</span>{% if credit > 0 %} <span class="p-pill warn">{% translate "Credit" %} {{ credit|money }}</span>{% endif %}</span>{% endif %}{% if not s.active %}<span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</p>
       {% endif %}
     </div>
-    <div class="p-edithead-acts"><button type="submit" class="btn btn-primary s-save" form="supplier-form">{% translate "Save" %}</button></div>
+    <div class="p-edithead-acts">{% if is_new %}<button type="submit" class="btn btn-primary s-save" form="supplier-form">{% translate "Save" %}</button>{% else %}<button type="button" class="btn btn-line s-supedit-btn" data-sup-edit data-view-only>{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></button><button type="submit" class="btn btn-primary s-save" form="supplier-form" data-edit-only>{% translate "Save" %}</button>{% endif %}</div>
   </header>
   {% if stale %}<div class="p-alert" role="alert"><p>{% for line in error_lines %}{{ line }} {% endfor %}{% translate "Nothing was saved." %} <a href="{{ action }}">{% translate "Reload the latest version" %}</a></p></div>
   {% elif form.errors or error_lines %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for e in form.loaded_at.errors %}<p>{{ e }}</p>{% endfor %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
@@ -60,10 +64,10 @@ Money (Due, Credit, payments, Status) is the owner's alone (D3).{% endcomment %}
     </div>
     {% endif %}
     <div class="s-supmain">
-      <form id="supplier-form" class="p-form s-form s-sup-o1" method="post" action="{{ action }}" novalidate>
+      <form id="supplier-form" class="p-form s-form s-sup-o1" method="post" action="{{ action }}" novalidate{% if is_new %} data-sup-new{% endif %}>
         {% csrf_token %}
         {% if not is_new %}{{ form.loaded_at }}{% endif %}
-        <section class="p-section s-card s-supdetails" aria-labelledby="s-supdet-h">
+        <section class="p-section s-card s-supdetails" aria-labelledby="s-supdet-h"{% if not is_new %} tabindex="-1" data-sup-details{% endif %}>
           {% if is_new %}
           {% comment %}a new supplier: the round badge shows the initials while the name is typed (static/portal/stock.js){% endcomment %}
           <div class="s-supintro">
@@ -71,17 +75,26 @@ Money (Due, Credit, payments, Status) is the owner's alone (D3).{% endcomment %}
             <div class="s-supintro-text"><h2 class="p-h2" id="s-supdet-h">{% translate "Supplier details" %}</h2><p class="help">{% translate "Only the name is needed. The rest can be added later." %}</p></div>
           </div>
           {% else %}
-          <h2 class="p-h2" id="s-supdet-h">{% translate "Details" %}</h2>
+          <h2 class="p-h2" id="s-supdet-h"><span data-view-only>{% translate "Details" %}</span><span data-edit-only>{% translate "Edit details" %}</span></h2>
+          <dl class="s-supinfo" data-view-only>
+            <div class="s-supinfo-item"><dt><span class="s-supinfo-ic" aria-hidden="true">{% include "portal/partials/icon.html" with name="store" %}</span>{% translate "Name" %}</dt><dd>{{ s.name }}</dd></div>
+            <div class="s-supinfo-item"><dt><span class="s-supinfo-ic" aria-hidden="true">{% include "portal/partials/icon.html" with name="phone" %}</span>{% translate "Phone" %}</dt><dd>{% if s.phone %}<a class="s-supinfo-link" href="tel:{{ s.phone }}">{{ s.phone }}</a>{% else %}<span class="s-supinfo-none">{% translate "Not added" %}</span>{% endif %}</dd></div>
+            <div class="s-supinfo-item"><dt><span class="s-supinfo-ic" aria-hidden="true">{% include "portal/partials/icon.html" with name="mail" %}</span>{% translate "Email" %}</dt><dd>{% if s.email %}<a class="s-supinfo-link" href="mailto:{{ s.email }}">{{ s.email }}</a>{% else %}<span class="s-supinfo-none">{% translate "Not added" %}</span>{% endif %}</dd></div>
+            <div class="s-supinfo-item"><dt><span class="s-supinfo-ic" aria-hidden="true">{% include "portal/partials/icon.html" with name="hash" %}</span>{% translate "VAT no." %}</dt><dd>{% if s.vat_no %}{{ s.vat_no }}{% else %}<span class="s-supinfo-none">{% translate "Not added" %}</span>{% endif %}</dd></div>
+            <div class="s-supinfo-item s-supinfo-wide"><dt><span class="s-supinfo-ic" aria-hidden="true">{% include "portal/partials/icon.html" with name="file" %}</span>{% translate "Notes" %}</dt><dd>{% if s.notes %}{{ s.notes|linebreaksbr }}{% else %}<span class="s-supinfo-none">{% translate "No notes" %}</span>{% endif %}</dd></div>
+          </dl>
           {% endif %}
-          <div class="s-supfields">
+          <div class="s-supfields"{% if not is_new %} data-edit-only{% endif %}>
             <div class="s-supf-wide">{% include "portal/suppliers/_ifield.html" with field=form.name icon="store" %}</div>
             <div>{% include "portal/suppliers/_ifield.html" with field=form.phone icon="phone" %}</div>
             <div>{% include "portal/suppliers/_ifield.html" with field=form.email icon="mail" %}</div>
             <div>{% include "portal/suppliers/_ifield.html" with field=form.vat_no icon="hash" %}</div>
             <div class="s-supf-wide">{% include "portal/suppliers/_ifield.html" with field=form.notes icon="file" %}</div>
           </div>
-          {% if is_new %}
-          <div class="s-supnew-acts"><a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a><button type="submit" class="btn btn-primary s-supnew-save">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save supplier" %}</span></button></div>
+          {% if not is_new %}
+          <div class="s-supnew-acts s-supedit-acts" data-edit-only>{% if editing %}<a class="btn btn-line" href="{{ action }}">{% translate "Cancel" %}</a>{% else %}<button type="button" class="btn btn-line" data-sup-cancel>{% translate "Cancel" %}</button>{% endif %}<button type="submit" class="btn btn-primary s-supnew-save">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save changes" %}</span></button></div>
+          {% else %}
+          <div class="s-supnew-acts"><a class="btn btn-line" href="{{ back_url }}" data-back>{% translate "Cancel" %}</a><button type="submit" class="btn btn-primary s-supnew-save">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save supplier" %}</span></button></div>
           {% endif %}
         </section>
       </form>

@@ -1,0 +1,37 @@
+{% load i18n %}{% comment %}
+New supplier in a dialog on the supplier list (owner 2026-12-22: "a small form: open it in a modal"). The
+"New supplier" button opens it in place (static/portal/stock.js, data-dialog); without JS, or in a new tab,
+the button opens /portal/suppliers/new/. It posts to the same view with in_dialog=1: an error comes back as
+this box (422, swapped in place, still open); a save moves to the list without a reload (HX-Location) and
+the toast says so. A dialog drawn again (`is-again`) does not play the opening motion.
+Context: `new_form` (SupplierForm with "sn_" ids), `dialog_open`, `error_lines`.
+{% endcomment %}<div id="supplier-new" class="s-sheet s-quick s-newsup-sheet{% if dialog_open %} is-again{% endif %}" role="dialog" aria-modal="true" aria-labelledby="supplier-new-title" data-dialog-box{% if not dialog_open %} hidden{% endif %}>
+  <div class="s-sheet-scrim" data-dialog-close aria-hidden="true"></div>
+  <div class="s-sheet-panel">
+    <div class="s-sheet-head">
+      <h2 class="s-sheet-title" id="supplier-new-title">{% translate "New supplier" %}</h2>
+      <button type="button" class="s-sheet-x" data-dialog-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button>
+    </div>
+    <form method="post" action="{% url 'portal:supplier_new' %}" class="s-sheet-body s-newsup-body" novalidate data-sup-new
+          hx-post="{% url 'portal:supplier_new' %}" hx-target="#supplier-new" hx-swap="outerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="in_dialog" value="1">
+      <div class="s-supintro s-newsup-intro">
+        <span class="s-supav s-supav-lg" data-sup-initials aria-hidden="true">{% include "portal/partials/icon.html" with name="store" %}<b data-sup-letters></b></span>
+        <p class="help">{% translate "Only the name is needed. The rest can be added later." %}</p>
+      </div>
+      {% if error_lines or new_form.non_field_errors %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}{% for e in new_form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      <div class="s-supfields s-newsup-fields">
+        <div class="s-supf-wide">{% include "portal/suppliers/_ifield.html" with field=new_form.name icon="store" %}</div>
+        <div>{% include "portal/suppliers/_ifield.html" with field=new_form.phone icon="phone" %}</div>
+        <div>{% include "portal/suppliers/_ifield.html" with field=new_form.email icon="mail" %}</div>
+        <div class="s-supf-wide">{% include "portal/suppliers/_ifield.html" with field=new_form.vat_no icon="hash" %}</div>
+        <div class="s-supf-wide">{% include "portal/suppliers/_ifield.html" with field=new_form.notes icon="file" %}</div>
+      </div>
+      <div class="s-newsup-acts">
+        <button type="button" class="btn btn-line" data-dialog-close>{% translate "Cancel" %}</button>
+        <button type="submit" class="btn btn-primary s-newsup-save">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save supplier" %}</span></button>
+      </div>
+    </form>
+  </div>
+</div>

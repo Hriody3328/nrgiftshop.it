@@ -41,7 +41,7 @@ def test_portal_pages_are_boosted_and_marked_as_the_portal_shell(owner_client):
     head = html.split("</head>")[0]
     assert 'src="/static/shared/nav.js"' in head and 'href="/static/shared/nav.css"' in head
     # page scripts load once from <head>: a script inside a swapped body would never run
-    for name in ("stock.js", "print.js", "portal.js", "catalogue.js", "combo.js"):
+    for name in ("stock.js", "print.js", "portal.js", "catalogue.js", "combo.js", "back.js"):
         assert f"/static/portal/{name}" in head or f"/static/portal/js/{name}" in head
 
 

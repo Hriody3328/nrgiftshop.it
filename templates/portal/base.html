@@ -23,6 +23,7 @@
   {# Pages change without a browser reload (D0011): every page script is loaded here, once, and sets itself up on htmx:load. Never put a script tag in a page block. #}
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
   <script src="{% static 'shared/nav.js' %}" defer></script>
+  <script src="{% static 'portal/back.js' %}" defer></script>
   <script src="{% static 'portal/htmx-setup.js' %}" defer></script>
   <script src="{% static 'portal/portal.js' %}" defer></script>
   <script src="{% static 'portal/catalogue.js' %}" defer></script>
@@ -33,7 +34,7 @@
   <script src="{% static 'portal/js/print.js' %}" defer></script>
 </head>
 {# hx-boost: links and forms inside the portal load the next page without a browser reload (D0011); data-shell tells nav.js which pages can be swapped in (another shell = a normal page load). #}
-<body class="portal{% if nav.show %} has-nav{% endif %}"{% if nav.show %}{% block shell %} hx-boost="true" data-shell="portal"{% endblock shell %}{% else %} data-shell="portal-auth"{% endif %} data-nav-error="{% translate 'The server answered with an error ({status}). The action may or may not have been saved: reload the page and check before you try again.' %}" data-nav-offline="{% translate 'Connection lost. The action may have been saved: reload the page and check before you try again.' %}" data-nav-reload="{% translate 'Reload page' %}" data-label-show="{% translate 'Show password' %}" data-label-hide="{% translate 'Hide password' %}" data-label-no-match="{% translate 'No match' %}">
+<body class="portal{% if nav.show %} has-nav{% endif %}"{% if nav.show %}{% block shell %} hx-boost="true" data-shell="portal"{% endblock shell %}{% else %} data-shell="portal-auth"{% endif %} data-nav-error="{% translate 'The server answered with an error ({status}). The action may or may not have been saved: reload the page and check before you try again.' %}" data-nav-offline="{% translate 'Connection lost. The action may have been saved: reload the page and check before you try again.' %}" data-nav-reload="{% translate 'Reload page' %}" data-label-show="{% translate 'Show password' %}" data-label-hide="{% translate 'Hide password' %}" data-label-no-match="{% translate 'No match' %}" data-label-back="{% translate 'Back' %}">
   {% if nav.show %}
     {% include "portal/partials/sidebar.html" %}
   {% endif %}

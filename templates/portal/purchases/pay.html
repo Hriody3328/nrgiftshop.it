@@ -29,7 +29,7 @@ the author for 24 h), who may see the amounts (D3). The amount starts at what is
     {% include "portal/products/_field.html" with field=form.reference %}
     <div class="p-actions">
       <button type="submit" class="btn btn-primary">{% translate "Save payment" %}</button>
-      <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+      <a class="btn btn-line" href="{{ back_url }}" data-back>{% translate "Cancel" %}</a>
     </div>
   </form>
 </div>
