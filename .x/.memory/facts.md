@@ -2,6 +2,13 @@
 
 Conventions, gotchas and decisions learned while working. One bullet each, newest first.
 
+- 2026-12-22: plan-021 parallel build trick: add the URL routes first with view stubs (`views_returns.py`, `views_refunds.py`) so two page implementers can link to each other's URL names without waiting.
+- 2026-12-22: A PostToolUse hook runs ruff --fix after every Edit/Write: an import added before its first use is REMOVED. Add the import in the same edit as its use.
+- 2026-12-22: `hx-sync="this:replace"` aborts the running request, and htmx logs `htmx:sendAbort` / `htmx:afterRequest` as console.error (fails the e2e console check). For searches that JS can also trigger, use `hx-sync="this:queue last"`.
+- 2026-12-22: Never `str()` a TextChoices label at import time (`CASH_PAY_CHOICES`): LANGUAGE_CODE "it" is active then, so the English portal showed "Contanti" and a migration stored Italian choices. Keep the lazy label.
+- 2026-12-22: Inside `{% blocktranslate %}` a dotted `{{ r.name }}` renders EMPTY: bind it with `with x=r.name`.
+- 2026-12-22: The e2e server runs with `--noreload`, so templates are cached too: restart it after template edits (CSS/JS are picked up live).
+- 2026-12-22: Supplier ledger columns are "Owed (+)" (purchase, refund received) and "Paid / returned (−)" (payment, return); one rule `LedgerRow.adds`. Phones show cards (no column heads); the table starts at 768 px.
 - 2026-12-22: If the PC sleeps during a long e2e run (owner away), Playwright fails with `net::ERR_NETWORK_IO_SUSPENDED` / 30 s timeouts and the run takes hours: rerun only the failed tests (`-k`) before calling anything broken.
 - 2026-12-22 (plan-020): Run e2e files one after another, never two pytest e2e processes at once: both seed with `ZZE2E<ms>` stamps and collide (duplicate product slug -> dozens of ERRORs, extra rows in lists). Parallel UNIT runs are fine with separate `TEST_DB_NAME`.
 - 2026-12-22 (plan-020): Supplier credit is derived (live SupplierPayment amount − live allocations), never stored. It is CONSUMED only under the Supplier row lock (`apps/stock/services/credit.lock_supplier`, `place_credit` in `receive_purchase`); it GROWS (void, trim, convert) without it. `credit.py` exists to avoid an import cycle between `purchases.py` and `supplier_payments.py`. Lock order H4b: Supplier (no_key) -> SupplierPayment header -> purchases id asc -> stock -> lines/lots -> PurchasePayment rows.

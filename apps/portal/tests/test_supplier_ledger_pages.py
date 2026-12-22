@@ -105,7 +105,8 @@ def test_owner_sees_rows_summary_and_credit(owner_client, supplier, data):
 def test_credit_balance_is_labelled(owner_client, owner, supplier, variant):
     pay(owner, supplier, "5.00")
     html = owner_client.get(ledger_url(supplier)).content.decode()
-    assert "Credit" in html and "€5.00" in html
+    assert 'class="s-ledger-cr"' in html and "Credit €5.00" in html
+    assert '<span class="s-ledger-cr">Credit €5.00</span>' in html
 
 
 def test_staff_gets_403_everywhere(staff_client, supplier, data):
@@ -273,7 +274,15 @@ def test_csv_format_and_rows(owner_client, supplier, data):
     raw = r.content.decode("utf-8-sig")
     assert ";" in raw and "10,00" in raw and "10.00" not in raw
     rows = rows_of(r)
-    assert rows[0] == ["Date", "Type", "No. / Ref", "Invoice no.", "Purchase", "Payment", "Balance"]
+    assert rows[0] == [
+        "Date",
+        "Type",
+        "No. / Ref",
+        "Invoice no.",
+        "Owed (+)",
+        "Paid / returned (\u2212)",
+        "Balance",
+    ]
     assert rows[-1][1:] == ["Total", "", "", "30,00", "20,00", "10,00"]
     assert len(rows) == 1 + 4 + 1  # header, 2 purchases + header payment + single, total
     assert rows[1][0] == day(10).strftime("%d/%m/%Y")

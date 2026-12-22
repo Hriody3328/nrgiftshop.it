@@ -9,11 +9,20 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
+from django.db import connection
 from django.db.models import Count, DecimalField, F, OuterRef, Subquery, Sum
 from django.db.models.functions import Coalesce
 
 from .. import rules
-from ..models import Purchase, PurchasePayment, SupplierPayment, SupplierPayMethod
+from ..models import (
+    Purchase,
+    PurchasePayment,
+    PurchaseReturnLine,
+    SupplierCredit,
+    SupplierPayment,
+    SupplierPayMethod,
+    SupplierRefund,
+)
 from . import Rows, person_name
 from .purchases import DUE, due_sum_with_cost, pay_summary_with_cost, with_money
 
@@ -126,17 +135,37 @@ def credit_parts_with_cost(supplier_id: int) -> list[CreditPart]:
     ]
 
 
-def supplier_credit_with_cost(supplier_id: int) -> Decimal:
-    """The supplier's credit: Σ live headers - Σ their live allocations. Two aggregates."""
-    paid = SupplierPayment.objects.filter(
-        supplier_id=supplier_id, voided_at__isnull=True
-    ).aggregate(t=Coalesce(Sum("amount"), _ZERO, output_field=_MONEY))["t"]
-    placed = PurchasePayment.objects.filter(
-        supplier_payment__supplier_id=supplier_id,
-        supplier_payment__voided_at__isnull=True,
-        voided_at__isnull=True,
-    ).aggregate(t=Coalesce(Sum("amount"), _ZERO, output_field=_MONEY))["t"]
-    return paid - placed
+_NET_CREDIT_SQL = """
+SELECT
+  COALESCE((SELECT SUM(h.amount) FROM stock_supplierpayment h
+            WHERE h.supplier_id = %(sid)s AND h.voided_at IS NULL
+              AND (%(skip)s::bigint IS NULL OR h.id <> %(skip)s::bigint)), 0)
+  - COALESCE((SELECT SUM(pp.amount) FROM stock_purchasepayment pp
+              JOIN stock_supplierpayment h ON h.id = pp.supplier_payment_id
+              WHERE h.supplier_id = %(sid)s AND h.voided_at IS NULL AND pp.voided_at IS NULL
+                AND (%(skip)s::bigint IS NULL OR h.id <> %(skip)s::bigint)), 0)
+  - COALESCE((SELECT SUM(r.amount) FROM stock_supplierrefund r
+              WHERE r.supplier_id = %(sid)s AND r.voided_at IS NULL), 0)
+"""
+
+
+def supplier_credit_with_cost(supplier_id: int, *, excluding_header: int | None = None) -> Decimal:
+    """The supplier's NET credit (plan-021): sum of live headers - sum of their live allocations -
+    sum of live refunds, in ONE statement (the pills, the purchase form, `place_credit`,
+    `add_refund`). `excluding_header` drops that header and its allocations from the sum: what the
+    credit would be if that header were voided (it can be < 0 when a refund needs it). For a
+    correct answer under concurrency the caller holds the Supplier row lock."""
+    with connection.cursor() as cur:
+        cur.execute(_NET_CREDIT_SQL, {"sid": supplier_id, "skip": excluding_header})
+        (value,) = cur.fetchone()
+    return Decimal(value).quantize(_ZERO)
+
+
+def live_refunds_with_cost(supplier_id: int) -> Decimal:
+    """Sum of the supplier's live refunds (cash the supplier paid back). One query."""
+    return SupplierRefund.objects.filter(supplier_id=supplier_id, voided_at__isnull=True).aggregate(
+        t=Coalesce(Sum("amount"), _ZERO, output_field=_MONEY)
+    )["t"]
 
 
 # ---- history ------------------------------------------------------------------------------------
@@ -153,14 +182,16 @@ def _sort_key(entry: dict[str, Any]) -> tuple[date, datetime, int, int]:
 
 def supplier_history_with_cost(supplier_id: int, limit: int = 200) -> list[dict[str, Any]]:
     """The supplier's payments, newest first (paid_on, then entry time), voided ones included and
-    marked (`voided_at` set). Three queries. Every entry has `kind`, `id`, `paid_on`, `method`,
+    marked (`voided_at` set). Four queries. Every entry has `kind`, `id`, `paid_on`, `method`,
     `method_label`, `reference`, `amount`, `created_at`, `author`, `voided_at`, `void_reason`,
     `voided_by_name` and:
-    - `kind == "supplier"` (a supplier payment): `origin`, `credit_now` (amount minus its live
+    - `kind == "supplier"` (a supplier payment): `origin`, `return_id` / `return_number` (set on a
+      return's credit header, plan-021), `credit_now` (amount minus its live
       allocations, 0 when voided), `allocations` = [{payment_id, purchase_id, number, amount,
       voided}] by purchase number, and `purchase_count` (live allocations);
     - `kind == "single"` (a plan-018 payment on one purchase, "Paid now" included): `purchase_id`,
-      `number`. An allocation is never a "single" entry."""
+      `number`. An allocation is never a "single" entry;
+    - `kind == "refund"` (cash the supplier paid back, plan-021): the common fields only."""
     headers = list(
         SupplierPayment.objects.filter(supplier_id=supplier_id)
         .order_by("-paid_on", "-created_at", "-id")
@@ -174,6 +205,8 @@ def supplier_history_with_cost(supplier_id: int, limit: int = 200) -> list[dict[
             "created_at",
             "voided_at",
             "void_reason",
+            return_id=F("purchase_return_id"),
+            return_number=F("purchase_return__number"),
             author=person_name("created_by"),
             voided_by_name=person_name("voided_by"),
         )[:limit]
@@ -234,8 +267,64 @@ def supplier_history_with_cost(supplier_id: int, limit: int = 200) -> list[dict[
         entries.append(
             {**s, "kind": "single", "method_label": str(SupplierPayMethod(s["method"]).label)}
         )
+    refunds = (
+        SupplierRefund.objects.filter(supplier_id=supplier_id)
+        .order_by("-paid_on", "-created_at", "-id")
+        .values(
+            "id",
+            "paid_on",
+            "method",
+            "reference",
+            "amount",
+            "created_at",
+            "voided_at",
+            "void_reason",
+            author=person_name("created_by"),
+            voided_by_name=person_name("voided_by"),
+        )[:limit]
+    )
+    for r in refunds:
+        entries.append(
+            {**r, "kind": "refund", "method_label": str(SupplierPayMethod(r["method"]).label)}
+        )
     entries.sort(key=_sort_key, reverse=True)
     return entries[:limit]
+
+
+def supplier_refund_with_cost(supplier_id: int, refund_id: int) -> dict[str, Any] | None:
+    """One refund of that supplier (None for another supplier's) for its void page: the fields
+    plus `method_label`, `author` and `voided_by_name`."""
+    row = (
+        SupplierRefund.objects.filter(pk=refund_id, supplier_id=supplier_id)
+        .values(
+            "id",
+            "supplier_id",
+            "paid_on",
+            "method",
+            "reference",
+            "amount",
+            "created_at",
+            "voided_at",
+            "void_reason",
+            author=person_name("created_by"),
+            voided_by_name=person_name("voided_by"),
+        )
+        .first()
+    )
+    if row is None:
+        return None
+    return {**row, "method_label": str(SupplierPayMethod(row["method"]).label)}
+
+
+def legacy_credit_notes_with_cost(supplier_id: int, limit: int = 50) -> list[dict[str, Any]]:
+    """The old `SupplierCredit` notes (made before plan-021, read-only): newest first, at most
+    `limit`, each {id, amount, note, created_at, author}. Not ledger entries. One query."""
+    rows = (
+        SupplierCredit.objects.filter(supplier_id=supplier_id)
+        .order_by("-created_at", "-id")
+        .values("id", "amount", "note", "created_at", author=person_name("created_by"))[:limit]
+    )
+    return [dict(r) for r in rows]
 
 
 def supplier_payment_with_cost(supplier_id: int, payment_id: int) -> dict[str, Any] | None:
@@ -257,6 +346,8 @@ def supplier_payment_with_cost(supplier_id: int, payment_id: int) -> dict[str, A
             "voided_at",
             "void_reason",
             source_number=F("source_purchase__number"),
+            return_id=F("purchase_return_id"),
+            return_number=F("purchase_return__number"),
         )
         .first()
     )
@@ -283,7 +374,8 @@ def purchase_allocations_with_cost(purchase_id: int) -> Rows:
     """Owner: the parts of supplier payments on this purchase, newest first, voided ones included:
     {payment_id, supplier_payment_id, supplier_id (of the header: the purchase's own supplier may
     have been removed since), amount, paid_on, voided_at, total (the header's amount),
-    purchase_count (live allocations of that header)}. For "Part of supplier payment of
+    purchase_count (live allocations of that header), origin and return_id / return_number (the
+    return that made the header, else None)}. For "Part of supplier payment of
     dd/mm/yyyy (€total, n purchases)". One query."""
     siblings = (
         PurchasePayment.objects.filter(
@@ -305,6 +397,9 @@ def purchase_allocations_with_cost(purchase_id: int) -> Rows:
             payment_id=F("id"),
             supplier_id=F("supplier_payment__supplier_id"),  # the HEADER's supplier
             total=F("supplier_payment__amount"),
+            origin=F("supplier_payment__origin"),
+            return_id=F("supplier_payment__purchase_return_id"),
+            return_number=F("supplier_payment__purchase_return__number"),
             purchase_count=Coalesce(Subquery(siblings), 0),
         )
     )
@@ -337,6 +432,14 @@ def has_live_payment(purchase_id: int) -> bool:
     return PurchasePayment.objects.filter(purchase_id=purchase_id, voided_at__isnull=True).exists()
 
 
+def has_live_return(purchase_id: int) -> bool:
+    """Whether a live purchase return has a line on a lot of this purchase: its supplier cannot
+    change (plan-021)."""
+    return PurchaseReturnLine.objects.filter(
+        lot__purchase_line__purchase_id=purchase_id, purchase_return__voided_at__isnull=True
+    ).exists()
+
+
 __all__ = [
     "DUE_LIST_LIMIT",
     "CreditPart",
@@ -346,9 +449,13 @@ __all__ = [
     "credit_used_with_cost",
     "due_purchases_with_cost",
     "has_live_payment",
+    "has_live_return",
+    "legacy_credit_notes_with_cost",
+    "live_refunds_with_cost",
     "purchase_allocations_with_cost",
     "supplier_credit_with_cost",
     "supplier_due_with_cost",
     "supplier_history_with_cost",
     "supplier_payment_with_cost",
+    "supplier_refund_with_cost",
 ]

@@ -66,6 +66,21 @@ class SupplierPayMethod(models.TextChoices):
     CARD = "card", _("Card")
     CHEQUE = "cheque", _("Cheque")
     OTHER = "other", _("Other")
+    # plan-021: the type of the credit a purchase return makes (never offered in a form)
+    RETURN_CREDIT = "return_credit", _("Return credit")
+
+
+# The types of money that really moves. `return_credit` is a header of origin "return" and the
+# allocations it places on purchases; forms and `check_method` accept only these.
+CASH_PAY_METHODS = (
+    SupplierPayMethod.CASH.value,
+    SupplierPayMethod.BANK_TRANSFER.value,
+    SupplierPayMethod.CARD.value,
+    SupplierPayMethod.CHEQUE.value,
+    SupplierPayMethod.OTHER.value,
+)
+# lazy labels: they must follow the active language, not the one at import time
+CASH_PAY_CHOICES = [(v, SupplierPayMethod(v).label) for v in CASH_PAY_METHODS]
 
 
 class Purchase(models.Model):
@@ -171,6 +186,7 @@ class PurchaseLine(models.Model):
 class SupplierPayOrigin(models.TextChoices):
     PAYMENT = "payment", _("Payment")  # money paid on purpose (Pay supplier)
     OVERPAID = "overpaid", _("Overpaid")  # cut off a purchase payment: credit only, no allocations
+    RETURN = "return", _("Return")  # plan-021: the credit of a purchase return
 
 
 class SupplierPayment(models.Model):
@@ -194,6 +210,14 @@ class SupplierPayment(models.Model):
     source_purchase = models.ForeignKey(
         Purchase, null=True, blank=True, on_delete=models.PROTECT, related_name="credit_headers"
     )
+    # origin "return": the purchase return this credit comes from (plan-021)
+    purchase_return = models.OneToOneField(
+        "stock.PurchaseReturn",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="credit_header",
+    )
     entry_key = models.UUIDField(unique=True)
     created_by = _user_fk()
     created_at = models.DateTimeField(default=timezone.now)
@@ -209,7 +233,9 @@ class SupplierPayment(models.Model):
                 condition=Q(amount__gt=0, amount__lt=MAX_CREDIT), name="stk_spay_amount_range"
             ),
             models.CheckConstraint(
-                condition=Q(method__in=SupplierPayMethod.values), name="stk_spay_method"
+                condition=(Q(method__in=CASH_PAY_METHODS) & ~Q(origin="return"))
+                | Q(method="return_credit", origin="return"),
+                name="stk_spay_method",
             ),
             models.CheckConstraint(
                 condition=Q(voided_at__isnull=True, voided_by__isnull=True)
@@ -221,8 +247,19 @@ class SupplierPayment(models.Model):
                 name="stk_spay_void_reason",
             ),
             models.CheckConstraint(
-                condition=Q(origin="payment", source_purchase__isnull=True)
-                | Q(origin="overpaid", source_purchase__isnull=False),
+                condition=Q(
+                    origin="payment", source_purchase__isnull=True, purchase_return__isnull=True
+                )
+                | Q(
+                    origin="overpaid",
+                    source_purchase__isnull=False,
+                    purchase_return__isnull=True,
+                )
+                | Q(
+                    origin="return",
+                    source_purchase__isnull=True,
+                    purchase_return__isnull=False,
+                ),
                 name="stk_spay_origin",
             ),
         ]
@@ -270,7 +307,9 @@ class PurchasePayment(models.Model):
                 condition=Q(amount__gt=0, amount__lt=MAX_CREDIT), name="stk_ppay_amount_range"
             ),
             models.CheckConstraint(
-                condition=Q(method__in=SupplierPayMethod.values), name="stk_ppay_method"
+                condition=Q(method__in=CASH_PAY_METHODS)
+                | Q(method="return_credit", supplier_payment__isnull=False),
+                name="stk_ppay_method",
             ),
             models.CheckConstraint(
                 condition=Q(voided_at__isnull=True, voided_by__isnull=True)
@@ -435,6 +474,135 @@ class SupplierCredit(models.Model):
         return f"Credit #{self.pk} {self.amount}"
 
 
+class PurchaseReturn(models.Model):
+    """Goods sent back to a supplier (plan-021). Void only (triggers). Its credit is one
+    SupplierPayment header of origin "return" (`credit_header`); the deferred trigger
+    stock_check_purchase_return keeps both in step."""
+
+    # "RET-2026-000001": its own sequence, never reset (migration 0011, like purchases in 0006)
+    number = models.CharField(
+        max_length=20,
+        unique=True,
+        db_default=Func(
+            function="stock_purchasereturn_next_number", output_field=models.CharField()
+        ),
+    )
+    supplier = models.ForeignKey(
+        Supplier, on_delete=models.PROTECT, related_name="purchase_returns"
+    )
+    date = models.DateField()
+    credit_ref = models.CharField(max_length=60, blank=True)  # the supplier's credit-note no.
+    note = models.CharField(max_length=500, blank=True)
+    credit_total = models.DecimalField(max_digits=12, decimal_places=2)
+    entry_key = models.UUIDField(unique=True)
+    created_by = _user_fk()
+    created_at = models.DateTimeField(default=timezone.now)
+    voided_at = models.DateTimeField(null=True, blank=True)
+    voided_by = _user_fk()
+    void_reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-date", "-id"]
+        indexes = [
+            models.Index(F("supplier").asc(), F("date").desc(), name="stk_pret_supplier"),
+            models.Index(F("date").desc(), F("id").desc(), name="stk_pret_date"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(credit_total__gt=0, credit_total__lt=MAX_CREDIT),
+                name="stk_pret_total_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(voided_at__isnull=True, voided_by__isnull=True)
+                | Q(voided_at__isnull=False, voided_by__isnull=False),
+                name="stk_pret_void_pair",
+            ),
+            models.CheckConstraint(
+                condition=Q(voided_at__isnull=True) | Q(void_reason__regex=r"\S"),
+                name="stk_pret_void_reason",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Purchase return {self.number}"
+
+
+class PurchaseReturnLine(models.Model):
+    """Units taken back out of one purchase lot at the lot's own rate. Append-only (trigger)."""
+
+    purchase_return = models.ForeignKey(
+        PurchaseReturn, on_delete=models.PROTECT, related_name="lines"
+    )
+    lot = models.ForeignKey(StockLot, on_delete=models.PROTECT, related_name="return_lines")
+    variant = models.ForeignKey(
+        "catalogue.Variant", on_delete=models.PROTECT, related_name="purchase_return_lines"
+    )
+    qty = models.PositiveIntegerField()
+    unit_cost = models.DecimalField(max_digits=10, decimal_places=2)  # copied from the lot
+    cost_includes_vat = models.BooleanField()  # copied from the lot
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["purchase_return_id", "position", "id"]
+        indexes = [models.Index(fields=["variant"], name="stk_pretline_variant")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(qty__gte=1, qty__lte=MAX_QTY), name="stk_pretline_qty_range"
+            ),
+            models.CheckConstraint(
+                condition=Q(unit_cost__gte=0, unit_cost__lt=MAX_UNIT_COST),
+                name="stk_pretline_cost_range",
+            ),
+            models.UniqueConstraint(fields=["purchase_return", "lot"], name="stk_pretline_one_lot"),
+        ]
+
+    def __str__(self) -> str:
+        return f"Return line #{self.pk}: {self.qty} from lot {self.lot_id}"
+
+
+class SupplierRefund(models.Model):
+    """Cash a supplier paid back (plan-021). It uses the supplier's credit; void only (trigger)."""
+
+    supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT, related_name="refunds")
+    paid_on = models.DateField()
+    method = models.CharField(max_length=16, choices=CASH_PAY_CHOICES)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    reference = models.CharField(max_length=80, blank=True)
+    entry_key = models.UUIDField(unique=True)
+    created_by = _user_fk()
+    created_at = models.DateTimeField(default=timezone.now)
+    voided_at = models.DateTimeField(null=True, blank=True)
+    voided_by = _user_fk()
+    void_reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-paid_on", "-id"]
+        indexes = [
+            models.Index(fields=["supplier", "paid_on"], name="stk_srefund_supplier"),
+            models.Index("supplier", condition=Q(voided_at__isnull=True), name="stk_srefund_live"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(amount__gt=0, amount__lt=MAX_CREDIT), name="stk_srefund_amount_range"
+            ),
+            models.CheckConstraint(
+                condition=Q(method__in=CASH_PAY_METHODS), name="stk_srefund_method"
+            ),
+            models.CheckConstraint(
+                condition=Q(voided_at__isnull=True, voided_by__isnull=True)
+                | Q(voided_at__isnull=False, voided_by__isnull=False),
+                name="stk_srefund_void_pair",
+            ),
+            models.CheckConstraint(
+                condition=Q(voided_at__isnull=True) | Q(void_reason__regex=r"\S"),
+                name="stk_srefund_void_reason",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Supplier refund #{self.pk} {self.amount}"
+
+
 class MovementKind(models.TextChoices):
     PURCHASE_IN = "purchase_in"
     PURCHASE_FIX = "purchase_fix"
@@ -445,16 +613,21 @@ class MovementKind(models.TextChoices):
     REPAIR_IN = "repair_in"
     SUPPLIER_RETURN = "supplier_return"
     SALE_OUT = "sale_out"
+    RETURN_VOID = "return_void"  # plan-021: a voided purchase return puts its units back
 
 
 def _shape(kind: str, condition: Q) -> Q:
-    return Q(kind=kind) & condition
+    """Every kind but the two return kinds has no purchase return line."""
+    return Q(kind=kind) & condition & Q(purchase_return_line__isnull=True)
 
 
 _LOT = Q(lot__isnull=False)
 _LINE = Q(purchase_line__isnull=False)
 _DLOT = Q(damaged_lot__isnull=False)
 _OLINE = Q(order_line__isnull=False)
+_RLINE = Q(purchase_return_line__isnull=False)
+# a return movement points at its return line and at nothing else
+_NO_OTHER_LINKS = Q(purchase_line__isnull=True, damaged_lot__isnull=True, order_line__isnull=True)
 
 
 class StockMovement(models.Model):
@@ -477,6 +650,10 @@ class StockMovement(models.Model):
     )
     supplier_credit = models.ForeignKey(
         SupplierCredit, null=True, blank=True, on_delete=models.PROTECT, related_name="movements"
+    )
+    # plan-021: the purchase return line a supplier_return / return_void movement belongs to
+    purchase_return_line = models.ForeignKey(
+        PurchaseReturnLine, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     # plan-005: a string FK, so stock never imports orders (its migration depends on orders.0001)
     order_line = models.ForeignKey(
@@ -529,6 +706,20 @@ class StockMovement(models.Model):
                             Q(on_hand_delta__lt=0, damaged_delta=0) & _LOT
                             | Q(on_hand_delta=0, damaged_delta__lt=0) & _DLOT
                         ),
+                    )
+                    | (
+                        Q(kind="supplier_return")
+                        & Q(on_hand_delta__lt=0, damaged_delta=0, supplier_credit__isnull=True)
+                        & _LOT
+                        & _RLINE
+                        & _NO_OTHER_LINKS
+                    )
+                    | (
+                        Q(kind="return_void")
+                        & Q(on_hand_delta__gt=0, damaged_delta=0, supplier_credit__isnull=True)
+                        & _LOT
+                        & _RLINE
+                        & _NO_OTHER_LINKS
                     )
                 ),
             ),

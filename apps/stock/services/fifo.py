@@ -77,6 +77,25 @@ def take_fifo(
     return plan
 
 
+def take_from_lot(stock: VariantStock, lot: StockLot, qty: int) -> None:
+    """Take `qty` units out of ONE chosen lot (a purchase return, plan-021): not FIFO. The caller
+    holds the `lock_stock` row and the lot row lock and has checked `qty <= lot.qty_left` and the
+    free units. Both counters change in one statement each; `stock` and `lot` are refreshed."""
+    _require_lock()
+    if isinstance(qty, bool) or not isinstance(qty, int) or not 1 <= qty <= MAX_QTY:
+        raise ValidationFailed(errors={"qty": ["Enter a valid quantity."]})
+    if lot.variant_id != stock.variant_id or lot.qty_left < qty:
+        raise ShortStockError(
+            "Not enough stock in the lot.", variant_id=stock.variant_id, available=lot.qty_left
+        )
+    StockLot.objects.filter(pk=lot.pk).update(qty_left=F("qty_left") - qty)
+    VariantStock.objects.filter(pk=stock.pk).update(
+        on_hand=F("on_hand") - qty, updated_at=timezone.now()
+    )
+    stock.refresh_from_db()
+    lot.refresh_from_db()
+
+
 def put_back(stock: VariantStock, lot_id: int, qty: int) -> None:
     """Return `qty` units into the same lot (repair, return): `qty_left + qty <= qty_in`."""
     _require_lock()

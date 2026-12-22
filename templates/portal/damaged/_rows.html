@@ -1,7 +1,7 @@
 {% load i18n shop_format %}{% comment %}
 One card per damaged lot. Context: `rows` (selector rows + name, label, source_label), `is_owner`.
 Staff rows come from the public selector: quantities only, no cost field exists in them (S2).
-Owner rows add `at_risk` and the three action links. The hidden input is the scroll window's dedupe key.
+Owner rows add `at_risk` and the two action links. The hidden input is the scroll window's dedupe key.
 {% endcomment %}{% for r in rows %}
 <li class="s-row s-drow">
   <input type="hidden" data-select-item value="{{ r.id }}">
@@ -18,7 +18,6 @@ Owner rows add `at_risk` and the three action links. The hidden input is the scr
   <div class="s-dacts">
     <a class="btn btn-line" href="{% url 'portal:damaged_action' lot_id=r.id action='write-off' %}">{% translate "Write off" %}</a>
     <a class="btn btn-line" href="{% url 'portal:damaged_action' lot_id=r.id action='repair' %}">{% translate "Repair" %}</a>
-    <a class="btn btn-line" href="{% url 'portal:damaged_action' lot_id=r.id action='supplier' %}">{% translate "To supplier" %}</a>
   </div>
   {% endif %}
 </li>

@@ -15,11 +15,9 @@ from apps.stock.models import (
     MovementKind,
     StockLot,
     StockMovement,
-    SupplierCredit,
     VariantStock,
 )
 from apps.stock.services.damaged import (
-    damaged_to_supplier,
     mark_damaged,
     repair,
     write_off,
@@ -135,67 +133,19 @@ def test_repair_everything_restores_the_lot_exactly(owner, variant, damaged):
     assert_consistent(variant)
 
 
-def test_damaged_to_supplier_with_default_and_edited_credit(owner, variant, damaged, supplier):
-    credit = damaged_to_supplier(
-        damaged.pk,
-        actor=owner,
-        qty=1,
-        expected_qty_left=3,
-        supplier_id=supplier.pk,
-        credit_amount=None,
-        note="returned",
-    )
-    assert (credit.supplier, credit.amount, credit.created_by) == (
-        supplier,
-        Decimal("10.00"),
-        owner,
-    )
-    credit2 = damaged_to_supplier(
-        damaged.pk,
-        actor=owner,
-        qty=2,
-        expected_qty_left=2,
-        supplier_id=supplier.pk,
-        credit_amount=Decimal("5.50"),
-        note="returned",
-    )
-    assert credit2.amount == Decimal("5.50")
-    damaged.refresh_from_db()
-    assert damaged.qty_left == 0 and _row(variant).damaged == 0
-    m = StockMovement.objects.filter(kind=MovementKind.SUPPLIER_RETURN).order_by("id").first()
-    assert (m.supplier_credit, m.on_hand_delta, m.damaged_delta) == (credit, 0, -1)
-    log = ActivityLog.objects.filter(action="stock.damaged_to_supplier").latest("id")
-    assert log.data["credit_id"] == credit2.pk
-    assert_consistent(variant)
+def test_damaged_to_supplier_service_is_gone():
+    from apps.stock.services import damaged
+
+    assert not hasattr(damaged, "damaged_to_supplier")
 
 
-def test_damaged_to_supplier_validation(owner, variant, damaged, supplier):
-    base = {"actor": owner, "qty": 1, "expected_qty_left": 3, "note": NOTE}
-    with pytest.raises(ValidationFailed) as exc:
-        damaged_to_supplier(
-            damaged.pk,
-            supplier_id=None,
-            credit_amount=None,
-            **base,  # type: ignore[arg-type]
-        )
-    assert "supplier" in exc.value.errors
-    for bad in (Decimal("-1"), Decimal(10**8), Decimal("1.234")):
-        with pytest.raises(ValidationFailed):
-            damaged_to_supplier(damaged.pk, supplier_id=supplier.pk, credit_amount=bad, **base)
-    assert SupplierCredit.objects.count() == 0 and _row(variant).damaged == 3
-
-
-@pytest.mark.parametrize("action", ["write_off", "repair", "supplier"])
-def test_actions_are_idempotent_through_expected_qty_left(
-    owner, variant, damaged, supplier, action
-):
+@pytest.mark.parametrize("action", ["write_off", "repair"])
+def test_actions_are_idempotent_through_expected_qty_left(owner, variant, damaged, action):
     def go(expected):
         kw = {"actor": owner, "qty": 1, "expected_qty_left": expected, "note": NOTE}
         if action == "write_off":
             return write_off(damaged.pk, **kw)
-        if action == "repair":
-            return repair(damaged.pk, **kw)
-        return damaged_to_supplier(damaged.pk, supplier_id=supplier.pk, credit_amount=None, **kw)
+        return repair(damaged.pk, **kw)
 
     go(3)
     with pytest.raises(StaleEditError):
@@ -206,15 +156,13 @@ def test_actions_are_idempotent_through_expected_qty_left(
     assert_consistent(variant)
 
 
-@pytest.mark.parametrize("action", ["write_off", "repair", "supplier"])
-def test_qty_bounds_never_go_negative(owner, damaged, supplier, action):
+@pytest.mark.parametrize("action", ["write_off", "repair"])
+def test_qty_bounds_never_go_negative(owner, damaged, action):
     def go(qty):
         kw = {"actor": owner, "qty": qty, "expected_qty_left": 3, "note": NOTE}
         if action == "write_off":
             return write_off(damaged.pk, **kw)
-        if action == "repair":
-            return repair(damaged.pk, **kw)
-        return damaged_to_supplier(damaged.pk, supplier_id=supplier.pk, credit_amount=None, **kw)
+        return repair(damaged.pk, **kw)
 
     for qty in (0, -1, 4, 100_000):
         with pytest.raises(ValidationFailed):
@@ -223,22 +171,12 @@ def test_qty_bounds_never_go_negative(owner, damaged, supplier, action):
     assert damaged.qty_left == 3
 
 
-def test_note_is_required_on_every_damaged_action(owner, damaged, supplier):
+def test_note_is_required_on_every_damaged_action(owner, damaged):
     for bad in ("", "ab"):
         with pytest.raises(ValidationFailed):
             write_off(damaged.pk, actor=owner, qty=1, expected_qty_left=3, note=bad)
         with pytest.raises(ValidationFailed):
             repair(damaged.pk, actor=owner, qty=1, expected_qty_left=3, note=bad)
-        with pytest.raises(ValidationFailed):
-            damaged_to_supplier(
-                damaged.pk,
-                actor=owner,
-                qty=1,
-                expected_qty_left=3,
-                supplier_id=supplier.pk,
-                credit_amount=None,
-                note=bad,
-            )
 
 
 def test_unknown_damaged_lot_raises_does_not_exist(owner):
@@ -247,9 +185,7 @@ def test_unknown_damaged_lot_raises_does_not_exist(owner):
 
 
 @pytest.mark.parametrize("who", ["staff", "customer", None])
-def test_every_damaged_service_refuses_non_owners_directly(
-    request, who, variant, damaged, supplier
-):
+def test_every_damaged_service_refuses_non_owners_directly(request, who, variant, damaged):
     actor = request.getfixturevalue(who) if who else None
     with pytest.raises(PermissionDeniedError):
         mark_damaged(actor=actor, variant_id=variant.pk, qty=1, expected_on_hand=2, note=NOTE)
@@ -257,16 +193,6 @@ def test_every_damaged_service_refuses_non_owners_directly(
         write_off(damaged.pk, actor=actor, qty=1, expected_qty_left=3, note=NOTE)
     with pytest.raises(PermissionDeniedError):
         repair(damaged.pk, actor=actor, qty=1, expected_qty_left=3, note=NOTE)
-    with pytest.raises(PermissionDeniedError):
-        damaged_to_supplier(
-            damaged.pk,
-            actor=actor,
-            qty=1,
-            expected_qty_left=3,
-            supplier_id=supplier.pk,
-            credit_amount=None,
-            note=NOTE,
-        )
     damaged.refresh_from_db()
     assert damaged.qty_left == 3
     assert_consistent(variant)

@@ -233,7 +233,7 @@ Status: **built 2026-12-22** (see Build notes at the end) · v1, v2, v3 reviewed
   - It uses the existing indexes (`stk_purchase_supplier`, and a new `PurchasePayment(purchase_id, paid_on)` index if the plan shows a need).
   - Rows are paged, 100 per page; the opening balance is carried across pages.
 - **Files:** `apps/stock/selectors/supplier_ledger.py` (`ledger_with_cost(supplier_id, date_from, date_to, page)`), `apps/portal/stock/views_supplier_ledger.py`, `templates/portal/suppliers/ledger.html`, `ledger.csv` (a CSV download, owner, same rows, formula-injection safe), a print stylesheet (A4).
-- **Phone (360 px):** a summary card at the top (Opening, Purchases, Paid, Due/Credit), then one card per row: date · type pill · no./reference, the amount (+ red / − green) and "Balance €x" under it. **768 px and up:** a table Date | Type | No. / Ref | Purchase | Payment | Balance, with a sticky header and the totals row at the foot.
+- **Phone (360 px):** a summary card at the top (Opening, Purchases, Paid, Due/Credit), then one card per row: date · type pill · no./reference, the amount (+ red / − green) and "Balance €x" under it. **768 px and up:** a table Date | Type | No. / Ref | Owed (+) | Paid / returned (−) | Balance (renamed in plan-021 fix round 1: "Debit | Credit" read inverted for the shop's own books and "Credit" already meant three other things; same names in the footer, print and CSV), with a sticky header and the totals row at the foot.
 - **Tests:**
   - the order and the running balance;
   - the opening balance with `from`;

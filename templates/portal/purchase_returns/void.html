@@ -1,0 +1,29 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "Void return" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+<div class="p-confirm s-void">
+  <h1 class="p-h1">{% blocktranslate with n=r.number %}Void return {{ n }}?{% endblocktranslate %}</h1>
+  {% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}{% if blocked %}<p><a href="{{ supplier_url }}#payments">{% translate "Open the supplier page" %}</a></p>{% endif %}</div>{% endif %}
+  <p>{% translate "This stock goes back into its lots:" %}</p>
+  <ul class="s-consq">
+  {% for ln in lines %}<li>{{ ln.name }}{% if ln.label %} ({{ ln.label }}){% endif %}: {% blocktranslate with q=ln.qty n=ln.purchase_number %}{{ q }} pcs back in {{ n }}{% endblocktranslate %}</li>{% endfor %}
+  </ul>
+  <p>{% blocktranslate with c=r.credit_total|money s=r.supplier_name %}The credit of {{ c }} with {{ s }} is taken back.{% endblocktranslate %}</p>
+  {% if reopen %}
+  <p>{% translate "These purchases owe money again:" %}</p>
+  <ul class="s-consq">
+  {% for a in reopen %}<li><a href="{% url 'portal:purchase_detail' purchase_id=a.purchase_id %}">{{ a.number }}</a>: {{ a.amount|money }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  <form method="post" action="{{ action }}" class="p-form" novalidate>
+    {% csrf_token %}
+    {% include "portal/products/_field.html" with field=form.reason %}
+    <div class="p-actions">
+      <button type="submit" class="btn btn-danger">{% translate "Void return" %}</button>
+      <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

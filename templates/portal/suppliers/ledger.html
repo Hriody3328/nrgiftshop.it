@@ -3,7 +3,7 @@
 {% block title %}{% blocktranslate with n=supplier.name %}Ledger · {{ n }}{% endblocktranslate %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
 {% block content %}
-{% comment %}plan-020 B: the supplier's ledger (owner only). Phones: a summary card, then one card per row; from 768 px a
+{% comment %}plan-020 B / plan-021: the supplier's ledger (owner only). Phones: a summary card, then one card per row; from 768 px a
 table with a sticky header and the totals at the foot. The CSV link is a download: hx-boost="false". Print: A4,
 sidebar, filters and pager hidden (stock.css, .s-ledger).{% endcomment %}
 <div class="s-page s-ledger">
@@ -30,6 +30,8 @@ sidebar, filters and pager hidden (stock.css, .s-ledger).{% endcomment %}
       <div><dt>{% translate "Opening" %}</dt><dd>{% if ledger.opening < 0 %}<span class="s-ledger-cr">{% translate "Credit" %} {{ opening_abs|money }}</span>{% else %}{{ ledger.opening|money }}{% endif %}</dd></div>
       <div><dt>{% translate "Purchases" %}</dt><dd class="s-ledger-plus">{{ ledger.total_purchases|money }}</dd></div>
       <div><dt>{% translate "Paid" %}</dt><dd class="s-ledger-minus">{{ ledger.total_paid|money }}</dd></div>
+      {% if ledger.total_returns %}<div><dt>{% translate "Returns" %}</dt><dd class="s-ledger-minus">{{ ledger.total_returns|money }}</dd></div>{% endif %}
+      {% if ledger.total_refunds %}<div><dt>{% translate "Refunds" %}</dt><dd class="s-ledger-plus">{{ ledger.total_refunds|money }}</dd></div>{% endif %}
       <div class="s-ledger-close"><dt>{% if ledger.closing < 0 %}{% translate "Credit" %}{% else %}{% translate "Due" %}{% endif %}</dt><dd><span class="p-pill {% if ledger.closing < 0 %}warn{% elif ledger.closing > 0 %}bad{% else %}s-paid{% endif %}">{{ closing_abs|money }}</span></dd></div>
     </dl>
   </section>
@@ -42,45 +44,45 @@ sidebar, filters and pager hidden (stock.css, .s-ledger).{% endcomment %}
     <li class="s-lrow{% if r.voided %} is-voided{% endif %}">
       <div class="s-lrow-top">
         <span class="s-lrow-date">{{ r.date|date:"d/m/Y" }}</span>
-        <span class="p-pill {% if r.kind == 'purchase' %}bad{% else %}s-paid{% endif %}">{% if r.kind == "purchase" %}{% translate "Purchase" %}{% elif x.overpaid %}{% translate "Credit" %}{% else %}{% translate "Payment" %}{% endif %}</span>
+        <span class="p-pill {% if r.kind == 'purchase' %}bad{% elif r.kind == 'refund' %}warn{% else %}s-paid{% endif %}">{{ x.label }}</span>
         {% if r.voided %}<span class="p-pill off">{% translate "Voided" %}</span>{% endif %}
         {% if r.bill_total_missing %}<span class="p-pill warn">{% translate "Bill total missing" %}</span>{% endif %}
       </div>
       <div class="s-lrow-main">
-        <span class="s-lrow-ref">{% if r.purchase_id %}<a href="{% url 'portal:purchase_detail' purchase_id=r.purchase_id %}">{{ r.number }}</a>{% else %}{{ r.reference|default:x.method }}{% endif %}{% if r.invoice_ref %} <small>{{ r.invoice_ref }}</small>{% endif %}{% if r.src == "single" and r.reference %} <small>{{ r.reference }}</small>{% endif %}{% if r.kind == "payment" and x.method and r.reference %} <small>{{ x.method }}</small>{% endif %}</span>
-        {% if r.kind == "purchase" %}<strong class="s-ledger-plus">+{{ r.debit|money }}</strong>{% else %}<strong class="s-ledger-minus">&minus;{{ r.credit|money }}</strong>{% endif %}
+        <span class="s-lrow-ref">{% if r.purchase_id %}<a href="{% url 'portal:purchase_detail' purchase_id=r.purchase_id %}">{{ r.number }}</a>{% elif r.kind == "return" %}<a href="{% url 'portal:purchase_return_detail' return_id=r.id %}">{{ r.number }}</a>{% else %}{{ r.reference|default:x.method }}{% endif %}{% if r.invoice_ref %} <small>{{ r.invoice_ref }}</small>{% endif %}{% if r.src == "single" and r.reference %} <small>{{ r.reference }}</small>{% endif %}{% if x.show_method and r.reference %} <small>{{ x.method }}</small>{% endif %}</span>
+        {% if x.plus %}<strong class="s-ledger-plus">+{{ r.debit|money }}</strong>{% else %}<strong class="s-ledger-minus">&minus;{{ r.credit|money }}</strong>{% endif %}
       </div>
       <p class="s-lrow-bal">{% if x.bal_credit %}{% blocktranslate with c=x.bal_abs|money %}Credit {{ c }}{% endblocktranslate %}{% else %}{% blocktranslate with c=x.bal_abs|money %}Balance {{ c }}{% endblocktranslate %}{% endif %}</p>
-      {% if r.src == "header" and r.allocations %}
+      {% if r.allocations %}
       <details class="s-sph-parts">
         <summary>{% translate "Purchases paid" %}</summary>
         <ul>{% for a in r.allocations %}<li{% if a.voided %} class="is-voided"{% endif %}><a href="{% url 'portal:purchase_detail' purchase_id=a.purchase_id %}">{{ a.number }}</a> <span>&rarr; {{ a.amount|money }}</span></li>{% endfor %}</ul>
       </details>
       {% endif %}
-      {% if r.src == "header" and r.credit_now > 0 %}<p class="s-lrow-credit">{% blocktranslate with c=r.credit_now|money %}credit now {{ c }}{% endblocktranslate %}</p>{% endif %}
+      {% if r.credit_now > 0 %}<p class="s-lrow-credit">{% blocktranslate with c=r.credit_now|money %}credit now {{ c }}{% endblocktranslate %}</p>{% endif %}
     </li>
     {% endwith %}{% endfor %}
   </ul>
 
   <div class="s-ledger-tablewrap">
     <table class="s-ledger-table">
-      <thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Type" %}</th><th scope="col">{% translate "No. / Ref" %}</th><th scope="col" class="num">{% translate "Purchase" %}</th><th scope="col" class="num">{% translate "Payment" %}</th><th scope="col" class="num">{% translate "Balance" %}</th></tr></thead>
+      <thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Type" %}</th><th scope="col">{% translate "No. / Ref" %}</th><th scope="col" class="num">{% translate "Owed (+)" %}</th><th scope="col" class="num">{% translate "Paid / returned (−)" %}</th><th scope="col" class="num">{% translate "Balance" %}</th></tr></thead>
       <tbody>
       {% if date_from %}<tr class="s-ledger-open"><td>{{ date_from|date:"d/m/Y" }}</td><td colspan="4">{% translate "Opening balance" %}</td><td class="num">{{ ledger.opening|money }}</td></tr>{% endif %}
       {% for x in rows %}{% with r=x.r %}
       <tr class="{% if r.voided %}is-voided{% endif %}">
         <td>{{ r.date|date:"d/m/Y" }}</td>
-        <td>{% if r.kind == "purchase" %}{% translate "Purchase" %}{% elif x.overpaid %}{% translate "Credit" %}{% else %}{% translate "Payment" %}{% endif %}{% if x.method and r.kind == "payment" %} <small>{{ x.method }}</small>{% endif %}{% if r.voided %} <span class="p-pill off">{% translate "Voided" %}</span>{% endif %}{% if r.bill_total_missing %} <span class="p-pill warn">{% translate "Bill total missing" %}</span>{% endif %}</td>
-        <td>{% if r.purchase_id %}<a href="{% url 'portal:purchase_detail' purchase_id=r.purchase_id %}">{{ r.number }}</a>{% if r.invoice_ref %} <small>{{ r.invoice_ref }}</small>{% endif %}{% if r.reference %} <small>{{ r.reference }}</small>{% endif %}{% else %}{{ r.reference }}{% endif %}
-          {% if r.src == "header" and r.allocations %}<details class="s-sph-parts"><summary>{% translate "Purchases paid" %}</summary><ul>{% for a in r.allocations %}<li{% if a.voided %} class="is-voided"{% endif %}><a href="{% url 'portal:purchase_detail' purchase_id=a.purchase_id %}">{{ a.number }}</a> <span>&rarr; {{ a.amount|money }}</span></li>{% endfor %}</ul></details>{% endif %}
-          {% if r.src == "header" and r.credit_now > 0 %}<small class="s-lrow-credit">{% blocktranslate with c=r.credit_now|money %}credit now {{ c }}{% endblocktranslate %}</small>{% endif %}</td>
-        <td class="num s-ledger-plus">{% if r.kind == "purchase" %}{{ r.debit|money }}{% endif %}</td>
-        <td class="num s-ledger-minus">{% if r.kind == "payment" %}{{ r.credit|money }}{% endif %}</td>
+        <td>{{ x.label }}{% if x.show_method %} <small>{{ x.method }}</small>{% endif %}{% if r.voided %} <span class="p-pill off">{% translate "Voided" %}</span>{% endif %}{% if r.bill_total_missing %} <span class="p-pill warn">{% translate "Bill total missing" %}</span>{% endif %}</td>
+        <td>{% if r.purchase_id %}<a href="{% url 'portal:purchase_detail' purchase_id=r.purchase_id %}">{{ r.number }}</a>{% if r.invoice_ref %} <small>{{ r.invoice_ref }}</small>{% endif %}{% if r.reference %} <small>{{ r.reference }}</small>{% endif %}{% elif r.kind == "return" %}<a href="{% url 'portal:purchase_return_detail' return_id=r.id %}">{{ r.number }}</a>{% if r.invoice_ref %} <small>{{ r.invoice_ref }}</small>{% endif %}{% else %}{{ r.reference }}{% endif %}
+          {% if r.allocations %}<details class="s-sph-parts"><summary>{% translate "Purchases paid" %}</summary><ul>{% for a in r.allocations %}<li{% if a.voided %} class="is-voided"{% endif %}><a href="{% url 'portal:purchase_detail' purchase_id=a.purchase_id %}">{{ a.number }}</a> <span>&rarr; {{ a.amount|money }}</span></li>{% endfor %}</ul></details>{% endif %}
+          {% if r.credit_now > 0 %}<small class="s-lrow-credit">{% blocktranslate with c=r.credit_now|money %}credit now {{ c }}{% endblocktranslate %}</small>{% endif %}</td>
+        <td class="num s-ledger-plus">{% if x.plus %}{{ r.debit|money }}{% endif %}</td>
+        <td class="num s-ledger-minus">{% if not x.plus %}{{ r.credit|money }}{% endif %}</td>
         <td class="num">{% if x.bal_credit %}<span class="s-ledger-cr">{% translate "Credit" %} {{ x.bal_abs|money }}</span>{% else %}{{ r.balance|money }}{% endif %}</td>
       </tr>
       {% endwith %}{% endfor %}
       </tbody>
-      <tfoot><tr><th scope="row" colspan="3">{% translate "Total" %}</th><td class="num s-ledger-plus">{{ ledger.total_purchases|money }}</td><td class="num s-ledger-minus">{{ ledger.total_paid|money }}</td><td class="num">{% if ledger.closing < 0 %}<span class="s-ledger-cr">{% translate "Credit" %} {{ closing_abs|money }}</span>{% else %}{{ ledger.closing|money }}{% endif %}</td></tr></tfoot>
+      <tfoot><tr><th scope="row" colspan="3">{% translate "Total" %}</th><td class="num s-ledger-plus">{{ ledger.total_debit|money }}</td><td class="num s-ledger-minus">{{ ledger.total_credit|money }}</td><td class="num">{% if ledger.closing < 0 %}<span class="s-ledger-cr">{% translate "Credit" %} {{ closing_abs|money }}</span>{% else %}{{ ledger.closing|money }}{% endif %}</td></tr></tfoot>
     </table>
   </div>
   <div class="s-ledger-pager">{% include "portal/stock/_pager.html" %}</div>

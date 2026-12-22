@@ -16,7 +16,7 @@ history (folded) come last. Money only for viewers who may see it (D3).{% endcom
       <p class="s-head-total">{% if p.confirmed_at and not p.voided_at %}<span class="p-pill s-confirmed">{% include "portal/partials/icon.html" with name="lock" %}{% translate "Confirmed" %}</span> {% endif %}{% if p.voided_at %}<span class="p-pill off">{% translate "Voided" %}</span>{% elif due_mark %}<span class="p-pill bad s-due">{% translate "Due" %}</span>{% elif p.pay_state == "paid" %}<span class="p-pill s-paid">{% translate "Paid" %}</span>{% endif %}{% if show_money %} <span>{% translate "Total" %} <strong>{{ total|money }}</strong></span>{% endif %}</p>
       {% endif %}
     </div>
-    {% if can_edit %}<div class="p-edithead-acts">{% if can_confirm %}<a class="btn btn-line s-confirmbtn" href="{% url 'portal:purchase_confirm' purchase_id=p.id %}" aria-label="{% translate 'Confirm purchase' %}" title="{% translate 'Confirm purchase' %}">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Confirm" %}</span></a>{% endif %}<a class="btn btn-primary s-editbtn" href="{% url 'portal:purchase_edit' purchase_id=p.id %}">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></a></div>{% endif %}
+    {% if can_edit %}<div class="p-edithead-acts">{% if can_confirm %}<a class="btn btn-line s-confirmbtn" href="{% url 'portal:purchase_confirm' purchase_id=p.id %}" data-dialog="confirm-sheet" aria-haspopup="dialog" hx-boost="false" aria-label="{% translate 'Confirm purchase' %}" title="{% translate 'Confirm purchase' %}">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Confirm" %}</span></a>{% endif %}<a class="btn btn-primary s-editbtn" href="{% url 'portal:purchase_edit' purchase_id=p.id %}">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></a></div>{% endif %}
   </header>
   <div class="s-pview-grid">
     <section class="p-section s-card s-details s-info" aria-labelledby="s-det-h">
@@ -43,13 +43,18 @@ history (folded) come last. Money only for viewers who may see it (D3).{% endcom
         {% for ln in lines %}
           <li class="s-lot s-dline{% if ln.voided_at %} is-voided{% endif %}">
             <span class="s-dmain"><strong class="s-line-name">{{ ln.name }}</strong>{% if ln.label %} <span class="s-label">{{ ln.label }}</span>{% endif %}
-              <small class="s-dmeta"><span class="s-sku">{{ ln.sku }}</span>{% if is_owner and ln.rate_jump %} <span class="p-pill warn">{% if ln.rate_jump.change_pct is None %}{% translate "rate up" %}{% else %}{% blocktranslate with p=ln.rate_jump.change_pct %}+{{ p }}% vs last lot{% endblocktranslate %}{% endif %}</span>{% endif %}</small></span>
+              <small class="s-dmeta"><span class="s-sku">{{ ln.sku }}</span>{% if is_owner and ln.rate_jump %} <span class="p-pill warn">{% if ln.rate_jump.change_pct is None %}{% translate "rate up" %}{% else %}{% blocktranslate with p=ln.rate_jump.change_pct %}+{{ p }}% vs last lot{% endblocktranslate %}{% endif %}</span>{% endif %}{% if ln.returned %} <span class="s-used">{% blocktranslate with n=ln.returned %}Returned: {{ n }} pcs{% endblocktranslate %}</span>{% endif %}</small></span>
             <span class="s-dq">{% blocktranslate with q=ln.qty %}{{ q }} pcs{% endblocktranslate %}</span>
             {% if show_money %}<span class="s-drate">{{ ln.unit_cost|money }}</span><strong class="s-dsum">{{ ln.line_total|money }}</strong>{% endif %}
           </li>
         {% endfor %}
         </ul>
       </div>
+      {% if purchase_returns %}
+      <ul class="s-lots s-dreturns" aria-label="{% translate 'Returns to the supplier' %}">
+      {% for r in purchase_returns %}<li class="s-lot{% if r.voided %} is-voided{% endif %}"><a class="s-lot-s" href="{% url 'portal:purchase_return_detail' return_id=r.return_id %}">{{ r.number }}</a> <span class="s-lot-q">{{ r.date|date:"d/m/Y" }} · {% blocktranslate with q=r.qty %}{{ q }} pcs{% endblocktranslate %}</span>{% if r.voided %} <span class="p-pill off">{% translate "Voided" %}</span>{% endif %}</li>{% endfor %}
+      </ul>
+      {% endif %}
       {% if show_money %}<p class="s-total">{% translate "Total" %} <strong>{{ total|money }}</strong></p>{% endif %}
     </section>
     {% comment %}plan-018: the payments to the supplier. Amounts, types, references and reasons only for
@@ -80,7 +85,7 @@ history (folded) come last. Money only for viewers who may see it (D3).{% endcom
         <li class="s-payitem{% if py.voided_at %} is-voided{% endif %}">
           <span class="s-payitem-main"><strong class="s-money">{{ py.amount|money }}</strong> <span class="s-paymethod">{{ py.method_label }}</span>{% if py.reference %} <span class="s-pno">{{ py.reference }}</span>{% endif %}</span>
           <small class="s-payitem-meta">{{ py.paid_on|date:"d/m/Y" }} · {{ py.author|default:_("System") }}{% if py.voided_at %} · {% translate "Voided" %}: {{ py.void_reason }}{% endif %}</small>
-          {% if py.is_alloc %}<small class="s-payitem-part">{% if py.alloc %}<a href="{% url 'portal:supplier_edit' supplier_id=py.alloc.supplier_id %}#payments">{% blocktranslate count n=py.alloc.purchase_count with d=py.alloc.paid_on|date:"d/m/Y" t=py.alloc.total|money %}Part of supplier payment of {{ d }} ({{ t }}, {{ n }} purchase){% plural %}Part of supplier payment of {{ d }} ({{ t }}, {{ n }} purchases){% endblocktranslate %}</a>{% else %}{% translate "Part of a supplier payment" %}{% endif %}</small>
+          {% if py.is_alloc %}<small class="s-payitem-part">{% if py.alloc and py.alloc.origin == "return" and py.alloc.return_id %}<a href="{% url 'portal:purchase_return_detail' return_id=py.alloc.return_id %}">{% blocktranslate with r=py.alloc.return_number %}From return {{ r }}{% endblocktranslate %}</a>{% elif py.alloc %}<a href="{% url 'portal:supplier_edit' supplier_id=py.alloc.supplier_id %}#payments">{% blocktranslate count n=py.alloc.purchase_count with d=py.alloc.paid_on|date:"d/m/Y" t=py.alloc.total|money %}Part of supplier payment of {{ d }} ({{ t }}, {{ n }} purchase){% plural %}Part of supplier payment of {{ d }} ({{ t }}, {{ n }} purchases){% endblocktranslate %}</a>{% else %}{% translate "Part of a supplier payment" %}{% endif %}</small>
           {% elif can_change and not py.voided_at %}<a class="s-payvoid" href="{% url 'portal:payment_void' purchase_id=p.id payment_id=py.id %}">{% translate "Void payment" %}</a>{% endif %}
         </li>
       {% empty %}
@@ -113,4 +118,31 @@ history (folded) come last. Money only for viewers who may see it (D3).{% endcom
     {% endif %}
   </div>
 </div>
+{% if can_confirm %}
+{% comment %}plan-019 confirm, in place: the Confirm button opens this dialog (static/portal/stock.js,
+data-dialog). Without JS the button opens the confirm page, which posts the same form.{% endcomment %}
+<div id="confirm-sheet" class="s-sheet s-quick s-confirm-sheet" role="dialog" aria-modal="true" aria-labelledby="confirm-sheet-title" data-dialog-box hidden>
+  <div class="s-sheet-scrim" data-dialog-close aria-hidden="true"></div>
+  <div class="s-sheet-panel">
+    <div class="s-sheet-head">
+      <h2 class="s-sheet-title" id="confirm-sheet-title">{% translate "Confirm purchase" %} <span class="s-confirm-no">{{ p.number }}</span>?</h2>
+      <button type="button" class="s-sheet-x" data-dialog-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button>
+    </div>
+    <form method="post" action="{% url 'portal:purchase_confirm' purchase_id=p.id %}" class="s-sheet-body s-confirm-body" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="loaded_at" value="{{ confirm_stamp }}">
+      <p class="s-confirm-lead">{% translate "Check the products, quantities and rates first. After you confirm:" %}</p>
+      <ul class="s-consq">
+        <li>{% translate "nobody can edit this purchase any more, the owner included;" %}</li>
+        <li>{% if is_owner %}{% translate "it can still be voided, by the owner only;" %}{% else %}{% translate "only the owner can void it;" %}{% endif %}</li>
+        <li>{% translate "payments to the supplier can still be recorded." %}</li>
+      </ul>
+      <div class="s-confirm-acts">
+        <button type="submit" class="btn btn-primary">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Confirm purchase" %}</span></button>
+        <button type="button" class="btn btn-line" data-dialog-close data-dialog-focus>{% translate "Cancel" %}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
 {% endblock %}

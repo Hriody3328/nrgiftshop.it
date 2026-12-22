@@ -1,0 +1,36 @@
+{% load i18n shop_format %}{% comment %}
+Results inside the return sheet. Context: `mode` (nosupplier | short | none | empty | results), `groups` (one per
+product variant, each with its purchase `lots`), `supplier_id`. Under each product its lots are tappable rows
+(44 px): purchase number and date, the rate (with IVA or without), the units still in stock. Tapping appends
+the line (purchase_return_line); the lot is sent as `data-lot` so the page script can refuse it twice.
+{% endcomment %}{% if mode == "nosupplier" %}
+<p class="s-hint">{% translate "Choose the supplier first." %}</p>
+{% elif mode == "short" %}
+<p class="s-hint">{% translate "Type 2 or more letters." %}</p>
+{% elif mode == "none" %}
+<p class="s-hint">{% translate "No stock found." %}</p>
+{% elif mode == "empty" %}
+<p class="s-hint">{% translate "Nothing from this supplier is in stock." %}</p>
+{% else %}
+<ul class="s-find s-lotfind">
+{% for g in groups %}
+  <li class="s-find-item s-lotgroup">
+    {% if g.thumb_url %}<img class="s-thumb" src="{{ g.thumb_url }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="s-thumb s-thumb-empty" aria-hidden="true">{% include "portal/partials/icon.html" with name="gift" %}</span>{% endif %}
+    <div class="s-lotbox">
+      <strong class="s-lotname">{{ g.name }}{% if g.label %} <span class="s-label">{{ g.label }}</span>{% endif %}{% if g.offline %} <span class="p-pill off">{% translate "offline" %}</span>{% endif %}</strong>
+      <small class="s-sku">{{ g.sku }}</small>
+      <ul class="s-lotlist">
+      {% for l in g.lots %}
+        <li><button type="button" class="s-lotbtn" data-pfind-pick data-lot="{{ l.lot_id }}" data-variant="{{ l.variant_id }}" hx-get="{% url 'portal:purchase_return_line' %}?lot={{ l.lot_id }}&amp;supplier={{ supplier_id }}" hx-target="#pl-lines" hx-swap="beforeend">
+          <span class="s-lotno"><strong>{{ l.purchase_number }}</strong> <span class="s-lotdate">{{ l.purchase_date|date:"d/m/Y" }}</span></span>
+          <span class="s-lotrate">{{ l.unit_cost|money }} <small>{% if l.cost_includes_vat %}{% translate "incl. IVA" %}{% else %}{% translate "excl. IVA" %}{% endif %}</small></span>
+          <span class="s-lotleft">{% blocktranslate with n=l.free %}{{ n }} in stock{% endblocktranslate %}</span>
+        </button></li>
+      {% endfor %}
+      </ul>
+    </div>
+  </li>
+{% endfor %}
+</ul>
+{% if cut %}<p class="s-hint">{% blocktranslate with n=limit %}Showing {{ n }}. Search to find more.{% endblocktranslate %}</p>{% endif %}
+{% endif %}

@@ -1,10 +1,42 @@
 # Resume
-_Last updated: 2026-12-22 (home PC). **plan-020 is built, reviewed, verified and COMMITTED locally (owner 2026-12-22: "commit now, no push yet"); NOT pushed.** Before it, HEAD was 795f225 (pulled from the office PC). The VPS still runs 93c274f: not deployed (a deploy needs `migrate` for stock 0006 – 0010)._
+_Last updated: 2026-12-22 evening (home PC). **plan-021 Purchase returns is built, reviewed, verified and COMMITTED locally (the commit right after `4e4d40d` (see `git log`), owner 2026-12-22: "commit koro"); NOT pushed.** plan-020 is commit `4e4d40d`, also NOT pushed. The VPS still runs 93c274f: not deployed._
 
 ## Current goal
+plan-021 Purchase returns + supplier refunds (`docs/plan-021/plan.md`; read "Build map" §0–§8 and "Build notes (2026-12-22, home PC)" at the end). Next: the owner's word on push / deploy.
+
+## Where it stopped (2026-12-22 evening)
+- **Committed in the commit right after `4e4d40d` (see `git log`)** (all verified, see below; the tree is clean):
+  - plan-021 R1a – R4b + fix round 1: migrations `stock 0011_purchase_return`, `0012_return_guards`; services `returns.py`, `refunds.py`; selectors `returns.py` (+ ledger / purchases / supplier_payments changes); pages `/portal/purchase-returns/` (list, new, lots sheet, line, detail, void), `/portal/suppliers/<id>/refund/` + refund void, supplier page (Record refund, New return, history), purchase page ("Returned: n pcs", RET links for the owner), ledger ("Owed (+)" / "Paid / returned (−)", return and refund rows, CSV). Menu "Purchase returns" under Stock (owner only).
+  - R2: the old "Return to supplier" paths (adjustment supplier mode, damaged → supplier) are removed.
+  - Owner UI requests of the day: the Confirm purchase dialog opens in place (`#confirm-sheet`, `static/portal/stock.js` `__nrStockDialog`); the purchases list shows a green lock on confirmed rows.
+- **This PC's dev DB `nrgift_dev` and the e2e DB are migrated to stock 0012.** The user's server on port 8000 runs the old code until it is restarted.
+- **e2e server on port 8001:** stopped at the end.
+
+## Next steps
+1. Push `4e4d40d` + the commit right after `4e4d40d` (see `git log`) only on the owner's word. Another PC cannot resume until they are pushed.
+2. Deploy only on an explicit yes: back up the VPS DB, `migrate` (stock 0006 – 0012), `convert_overpaid --dry-run`, check, then for real.
+3. Owner decisions waiting in `.x/.ai-suggest-me/`: `2026-12-22-return-credit-total-confirm.md` (confirm a typed credit far above the goods), `2026-12-22-apply-credit-to-due.md` (use credit on existing dues), `2026-12-22-plan020-staff-credit-probe.md`.
+4. On another PC after a push: `git pull`, `pip install`, `python manage.py migrate` (stock 0008 – 0012 are new).
+
+## Open questions for the user
+- Push plan-020 + plan-021? Deploy?
+- The three suggestion files above.
+- Older: plan-018 R13 switch for old purchases; `.env.example` keys (the one failing unit test); Sendcloud / Google / PayPal / SMTP keys; Italian wording.
+
+## How to verify (last real results, 2026-12-22 evening, this PC)
+- Static: `ruff check .` clean; `ruff format --check` clean; `mypy` 195 files clean; `lint-imports` 5 kept / 0 broken; `makemigrations --check` no changes; `node --check static/portal/stock.js` ok.
+- Unit (3 parallel parts, separate `TEST_DB_NAME`): `apps/stock` **830 passed**; `apps/portal` **1540 passed, 1 skipped**; the rest (`apps tests --ignore=apps/stock --ignore=apps/portal --ignore=tests/e2e`) **4539 passed, 1 failed** = only `test_env_example_lists_every_settings_key`. Logs `.x/.tmp/plan021/u*.log`. After that only the return page tests were rerun for a copy change: 47 passed.
+- e2e (server `PYTHONPATH=".x/.tmp;." DJANGO_SETTINGS_MODULE=e2e_settings .venv/Scripts/python manage.py runserver 8001 --noreload`; restart it after Python or template edits; run files ONE AT A TIME): `test_purchase_returns_ui` 33/33, `test_supplier_refund_ui` 37/37, `test_supplier_pay_ui` 41/41, `test_stock_ui` 119/119, `test_spa_nav` 11/11.
+- UI: ui-verifier 15 pages × 360 / 390 / 768 / 1280 (+ dark): 0 problems; Lighthouse mobile returns list 92 / 100, new return 92 / 100, refund 93 / 100. Scripts and shots in `.x/.tmp/plan021/ui/`.
+
+# History (older sessions)
+## 2026-12-22 morning: plan-020 (committed 4e4d40d, not pushed; this was the top of RESUME)
+_Last updated: 2026-12-22 (home PC). **plan-020 is built, reviewed, verified and COMMITTED locally (owner 2026-12-22: "commit now, no push yet"); NOT pushed.** Before it, HEAD was 795f225 (pulled from the office PC). The VPS still runs 93c274f: not deployed (a deploy needs `migrate` for stock 0006 – 0010)._
+
+### Current goal
 plan-020 Supplier payments, credit, ledger (`docs/plan-020/plan.md`, see "Build notes (2026-12-22, home PC)" at its end). Next: the owner's word on commit / push / deploy, then plan-021 Purchase returns.
 
-## Where it stopped (2026-12-22)
+### Where it stopped
 - **plan-020 built** (in the local commit after 795f225, see `git log`; not pushed):
   - Data: `stock 0008_supplier_payment` (SupplierPayment + `PurchasePayment.supplier_payment` + triggers), `0009_purchase_alloc_guard` (a purchase holding a live allocation keeps its supplier and cannot be voided), `0010_allocation_not_on_voided` (no allocation on a voided purchase; reverse refuses while supplier payments exist). **This PC's dev DB `nrgift_dev` and the e2e DB `nrgift_e2e_run` are migrated to 0010.**
   - Services: `apps/stock/services/supplier_payments.py` (`pay_supplier`, `void_supplier_payment`), `credit.py` (`lock_supplier`, `place_credit`, `void_purchase_payments`, `release_excess`), changes in `purchases.py` (Supplier lock first, credit placed on receive, "Paid now" removed), `purchase_edit.py`, `purchase_payments.py`, `pay_state.py`, `suppliers.py` (no_key locks). Command `convert_overpaid` (`--dry-run`).
@@ -15,26 +47,26 @@ plan-020 Supplier payments, credit, ledger (`docs/plan-020/plan.md`, see "Build 
 - **Shared fixes in the same work (not plan-020 only):** date picker shown input `role="combobox"` (`static/portal/datepicker.js`); "1 line · n pcs" singular on the supplier and purchase pages.
 - **e2e server on port 8001:** stopped at the end of the session.
 
-## Next steps
+### Next steps
 1. Push only when the owner says so (commit done 2026-12-22; owner: "push korar dorkar nay ekhon"). Another PC cannot resume plan-020 until it is pushed.
 2. Ask the owner: deploy to the VPS? Only on an explicit yes: back up the VPS DB, `migrate` (stock 0006 – 0010), then `python manage.py convert_overpaid --dry-run`, check the list, then run it for real (Q11).
 3. Owner decision: the staff credit probe (`.x/.ai-suggest-me/2026-12-22-plan020-staff-credit-probe.md`, 3 options).
 4. Then build plan-021 Purchase returns (`/orchestrate plan-021`, approved 2026-12-21).
 5. On another PC: `git pull`, `pip install`, `python manage.py migrate` (stock 0008 – 0010 are new).
 
-## Open questions for the user
+### Open questions for the user
 - Push plan-020? Deploy (needs migrate stock 0006 – 0010 + `convert_overpaid`)?
 - Staff credit probe: keep / owner-only credit placing / hide the credit line from staff?
 - Older, unchanged: plan-018 R13 switch for old purchases; `.env.example` keys (the one failing unit test); Sendcloud / Google / PayPal / SMTP keys; Italian wording.
 
-## How to verify (last real results, 2026-12-22, this PC)
+### How to verify (last real results, 2026-12-22, this PC)
 - Static: `ruff check .` clean; `ruff format` clean; `mypy` 192 files clean; `lint-imports` 5 kept / 0 broken; `makemigrations --check` no changes.
 - Unit (full, 3 parallel parts with `TEST_DB_NAME`, after fix round 2): `apps/stock` **643 passed**; `apps/portal` **1449 passed, 1 skipped**; the rest (`apps tests --ignore=tests/e2e --ignore=apps/stock --ignore=apps/portal`) **4539 passed, 1 failed** = only `test_env_example_lists_every_settings_key` (owner's `.env.example` keys). Logs `.x/.tmp/plan020/r2_*.log`.
 - e2e (server `PYTHONPATH=".x/.tmp;." DJANGO_SETTINGS_MODULE=e2e_settings .venv/Scripts/python manage.py runserver 8001 --noreload`; run e2e FILES ONE AFTER ANOTHER): `tests/e2e/test_supplier_pay_ui.py` **41 passed** (after fix round 2); `tests/e2e/test_stock_ui.py` **119 passed, 4 failed** only while the PC went to sleep (`net::ERR_NETWORK_IO_SUSPENDED`, run took 2 h); the failed layout tests (payment void + suppliers pages) rerun: **12 passed**.
 - UI (ui-verifier + fix round 2 check `.x/.tmp/plan020/check3.py`): ledger / picker / supplier / new purchase at 360 / 390 / 768 / 1280 (+ dark): 0 layout problems, 0 console errors; print shows the purchases paid; Lighthouse mobile Pay supplier 92 / 95, ledger 92 / 94 (perf / a11y; thresholds 85 / 90) — measured before the combobox fix.
 - `tests/e2e/test_spa_nav.py` 11 passed after fix round 1. Not run after plan-020: the other e2e files (account, cart, checkout, coupons, orders, paypal, storefront, users, mobile_layout, portal_shell).
 
-# History (older sessions)
+
 ## 2026-12-19 – 21 (committed ae2c94b, 099598d, 795f225; this was the top of RESUME before 2026-12-22)
 _Last updated: 2026-12-21 (office PC). Everything below "2026-12-21 session" is committed and pushed (owner asked). The VPS still runs 93c274f: not deployed (a deploy needs `migrate` for stock 0006 + 0007)._
 

@@ -810,7 +810,6 @@ BLAYOUT = [
     "DMG_NEW_PICKED",
     "DMG_WRITE_OFF",
     "DMG_REPAIR",
-    "DMG_SUPPLIER",
     "STOCK_CARD",
 ]
 
@@ -823,7 +822,6 @@ def _bresolve(path: str, d: dict[str, Any]) -> str:
         "DMG_NEW_PICKED": f"/portal/damaged/new/?variant={v}",
         "DMG_WRITE_OFF": f"/portal/damaged/{d['dlot']}/write-off/",
         "DMG_REPAIR": f"/portal/damaged/{d['dlot']}/repair/",
-        "DMG_SUPPLIER": f"/portal/damaged/{d['dlot']}/supplier/",
         "STOCK_CARD": f"/portal/stock/v/{v}/",
     }.get(path, path)
 
@@ -866,7 +864,7 @@ def test_e9_pick_sheet_layout(
 # ---- E7 adjustments: each mode moves the stock by the expected delta ---------------------------
 
 
-def test_e7_adjust_count_add_remove_and_return_to_supplier(
+def test_e7_adjust_count_add_and_remove(
     owner, e2e_base_url: str, stock_data: dict[str, Any]
 ) -> None:
     v = stock_data["rosa_variant"]
@@ -929,15 +927,10 @@ def test_e7_adjust_count_add_remove_and_return_to_supplier(
         page.wait_for_url(re.compile(r"/portal/adjustments/$"))
         assert _tiles(page, e2e_base_url, v)["on_hand"] == 7
 
-        # return 2 to the supplier: taken from its lots
+        # the old "return to supplier" mode is gone (returns have their own screen now)
         page.goto(f"{e2e_base_url}/portal/adjustments/new/?variant={v}", wait_until="networkidle")
-        _pick_mode(page, "supplier")
-        page.fill("#id_qty", "2")
-        page.select_option("#id_supplier", str(sid))
-        page.fill("#id_note", "Wrong colour sent back")
-        _submit(page)
-        page.wait_for_url(re.compile(r"/portal/adjustments/$"))
-        assert _tiles(page, e2e_base_url, v)["on_hand"] == 5
+        assert page.locator("input[name='mode'][value='supplier']").count() == 0
+        assert "Return to supplier" not in page.locator(".s-page").inner_text()
 
         # removing more than is free is refused with a message, stock unchanged
         page.goto(f"{e2e_base_url}/portal/adjustments/new/?variant={v}", wait_until="networkidle")
@@ -947,12 +940,12 @@ def test_e7_adjust_count_add_remove_and_return_to_supplier(
         page.fill("#id_note", "Too many on purpose")
         _submit(page)
         expect(page.locator(".p-alert, .err").first).to_be_visible()
-        assert _tiles(page, e2e_base_url, v)["on_hand"] == 5
+        assert _tiles(page, e2e_base_url, v)["on_hand"] == 7
 
-        # the list shows the four adjustments of this product
+        # the list shows the three adjustments of this product
         page.goto(f"{e2e_base_url}/portal/adjustments/", wait_until="networkidle")
         mine = page.locator("li.s-arow", has_text=f"{stock_data['stamp']} Rosa")
-        assert mine.count() == 4, mine.count()
+        assert mine.count() == 3, mine.count()
         assert not _only_real_errors(errors), errors
     finally:
         retire_suppliers(supplier_name)
@@ -961,7 +954,7 @@ def test_e7_adjust_count_add_remove_and_return_to_supplier(
 # ---- E7 damaged flows --------------------------------------------------------------------------
 
 
-def test_e7_damaged_mark_write_off_repair_and_to_supplier(
+def test_e7_damaged_mark_write_off_and_repair(
     owner, e2e_base_url: str, stock_data: dict[str, Any]
 ) -> None:
     v = stock_data["rosa_variant"]
@@ -994,13 +987,11 @@ def test_e7_damaged_mark_write_off_repair_and_to_supplier(
         assert re.search(r"60[.,]00", r.inner_text()), r.inner_text()  # cost at risk, owner only
         assert page.locator(".s-summary").count() == 1
 
-        def act(name: str, qty: str, note: str, supplier: bool = False) -> None:
+        def act(name: str, qty: str, note: str) -> None:
             with page_change(page):
                 row().locator("a.s-link, .s-dacts a", has_text=re.compile(name)).first.tap()
             page.wait_for_load_state("networkidle")
             page.fill("#id_qty", qty)
-            if supplier:
-                page.select_option("#id_supplier", str(sid))
             page.fill("#id_note", note)
             _tap(page, ".p-actions button[type='submit']")
             page.wait_for_url(re.compile(r"/portal/damaged/(\?.*)?$"))
@@ -1016,10 +1007,8 @@ def test_e7_damaged_mark_write_off_repair_and_to_supplier(
         t = _tiles(page, e2e_base_url, v)
         assert (t["on_hand"], t["damaged"]) == (6, 3), t
 
-        # to supplier 2 with the default credit
-        act("To supplier|Al fornitore", "2", "Sent back for credit", supplier=True)
-        t = _tiles(page, e2e_base_url, v)
-        assert (t["on_hand"], t["damaged"]) == (6, 1), t
+        # the old "to supplier" action is gone from the row
+        assert row().locator(".s-dacts a[href*='/supplier/']").count() == 0
 
         # too many units on the form is refused, nothing changes
         with page_change(page):
@@ -1030,7 +1019,7 @@ def test_e7_damaged_mark_write_off_repair_and_to_supplier(
         _tap(page, ".p-actions button[type='submit']")
         page.wait_for_load_state("networkidle")
         expect(page.locator(".p-alert, .err").first).to_be_visible()
-        assert _tiles(page, e2e_base_url, v)["damaged"] == 1
+        assert _tiles(page, e2e_base_url, v)["damaged"] == 3
         assert not _only_real_errors(errors), errors
     finally:
         retire_suppliers(supplier_name)
@@ -1062,7 +1051,6 @@ def test_e8_staff_403_on_owner_pages_and_damaged_has_no_money(
             "/portal/damaged/new/",
             f"/portal/damaged/{dlot}/write-off/",
             f"/portal/damaged/{dlot}/repair/",
-            f"/portal/damaged/{dlot}/supplier/",
         ):
             response = page.goto(f"{e2e_base_url}{url}", wait_until="networkidle")
             assert response is not None and response.status == 403, f"{url}: {response.status}"
@@ -1182,7 +1170,7 @@ def test_build_b_pages_render_in_english_for_an_italian_user(
         v = b_data["rosa_variant"]
         page.goto(f"{e2e_base_url}/portal/adjustments/new/?variant={v}", wait_until="networkidle")
         body = page.locator(".s-page").inner_text()
-        assert "Return to supplier" in body and "Count" in body, body
+        assert "Count" in body and "Return to supplier" not in body, body
         assert "Reso al fornitore" not in body, body
         page.goto(f"{e2e_base_url}/portal/damaged/", wait_until="networkidle")
         damaged = page.locator(".s-page").inner_text()

@@ -143,6 +143,46 @@ SELECT id, pay_state, expected FROM s WHERE pay_state <> expected ORDER BY id LI
 """
 
 
+# plan-021: every purchase return has exactly one matching credit header and at least one line, and
+# a supplier's live refunds never exceed its credit (live headers minus their live allocations).
+_RETURN_CREDIT_SQL = """
+SELECT 'return' AS kind, r.id AS ref FROM stock_purchasereturn r
+LEFT JOIN stock_supplierpayment h ON h.purchase_return_id = r.id
+WHERE h.id IS NULL
+   OR h.origin <> 'return'
+   OR h.method <> 'return_credit'
+   OR h.supplier_id <> r.supplier_id
+   OR h.amount <> r.credit_total
+   OR h.paid_on <> r.date
+   OR h.reference <> r.number
+   OR (h.voided_at IS NULL) <> (r.voided_at IS NULL)
+   OR NOT EXISTS (SELECT 1 FROM stock_purchasereturnline rl WHERE rl.purchase_return_id = r.id)
+   OR EXISTS (
+        SELECT 1 FROM stock_purchasereturnline rl WHERE rl.purchase_return_id = r.id AND (
+            COALESCE((SELECT SUM(m.on_hand_delta) FROM stock_stockmovement m
+                WHERE m.purchase_return_line_id = rl.id AND m.kind = 'supplier_return'), 0)
+                <> -rl.qty
+            OR COALESCE((SELECT SUM(m.on_hand_delta) FROM stock_stockmovement m
+                WHERE m.purchase_return_line_id = rl.id AND m.kind = 'return_void'), 0)
+                <> CASE WHEN r.voided_at IS NULL THEN 0 ELSE rl.qty END
+            OR EXISTS (SELECT 1 FROM stock_stockmovement m
+                WHERE m.purchase_return_line_id = rl.id
+                  AND (m.lot_id IS DISTINCT FROM rl.lot_id OR m.variant_id <> rl.variant_id))))
+UNION ALL
+SELECT 'supplier', s.supplier_id FROM (
+    SELECT rf.supplier_id, SUM(rf.amount) AS refunded FROM stock_supplierrefund rf
+    WHERE rf.voided_at IS NULL GROUP BY rf.supplier_id
+) s
+WHERE s.refunded > COALESCE((
+    SELECT SUM(h.amount - COALESCE((
+        SELECT SUM(pp.amount) FROM stock_purchasepayment pp
+        WHERE pp.supplier_payment_id = h.id AND pp.voided_at IS NULL), 0))
+    FROM stock_supplierpayment h
+    WHERE h.supplier_id = s.supplier_id AND h.voided_at IS NULL), 0)
+ORDER BY 1, 2 LIMIT %s
+"""
+
+
 def _rows(sql: str) -> list[tuple]:
     with connection.cursor() as cur:
         cur.execute(sql, [MAX_ROWS])
@@ -183,6 +223,18 @@ def check_purchase_pay_state() -> list[str]:
     ]
 
 
+def check_return_credit() -> list[str]:
+    """Each purchase return matches its credit header and has lines whose stock
+    movements match; no supplier has refunded more
+    than its credit (plan-021). Ids only, never an amount."""
+    return [
+        f"Purchase return #{ref}: its credit header or lines do not match"
+        if kind == "return"
+        else f"Supplier #{ref}: refunds are more than its credit"
+        for kind, ref in _rows(_RETURN_CREDIT_SQL)
+    ]
+
+
 def check_reservations() -> list[str]:
     """Per variant: reserved = sum of the active reservations (the deferred trigger is the
     primary guard; this catches a trigger that was ever disabled)."""
@@ -198,6 +250,7 @@ def register_default_checks() -> None:
         check_lot_movements,
         check_purchase_lots,
         check_purchase_pay_state,
+        check_return_credit,
         check_reservations,
     ):
         register_check(fn)

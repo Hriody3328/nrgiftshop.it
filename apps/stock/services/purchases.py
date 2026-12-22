@@ -187,6 +187,11 @@ def lock_state(purchase_id: int, extra_variant_ids: Iterable[int] = ()) -> Purch
     moved = set(
         StockMovement.objects.filter(lot_id__in=[lot.pk for lot in lots.values()])
         .exclude(kind__in=_BOOKING_KINDS)
+        # a voided return no longer holds the lot (Review 1 #6): its two movements do not count
+        .exclude(
+            kind__in=(MovementKind.SUPPLIER_RETURN, MovementKind.RETURN_VOID),
+            purchase_return_line__purchase_return__voided_at__isnull=False,
+        )
         .values_list("lot_id", flat=True)
     )
     touched = {lot.pk for _, lot in rows if lot.qty_left != lot.qty_in or lot.pk in moved}

@@ -10,11 +10,14 @@
     <div class="p-edithead-acts"><button type="submit" class="btn btn-primary s-save" form="supplier-form">{% translate "Save" %}</button></div>
   </header>
   {% if not is_new and is_owner %}
-  {% comment %}plan-020: what the supplier is owed and its credit; Pay supplier is the owner's alone (D3).{% endcomment %}
+  {% comment %}plan-020 / plan-021: what the supplier is owed and its NET credit (return credit minus refunds); Pay supplier,
+Record refund and New return are the owner's alone (D3).{% endcomment %}
   <section class="p-section s-card s-supbar" aria-label="{% translate 'Payments to this supplier' %}">
     <p class="s-supbar-pills"><span class="p-pill{% if due %} bad{% else %} s-paid{% endif %}">{% translate "Due" %} {{ due|money }}</span>{% if credit > 0 %} <span class="p-pill warn">{% translate "Credit" %} {{ credit|money }}</span>{% endif %}</p>
     <div class="s-supbar-acts">
       <a class="btn btn-primary s-supbar-btn" href="{% url 'portal:supplier_pay' supplier_id=s.id %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Pay supplier" %}</span></a>
+      {% if credit > 0 %}<a class="btn btn-line s-supbar-btn" href="{% url 'portal:supplier_refund' supplier_id=s.id %}">{% include "portal/partials/icon.html" with name="cash" %}<span>{% translate "Record refund" %}</span></a>{% endif %}
+      <a class="btn btn-line s-supbar-btn" href="{% url 'portal:purchase_return_new' %}?supplier={{ s.id }}">{% include "portal/partials/icon.html" with name="undo" %}<span>{% translate "New return" %}</span></a>
       <a class="btn btn-line s-supbar-btn" href="{% url 'portal:supplier_ledger' supplier_id=s.id %}">{% include "portal/partials/icon.html" with name="receipt" %}<span>{% translate "Ledger" %}</span></a>
     </div>
   </section>
@@ -64,6 +67,17 @@
     </ul>
   </section>
   {% if is_owner %}{% include "portal/suppliers/_history.html" %}{% endif %}
+  {% if is_owner and legacy_notes %}
+  <section class="p-section s-card" aria-labelledby="s-legacy-h">
+    <div class="s-card-head"><h2 class="p-h2" id="s-legacy-h">{% translate "Old credit notes" %}</h2><span class="p-count">{{ legacy_notes|length }}</span></div>
+    <p class="help">{% translate "Notes made before purchase returns existed. They are not part of the credit above." %}</p>
+    <ul class="s-paylist">
+    {% for n in legacy_notes %}
+      <li class="s-payitem"><span class="s-payitem-main"><strong class="s-money">{{ n.amount|money }}</strong></span><small class="s-payitem-meta">{{ n.created_at|date:"d/m/Y" }} · {{ n.author|default:_("System") }}{% if n.note %} · {{ n.note }}{% endif %}</small></li>
+    {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
   {% endif %}
 </div>
 {% endblock %}

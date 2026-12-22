@@ -1,0 +1,91 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "Purchase return" %} {{ r.number }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+{% comment %}A purchase return (plan-021), owner only, laid out like the purchase page: the header with the credit total;
+details in one card; each product one row (qty, rate, total) with a link to the purchase it came from; from
+1024 px the credit card (what the return gave, where it was used, what is left) sits beside the products.
+History folded at the end.{% endcomment %}
+<div class="s-page s-purchase s-pview s-retview">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{% url 'portal:purchase_return_list' %}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title s-head-title">
+      <h1 class="p-h1 s-ptitle"><span class="s-ptitle-k">{% translate "Return" %}</span> <span class="s-pno">{{ r.number }}</span></h1>
+      <p class="s-head-total">{% if voided %}<span class="p-pill off">{% translate "Voided" %}</span> {% endif %}<span>{% translate "Credit" %} <strong>{{ r.credit_total|money }}</strong></span></p>
+    </div>
+  </header>
+  <div class="s-pview-grid">
+    <section class="p-section s-card s-details s-info" aria-labelledby="s-det-h">
+      <h2 class="p-h2" id="s-det-h">{% translate "Details" %}</h2>
+      <dl class="s-facts">
+        <div class="s-fact-sup"><dt>{% translate "Supplier" %}</dt><dd><a href="{% url 'portal:supplier_edit' supplier_id=r.supplier_id %}"><strong>{{ r.supplier_name }}</strong></a></dd></div>
+        <div><dt>{% translate "Date" %}</dt><dd>{{ r.date|date:"d/m/Y" }}</dd></div>
+        <div><dt>{% translate "Credit note no." %}</dt><dd>{{ r.credit_ref|default:"—" }}</dd></div>
+        <div><dt>{% translate "Entered by" %}</dt><dd>{{ r.author|default:_("System") }}</dd></div>
+      </dl>
+      {% if r.note %}<div class="s-fact-note"><p class="s-fact-k">{% translate "Note" %}</p><p>{{ r.note|linebreaksbr }}</p></div>{% endif %}
+      {% if voided %}<p class="p-alert s-void-note" role="note">{% blocktranslate with who=r.voided_by_name|default:_("System") d=r.voided_at|date:"d/m/Y H:i" %}Voided by {{ who }} on {{ d }}: {% endblocktranslate %}{{ r.void_reason }}</p>{% endif %}
+    </section>
+    <section class="p-section s-card s-products" aria-labelledby="s-prod-h">
+      <div class="s-card-head">
+        <h2 class="p-h2" id="s-prod-h">{% translate "Products" %}</h2>
+        <span class="s-chip">{% blocktranslate with q=r.qty count n=lines|length %}{{ n }} line · {{ q }} pcs{% plural %}{{ n }} lines · {{ q }} pcs{% endblocktranslate %}</span>
+      </div>
+      <div class="s-dbox has-money">
+        <div class="s-dhead" aria-hidden="true"><span>{% translate "Product" %}</span><span>{% translate "Qty" %}</span><span>{% translate "Rate €" %}</span><span>{% translate "Total" %}</span></div>
+        <ul class="s-lots s-dlines">
+        {% for ln in lines %}
+          <li class="s-lot s-dline">
+            <span class="s-dmain"><strong class="s-line-name">{{ ln.name }}</strong>{% if ln.label %} <span class="s-label">{{ ln.label }}</span>{% endif %}
+              <small class="s-dmeta"><span class="s-sku">{{ ln.sku }}</span> · <a href="{% url 'portal:purchase_detail' purchase_id=ln.purchase_id %}">{{ ln.purchase_number }}</a> · {{ ln.purchase_date|date:"d/m/Y" }}{% if not ln.cost_includes_vat %} · {% translate "excl. IVA" %}{% endif %}</small></span>
+            <span class="s-dq">{% blocktranslate with q=ln.qty %}{{ q }} pcs{% endblocktranslate %}</span>
+            <span class="s-drate">{{ ln.unit_cost|money }}</span><strong class="s-dsum">{{ ln.line_total|money }}</strong>
+          </li>
+        {% endfor %}
+        </ul>
+      </div>
+      <p class="s-total">{% translate "Products total" %} <strong>{{ r.lines_total|money }}</strong></p>
+    </section>
+    <section class="p-section s-card s-paybox{% if voided %} is-off{% endif %}" aria-labelledby="s-pay-h">
+      <h2 class="p-h2" id="s-pay-h">{% translate "Credit" %}</h2>
+      <dl class="s-paysum">
+        <div><dt>{% translate "Credit total" %}</dt><dd>{{ r.credit_total|money }}</dd></div>
+        {% if not voided %}
+        <div><dt>{% translate "Used on purchases" %}</dt><dd>{{ used|money }}</dd></div>
+        <div class="s-paysum-key{% if r.credit_now %} is-paid{% endif %}"><dt>{% translate "Credit now" %}</dt><dd>{{ r.credit_now|money }}</dd></div>
+        {% endif %}
+      </dl>
+      {% if voided %}<p class="help">{% translate "Voided: the stock is back and this credit is gone." %}</p>{% endif %}
+      <ul class="s-paylist">
+      {% for a in r.allocations %}
+        <li class="s-payitem">
+          <span class="s-payitem-main"><strong class="s-money">{{ a.amount|money }}</strong> {% translate "Credit used on" %} <a class="s-pno" href="{% url 'portal:purchase_detail' purchase_id=a.purchase_id %}">{{ a.number }}</a></span>
+          <small class="s-payitem-meta">{{ a.paid_on|date:"d/m/Y" }}</small>
+        </li>
+      {% empty %}
+        {% if not voided %}<li class="s-payitem is-empty">{% translate "Not used yet. The next purchase from this supplier uses it." %}</li>{% endif %}
+      {% endfor %}
+      </ul>
+    </section>
+  </div>
+  <div class="s-pview-foot">
+    <section class="p-section s-card s-actcard" aria-labelledby="s-act-h">
+      <h2 class="p-h2" id="s-act-h">{% translate "More actions" %}</h2>
+      <div class="s-actions">
+        <a class="btn btn-line" href="{% url 'portal:purchase_return_new' %}?supplier={{ r.supplier_id }}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New return (same supplier)" %}</span></a>
+        {% if not voided %}<a class="btn btn-line s-danger" href="{% url 'portal:purchase_return_void' return_id=r.id %}">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Void return" %}</span></a>{% endif %}
+      </div>
+    </section>
+    <section class="p-section s-card s-hist">
+      <details class="s-histbox">
+        <summary><span class="p-h2">{% translate "History" %}</span> <span class="p-count">{{ history|length }}</span></summary>
+        <ul class="p-histlist">
+        {% for h in history %}<li class="p-histitem"><p class="p-histmeta">{{ h.at|date:"d/m/Y H:i" }} · {{ h.who|default:_("System") }}</p><ul>{% for line in h.lines %}<li>{{ line }}</li>{% endfor %}</ul></li>
+        {% empty %}<li>{% translate "No history yet." %}</li>{% endfor %}
+        </ul>
+      </details>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -644,15 +644,52 @@ def test_staff_see_only_that_it_is_part_of_a_supplier_payment(
         assert needle not in html
 
 
-def test_nobody_can_void_a_part_on_its_own(owner, owner_client, supplier, two, paid):
+def test_a_part_is_never_voided_on_its_own_the_owner_is_sent_to_the_whole_payment(
+    owner, owner_client, supplier, two, paid
+):
     older, _ = two
     part = PurchasePayment.objects.get(supplier_payment=paid, purchase=older)
     url = f"/portal/purchases/{older.pk}/payments/{part.pk}/void/"
-    response = owner_client.post(url, {"reason": "just this one"})
-    assert response.status_code == 409
-    assert "void that payment" in response.content.decode()
+    for response in (owner_client.get(url), owner_client.post(url, {"reason": "just this one"})):
+        assert response.status_code == 302
+        assert response["Location"] == void_url(supplier, paid)
     part.refresh_from_db()
     assert part.voided_at is None
+
+
+def test_staff_are_told_it_is_part_of_a_supplier_payment(
+    owner, staff, staff_client, supplier, variant
+):
+    mine = buy(staff, variant, supplier, "10.00")
+    header, _ = pay_supplier(
+        supplier.pk,
+        actor=owner,
+        entry_key=uuid.uuid4(),
+        paid_on=timezone.localdate(),
+        method="cash",
+        amount=D("10.00"),
+        allocations=[Allocation(mine.pk, D("10.00"), D("10.00"))],
+    )
+    part = PurchasePayment.objects.get(supplier_payment=header, purchase=mine)
+    url = f"/portal/purchases/{mine.pk}/payments/{part.pk}/void/"
+    for response in (staff_client.get(url), staff_client.post(url, {"reason": "oops"})):
+        assert response.status_code == 302 and response["Location"] == detail(mine)
+    assert "Part of a supplier payment." in follow_toasts(staff_client, staff_client.get(url))
+    part.refresh_from_db()
+    assert part.voided_at is None
+
+
+def test_the_payment_void_page_is_refused_while_a_refund_needs_the_credit(
+    owner, owner_client, supplier, paid
+):
+    from apps.stock.tests.return_helpers import refund
+
+    refund(owner, supplier, "5.00")  # the 5.00 left over from the payment is now refunded
+    response = owner_client.post(void_url(supplier, paid), {"reason": "wrong amount"})
+    assert response.status_code == 409
+    assert "Void the refund first." in response.content.decode()
+    paid.refresh_from_db()
+    assert paid.voided_at is None
 
 
 # ---- void a purchase: the wording by role -----

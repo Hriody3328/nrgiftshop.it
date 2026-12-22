@@ -458,7 +458,7 @@ def test_query_counts_are_pinned(owner, supplier, variant, two, django_assert_nu
         header, _ = _pay(owner, supplier, "30.00", rows)
     with django_assert_num_queries(1):  # a replay is one lookup
         _pay(owner, supplier, "30.00", rows, entry_key=header.entry_key)
-    with django_assert_num_queries(5):  # 1 + 1 + 2 + 1
+    with django_assert_num_queries(4):  # 1 + 1 + 1 (net credit: one statement) + 1
         sel.due_purchases_with_cost(supplier.pk)
         sel.supplier_due_with_cost(supplier.pk)
         sel.supplier_credit_with_cost(supplier.pk)

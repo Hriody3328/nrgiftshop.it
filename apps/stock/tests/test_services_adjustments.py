@@ -187,80 +187,16 @@ def test_count_equal_to_stock_and_out_of_range(owner, variant, make_lot):
     assert _on_hand(variant) == 0
 
 
-def test_supplier_return_takes_only_that_suppliers_lots_with_a_credit(
-    owner, variant, make_lot, supplier
-):
-    from apps.stock.models import Supplier
-
-    other = Supplier.objects.create(name="Altro")
-    make_lot(variant, 3, "10.00", date(2026, 1, 1), supplier=other)
-    mine = make_lot(variant, 4, "12.00", date(2026, 2, 1), supplier=supplier)
-    batch = adj(owner, variant, "supplier", qty=2, supplier_id=supplier.pk)
-    mine.refresh_from_db()
-    assert mine.qty_left == 2
-    assert StockLot.objects.get(variant=variant, qty_in=3).qty_left == 3
-    credit = SupplierCredit.objects.get()
-    assert (credit.supplier, credit.amount, credit.created_by) == (
-        supplier,
-        Decimal("24.00"),
-        owner,
-    )
-    m = StockMovement.objects.get(batch=batch)
-    assert (m.kind, m.supplier_credit, m.on_hand_delta, m.reason) == (
-        MovementKind.SUPPLIER_RETURN,
-        credit,
-        -2,
-        "supplier",
-    )
-    assert_consistent(variant)
-
-
-def test_supplier_return_credit_is_editable(owner, variant, make_lot, supplier):
-    make_lot(variant, 4, "12.00", supplier=supplier)
-    adj(owner, variant, "supplier", qty=2, supplier_id=supplier.pk, credit_amount=Decimal("20.00"))
-    assert SupplierCredit.objects.get().amount == Decimal("20.00")
-
-
-def test_supplier_return_spans_that_suppliers_lots(owner, variant, make_lot, supplier):
-    make_lot(variant, 3, "10.00", date(2026, 1, 1), supplier=supplier)
-    make_lot(variant, 2, "12.00", date(2026, 2, 1), supplier=supplier)
-    adj(owner, variant, "supplier", qty=5, supplier_id=supplier.pk)
-    assert SupplierCredit.objects.get().amount == Decimal("54.00")
-    assert StockMovement.objects.filter(kind="supplier_return").count() == 2
-    assert_consistent(variant)
-
-
-def test_supplier_return_more_than_the_suppliers_lots_is_short(owner, variant, make_lot, supplier):
-    from apps.stock.models import Supplier
-
-    make_lot(variant, 2, "10.00", supplier=supplier)
-    make_lot(variant, 9, "10.00", supplier=Supplier.objects.create(name="Altro"))
-    with pytest.raises(ShortStockError) as exc:
-        adj(owner, variant, "supplier", qty=3, supplier_id=supplier.pk)
-    assert exc.value.available == 2
-    assert SupplierCredit.objects.count() == 0
-    assert_consistent(variant)
-
-
-def test_supplier_return_needs_a_known_supplier_and_bounded_credit(
-    owner, variant, make_lot, supplier
-):
+def test_supplier_mode_is_gone(owner, variant, make_lot, supplier):
+    """Returns to a supplier go through the Returns screen now: the old mode is refused."""
     make_lot(variant, 3, supplier=supplier)
-    for kw in ({}, {"supplier_id": 99999}):
-        with pytest.raises(ValidationFailed) as exc:
-            adj(owner, variant, "supplier", qty=1, **kw)
-        assert "supplier" in exc.value.errors
-    for bad in (Decimal("-1"), Decimal(10**8), Decimal("1.234")):
-        with pytest.raises(ValidationFailed):
-            adj(owner, variant, "supplier", qty=1, supplier_id=supplier.pk, credit_amount=bad)
+    with pytest.raises(ValidationFailed) as exc:
+        adj(owner, variant, "supplier", qty=1)
+    assert "mode" in exc.value.errors
+    with pytest.raises(TypeError):
+        adj(owner, variant, "remove", qty=1, reason="lost", supplier_id=supplier.pk)
     assert SupplierCredit.objects.count() == 0 and _on_hand(variant) == 3
-
-
-def test_huge_default_credit_is_422_not_a_db_error(owner, variant, make_lot, supplier):
-    make_lot(variant, 99_999, "99999.99", supplier=supplier)
-    with pytest.raises(ValidationFailed):
-        adj(owner, variant, "supplier", qty=99_999, supplier_id=supplier.pk)
-    assert _on_hand(variant) == 99_999
+    assert StockMovement.objects.filter(kind="supplier_return").count() == 0
 
 
 @pytest.mark.parametrize("note", ["", "  ", "ab", "x" * 301])
@@ -321,7 +257,6 @@ def test_every_mode_refuses_non_owners_even_called_directly(
         {"mode": "count", "counted": 1},
         {"mode": "add", "qty": 1, "unit_cost": Decimal("1.00")},
         {"mode": "remove", "qty": 1, "reason": "lost"},
-        {"mode": "supplier", "qty": 1, "supplier_id": supplier.pk},
     ]
     for kw in calls:
         with pytest.raises(PermissionDeniedError):
@@ -362,12 +297,8 @@ def test_one_activity_row_per_write_without_note_text(owner, variant, make_lot, 
     assert d["sku"] == variant.sku and d["mode"] == "remove" and d["reason"] == "sample"
     assert d["delta"] == -2 and d["on_hand"] == [6, 4] and d["batch"] == str(batch)
     assert d["lots"] == [{"lot_id": StockLot.objects.get(variant=variant).pk, "qty": 2}]
-    assert d["credit_id"] is None
+    assert "credit_id" not in d
     assert "secret" not in str(row.data)
-    adj(owner, variant, "supplier", qty=1, supplier_id=supplier.pk)
-    last = ActivityLog.objects.filter(action="stock.adjusted").latest("id")
-    assert last.data["credit_id"] == SupplierCredit.objects.get().pk
-    assert ActivityLog.objects.filter(action="stock.adjusted").count() == 2
 
 
 def test_failed_adjustment_writes_no_log_and_no_movement(owner, variant, make_lot):

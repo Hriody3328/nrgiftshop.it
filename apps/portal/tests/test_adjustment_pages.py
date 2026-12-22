@@ -1,7 +1,8 @@
-"""Adjustment screens (plan-004 Build B, F8): role matrix, the four modes, stale 409, 422 with the
+"""Adjustment screens (plan-004 Build B, F8): role matrix, the three modes, stale 409, 422 with the
 typed values kept, the picker, strict-template rendering and query caps."""
 
 import re
+import uuid
 from decimal import Decimal
 
 import pytest
@@ -126,8 +127,10 @@ def test_form_shows_numbers_modes_and_the_last_cost(owner_client, owner, variant
     html = owner_client.get(form_url(variant)).content.decode()
     assert 'id="adjust-form"' in html
     assert 'name="expected_on_hand"' in html and 'value="4"' in html
-    for label in ("Count", "Add", "Remove", "Return to supplier"):
+    for label in ("Count", "Add", "Remove"):
         assert label in html
+    assert "Return to supplier" not in html
+    assert 'value="supplier"' not in html and 'name="credit_amount"' not in html
     assert f"€{COST}" in html  # the last cost hint (owner page)
     assert f'value="{COST}"' in html  # unit cost prefilled
     # a note is always required: the field is there, and buttons are typed
@@ -214,37 +217,38 @@ def test_remove_more_than_free_is_409_with_the_free_count(owner_client, owner, v
     assert on_hand(variant) == 3
 
 
-def test_return_to_supplier_takes_from_that_suppliers_lots_with_a_credit(
+def test_supplier_mode_is_refused_and_writes_nothing(
     owner_client, owner, variant, supplier, receive
 ):
     receive(owner, (variant, 4, "3.00"), supplier_id=supplier.pk)
     response = owner_client.post(
         NEW, post(variant, "supplier", qty="2", supplier=str(supplier.pk), credit_amount="5,50")
     )
-    assert response.status_code == 302
-    credit = SupplierCredit.objects.get()
-    assert (credit.supplier_id, str(credit.amount)) == (supplier.pk, "5.50")
-    assert on_hand(variant) == 2
+    assert response.status_code == 422
+    assert on_hand(variant) == 4
+    assert not SupplierCredit.objects.exists()
+    assert not StockMovement.objects.filter(kind="supplier_return").exists()
 
 
-def test_return_to_supplier_credit_defaults_to_cost(
+def test_old_supplier_rows_still_read_in_the_history(
     owner_client, owner, variant, supplier, receive
 ):
     receive(owner, (variant, 4, "3.00"), supplier_id=supplier.pk)
-    response = owner_client.post(NEW, post(variant, "supplier", qty="2", supplier=str(supplier.pk)))
-    assert response.status_code == 302
-    assert str(SupplierCredit.objects.get().amount) == "6.00"
-
-
-def test_return_without_a_supplier_or_without_their_lots(
-    owner_client, owner, variant, supplier, receive
-):
-    receive(owner, (variant, 4, "3.00"))  # no supplier on the lot
-    none = owner_client.post(NEW, post(variant, "supplier", qty="1"))
-    assert none.status_code == 422 and "Choose a supplier." in none.content.decode()
-    short = owner_client.post(NEW, post(variant, "supplier", qty="1", supplier=str(supplier.pk)))
-    assert short.status_code == 409
-    assert on_hand(variant) == 4
+    lot = StockLot.objects.get(variant=variant)
+    credit = SupplierCredit.objects.create(supplier=supplier, amount="6.00")
+    StockMovement.objects.create(
+        variant=variant,
+        kind="supplier_return",
+        on_hand_delta=-2,
+        damaged_delta=0,
+        batch=uuid.uuid4(),
+        lot=lot,
+        supplier_credit=credit,
+        reason="supplier",
+        note="old return",
+    )
+    html = owner_client.get(LIST).content.decode()
+    assert "Returned to supplier" in html
 
 
 # ---- stale / crafted posts ----------------------------------------------------------------------
@@ -408,10 +412,3 @@ def test_form_carries_a_batch_and_a_replay_says_already_saved(
     assert [str(m) for m in get_messages(replay.wsgi_request)][-1] == "Already saved."
     assert on_hand(variant) == 5
     assert StockMovement.objects.filter(batch=batch).count() == 1
-
-
-def test_supplier_error_is_linked_to_its_select(owner_client, owner, variant, receive):
-    receive(owner, (variant, 5, COST))
-    html = owner_client.post(NEW, post(variant, "supplier", qty="1")).content.decode()
-    assert 'aria-invalid="true" aria-describedby="id_supplier_err"' in html
-    assert html.count('id="id_supplier_err"') == 1

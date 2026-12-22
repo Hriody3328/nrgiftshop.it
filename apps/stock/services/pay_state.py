@@ -19,12 +19,12 @@ from apps.core.money import quantize_money
 from .. import rules
 from ..errors import ValidationFailed
 from ..models import (
+    CASH_PAY_METHODS,
     MAX_CREDIT,
     PayState,
     Purchase,
     PurchasePayment,
     SupplierPayment,
-    SupplierPayMethod,
 )
 from ..selectors.purchases import with_money
 from ._common import SYSTEM, Actor, check_credit
@@ -34,7 +34,7 @@ MAX_REFERENCE = 80
 
 
 def check_method(method: str) -> str:
-    if method not in SupplierPayMethod.values:
+    if method not in CASH_PAY_METHODS:
         raise ValidationFailed(errors={"method": [gettext_noop("Choose a payment type.")]})
     return method
 

@@ -29,7 +29,7 @@ from apps.accounts.models import Role, User
 from .. import rules
 from ..errors import ValidationFailed
 from ..models import Purchase, PurchasePayment, Supplier, SupplierPayment, SupplierPayOrigin
-from ..selectors.supplier_payments import credit_parts_with_cost
+from ..selectors.supplier_payments import credit_parts_with_cost, supplier_credit_with_cost
 from ._common import SYSTEM, Actor
 from .pay_state import MAX_PAYMENTS, insert_payment, money_state
 
@@ -90,7 +90,8 @@ def _void_row(row: PurchasePayment, *, who: Actor, now: datetime, reason: str) -
 
 def place_credit(purchase: Purchase, *, who: Actor) -> Decimal:
     """Place the supplier's credit on a purchase just written (lines in), oldest supplier payment
-    first, up to its payable. Each allocation copies its header's date, type and reference. At
+    first, up to its payable and up to the supplier's NET credit (plan-021: live refunds already
+    took cash back out of it). Each allocation copies its header's date, type and reference. At
     MAX_PAYMENTS placing stops. The caller holds `lock_supplier(purchase.supplier_id)`. Returns
     the amount placed."""
     if purchase.supplier_id is None:
@@ -101,6 +102,9 @@ def place_credit(purchase: Purchase, *, who: Actor) -> Decimal:
         return _ZERO
     parts = credit_parts_with_cost(purchase.supplier_id)
     if not parts:
+        return _ZERO
+    left = min(left, supplier_credit_with_cost(purchase.supplier_id))
+    if left <= 0:
         return _ZERO
     # rows already on the purchase count toward the cap too (receive calls this with none)
     room = MAX_PAYMENTS - PurchasePayment.objects.filter(purchase_id=purchase.pk).count()

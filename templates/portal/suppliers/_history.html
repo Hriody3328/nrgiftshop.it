@@ -1,16 +1,18 @@
 {% load i18n shop_format %}
-{% comment %}plan-020: the supplier's payments, newest first (owner only: the view passes `history` only to the
+{% comment %}plan-020 / plan-021: the supplier's payments, newest first (owner only: the view passes `history` only to the
 owner). A supplier payment lists "purchase no. -> amount" and the credit it still holds; a single-purchase
 payment (plan-018) is a one-purchase entry; voided ones are struck through. Only a live supplier payment
-can be voided here (as a whole).{% endcomment %}
+can be voided here (as a whole). plan-021: a refund (cash back from the supplier) has its own void page; the credit of a
+purchase return is voided by voiding the return, never as a payment.{% endcomment %}
 <section class="p-section s-card s-sphist" id="payments" aria-labelledby="s-sph-h">
   <div class="s-card-head"><h2 class="p-h2" id="s-sph-h">{% translate "Payments" %}</h2><span class="p-count">{{ history|length }}</span></div>
   <ul class="s-paylist">
   {% for h in history %}
     <li class="s-payitem s-sph-item{% if h.voided_at %} is-voided{% endif %}">
-      <span class="s-payitem-main"><strong class="s-money">{{ h.amount|money }}</strong> <span class="s-paymethod">{{ h.method_label }}</span>{% if h.reference %} <span class="s-pno">{{ h.reference }}</span>{% endif %}</span>
-      <small class="s-payitem-meta">{{ h.paid_on|date:"d/m/Y" }} · {{ h.author|default:_("System") }}{% if h.kind == "single" %} · <a href="{% url 'portal:purchase_detail' purchase_id=h.purchase_id %}">{{ h.number }}</a>{% elif h.origin == "overpaid" %} · {% translate "Credit from an overpaid purchase" %}{% elif h.purchase_count %} · {% blocktranslate count n=h.purchase_count %}{{ n }} purchase{% plural %}{{ n }} purchases{% endblocktranslate %}{% endif %}{% if h.kind == "supplier" and h.credit_now > 0 %} · {% blocktranslate with c=h.credit_now|money %}credit now {{ c }}{% endblocktranslate %}{% endif %}{% if h.voided_at %} · {% translate "Voided" %}: {{ h.void_reason }}{% endif %}</small>
-      {% if h.kind == "supplier" and not h.voided_at %}<a class="s-payvoid" href="{% url 'portal:supplier_payment_void' supplier_id=s.id payment_id=h.id %}">{% translate "Void" %}</a>{% endif %}
+      <span class="s-payitem-main"><strong class="s-money">{{ h.amount|money }}</strong> <span class="s-paymethod">{% if h.kind == "refund" %}{% translate "Refund received" %} · {% endif %}{{ h.method_label }}</span>{% if h.reference and h.origin != "return" %} <span class="s-pno">{{ h.reference }}</span>{% endif %}</span>
+      <small class="s-payitem-meta">{{ h.paid_on|date:"d/m/Y" }} · {{ h.author|default:_("System") }}{% if h.kind == "single" %} · <a href="{% url 'portal:purchase_detail' purchase_id=h.purchase_id %}">{{ h.number }}</a>{% elif h.origin == "return" and h.return_id %} · {% translate "From return" %} <a href="{% url 'portal:purchase_return_detail' return_id=h.return_id %}">{{ h.return_number }}</a>{% elif h.origin == "overpaid" %} · {% translate "Credit from an overpaid purchase" %}{% elif h.purchase_count %} · {% blocktranslate count n=h.purchase_count %}{{ n }} purchase{% plural %}{{ n }} purchases{% endblocktranslate %}{% endif %}{% if h.kind == "supplier" and h.credit_now > 0 %} · {% blocktranslate with c=h.credit_now|money %}credit now {{ c }}{% endblocktranslate %}{% endif %}{% if h.voided_at %} · {% translate "Voided" %}: {{ h.void_reason }}{% endif %}</small>
+      {% if h.kind == "supplier" and not h.voided_at %}{% if h.origin == "return" and h.return_id %}<a class="s-payvoid" href="{% url 'portal:purchase_return_void' return_id=h.return_id %}">{% translate "Void" %}</a>{% else %}<a class="s-payvoid" href="{% url 'portal:supplier_payment_void' supplier_id=s.id payment_id=h.id %}">{% translate "Void" %}</a>{% endif %}{% endif %}
+      {% if h.kind == "refund" and not h.voided_at %}<a class="s-payvoid" href="{% url 'portal:supplier_refund_void' supplier_id=s.id refund_id=h.id %}">{% translate "Void" %}</a>{% endif %}
       {% if h.kind == "supplier" and h.allocations %}
       <details class="s-sph-parts">
         <summary>{% translate "Purchases paid" %}</summary>

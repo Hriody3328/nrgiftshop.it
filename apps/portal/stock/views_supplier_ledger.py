@@ -1,5 +1,6 @@
-"""The supplier ledger (plan-020 v3 B): purchases and payments of one supplier with a running
-balance, its CSV download and the supplier picker under Reports. Owner only: it is all money (D3).
+"""The supplier ledger (plan-020 v3 B, plan-021): purchases, payments, purchase returns and refunds
+of one supplier with a running balance, its CSV download and the supplier picker under Reports.
+Owner only: it is all money (D3).
 
 Thin: `selectors.supplier_ledger` owns the numbers; this module reads the filters, turns the rows
 into display data and picks the template. The CSV is the Italian Excel flavour of
@@ -79,14 +80,29 @@ def _filters(request: HttpRequest) -> tuple[LedgerFilterForm, date | None, date 
     return form, data["date_from"], data["date_to"], bool(data["voided"])
 
 
+def _type_label(row: selectors.LedgerRow) -> str:
+    """The row's type in words (page and CSV): a return or a refund is never a "Payment"."""
+    if row.kind == "purchase":
+        return _("Purchase")
+    if row.kind == "return":
+        return _("Purchase return")
+    if row.kind == "refund":
+        return _("Refund received")
+    if row.src == "header" and row.origin == "overpaid":
+        return _("Credit (overpaid purchase)")
+    return _("Payment")
+
+
 def _present(row: selectors.LedgerRow) -> dict[str, Any]:
     method = _METHODS.get(row.method, row.method)
     return {
         "r": row,
         "method": str(method) if method else "",
+        "label": _("Credit") if row.origin == "overpaid" else _type_label(row),
+        "plus": row.adds,
+        "show_method": row.kind in ("payment", "refund") and bool(method),
         "bal_abs": abs(row.balance),
         "bal_credit": row.balance < 0,
-        "overpaid": row.origin == "overpaid",
     }
 
 
@@ -136,19 +152,14 @@ def supplier_ledger(request: HttpRequest, supplier_id: int) -> HttpResponse:
 
 
 def _csv_type(row: selectors.LedgerRow, method: str) -> str:
-    if row.kind == "purchase":
-        label = _("Purchase")
-    elif row.src == "header" and row.origin == "overpaid":
-        label = _("Credit (overpaid purchase)")
-    else:
-        label = _("Payment")
-    if method and row.kind == "payment":
+    label = _type_label(row)
+    if method and row.kind in ("payment", "refund"):
         label = f"{label} ({method})"
     return f"{label} ({_('voided')})" if row.voided else label
 
 
 def _csv_ref(row: selectors.LedgerRow) -> str:
-    if row.kind == "purchase":
+    if row.kind in ("purchase", "return"):
         return row.number or ""
     if row.src == "single":
         return f"{row.number} · {row.reference}" if row.reference else (row.number or "")
@@ -175,8 +186,8 @@ def supplier_ledger_csv(request: HttpRequest, supplier_id: int) -> HttpResponse:
             _("Type"),
             _("No. / Ref"),
             _("Invoice no."),
-            _("Purchase"),
-            _("Payment"),
+            _("Owed (+)"),
+            _("Paid / returned (\u2212)"),
             _("Balance"),
         ]
     )
@@ -190,14 +201,12 @@ def supplier_ledger_csv(request: HttpRequest, supplier_id: int) -> HttpResponse:
                 _csv_type(row, method),
                 _csv_ref(row),
                 row.invoice_ref,
-                row.debit if row.kind == "purchase" else None,
-                row.credit if row.kind == "payment" else None,
+                row.debit if row.adds else None,
+                None if row.adds else row.credit,
                 row.balance,
             ]
         )
-    out.writerow(
-        ["", _("Total"), "", "", ledger.total_purchases, ledger.total_paid, ledger.closing]
-    )
+    out.writerow(["", _("Total"), "", "", ledger.total_debit, ledger.total_credit, ledger.closing])
     response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")
     stamp = timezone.localdate().strftime("%Y%m%d")
     response["Content-Disposition"] = (

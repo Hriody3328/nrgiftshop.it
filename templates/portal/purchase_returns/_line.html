@@ -1,0 +1,27 @@
+{% load i18n shop_format %}{% comment %}
+One return line (a lot of one purchase). Context: `line` (lot_id, variant_id, name, label, sku, thumb_url,
+purchase_number, purchase_date, rate, excl_vat, lot_max, variant_free, qty, errors, missing).
+Every line posts lot[], qty[] and rate_seen[] (the lot's rate as the page showed it: the service refuses a
+rate that changed meanwhile). The rate is read-only. `data-lot-max` (units in the lot) and
+`data-variant-free` (free units of the product, all lots) cap the stepper (stock.js). Same layout as the
+purchase line (stock.css, container query on .s-lines-box).
+{% endcomment %}<li class="s-line{% if line.errors %} has-error{% endif %}" data-line data-variant="{{ line.variant_id }}" data-lot="{{ line.lot_id }}" data-lot-max="{{ line.lot_max }}" data-variant-free="{{ line.variant_free }}"{% if line.excl_vat %} data-excl-vat{% endif %}>
+  <input type="hidden" name="lot[]" value="{{ line.lot_id }}">
+  <div class="s-line-top">
+    <div class="s-line-main">
+      <span class="s-line-name"><strong>{{ line.name }}</strong>{% if line.label %} <span class="s-label">{{ line.label }}</span>{% endif %}</span>
+      <small class="s-line-meta">{% if line.sku %}<span class="s-sku">{{ line.sku }}</span>{% endif %}{% if line.purchase_number %}<span class="s-retfrom">{% blocktranslate with n=line.purchase_number d=line.purchase_date|date:"d/m/Y" %}from {{ n }} · {{ d }}{% endblocktranslate %}</span><span class="s-retleft">{% blocktranslate with n=line.lot_max %}{{ n }} in this lot{% endblocktranslate %}</span>{% endif %}{% if line.excl_vat %}<span class="s-retvat">{% translate "excl. IVA" %}</span>{% endif %}</small>
+    </div>
+    <output class="s-line-sum" data-line-total></output>
+  </div>
+  <div class="s-stepper">
+    <button type="button" class="s-step" data-step="-1" aria-label="{% translate 'Less' %}">−</button>
+    <input type="text" name="qty[]" value="{{ line.qty }}" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" maxlength="5" aria-label="{% translate 'Quantity' %}" data-qty>
+    <button type="button" class="s-step" data-step="1" aria-label="{% translate 'More' %}">+</button>
+  </div>
+  <label class="s-rate s-rate-ro"><span class="s-fl" aria-hidden="true">{% translate "Rate €" %}</span><span class="s-inp"><span class="s-cur" aria-hidden="true">€</span>
+    <input type="text" name="rate_seen[]" value="{{ line.rate }}" readonly tabindex="-1" inputmode="decimal" autocomplete="off" aria-label="{% translate 'Purchase rate in euro' %}" data-rate></span>
+  </label>
+  <button type="button" class="s-x" data-line-remove aria-label="{% blocktranslate with name=line.name %}Remove {{ name }}{% endblocktranslate %}">✕</button>
+  {% if line.errors %}<div class="s-line-errs">{% for e in line.errors.lot %}<p class="err" role="alert">{{ e }}</p>{% endfor %}{% for e in line.errors.qty %}<p class="err" role="alert">{{ e }}</p>{% endfor %}{% for e in line.errors.rate_seen %}<p class="err" role="alert">{{ e }}</p>{% endfor %}</div>{% endif %}
+</li>

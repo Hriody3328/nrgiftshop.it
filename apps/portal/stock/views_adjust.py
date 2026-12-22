@@ -1,5 +1,5 @@
-"""Adjustments (F8), owner only: the list of past adjustments, the form with its four modes
-(count, add, remove, return to supplier) and the product picker the damaged screens share.
+"""Adjustments (F8), owner only: the list of past adjustments, the form with its three modes
+(count, add, remove) and the product picker the damaged screens share.
 
 Thin: the form checks shape, `apps.stock.services.adjustments` owns the rules, the locks, the
 stale `expected_on_hand` check and the audit row. Every page here is owner-only; a staff member
@@ -183,8 +183,6 @@ def adjustment_new(request: HttpRequest) -> HttpResponse:
             "form": form,
             "v": picked,
             "mode": form["mode"].value() or "count",
-            "suppliers": list(purchase_selectors.supplier_choices()),
-            "supplier_id": int_or_none(str(form["supplier"].value() or "")),
             "last_cost": last,
             "action": action,
             "back_url": reverse("portal:adjustment_list"),

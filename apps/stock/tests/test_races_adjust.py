@@ -219,9 +219,7 @@ def test_reversed_variant_sets_do_not_deadlock(shop_settings, owner, variant, va
         assert_consistent(variant, variant2)
 
 
-def test_supplier_return_vs_update_purchase_no_deadlock(
-    shop_settings, owner, variant, variant2, supplier
-):
+def test_remove_vs_update_purchase_no_deadlock(shop_settings, owner, variant, variant2, supplier):
     p = receive(owner, (variant, 5, "1.00"), (variant2, 5, "1.00"), supplier_id=supplier.pk)
     kw = edit_kwargs(p)
     first, second = kw["lines"]
@@ -232,9 +230,9 @@ def test_supplier_return_vs_update_purchase_no_deadlock(
         return adjust_stock(
             actor=owner,
             variant_id=variant2.pk,
-            mode="supplier",
+            mode="remove",
             qty=1,
-            supplier_id=supplier.pk,
+            reason="lost",
             expected_on_hand=5,
             note=NOTE,
         )

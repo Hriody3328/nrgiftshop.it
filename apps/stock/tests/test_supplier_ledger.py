@@ -17,9 +17,12 @@ from apps.stock.selectors.purchases import with_money
 from apps.stock.services.purchase_edit import LineEdit, update_purchase
 from apps.stock.services.purchase_payments import add_payment, void_payment
 from apps.stock.services.purchases import void_purchase
+from apps.stock.services.refunds import void_refund
+from apps.stock.services.returns import void_return
 from apps.stock.services.supplier_payments import Allocation, pay_supplier, void_supplier_payment
 
 from .purchase_helpers import edit_kwargs, post_lines, receive, today
+from .return_helpers import buy, item, make_return, refund
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("shop_settings")]
 
@@ -429,3 +432,102 @@ def test_a_page_past_the_end_shows_the_last_page_with_the_same_totals(owner, sup
     past = led.ledger_with_cost(supplier.pk, per_page=2, page=99)
     assert past.page == full.pages and past.closing == full.closing
     assert past.rows[-1].balance == past.closing
+
+
+# ---- plan-021: purchase returns (-) and refunds received (+) ------------------------------------
+
+
+def _returned(owner, supplier, variant, qty=5, cost="4.00", back=5, days_ago=0, **kw):
+    """Buy `qty` at `cost`, send `back` of them back; returns (purchase, lot, return)."""
+    p, lot = buy(owner, supplier, variant, qty=qty, cost=cost, date=today() - timedelta(days=9))
+    ret = make_return(
+        owner, supplier, item(lot, back), date=today() - timedelta(days=days_ago), **kw
+    )
+    return p, lot, ret
+
+
+def test_a_return_is_a_minus_row_and_never_a_payment(owner, supplier, variant):
+    _, _, ret = _returned(owner, supplier, variant, credit_ref="NC-7")
+    ledger = led.ledger_with_cost(supplier.pk)
+    assert [r.kind for r in ledger.rows] == ["purchase", "return"]
+    row = ledger.rows[1]
+    assert (row.src, row.number, row.invoice_ref) == ("return", ret.number, "NC-7")
+    assert (row.debit, row.credit, row.balance) == (D("0.00"), D("20.00"), D("0.00"))
+    assert ledger.total_returns == D("20.00") and ledger.total_paid == D("0.00")
+    assert not any(r.kind == "payment" for r in ledger.rows)  # its header is not a Payment row
+    assert (ledger.total_debit, ledger.total_credit) == (D("20.00"), D("20.00"))
+
+
+def test_a_refund_is_a_plus_row(owner, supplier, variant):
+    _returned(owner, supplier, variant)
+    refund(owner, supplier, "8.00", method="cash", reference="R1")
+    ledger = led.ledger_with_cost(supplier.pk)
+    row = ledger.rows[-1]
+    assert (row.kind, row.src, row.method, row.reference) == ("refund", "refund", "cash", "R1")
+    assert (row.debit, row.credit, row.balance) == (D("8.00"), D("0.00"), D("8.00"))
+    assert ledger.total_refunds == D("8.00")
+    assert ledger.closing == D("8.00")  # due 20.00, credit 20.00 - 8.00 = 12.00
+    assert_identity(supplier.pk)
+
+
+def test_the_voided_toggle_adds_zero_for_returns_and_refunds(owner, supplier, variant):
+    _, _, ret = _returned(owner, supplier, variant)
+    rf = refund(owner, supplier, "5.00")
+    void_refund(rf.pk, actor=owner, reason="typo")
+    void_return(ret.pk, actor=owner, reason="wrong")
+    after = led.ledger_with_cost(supplier.pk, show_voided=True)
+    assert {r.kind for r in after.rows if r.voided} == {"return", "refund"}
+    live = led.ledger_with_cost(supplier.pk)
+    assert [r.kind for r in live.rows] == ["purchase"]  # the voided ones are hidden
+    assert after.closing == live.closing == D("20.00")  # a voided row adds 0
+    assert after.total_returns == D("0.00") and after.total_refunds == D("0.00")
+    assert_identity(supplier.pk)
+
+
+def test_opening_with_from_includes_returns_and_refunds(owner, supplier, variant):
+    _returned(owner, supplier, variant, days_ago=5)
+    refund(owner, supplier, "6.00", paid_on=today() - timedelta(days=3))
+    ledger = led.ledger_with_cost(supplier.pk, date_from=today() - timedelta(days=2))
+    assert ledger.rows == []
+    assert ledger.opening == D("6.00")
+    assert ledger.closing == D("6.00")
+    mid = led.ledger_with_cost(supplier.pk, date_from=today() - timedelta(days=4))
+    assert mid.opening == D("0.00") and mid.total_refunds == D("6.00")
+    assert mid.total_returns == D("0.00")
+
+
+def test_identity_with_returns_refunds_and_voids(owner, supplier, variant):
+    p1, _, ret1 = _returned(owner, supplier, variant, qty=5, back=3, days_ago=4)
+    assert_identity(supplier.pk)
+    _buy(owner, supplier, variant, "10.00", days_ago=2)  # uses 10.00 of the 12.00 credit
+    assert_identity(supplier.pk)
+    rf = refund(owner, supplier, "1.00")
+    assert_identity(supplier.pk)
+    _spread(owner, supplier, "6.00", [(p1, "2.00")], days_ago=1)
+    assert_identity(supplier.pk)
+    void_refund(rf.pk, actor=owner, reason="typo x")
+    assert_identity(supplier.pk)
+    void_return(ret1.pk, actor=owner, reason="wrong y")
+    assert_identity(supplier.pk)
+    assert led.ledger_with_cost(supplier.pk, show_voided=True).rows
+
+
+def test_a_return_row_lists_the_purchases_paid_with_its_credit(owner, supplier, variant):
+    _returned(owner, supplier, variant, back=1)  # 4.00 credit
+    p2 = _buy(owner, supplier, variant, "10.00")  # 4.00 of the credit is placed on it
+    row = next(r for r in led.ledger_with_cost(supplier.pk).rows if r.kind == "return")
+    assert [(a.number, a.amount) for a in row.allocations] == [(p2.number, D("4.00"))]
+    assert row.credit_now == D("0.00")
+
+
+def test_returns_and_refunds_do_not_add_queries_per_row(owner, supplier, variant):
+    _returned(owner, supplier, variant, back=1)
+    refund(owner, supplier, "1.00")
+    with CaptureQueriesContext(connection) as small:
+        led.ledger_with_cost(supplier.pk)
+    for _ in range(3):
+        _, _, _r = _returned(owner, supplier, variant, back=1)
+        refund(owner, supplier, "1.00")
+    with CaptureQueriesContext(connection) as big:
+        led.ledger_with_cost(supplier.pk)
+    assert len(big) == len(small)

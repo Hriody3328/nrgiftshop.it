@@ -483,6 +483,17 @@ html[data-theme=dark] .s-stat.is-voided { --tone: #bcc2cc; --tone-bg: #3a3d42; -
 .s-pdate small { margin-top: 3px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .s-table.s-ptable .s-text { grid-column: 2; grid-row: 1; gap: 1px; }
 .s-ptable .s-text .s-pno { overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-size: 14.5px; font-weight: 700; }
+/* plan-019: a confirmed purchase has a green lock next to its number; the word shows from 1280 px */
+.s-pnoline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.s-pnoline .s-pno { min-width: 0; }
+.s-pconf { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 22px; height: 22px; padding: 0 4px; border: 1px solid #9fcfb0; border-radius: 999px; background: #e3f2e8; color: #17603a; font-size: 11px; font-weight: 700; line-height: 1; }
+.s-pconf .pi { width: 13px; height: 13px; stroke-width: 2.4; }
+.s-pconf-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-theme=dark] .s-pconf { background: #1f3a2a; color: #9fd8b2; border-color: #2f5a40; }
+@media (min-width: 1280px) {
+  .s-pconf { padding: 0 7px 0 6px; }
+  .s-pconf-t { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
 .s-psup { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 500; }
 .s-psup .is-none { color: var(--muted); }
 /* one line on phones: the counts stay whole, the name gives way ("…") when space runs out */
@@ -741,6 +752,18 @@ html[data-theme=dark] .s-paysum-key.is-over dt, html[data-theme=dark] .s-paysum-
 /* ---- plan-019: confirmed purchases ---- */
 .s-confirmbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .s-confirmbtn .pi { width: 16px; height: 16px; }
+/* the Confirm purchase dialog on the purchase page (a .s-quick sheet: bottom sheet on phones,
+   centred box from 768 px); stock.js opens it from the Confirm button */
+.s-confirm-sheet .s-sheet-body { gap: 0; padding-bottom: 18px; }
+.s-confirm-no { white-space: nowrap; }  /* the purchase number never breaks at its hyphens */
+.s-confirm-lead { margin: 0 0 8px; color: var(--ink); line-height: 1.45; }
+.s-confirm-body .s-consq { margin: 0 0 18px; color: var(--muted); line-height: 1.45; }
+.s-confirm-acts { display: grid; gap: 8px; }
+@media (min-width: 768px) {
+  .s-confirm-acts { grid-auto-flow: column; justify-content: end; }
+  .s-confirm-sheet .s-confirm-acts .btn { width: auto; min-width: 120px; }
+  .s-confirm-acts .btn-line { order: -1; }
+}
 .p-pill.s-confirmed { display: inline-flex; align-items: center; gap: 4px; background: #e8f3ec; color: #1f6b3a; border-color: #bfdcc9; }
 .p-pill.s-confirmed .pi { width: 13px; height: 13px; }
 html[data-theme=dark] .p-pill.s-confirmed { background: #1f3a2a; color: #9fd8b2; border-color: #2f5a40; }
@@ -752,6 +775,13 @@ html[data-theme=dark] .s-confirm-note { background: #1f3a2a; border-color: #2f5a
   .s-head .p-edithead-acts .btn.s-confirmbtn { min-width: 44px; width: 44px; padding: 0; }
   .s-confirmbtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .s-confirmbtn .pi { width: 20px; height: 20px; }
+}
+/* narrow phones (360 px): with Confirm in the row, Edit is an icon too, so the purchase number and
+   the total are never covered */
+@media (max-width: 379px) {
+  .s-head .p-edithead-acts:has(.s-confirmbtn) .btn.s-editbtn { min-width: 44px; width: 44px; padding: 0; }
+  .p-edithead-acts:has(.s-confirmbtn) .s-editbtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .p-edithead-acts:has(.s-confirmbtn) .s-editbtn .pi { width: 20px; height: 20px; }
 }
 
 /* plan-020: the bill card of the purchase form (bill total, owner's supplier-credit note, where payments go) */
@@ -847,7 +877,7 @@ html[data-theme=dark] .s-spay-line.is-credit { color: #e6c26b; }
    header and the totals at the foot. Print: A4, only the summary and the table. */
 .s-supbar-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
 .s-supbar-acts .s-supbar-btn { flex: 1 1 140px; }
-@media (min-width: 640px) { .s-supbar-acts { flex: 0 0 auto; } .s-supbar-acts .s-supbar-btn { flex: 0 0 auto; } }
+@media (min-width: 640px) { .s-supbar-acts { flex: 0 1 auto; min-width: 0; } .s-supbar-acts .s-supbar-btn { flex: 0 0 auto; } }
 .s-ledger-filter { display: grid; gap: 10px; padding: 12px 14px; }
 .s-ledger-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .s-ledger-void { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
@@ -913,4 +943,67 @@ html[data-theme=dark] .s-lrow-credit { color: #e6c26b; }
   .s-ledger-table .s-lrow-credit { display: block; margin: 0; font-size: 10px; color: #000; }
   .s-ledger-plus, .s-ledger-minus, .s-ledger-cr { color: #000; }
   @page { size: A4; margin: 12mm; }
+}
+/* ---- plan-021 purchase returns ------------------------------------------------------------------
+   List: a card per return on phones, a table from 768 px (date | return and supplier | items | credit).
+   Form: the purchase form (same classes), a line is one purchase lot: its rate is read-only, no selling
+   price, so a line has qty | rate (| total). The sheet lists lots under each product (44 px rows). */
+/* the filter row: the search on its own line on phones (two selects share the next one), one row from 768 px */
+.s-rtoolbar { flex-wrap: wrap; }
+.s-rtoolbar .p-search { flex: 1 1 100%; }
+.s-rtoolbar > select, .s-rtoolbar > .p-combo { flex: 1 1 0; min-width: 0; }
+@media (min-width: 768px) {
+  .s-rtoolbar { flex-wrap: nowrap; }
+  .s-rtoolbar .p-search { flex: 1 1 0; }
+  .s-rtoolbar > select[name=supplier], .s-rtoolbar > .p-combo { flex: 0 0 240px; }
+  .s-rtoolbar > select[name=voided] { flex: 0 0 160px; }
+}
+.s-table.s-rtable .s-rlink { grid-template-columns: 48px minmax(0, 1fr) auto; row-gap: 2px; }
+.s-table.s-rtable .s-text { grid-column: 2; grid-row: 1; gap: 1px; }
+.s-rtable .s-text .s-pno { overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-size: 14.5px; font-weight: 700; }
+.s-table.s-rtable .s-meta { grid-column: 2; grid-row: 2; display: flex; gap: 6px; min-width: 0; font-size: 13px; }
+.s-table.s-rtable .s-rtotal { grid-column: 3; grid-row: 1 / span 2; align-self: start; align-items: end; text-align: right; }
+.s-rtotal .s-pf-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.s-rtotal .s-pf-v { font-size: 17px; font-weight: 700; line-height: 1.2; }
+@media (min-width: 768px) {
+  .s-table.s-rtable .s-thead, .s-table.s-rtable .s-rlink { grid-template-columns: 48px minmax(0, 1.4fr) minmax(0, 1fr) 130px; column-gap: 14px; }
+  .s-table.s-rtable .s-thead > span { grid-column: auto; }
+  .s-table.s-rtable .s-text { grid-row: 1 / span 2; }
+  .s-table.s-rtable .s-meta { grid-column: 3; grid-row: 1 / span 2; display: grid; gap: 2px; }
+  .s-table.s-rtable .s-pby::before { content: none; }
+  .s-table.s-rtable .s-rtotal { grid-column: 4; align-self: center; }
+  .s-rtotal .s-pf-v { font-size: 14.5px; }
+}
+.s-row.is-off .p-pill { margin-left: 2px; }
+
+/* the return form: a line is qty | rate (| total); no selling price */
+.s-return .s-line { grid-template-columns: var(--qw) minmax(0, 1fr); grid-template-areas: "top top" "qty rate"; }
+.s-return .s-line-top { padding-right: calc(var(--xw) + 2px); }
+.s-retfrom, .s-retleft, .s-retvat { white-space: nowrap; }
+.s-retvat { color: var(--danger); }
+.s-rate-ro input[readonly] { background: var(--hover); border-color: var(--line); color: var(--ink); font-weight: 600; cursor: default; }
+.s-credit-warn { color: #7a5b17; font-weight: 600; }
+html[data-theme=dark] .s-credit-warn { color: #e6c26b; }
+.s-creditcard .s-credit-warn[hidden], .s-creditcard .s-pay-vat[hidden] { display: none; }
+@container plines (min-width: 600px) {
+  [data-return] .s-lines-head, [data-return] .s-line { grid-template-columns: minmax(0, 1fr) var(--qw) var(--rw) 78px var(--xw); column-gap: 10px; }
+  [data-return] .s-line { grid-template-areas: "main qty rate sum x"; }
+  [data-return] .s-line-top { padding-right: 0; }
+}
+/* the sheet: the product, and under it one tappable row per purchase lot */
+.s-lotgroup { align-items: start; }
+.s-lotbox { display: grid; gap: 2px; min-width: 0; }
+.s-lotname { min-width: 0; overflow-wrap: anywhere; font-size: 15px; line-height: 1.3; }
+.s-lotlist { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.s-lotbtn { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "no rate" "no left"; align-items: center; column-gap: 12px; row-gap: 0; width: 100%; min-height: 48px; padding: 6px 12px; text-align: left; border: 1px solid var(--bd); border-radius: 11px; background: var(--field); font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+.s-lotbtn:hover { border-color: var(--bd-h); background: var(--tint); }
+.s-lotno { grid-area: no; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.s-lotno strong { white-space: nowrap; }
+.s-lotdate { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.s-lotrate { grid-area: rate; justify-self: end; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.s-lotrate small { color: var(--muted); font-weight: 400; }
+.s-lotleft { grid-area: left; justify-self: end; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+@media (min-width: 768px) {
+  .s-lotbtn { grid-template-columns: minmax(0, 1fr) 150px 110px; grid-template-areas: "no rate left"; min-height: 46px; }
+  .s-lotleft { font-size: 13.5px; }
 }

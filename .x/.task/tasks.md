@@ -9,7 +9,10 @@
 - [ ] Push plan-020 when the owner says so
 - [ ] Deploy to the VPS when the owner says yes: back up the DB, migrate stock 0006-0010, `convert_overpaid --dry-run`, then for real
 - [ ] Owner: staff credit probe decision (.x/.ai-suggest-me/2026-12-22-plan020-staff-credit-probe.md)
-- [ ] plan-021 Purchase returns: build after plan-020 (approved 2026-12-21)
+- [x] plan-021 Purchase returns: built, reviewed, verified 2026-12-22 (committed the plan-021 commit after 4e4d40d)
+- [x] Commit plan-021 + confirm dialog + list lock (the plan-021 commit after 4e4d40d, 2026-12-22)
+- [ ] Push 4e4d40d + plan-021 (owner's word)
+- [ ] Owner decisions: return credit-total confirm, apply credit to due, staff credit probe (.x/.ai-suggest-me/)
 - [x] Portal SPA navigation (D0011): boost + nav.js + middleware, review fixes, e2e page_change, full unit + e2e + Lighthouse (2026-12-20)
 - [x] Menu groups not opening after a boosted change (owner report): stale cached sidebar.js; static JS/CSS URLs now carry ?v=<digest> (config.storage.VersionedStaticFilesStorage), DEBUG asset_version follows mtimes (2026-12-20)
 - [x] Purchases list redesigned like the stock list: filter cards All/Mine/This month/Voided + owner month-spend card, table with header, date badge, phone cards (2026-12-20)
@@ -115,5 +118,5 @@
 
 ## Next (2026-12-21)
 - [x] Owner OK on the plan-020 / plan-021 defaults (2026-12-21).
-- [ ] Build plan-020 (/orchestrate plan-020), then plan-021.
+- [x] Build plan-020 (/orchestrate plan-020), then plan-021.
 - [ ] Owner: add PICKUP_PIN_KEY to .env.example; VPS deploy (migrate stock 0006 + 0007).

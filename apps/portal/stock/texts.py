@@ -3,7 +3,7 @@ movement-kind labels, and the human lines of the purchase history (never a name 
 
 from typing import Any
 
-from django.utils.translation import gettext, gettext_lazy, gettext_noop
+from django.utils.translation import gettext, gettext_lazy, gettext_noop, ngettext
 
 from apps.core.templatetags.shop_format import money
 from apps.stock.models import MovementKind, SupplierPayMethod
@@ -92,6 +92,26 @@ STATIC = (
         "The supplier cannot be changed while this purchase has payments. "
         "Void its payments first, or add a new purchase."
     ),
+    # plan-021: purchase returns and supplier refunds
+    gettext_noop("A purchase return"),
+    gettext_noop("Recording a supplier refund"),
+    gettext_noop("Voiding a supplier refund"),
+    gettext_noop("Paying a supplier"),
+    gettext_noop("Voiding a supplier payment"),
+    gettext_noop("Choose stock of this supplier."),
+    gettext_noop("Type the credit total: the rates of this purchase exclude IVA."),
+    gettext_noop("Void the refund first."),
+    gettext_noop("Return voided"),
+    gettext_noop("Supplier payment voided"),
+    gettext_noop("This stock is already in the list."),
+    gettext_noop("The rates changed. Open the list again."),
+    gettext_noop("Only %(n)d left in this lot."),
+    gettext_noop("The date cannot be before the purchase."),
+    gettext_noop("This is more than the supplier's credit."),
+    gettext_noop("This credit comes from a return: void the return."),
+    gettext_noop(
+        "The supplier cannot be changed: goods of this purchase were returned to the supplier."
+    ),
 )
 
 
@@ -112,6 +132,7 @@ KIND_LABELS = {
     MovementKind.WRITE_OFF: gettext_lazy("Written off"),
     MovementKind.REPAIR_IN: gettext_lazy("Repaired"),
     MovementKind.SUPPLIER_RETURN: gettext_lazy("Returned to supplier"),
+    MovementKind.RETURN_VOID: gettext_lazy("Return voided (back in stock)"),
 }
 
 
@@ -201,4 +222,35 @@ def history_lines(action: str, data: dict[str, Any] | None) -> list[str]:
             if detail.get(key):
                 lines.append(text % {"n": len(detail[key])})
         return lines or [gettext("Changed")]
+    return [action]
+
+
+def return_history_lines(action: str, data: dict[str, Any] | None) -> list[str]:
+    """Human lines for one log row of a purchase return (owner pages only)."""
+    data = data or {}
+    if action == "stock.return_created":
+        return [
+            ngettext(
+                "Created: %(n)d line, %(q)d pcs",
+                "Created: %(n)d lines, %(q)d pcs",
+                len(data.get("lines", [])),
+            )
+            % {"n": len(data.get("lines", [])), "q": data.get("qty", 0)},
+            gettext("Credit %(amount)s") % {"amount": money(data.get("credit_total"))},
+        ]
+    if action == "stock.return_voided":
+        lines = [
+            gettext("Voided: %(q)d pcs back in stock") % {"q": data.get("qty", 0)},
+        ]
+        if data.get("purchase_ids"):
+            n = len(data["purchase_ids"])
+            lines.append(
+                ngettext(
+                    "Credit taken back from %(n)d purchase",
+                    "Credit taken back from %(n)d purchases",
+                    n,
+                )
+                % {"n": n}
+            )
+        return lines
     return [action]

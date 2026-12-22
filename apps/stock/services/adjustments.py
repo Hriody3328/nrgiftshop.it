@@ -1,4 +1,4 @@
-"""Owner stock adjustments (F8): count, add, remove, return to supplier.
+"""Owner stock adjustments (F8): count, add, remove.
 
 Every mode runs under `lock_stock`, re-reads the owner after the lock (S1), checks the
 `expected_on_hand` the form was loaded with (a repeated or stale POST is a 409, never a second
@@ -24,14 +24,10 @@ from ..models import (
     MovementKind,
     StockLot,
     StockMovement,
-    Supplier,
-    SupplierCredit,
     VariantStock,
 )
 from ._common import (
-    SYSTEM,
     Actor,
-    check_credit,
     check_qty,
     check_unit_cost,
     fresh_actor,
@@ -43,8 +39,8 @@ from .locks import lock_stock
 from .movements import record
 from .purchases import adjust_on_hand
 
-Mode = Literal["count", "add", "remove", "supplier"]
-MODES = ("count", "add", "remove", "supplier")
+Mode = Literal["count", "add", "remove"]
+MODES = ("count", "add", "remove")
 REMOVE_REASONS = ("gift", "sample", "lost", "other")
 _WHAT = "Adjusting stock"
 
@@ -62,7 +58,6 @@ def clean_note(note: str) -> str:
 @dataclass
 class _Outcome:
     lots: list[tuple[int, int]] = field(default_factory=list)  # (lot_id, qty) per lot touched
-    credit_id: int | None = None
     reason: str = ""
 
 
@@ -100,9 +95,7 @@ def _add_lot(ctx: _Ctx, qty: int, unit_cost: Decimal, reason: str) -> _Outcome:
     return _Outcome(lots=[(lot.pk, qty)], reason=reason)
 
 
-def _book_out(
-    ctx: _Ctx, taken: list[Taken], kind: str, reason: str, credit_id: int | None = None
-) -> _Outcome:
+def _book_out(ctx: _Ctx, taken: list[Taken], kind: str, reason: str) -> _Outcome:
     for t in taken:
         record(
             kind=kind,
@@ -112,11 +105,10 @@ def _book_out(
             batch=ctx.batch,
             user=ctx.who,
             lot_id=t.lot_id,
-            supplier_credit_id=credit_id,
             reason=reason,
             note=ctx.note,
         )
-    return _Outcome(lots=[(t.lot_id, t.qty) for t in taken], credit_id=credit_id, reason=reason)
+    return _Outcome(lots=[(t.lot_id, t.qty) for t in taken], reason=reason)
 
 
 def refuse_replay(batch: UUID | None) -> None:
@@ -173,29 +165,6 @@ def _do_count(ctx: _Ctx, counted: int | None, unit_cost: Decimal | None) -> _Out
     return _add_lot(ctx, delta, check_unit_cost(cost), "count")
 
 
-def _do_supplier(
-    ctx: _Ctx, qty: int | None, supplier_id: int | None, credit_amount: Decimal | None
-) -> _Outcome:
-    """Return units to a supplier, taken from that supplier's lots; the credit defaults to cost."""
-    n = check_qty(qty, "qty")  # type: ignore[arg-type]
-    supplier = Supplier.objects.filter(pk=supplier_id).first() if supplier_id else None
-    if supplier is None:
-        raise ValidationFailed(errors={"supplier": [gettext_noop("Choose a supplier.")]})
-    taken = take_fifo(ctx.stock, n, supplier_id=supplier.pk)
-    amount = (
-        sum((t.qty * t.unit_cost for t in taken), Decimal("0.00"))
-        if credit_amount is None
-        else credit_amount
-    )
-    credit = SupplierCredit.objects.create(
-        supplier=supplier,
-        amount=check_credit(amount),
-        note=ctx.note,
-        created_by=None if ctx.who is SYSTEM else ctx.who,
-    )
-    return _book_out(ctx, taken, MovementKind.SUPPLIER_RETURN, "supplier", credit.pk)
-
-
 def adjust_stock(
     *,
     actor: Actor | None,
@@ -207,8 +176,6 @@ def adjust_stock(
     counted: int | None = None,
     reason: str = "",
     unit_cost: Decimal | None = None,
-    supplier_id: int | None = None,
-    credit_amount: Decimal | None = None,
     batch: UUID | None = None,
 ) -> UUID:
     """Change the stock of one variant and return the batch id. Owner only; the note is always
@@ -231,10 +198,8 @@ def adjust_stock(
             out = _do_count(ctx, counted, unit_cost)
         elif mode == "add":
             out = _do_add(ctx, qty, unit_cost, "add")
-        elif mode == "remove":
-            out = _do_remove(ctx, qty, reason)
         else:
-            out = _do_supplier(ctx, qty, supplier_id, credit_amount)
+            out = _do_remove(ctx, qty, reason)
         stock.refresh_from_db()
         log(
             who,
@@ -249,7 +214,6 @@ def adjust_stock(
                 "on_hand": [before, stock.on_hand],
                 "batch": str(batch),
                 "lots": [{"lot_id": lot_id, "qty": q} for lot_id, q in out.lots],
-                "credit_id": out.credit_id,
             },
         )
     return batch

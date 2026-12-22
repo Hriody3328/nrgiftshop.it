@@ -40,29 +40,16 @@
         {% include "portal/products/_field.html" with field=form.counted %}
         <p class="s-hint">{% blocktranslate with n=v.on_hand %}The system shows {{ n }} on hand. Type what you count.{% endblocktranslate %}</p>
       </div>
-      <div data-modes="add remove supplier"{% if mode == "count" %} hidden{% endif %}>
+      <div data-modes="add remove"{% if mode == "count" %} hidden{% endif %}>
         {% include "portal/products/_field.html" with field=form.qty %}
         {% if v.reserved %}<p class="s-hint">{% blocktranslate with n=v.reserved %}{{ n }} are reserved by open orders and cannot be taken.{% endblocktranslate %}</p>{% endif %}
       </div>
-      <div data-modes="add count"{% if mode == "remove" or mode == "supplier" %} hidden{% endif %}>
+      <div data-modes="add count"{% if mode == "remove" %} hidden{% endif %}>
         {% include "portal/products/_field.html" with field=form.unit_cost %}
         {% if last_cost %}<p class="s-hint">{% blocktranslate with c=last_cost.unit_cost|money d=last_cost.received_on|date:"d/m/Y" %}Last cost {{ c }} on {{ d }}.{% endblocktranslate %} {% if last_cost.cost_includes_vat %}{% translate "incl. IVA" %}{% else %}{% translate "excl. IVA" %}{% endif %} · {% translate "When you count more than the system shows, this cost is used for the extra units." %}</p>{% endif %}
       </div>
       <div data-modes="remove"{% if mode != "remove" %} hidden{% endif %}>
         {% include "portal/products/_field.html" with field=form.reason %}
-      </div>
-      <div data-modes="supplier"{% if mode != "supplier" %} hidden{% endif %}>
-        <div class="fld{% if form.supplier.errors %} has-error{% endif %}">
-          <label for="id_supplier">{% translate "Supplier" %}</label>
-          <select id="id_supplier" name="supplier"{% if form.supplier.errors %} aria-invalid="true" aria-describedby="id_supplier_err"{% endif %}>
-            <option value="">{% translate "Choose a supplier" %}</option>
-            {% for s in suppliers %}<option value="{{ s.id }}"{% if supplier_id == s.id %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
-          </select>
-          <p class="help">{% translate "The units are taken from this supplier's lots, oldest first." %}</p>
-          {% if form.supplier.errors %}<p class="err" id="id_supplier_err">{% for e in form.supplier.errors %}{{ e }} {% endfor %}</p>{% endif %}
-        </div>
-        {% include "portal/products/_field.html" with field=form.credit_amount %}
-        <p class="s-hint">{% translate "Leave the credit empty to credit the cost of the units taken." %}</p>
       </div>
       {% include "portal/products/_field.html" with field=form.note %}
     </section>

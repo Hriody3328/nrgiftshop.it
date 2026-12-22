@@ -9,6 +9,8 @@ for other viewers the type, total and paid cells hold a dash and the due cell on
 "Due" / "Paid" mark, never an amount (plan-018). A row with something due is tinted (`is-due`) and its
 due is a red pill; an overpaid one is amber (`is-over`). A purchase saved before payments were tracked
 shows "Not tracked" and no colour; a voided one shows "Voided" (its state is frozen at the void).
+A confirmed purchase (plan-019) has a green lock next to its number ("Confirmed" written out from
+1280 px; on smaller screens the word is for screen readers and the tooltip).
 The hidden input is the scroll window's dedupe key. The date badge shows day and month (and the year
 when it is not this year); the full date is in its `datetime` and `title`.
 {% endcomment %}{% now "Y" as this_year %}{% for p in rows %}{% with pay=p.pay %}
@@ -17,7 +19,7 @@ when it is not this year); the full date is in its `datetime` and `title`.
   <a class="s-link s-plink" href="{% url 'portal:purchase_detail' purchase_id=p.id %}">
     <time class="s-pdate" datetime="{{ p.date|date:'Y-m-d' }}" title="{{ p.date|date:'d/m/Y' }}"><b>{{ p.date|date:"j" }}</b><small>{{ p.date|date:"M" }}{% if p.date|date:"Y" != this_year %} {{ p.date|date:"y" }}{% endif %}</small></time>
     <span class="s-text">
-      <strong class="s-pno">{{ p.number }}</strong>
+      <span class="s-pnoline"><strong class="s-pno">{{ p.number }}</strong>{% if p.confirmed_at and not p.voided_at %}<span class="s-pconf" title="{% translate 'Confirmed' %}">{% include "portal/partials/icon.html" with name="lock" %}<span class="s-pconf-t">{% translate "Confirmed" %}</span></span>{% endif %}</span>
       <span class="s-psup">{% if p.supplier_name %}{{ p.supplier_name }}{% else %}<span class="is-none">{% translate "No supplier" %}</span>{% endif %}{% if p.invoice_ref %} · {{ p.invoice_ref }}{% endif %}</span>
     </span>
     <span class="s-meta"><span class="s-pitems">{% blocktranslate with q=p.units count n=p.line_count %}{{ n }} line · {{ q }} pcs{% plural %}{{ n }} lines · {{ q }} pcs{% endblocktranslate %}</span><span class="s-pby">{{ p.author|default:_("System") }}</span></span>

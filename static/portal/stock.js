@@ -15,7 +15,11 @@ function nrSheetNoScroll(on) {
 
 /* Purchase form behaviour (plan-004): find sheet, quantity steppers, add / remove lines, Enter key flow,
    quick-supplier sheet, and the display-only totals (owner only: the form has data-totals).
-   No inline JS, no eval; HTMX loads the line and find fragments. Markup: templates/portal/purchases/. */
+   The purchase RETURN form (plan-021) runs the same code in return mode (`data-return` on the form): a line is
+   one purchase lot (`data-lot`), the rate is read-only, the stepper is capped by the lot and by the free
+   units of the product, the credit total shows the sum as its hint and warns above 1.25 x the sum.
+   No inline JS, no eval; HTMX loads the line and find fragments. Markup: templates/portal/purchases/ and
+   templates/portal/purchase_returns/. */
 (function () {
   "use strict";
   if (window.__nrStockPurchase) return;
@@ -65,6 +69,34 @@ function nrSheetNoScroll(on) {
     return Array.from(lines.querySelectorAll("[data-line]")).filter((li) => !li.classList.contains("is-removed"));
   }
 
+  /* ---- return mode: the most a line may take = the smaller of the lot's units and the product's free
+     units minus what the other lines of the same product take (never below 1: the server has the last say) ---- */
+  const isReturn = () => Boolean(form && form.hasAttribute("data-return"));
+  function qtyOf(li) {
+    const v = li.querySelector("[data-qty]").value;
+    return /^\d{1,5}$/.test(v) ? Number(v) : 0;
+  }
+  function maxFor(li) {
+    if (!isReturn()) return MAX_QTY;
+    let cap = Number(li.dataset.lotMax);
+    if (!Number.isFinite(cap)) cap = MAX_QTY;
+    const free = Number(li.dataset.variantFree);
+    if (Number.isFinite(free)) {
+      let others = 0;
+      activeLines().forEach((o) => {
+        if (o !== li && o.dataset.variant === li.dataset.variant) others += qtyOf(o);
+      });
+      cap = Math.min(cap, free - others);
+    }
+    return Math.max(1, Math.min(MAX_QTY, cap));
+  }
+  function clampQty(li) {
+    const input = li.querySelector("[data-qty]");
+    if (!/^\d{1,5}$/.test(input.value)) return;
+    const max = maxFor(li);
+    if (Number(input.value) > max) input.value = String(max);
+  }
+
   /* ---- money display (owner only), integer cents, never floats for the sum ---- */
   function parseCents(text) {
     let t = String(text || "").trim().replace(/\s/g, "");
@@ -102,6 +134,20 @@ function nrSheetNoScroll(on) {
     document.querySelectorAll("[data-grand-total], [data-head-total]").forEach((el) => {
       el.textContent = eur(sum);
     });
+    if (isReturn()) refreshCreditTotal(sum);
+  }
+
+  /* ---- return form: the credit total's hint is the sum; a typed total far above it is flagged ---- */
+  function refreshCreditTotal(sum) {
+    const input = form.querySelector("[data-credit-total]");
+    if (input) input.placeholder = (sum / 100).toFixed(2);
+    const excl = form.querySelector("[data-credit-excl]");
+    if (excl) excl.hidden = !activeLines().some((li) => li.hasAttribute("data-excl-vat"));
+    const warn = form.querySelector("[data-credit-warn]");
+    if (warn) {
+      const typed = input ? parseCents(input.value) : null;
+      warn.hidden = !(typed !== null && sum > 0 && typed * 100 > 125 * sum);
+    }
   }
 
   /* ---- focus trap: Tab stays inside an open sheet (aria-modal) ---- */
@@ -136,9 +182,10 @@ function nrSheetNoScroll(on) {
     if (t.closest("[data-quick-close]")) { setOpen(quickSheet(), false); return; }
     const step = t.closest("[data-step]");
     if (step && lines.contains(step)) {
-      const input = step.closest("[data-line]").querySelector("[data-qty]");
+      const li = step.closest("[data-line]");
+      const input = li.querySelector("[data-qty]");
       const now = /^\d{1,5}$/.test(input.value) ? Number(input.value) : 0;
-      input.value = String(Math.min(MAX_QTY, Math.max(1, now + Number(step.dataset.step))));
+      input.value = String(Math.min(maxFor(li), Math.max(1, now + Number(step.dataset.step))));
       refreshTotals();
       return;
     }
@@ -170,7 +217,12 @@ function nrSheetNoScroll(on) {
     if (e.key !== "Enter") return;
     const el = e.target;
     if (!(el instanceof HTMLInputElement) || !form.contains(el)) return;
-    if (el.matches("[data-qty]")) {
+    if (el.matches("[data-qty]") && isReturn()) {
+      e.preventDefault(); // the rate is read-only: Enter goes straight to the sheet for the next lot
+      clampQty(el.closest("[data-line]"));
+      refreshTotals();
+      openFind(el);
+    } else if (el.matches("[data-qty]")) {
       e.preventDefault(); // the rate may be typed in already (the owner's last rate): typing replaces it
       const rate = el.closest("[data-line]").querySelector("[data-rate]");
       rate.focus();
@@ -188,14 +240,24 @@ function nrSheetNoScroll(on) {
 
   document.addEventListener("input", (e) => {
     const t = e.target instanceof Element ? e.target : null;
-    if (t && t.matches("[data-qty], [data-rate]") && t.closest("[data-purchase-form]")) refreshTotals();
+    if (t && t.matches("[data-qty], [data-rate], [data-credit-total]") && t.closest("[data-purchase-form]")) refreshTotals();
+  });
+  // return mode: a typed quantity above the cap is brought back when the field is left
+  document.addEventListener("change", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t || !t.matches("[data-qty]") || !current() || !isReturn()) return;
+    clampQty(t.closest("[data-line]"));
+    refreshTotals();
   });
 
   /* ---- a picked product: no second line for the same variant ---- */
   document.addEventListener("htmx:beforeRequest", (e) => {
     const elt = e.detail && e.detail.elt;
     if (!elt || !elt.matches || !elt.matches("[data-pfind-pick]") || !current()) return;
-    const same = activeLines().find((li) => li.dataset.variant === elt.dataset.variant);
+    // a purchase form has one line per product, a return form one per purchase lot
+    const same = isReturn()
+      ? activeLines().find((li) => li.dataset.lot === elt.dataset.lot)
+      : activeLines().find((li) => li.dataset.variant === elt.dataset.variant);
     if (!same) return;
     e.preventDefault();
     elt.disabled = false;
@@ -208,6 +270,7 @@ function nrSheetNoScroll(on) {
     if (target && target.id === "pl-lines" && current()) {
       closeFind();
       const added = lines.lastElementChild;
+      if (added && isReturn()) clampQty(added);
       const qty = added && added.querySelector("[data-qty]");
       if (qty) { qty.focus(); qty.select(); }
       refreshTotals();
@@ -242,7 +305,15 @@ function nrSheetNoScroll(on) {
     if (box && window.htmx) window.htmx.trigger(box, "supplier-changed");
   }
   document.addEventListener("change", (e) => {
-    if (e.target instanceof Element && e.target.id === "supplier-select" && current()) refreshCredit();
+    if (!(e.target instanceof Element) || e.target.id !== "supplier-select" || !current()) return;
+    refreshCredit();
+    if (isReturn()) {
+      // another supplier's stock: the lines go, the sheet lists the new supplier's lots
+      lines.innerHTML = "";
+      refreshTotals();
+      const search = sheet && sheet.querySelector("[data-pfind-input]");
+      if (search && window.htmx) window.htmx.trigger(search, "search");
+    }
   });
 
   // a new purchase page (first load, or opened without a reload): show its totals
@@ -252,8 +323,8 @@ function nrSheetNoScroll(on) {
   });
 })();
 
-/* Owner screens (plan-004 Build B): the product picker sheet, the adjustment mode panes and the
-   credit prefill of "To supplier". Markup: templates/portal/{adjustments,damaged,stock}/. */
+/* Owner screens (plan-004 Build B): the product picker sheet and the adjustment mode panes.
+   Markup: templates/portal/{adjustments,damaged,stock}/. */
 (function () {
   "use strict";
   if (window.__nrStockOwner) return;
@@ -314,21 +385,6 @@ function nrSheetNoScroll(on) {
     if (modeForm) applyMode(modeForm);
   });
 
-  /* ---- "To supplier": the hint shows units x unit cost; the field itself stays empty ---- */
-  document.addEventListener("input", (e) => {
-    const qty = e.target instanceof HTMLInputElement && e.target.name === "qty" ? e.target : null;
-    const creditForm = qty && qty.closest("[data-credit-form]");
-    if (!creditForm) return;
-    const hint = creditForm.querySelector("[data-credit-amount]");
-    const unit = /^(\d+)(?:\.(\d{1,2}))?$/.exec(creditForm.dataset.unitCost || "");
-    if (!hint || !unit) return;
-    const unitCents = Number(unit[1]) * 100 + Number(((unit[2] || "") + "00").slice(0, 2));
-    const n = /^\d{1,5}$/.test(qty.value) ? Number(qty.value) : null;
-    if (n === null) return;
-    const cents = n * unitCents;
-    hint.textContent = "€" + Math.floor(cents / 100).toLocaleString("en-US") + "." + String(cents % 100).padStart(2, "0");
-  });
-
   // first load and every new page or fragment: the panes of the checked mode
   function initModes(root) {
     const forms = root.querySelectorAll ? Array.from(root.querySelectorAll("[data-mode-form]")) : [];
@@ -354,4 +410,75 @@ function nrSheetNoScroll(on) {
   window.__nrStockAlert = true;
   showAlert();
   document.addEventListener("htmx:load", showAlert);
+})();
+
+/* In-page dialogs (plan-019 Confirm purchase): a link `a[data-dialog="<id>"]` opens the sheet with
+   that id (`[data-dialog-box]`, markup like the purchase form's sheets) instead of its own page.
+   Without JS, or when the sheet is not on the page, the link opens its page as before. The link
+   carries hx-boost="false" so htmx never loads that page first. */
+(function () {
+  "use strict";
+  if (window.__nrStockDialog) return;
+  window.__nrStockDialog = true;
+
+  let opener = null;
+  const openBox = () => document.querySelector("[data-dialog-box]:not([hidden])");
+
+  function show(box, trigger) {
+    opener = trigger;
+    box.hidden = false;
+    nrSheetNoScroll(true);
+    const first = box.querySelector("[data-dialog-focus]") || box.querySelector("button");
+    if (first) first.focus();
+  }
+  function hide(box, giveFocusBack) {
+    box.hidden = true;
+    nrSheetNoScroll(false);
+    if (giveFocusBack && opener && document.contains(opener)) opener.focus({ preventScroll: true });
+    opener = null;
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    const trigger = t.closest("a[data-dialog]");
+    if (trigger) {
+      const box = document.getElementById(trigger.dataset.dialog);
+      // a new tab / window keeps the link's own page
+      if (!box || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      show(box, trigger);
+      return;
+    }
+    const close = t.closest("[data-dialog-close]");
+    const box = close && close.closest("[data-dialog-box]");
+    if (box) { e.preventDefault(); hide(box, true); }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const box = openBox();
+    if (!box) return;
+    if (e.key === "Escape") { e.preventDefault(); hide(box, true); return; }
+    if (e.key !== "Tab") return;
+    // focus stays inside the open dialog (aria-modal)
+    const items = Array.from(box.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea"))
+      .filter((el) => !el.disabled && el.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!box.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  // a page change never keeps an open dialog in the saved history copy, nor the scroll lock
+  document.addEventListener("htmx:beforeHistorySave", () => {
+    const box = openBox();
+    if (box) hide(box, false);
+  });
+  document.addEventListener("htmx:afterSettle", () => {
+    if (!document.querySelector(".s-sheet:not([hidden])") && document.body.classList.contains("s-noscroll")) {
+      nrSheetNoScroll(false);
+    }
+  });
 })();

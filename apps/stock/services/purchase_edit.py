@@ -20,7 +20,7 @@ from django.utils.translation import gettext_noop
 
 from ..errors import LockedError, Msg, NothingChangedError, StaleEditError, ValidationFailed
 from ..models import MovementKind, Purchase, PurchaseLine, StockLot
-from ..selectors.supplier_payments import has_live_payment
+from ..selectors.supplier_payments import has_live_payment, has_live_return
 from ._common import (
     Actor,
     check_credit,
@@ -52,6 +52,9 @@ _INCOMPLETE = gettext_noop("The form is incomplete. Reload the page and try agai
 SUPPLIER_LOCKED = gettext_noop(
     "The supplier cannot be changed while this purchase has payments. "
     "Void its payments first, or add a new purchase."
+)
+RETURN_LOCKED = gettext_noop(
+    "The supplier cannot be changed: goods of this purchase were returned to the supplier."
 )
 
 
@@ -243,6 +246,9 @@ def _plan_header(
         # and payments cannot land on the wrong one. Only "no supplier -> a supplier" is free.
         if purchase.supplier_id is not None and has_live_payment(purchase.pk):
             raise ValidationFailed(errors={"supplier": [SUPPLIER_LOCKED]})
+        # plan-021: a live purchase return holds credit with this supplier (a DB trigger backs it)
+        if purchase.supplier_id is not None and has_live_return(purchase.pk):
+            raise ValidationFailed(errors={"supplier": [RETURN_LOCKED]})
         plan.header["supplier_id"] = (purchase.supplier_id, supplier_id)
     if date != purchase.date:
         check_date(date)

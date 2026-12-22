@@ -40,6 +40,7 @@ from apps.stock.models import (
     Supplier,
     SupplierPayment,
     SupplierPayMethod,
+    SupplierPayOrigin,
 )
 from apps.stock.selectors import purchases as purchase_selectors
 from apps.stock.selectors import supplier_payments as selectors
@@ -293,6 +294,9 @@ def supplier_payment_void(request: HttpRequest, supplier_id: int, payment_id: in
     if payment is None:
         raise Http404("No such payment")
     back = f"{_supplier_url(supplier_id)}#payments"
+    if payment["origin"] == SupplierPayOrigin.RETURN and payment["return_id"]:
+        # the credit of a purchase return is voided with the return, never as a payment
+        return redirect("portal:purchase_return_void", return_id=payment["return_id"])
     if payment["voided_at"] is not None:
         messages.info(request, _("Already voided."))
         return redirect(back)

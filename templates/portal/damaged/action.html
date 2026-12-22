@@ -14,23 +14,11 @@
     <div><dt>{% translate "Unit cost" %}</dt><dd>{{ lot.unit_cost|money }} <small>{% if lot.cost_includes_vat %}{% translate "incl. IVA" %}{% else %}{% translate "excl. IVA" %}{% endif %}</small></dd></div>
     <div><dt>{% translate "At risk" %}</dt><dd>{{ lot.at_risk|money }}</dd></div>
   </dl>
-  <form method="post" action="{{ action }}" class="p-form" novalidate data-credit-form data-unit-cost="{{ unit_cost_text }}">
+  <form method="post" action="{{ action }}" class="p-form" novalidate>
     {% csrf_token %}
     {{ form.expected_qty_left }}
     {% for e in form.expected_qty_left.errors %}<p class="err">{{ e }}</p>{% endfor %}
     {% include "portal/products/_field.html" with field=form.qty %}
-    {% if with_supplier %}
-    <div class="fld{% if form.supplier.errors %} has-error{% endif %}">
-      <label for="id_supplier">{% translate "Supplier" %}</label>
-      <select id="id_supplier" name="supplier"{% if form.supplier.errors %} aria-invalid="true" aria-describedby="id_supplier_err"{% endif %}>
-        <option value="">{% translate "Choose a supplier" %}</option>
-        {% for s in suppliers %}<option value="{{ s.id }}"{% if supplier_id == s.id %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
-      </select>
-      {% if form.supplier.errors %}<p class="err" id="id_supplier_err">{% for e in form.supplier.errors %}{{ e }} {% endfor %}</p>{% endif %}
-    </div>
-    {% include "portal/products/_field.html" with field=form.credit_amount %}
-    <p class="s-hint">{% blocktranslate with amount=credit_hint|money %}Leave it empty to credit <span data-credit-amount>{{ amount }}</span> (units x unit cost). Type another amount if the supplier agrees.{% endblocktranslate %}</p>
-    {% endif %}
     {% include "portal/products/_field.html" with field=form.note %}
     <div class="p-actions">
       <button type="submit" class="btn {% if spec.danger %}btn-danger{% else %}btn-primary{% endif %}">{{ spec.title }}</button>

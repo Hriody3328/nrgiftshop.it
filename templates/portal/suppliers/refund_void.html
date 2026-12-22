@@ -1,0 +1,22 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "Void supplier refund" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+{% comment %}plan-021: void a supplier refund (owner only). Its amount goes back into the supplier's credit. A refund
+is never edited or deleted; the voided one stays in the history, struck through, with its reason.{% endcomment %}
+<div class="p-confirm s-void">
+  <h1 class="p-h1">{% blocktranslate with a=refund.amount|money %}Void the refund of {{ a }}?{% endblocktranslate %}</h1>
+  {% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  <p class="s-paywho">{{ supplier.name }} · {{ refund.paid_on|date:"d/m/Y" }} · {{ refund.method_label }}{% if refund.reference %} · {{ refund.reference }}{% endif %}</p>
+  <p>{% blocktranslate with a=refund.amount|money %}The {{ a }} goes back into the supplier's credit.{% endblocktranslate %}</p>
+  <form method="post" action="{{ action }}" class="p-form" novalidate>
+    {% csrf_token %}
+    {% include "portal/products/_field.html" with field=form.reason %}
+    <div class="p-actions">
+      <button type="submit" class="btn btn-danger">{% translate "Void refund" %}</button>
+      <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

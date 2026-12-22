@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from apps.portal.catalogue.forms.products import MoneyField
-from apps.stock.models import MAX_QTY, SupplierPayMethod
+from apps.stock.models import CASH_PAY_CHOICES, MAX_QTY
 
 from . import texts
 
@@ -117,7 +117,7 @@ class PaymentForm(forms.Form):
     amount = MoneyField(label=gettext_lazy("Amount"))
     # not "method": a field of that name hides form.method in the DOM (clobbering)
     pay_method = forms.ChoiceField(
-        label=gettext_lazy("Payment type"), choices=[("", "—"), *SupplierPayMethod.choices]
+        label=gettext_lazy("Payment type"), choices=[("", "—"), *CASH_PAY_CHOICES]
     )
     paid_on = forms.DateField(
         label=gettext_lazy("Paid on"),
@@ -144,7 +144,7 @@ class SupplierPayForm(forms.Form):
     amount = MoneyField(label=gettext_lazy("Amount"))
     pay_method = forms.ChoiceField(
         label=gettext_lazy("Payment type"),
-        choices=SupplierPayMethod.choices,
+        choices=CASH_PAY_CHOICES,
         widget=forms.RadioSelect,
     )
     paid_on = forms.DateField(
@@ -165,6 +165,37 @@ class SupplierPayForm(forms.Form):
         super().__init__(*args, **kwargs)
         # the page script (supplier-pay.js) finds the amount by this marker
         self.fields["amount"].widget.attrs.update({"data-spay-amount": "", "enterkeyhint": "done"})
+
+    def clean_reference(self) -> str:
+        return " ".join(self.cleaned_data.get("reference", "").split())
+
+
+class RefundForm(forms.Form):
+    """plan-021: cash a supplier paid back. Cash methods only; the credit cap is the service's."""
+
+    entry_key = forms.UUIDField(widget=forms.HiddenInput)
+    amount = MoneyField(label=gettext_lazy("Amount"))
+    pay_method = forms.ChoiceField(
+        label=gettext_lazy("Received by"),
+        choices=CASH_PAY_CHOICES,
+        widget=forms.RadioSelect,
+    )
+    paid_on = forms.DateField(
+        label=gettext_lazy("Received on"),
+        input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(attrs={"type": "date", "autocomplete": "off"}, format="%Y-%m-%d"),
+    )
+    reference = forms.CharField(
+        label=gettext_lazy("Reference"),
+        max_length=80,
+        required=False,
+        help_text=gettext_lazy("Bank transfer reference or receipt no., if any."),
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["amount"].widget.attrs.update({"enterkeyhint": "done"})
 
     def clean_reference(self) -> str:
         return " ".join(self.cleaned_data.get("reference", "").split())

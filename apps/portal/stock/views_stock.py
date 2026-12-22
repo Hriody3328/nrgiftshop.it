@@ -34,8 +34,9 @@ PREF_LISTS = {
     "suppliers": "portal:supplier_list",
     "adjustments": "portal:adjustment_list",
     "damaged": "portal:damaged_list",
+    "purchase_returns": "portal:purchase_return_list",
 }
-OWNER_PREF_KEYS = {"adjustments"}
+OWNER_PREF_KEYS = {"adjustments", "purchase_returns"}
 CARD_LOTS = 30
 CARD_MOVES = 20
 MOVES_PER_PAGE = 50

@@ -82,6 +82,10 @@ ACTION_LABELS = {
     "stock.supplier_payment_added": gettext_lazy("Supplier paid"),
     "stock.supplier_payment_voided": gettext_lazy("Supplier payment voided as a whole"),
     "stock.overpaid_converted": gettext_lazy("Overpaid purchase turned into supplier credit"),
+    "stock.return_created": gettext_lazy("Purchase return recorded"),
+    "stock.return_voided": gettext_lazy("Purchase return voided"),
+    "stock.refund_added": gettext_lazy("Supplier refund recorded"),
+    "stock.refund_voided": gettext_lazy("Supplier refund voided"),
     "stock.supplier_created": gettext_lazy("Supplier added"),
     "stock.supplier_updated": gettext_lazy("Supplier changed"),
     "payments.refund_started": gettext_lazy("Refund started"),
@@ -195,6 +199,11 @@ def _ref(
     if kind == "stock.purchase":
         return ObjectRef(
             _("Purchase #%(id)s") % {"id": num}, _url("purchase_detail", purchase_id=num)
+        )
+    if kind == "stock.purchase_return":
+        return ObjectRef(
+            _("Purchase return #%(id)s") % {"id": num},
+            _url("purchase_return_detail", return_id=num),
         )
     if kind == "marketing.coupon":
         if num in coupons:

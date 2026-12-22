@@ -23,7 +23,6 @@ MODE_CHOICES = [
     ("count", gettext_lazy("Count")),
     ("add", gettext_lazy("Add")),
     ("remove", gettext_lazy("Remove")),
-    ("supplier", gettext_lazy("Return to supplier")),
 ]
 REASON_CHOICES = [
     ("gift", gettext_lazy("Gift")),
@@ -100,15 +99,9 @@ class _OwnerForm(forms.Form):
             raise forms.ValidationError(_("Write a note of 3 to 300 characters."))
         return text
 
-    def _supplier(self) -> int | None:
-        value = int_or_none(self.cleaned_data.get("supplier"))
-        if value is None:
-            self.add_error("supplier", _("Choose a supplier."))
-        return value
-
 
 class AdjustForm(_OwnerForm):
-    """One form for the four adjustment modes; `service_kwargs()` holds what the mode needs."""
+    """One form for the three adjustment modes; `service_kwargs()` holds what the mode needs."""
 
     variant = forms.CharField(widget=forms.HiddenInput)
     expected_on_hand = forms.CharField(widget=forms.HiddenInput)
@@ -126,8 +119,6 @@ class AdjustForm(_OwnerForm):
         required=False,
     )
     unit_cost = EuroField(label=gettext_lazy("Unit cost (€)"), required=False)
-    supplier = forms.CharField(label=gettext_lazy("Supplier"), required=False)
-    credit_amount = EuroField(label=gettext_lazy("Credit (€)"), required=False)
     note = _note_field()
 
     def clean_variant(self) -> int:
@@ -159,10 +150,6 @@ class AdjustForm(_OwnerForm):
             if not data.get("reason"):
                 self.add_error("reason", _("Choose a reason."))
             self.kwargs["reason"] = data.get("reason", "")
-        elif mode == "supplier":
-            self.kwargs["qty"] = self._int("qty", minimum=1)
-            self.kwargs["supplier_id"] = self._supplier()
-            self.kwargs["credit_amount"] = data.get("credit_amount")
         return data
 
     def service_kwargs(self) -> dict[str, Any]:
@@ -204,20 +191,11 @@ class MarkDamagedForm(_OwnerForm):
 
 
 class DamagedActionForm(_OwnerForm):
-    """Write off, repair or send to the supplier: qty, stale stamp, note (+ supplier, credit)."""
+    """Write off or repair: qty, stale stamp, note."""
 
     qty = _qty_field(gettext_lazy("Units"), required=True)
     expected_qty_left = forms.CharField(widget=forms.HiddenInput)
     note = _note_field()
-    supplier = forms.CharField(label=gettext_lazy("Supplier"), required=False)
-    credit_amount = EuroField(label=gettext_lazy("Credit (€)"), required=False)
-
-    def __init__(self, *args: Any, with_supplier: bool = False, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
-        self.with_supplier = with_supplier
-        if not with_supplier:
-            del self.fields["supplier"]
-            del self.fields["credit_amount"]
 
     def clean_expected_qty_left(self) -> int:
         value = int_or_none(self.cleaned_data.get("expected_qty_left"))
@@ -230,13 +208,6 @@ class DamagedActionForm(_OwnerForm):
         if value is None:
             raise forms.ValidationError(_("Enter a quantity from 1 to 99,999."))
         return value
-
-    def clean(self) -> dict[str, Any]:
-        data = super().clean() or {}
-        self.supplier_id: int | None = None
-        if self.with_supplier:
-            self.supplier_id = self._supplier()
-        return data
 
 
 class PriceForm(forms.Form):

@@ -1,9 +1,8 @@
 """Damaged stock (F9). Staff see the list with quantities only: the cost selectors, the "at risk"
-total and every action are owner-only (S2, S4). Mark damaged, write off, repair and send to the
-supplier are confirm pages with a note and the stale `expected_*` stamp.
+total and every action are owner-only (S2, S4). Mark damaged, write off and repair are
+confirm pages with a note and the stale `expected_*` stamp.
 """
 
-from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
@@ -27,7 +26,6 @@ from apps.stock.errors import (
 )
 from apps.stock.models import DamagedLot
 from apps.stock.selectors import adjustments as selectors
-from apps.stock.selectors import purchases as purchase_selectors
 from apps.stock.services import damaged as services
 
 from .forms import int_or_none
@@ -50,12 +48,6 @@ ACTIONS = {
         "title": gettext_lazy("Repair"),
         "ask": gettext_lazy("Put these repaired units back into their original lot?"),
         "done": gettext_lazy("Repaired: the units are back in stock."),
-        "danger": False,
-    },
-    "supplier": {
-        "title": gettext_lazy("To supplier"),
-        "ask": gettext_lazy("Send these units back to the supplier with a credit?"),
-        "done": gettext_lazy("Sent to the supplier."),
         "danger": False,
     },
 }
@@ -160,7 +152,7 @@ def damaged_new(request: HttpRequest) -> HttpResponse:
     return redirect("portal:damaged_list")
 
 
-# ---- write off, repair, to supplier -------------------------------------------------------------
+# ---- write off, repair -------------------------------------------------------------
 
 
 @require_role(*OWNER)
@@ -179,8 +171,6 @@ def damaged_action(request: HttpRequest, lot_id: int, action: str) -> HttpRespon
             return redirect(list_url)
         raise Http404("No such damaged lot")
     lot = dress(row)
-    with_supplier = action == "supplier"
-    cost_each: Decimal = lot["unit_cost"]
 
     def reply(form: DamagedActionForm, status: int = 200, **extra: Any) -> HttpResponse:
         context = {
@@ -188,18 +178,9 @@ def damaged_action(request: HttpRequest, lot_id: int, action: str) -> HttpRespon
             "lot": lot,
             "action_key": action,
             "spec": spec,
-            "with_supplier": with_supplier,
-            "suppliers": list(purchase_selectors.supplier_choices()) if with_supplier else [],
-            "supplier_id": int_or_none(str(form["supplier"].value() or ""))
-            if with_supplier
-            else None,
             "action": lot_url,
             "back_url": list_url,
             "reload_url": lot_url,
-            "unit_cost_text": f"{cost_each:.2f}",
-            # a hint only: the field stays empty and the service then credits qty x unit cost
-            "credit_hint": (int_or_none(str(form["qty"].value() or "")) or lot["qty_left"])
-            * cost_each,
             "error_lines": [],
             "stale": False,
             **extra,
@@ -208,9 +189,9 @@ def damaged_action(request: HttpRequest, lot_id: int, action: str) -> HttpRespon
 
     if request.method != "POST":
         initial: dict[str, Any] = {"qty": lot["qty_left"], "expected_qty_left": lot["qty_left"]}
-        return reply(DamagedActionForm(initial=initial, with_supplier=with_supplier))
+        return reply(DamagedActionForm(initial=initial))
 
-    form = DamagedActionForm(request.POST, with_supplier=with_supplier)
+    form = DamagedActionForm(request.POST)
     if not form.is_valid():
         return reply(form, 422)
     data = form.cleaned_data
@@ -223,15 +204,8 @@ def damaged_action(request: HttpRequest, lot_id: int, action: str) -> HttpRespon
     try:
         if action == "write-off":
             services.write_off(lot_id, **common)
-        elif action == "repair":
-            services.repair(lot_id, **common)
         else:
-            services.damaged_to_supplier(
-                lot_id,
-                supplier_id=form.supplier_id,
-                credit_amount=data.get("credit_amount"),
-                **common,
-            )
+            services.repair(lot_id, **common)
     except PermissionDeniedError as exc:
         raise PermissionDenied from exc
     except DamagedLot.DoesNotExist as exc:

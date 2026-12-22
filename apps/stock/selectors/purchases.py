@@ -34,6 +34,7 @@ from ..models import (
     Purchase,
     PurchaseLine,
     PurchasePayment,
+    PurchaseReturnLine,
     StockLot,
     StockMovement,
     Supplier,
@@ -291,6 +292,7 @@ def due_sum_with_cost(*, q: str = "", supplier_id: int | None = None) -> Decimal
 _PAYMENT_COLUMNS = (
     "id",
     "purchase_id",
+    "supplier_payment_id",
     "paid_on",
     "method",
     "amount",
@@ -397,9 +399,54 @@ def used_line_ids(purchase_id: int) -> set[int]:
             lot__purchase_line__voided_at__isnull=True,
         )
         .exclude(kind__in=(MovementKind.PURCHASE_IN, MovementKind.PURCHASE_FIX))
+        # a voided return no longer holds the lot (Review 1 #6): its two movements do not count
+        .exclude(
+            kind__in=(MovementKind.SUPPLIER_RETURN, MovementKind.RETURN_VOID),
+            purchase_return_line__purchase_return__voided_at__isnull=False,
+        )
         .values_list("lot__purchase_line_id", flat=True)
     )
     return {i for i in gone | other if i is not None}
+
+
+def returned_qty_by_line(purchase_id: int) -> dict[int, int]:
+    """Units sent back to the supplier per purchase line (plan-021): {line id: qty} from the LIVE
+    returns only, no money (staff may see it). One query."""
+    rows = (
+        PurchaseReturnLine.objects.filter(
+            lot__purchase_line__purchase_id=purchase_id, purchase_return__voided_at__isnull=True
+        )
+        .values("lot__purchase_line_id")
+        .annotate(n=Sum("qty"))
+    )
+    return {r["lot__purchase_line_id"]: r["n"] for r in rows}
+
+
+def purchase_returns_with_cost(purchase_id: int) -> list[dict[str, Any]]:
+    """Owner: the purchase returns that touch this purchase's lots, live ones first (then newest):
+    {return_id, number, date, qty (units taken from THIS purchase), voided}. One query."""
+    rows = (
+        PurchaseReturnLine.objects.filter(lot__purchase_line__purchase_id=purchase_id)
+        .values(
+            "purchase_return_id",
+            "purchase_return__number",
+            "purchase_return__date",
+            "purchase_return__voided_at",
+        )
+        .annotate(total=Sum("qty"))
+    )
+    out = [
+        {
+            "return_id": r["purchase_return_id"],
+            "number": r["purchase_return__number"],
+            "date": r["purchase_return__date"],
+            "qty": r["total"],
+            "voided": r["purchase_return__voided_at"] is not None,
+        }
+        for r in rows
+    ]
+    out.sort(key=lambda r: (r["voided"], -r["date"].toordinal(), -r["return_id"]))
+    return out
 
 
 def history(purchase_id: int) -> Rows:

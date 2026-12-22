@@ -1,11 +1,10 @@
-"""Damaged stock (F9), owner only: mark damaged, write off, repair, send back to the supplier.
+"""Damaged stock (F9), owner only: mark damaged, write off, repair.
 
 Same shape as adjustments: `lock_stock` first, owner re-read after the lock, a stale-value check
 (`expected_on_hand` / `expected_qty_left`), one movement per effect with a shared batch, one
 ActivityLog row. Lock order: VariantStock, then the origin StockLot, then the DamagedLot.
 """
 
-from decimal import Decimal
 from typing import NamedTuple
 from uuid import UUID, uuid4
 
@@ -22,11 +21,9 @@ from ..models import (
     DamagedSource,
     MovementKind,
     StockLot,
-    Supplier,
-    SupplierCredit,
     VariantStock,
 )
-from ._common import SYSTEM, Actor, check_credit, check_qty, fresh_actor, log, require_owner
+from ._common import SYSTEM, Actor, check_qty, fresh_actor, log, require_owner
 from .adjustments import clean_note, refuse_replay
 from .fifo import put_back, take_fifo
 from .locks import lock_stock
@@ -213,59 +210,3 @@ def repair(
             },
         )
     return batch
-
-
-def damaged_to_supplier(
-    damaged_lot_id: int,
-    *,
-    actor: Actor | None,
-    qty: int,
-    expected_qty_left: int,
-    supplier_id: int,
-    credit_amount: Decimal | None,
-    note: str,
-) -> SupplierCredit:
-    """Send damaged units back to a supplier with a credit (a note of what they owe, D0006).
-    A missing `credit_amount` defaults to qty x unit cost."""
-    require_owner(actor, _WHAT)
-    with transaction.atomic():
-        _, who, dlot, text = _open(damaged_lot_id, actor, qty, expected_qty_left, note)
-        supplier = Supplier.objects.filter(pk=supplier_id).first() if supplier_id else None
-        if supplier is None:
-            raise ValidationFailed(errors={"supplier": [gettext_noop("Choose a supplier.")]})
-        amount = qty * dlot.unit_cost if credit_amount is None else credit_amount
-        credit = SupplierCredit.objects.create(
-            supplier=supplier,
-            amount=check_credit(amount),
-            note=text,
-            created_by=None if who is SYSTEM else who,
-        )
-        batch = uuid4()
-        _take_out(dlot, qty)
-        _shift_damaged(dlot.variant_id, -qty)
-        record(
-            kind=MovementKind.SUPPLIER_RETURN,
-            variant_id=dlot.variant_id,
-            on_hand_delta=0,
-            damaged_delta=-qty,
-            batch=batch,
-            user=who,
-            damaged_lot_id=dlot.pk,
-            supplier_credit_id=credit.pk,
-            reason="supplier",
-            note=text,
-        )
-        log(
-            who,
-            "stock.damaged_to_supplier",
-            object_type="stock.variant",
-            object_id=dlot.variant_id,
-            data={
-                "sku": _sku(dlot.variant_id),
-                "qty": qty,
-                "damaged_lot_ids": [dlot.pk],
-                "batch": str(batch),
-                "credit_id": credit.pk,
-            },
-        )
-    return credit

@@ -34,7 +34,7 @@ from apps.stock.errors import (
     StockError,
     ValidationFailed,
 )
-from apps.stock.models import DUE_STATES
+from apps.stock.models import DUE_STATES, SupplierPayMethod
 from apps.stock.selectors import purchases as selectors
 from apps.stock.selectors import supplier_payments as credit_selectors
 from apps.stock.services.pricing import SalePrice, apply_sale_prices, check_sale_prices
@@ -648,8 +648,10 @@ def purchase_detail(request: HttpRequest, purchase_id: int) -> HttpResponse:
     voided = header["voided_at"] is not None
     # a voided purchase shows the lines its void took out, not those an earlier edit removed
     jumps = rates.purchase_jumps(purchase_id, header["date"]) if owner and show_money else {}
+    # plan-021: units sent back to the supplier (live returns), quantities only: staff see them too
+    returned = selectors.returned_qty_by_line(purchase_id)
     lines = [
-        {**dress(ln), "rate_jump": jumps.get(ln["variant_id"])}
+        {**dress(ln), "rate_jump": jumps.get(ln["variant_id"]), "returned": returned.get(ln["id"])}
         for ln in lines_qs
         if ln["voided_at"] is None or (voided and ln["voided_at"] == header["voided_at"])
     ]
@@ -665,11 +667,18 @@ def purchase_detail(request: HttpRequest, purchase_id: int) -> HttpResponse:
         if owner and show_money
         else {}
     )
+    purchase_returns = selectors.purchase_returns_with_cost(purchase_id) if owner else []
     alloc_ids = credit_selectors.allocation_ids(purchase_id) if show_money else set()
     payments = (
         [
             {
                 **py,
+                # the RET number rides in the reference of a return credit: owner only, and
+                # only once (the "From return RET-..." link already says it)
+                "reference": ""
+                if py["method"] == SupplierPayMethod.RETURN_CREDIT
+                and (not owner or (parts.get(py["id"]) or {}).get("origin") == "return")
+                else py["reference"],
                 "method_label": texts.method_label(py["method"]),
                 "is_alloc": py["id"] in alloc_ids,
                 "alloc": parts.get(py["id"]) if owner else None,
@@ -705,6 +714,9 @@ def purchase_detail(request: HttpRequest, purchase_id: int) -> HttpResponse:
         # Payments keep the plan-018 rule (can_change) either way.
         "can_edit": can_change and not confirmed,
         "can_confirm": can_change and not confirmed,
+        # the confirm dialog on this page posts this stamp (a stale page is refused, as on the
+        # confirm page, which stays for a direct load or no JS)
+        "confirm_stamp": header["updated_at"].isoformat(),
         "can_void": can_change and (not confirmed or owner),
         "edit_until": edit_until,
         "history": history,
@@ -712,13 +724,17 @@ def purchase_detail(request: HttpRequest, purchase_id: int) -> HttpResponse:
         "pcs": sum(ln["qty"] for ln in lines),
         "pay": pay,
         "payments": payments,
+        "purchase_returns": purchase_returns,
         "need_bill": need_bill,
         "can_pay": can_change and bool(pay) and pay["due"] > 0 and not need_bill,
         "pay_url": _pay_url(header, owner),
         "due_mark": not voided and header["pay_state"] in DUE_STATES,
     }
-    # payments, references and costs: never cached (a shared shop PC, Back after a logout)
-    return protect(render(request, "portal/purchases/detail.html", context), form=False)
+    # payments, references and costs: never cached (a shared shop PC, Back after a logout); with
+    # the confirm dialog the page holds a POST form, so it needs `same-origin` (CSRF Origin)
+    return protect(
+        render(request, "portal/purchases/detail.html", context), form=context["can_confirm"]
+    )
 
 
 # ---- edit ---------------------------------------------------------------------------------------

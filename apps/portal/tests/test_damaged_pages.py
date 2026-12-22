@@ -62,9 +62,9 @@ def test_customer_gets_403(customer_client, damaged):
 
 def test_staff_may_open_the_list_but_no_action(staff_client, damaged, variant):
     assert staff_client.get(LIST).status_code == 200
-    for path in (NEW, url(damaged, "write-off"), url(damaged, "repair"), url(damaged, "supplier")):
+    for path in (NEW, url(damaged, "write-off"), url(damaged, "repair")):
         assert staff_client.get(path).status_code == 403, path
-    for action in ("write-off", "repair", "supplier"):
+    for action in ("write-off", "repair"):
         assert staff_client.post(url(damaged, action), act(damaged)).status_code == 403
     assert staff_client.post(NEW, {"variant": variant.pk, "qty": "1"}).status_code == 403
     assert counters(variant) == (3, 2)
@@ -102,12 +102,13 @@ def test_staff_pages_render_clean(staff_client, damaged):
         assert COST not in html, path
 
 
-def test_owner_list_shows_cost_at_risk_and_the_three_actions(owner_client, damaged):
+def test_owner_list_shows_cost_at_risk_and_the_two_actions(owner_client, damaged):
     html = owner_client.get(LIST).content.decode()
     assert "€34.62" in html  # 2 x 17.31, in the header and on the row
     assert html.count("€34.62") >= 2
-    for action in ("write-off", "repair", "supplier"):
+    for action in ("write-off", "repair"):
         assert f"/portal/damaged/{damaged.pk}/{action}/" in html
+    assert "/supplier/" not in html and "To supplier" not in html
     assert "Mark damaged" in html
 
 
@@ -162,21 +163,15 @@ def test_mark_stale_422_and_short(owner_client, owner, variant, receive):
     assert owner_client.post(NEW, {"qty": "1"}).status_code == 422  # no variant
 
 
-# ---- write off / repair / to supplier -----------------------------------------------------------
+# ---- write off / repair -----------------------------------------------------------
 
 
 def test_confirm_pages_show_the_lot(owner_client, damaged):
-    for action, title in (
-        ("write-off", "Write off"),
-        ("repair", "Repair"),
-        ("supplier", "To supplier"),
-    ):
+    for action, title in (("write-off", "Write off"), ("repair", "Repair")):
         html = owner_client.get(url(damaged, action)).content.decode()
         assert title in html and "€17.31" in html and "€34.62" in html
         assert 'name="expected_qty_left"' in html and 'name="note"' in html
-    assert 'name="credit_amount"' in owner_client.get(url(damaged, "supplier")).content.decode()
-    assert 'name="credit_amount"' not in owner_client.get(url(damaged, "repair")).content.decode()
-    assert 'value="34.62"' not in owner_client.get(url(damaged, "supplier")).content.decode()
+        assert 'name="credit_amount"' not in html and 'name="supplier"' not in html
 
 
 def test_write_off(owner_client, damaged, variant):
@@ -195,30 +190,42 @@ def test_repair_goes_back_into_the_origin_lot(owner_client, damaged, variant):
     assert damaged.lot.qty_left == 4
 
 
-def test_to_supplier_with_credit(owner_client, damaged, variant, supplier):
+def test_to_supplier_action_is_gone(owner_client, damaged, variant, supplier):
+    assert owner_client.get(url(damaged, "supplier")).status_code == 404
     response = owner_client.post(
         url(damaged, "supplier"),
         act(damaged, qty="2", supplier=str(supplier.pk), credit_amount="30,00"),
     )
-    assert response.status_code == 302
-    credit = SupplierCredit.objects.get()
-    assert (credit.supplier_id, str(credit.amount)) == (supplier.pk, "30.00")
-    assert counters(variant) == (3, 0)
-
-
-def test_to_supplier_needs_a_supplier(owner_client, damaged):
-    response = owner_client.post(url(damaged, "supplier"), act(damaged, note="Keep this note"))
-    assert response.status_code == 422
-    html = response.content.decode()
-    assert "Choose a supplier." in html and "Keep this note" in html
+    assert response.status_code == 404
+    assert counters(variant) == (3, 2)
     assert not SupplierCredit.objects.exists()
 
 
-@pytest.mark.parametrize("action", ["write-off", "repair", "supplier"])
-def test_stale_stamp_is_409_and_nothing_changes(owner_client, damaged, variant, supplier, action):
-    data = act(damaged, qty="1", supplier=str(supplier.pk), note="Typed note") | {
-        "expected_qty_left": "9"
-    }
+def test_old_supplier_return_still_reads_in_the_stock_history(
+    owner_client, damaged, variant, supplier
+):
+    import uuid
+
+    credit = SupplierCredit.objects.create(supplier=supplier, amount="5.00")
+    StockMovement.objects.create(
+        variant=variant,
+        kind="supplier_return",
+        on_hand_delta=0,
+        damaged_delta=-1,
+        batch=uuid.uuid4(),
+        damaged_lot=damaged,
+        supplier_credit=credit,
+        reason="supplier",
+        note="old return",
+    )
+    response = owner_client.get(f"/portal/stock/v/{variant.pk}/movements/")
+    assert response.status_code == 200
+    assert "Returned to supplier" in response.content.decode()
+
+
+@pytest.mark.parametrize("action", ["write-off", "repair"])
+def test_stale_stamp_is_409_and_nothing_changes(owner_client, damaged, variant, action):
+    data = act(damaged, qty="1", note="Typed note") | {"expected_qty_left": "9"}
     response = owner_client.post(url(damaged, action), data)
     assert response.status_code == 409
     html = response.content.decode()
@@ -266,7 +273,6 @@ def test_owner_pages_render_clean(owner_client, damaged, variant):
         f"{NEW}?variant={variant.pk}",
         url(damaged, "write-off"),
         url(damaged, "repair"),
-        url(damaged, "supplier"),
     ]
     for path in pages:
         response = owner_client.get(path)
@@ -298,29 +304,9 @@ def test_list_queries_do_not_grow_with_rows(request, who, owner, make_product, r
 
 def test_action_page_query_cap(owner_client, damaged, django_assert_max_num_queries):
     with django_assert_max_num_queries(12):
-        assert owner_client.get(url(damaged, "supplier")).status_code == 200
+        assert owner_client.get(url(damaged, "repair")).status_code == 200
     with django_assert_max_num_queries(16):
         assert owner_client.get(f"{NEW}?variant={damaged.variant_id}").status_code == 200
-
-
-def test_to_supplier_credit_field_stays_empty_with_a_hint_and_defaults_to_cost(
-    owner_client, damaged, variant, supplier
-):
-    html = owner_client.get(url(damaged, "supplier")).content.decode()
-    field = re.search(r'<input[^>]*name="credit_amount"[^>]*>', html)
-    assert field and 'value="' not in field.group(0)
-    assert "data-credit-amount" in html and "€34.62" in html  # 2 units x 17.31, a hint only
-    response = owner_client.post(
-        url(damaged, "supplier"), act(damaged, qty="1", supplier=str(supplier.pk))
-    )
-    assert response.status_code == 302
-    assert str(SupplierCredit.objects.get().amount) == COST  # qty 1 x cost, never a stale 2 x
-
-
-def test_to_supplier_supplier_error_is_linked_to_its_select(owner_client, damaged):
-    html = owner_client.post(url(damaged, "supplier"), act(damaged)).content.decode()
-    assert 'aria-invalid="true" aria-describedby="id_supplier_err"' in html
-    assert html.count('id="id_supplier_err"') == 1
 
 
 def test_replayed_mark_damaged_form_says_already_saved(owner_client, owner, variant, receive):

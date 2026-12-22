@@ -1,10 +1,13 @@
+import uuid
 from datetime import date
 from decimal import Decimal
 
 import pytest
 
+from apps.stock.models import MovementKind, StockMovement, SupplierCredit
 from apps.stock.selectors import alerts, stock
 from apps.stock.selectors.adjustments import (
+    _ADJUSTMENT,
     adjustment_list,
     at_risk_total,
     damaged_list,
@@ -73,23 +76,38 @@ def test_adjustment_list_groups_movements_by_batch_newest_first(owner, variant, 
     assert rows[0]["user_name"] == owner.email
 
 
-def test_adjustment_list_has_supplier_returns_but_not_damaged_actions(
-    owner, variant, make_lot, supplier
-):
-    make_lot(variant, 5, "10.00", supplier=supplier)
-    adjust_stock(
-        actor=owner,
-        variant_id=variant.pk,
-        mode="supplier",
-        qty=1,
-        supplier_id=supplier.pk,
-        expected_on_hand=5,
+def _old_supplier_return(variant, supplier, **fk):
+    """A row the removed "return to supplier" flows used to write: always carries a credit."""
+    credit = SupplierCredit.objects.create(supplier=supplier, amount=D("1.00"))
+    return StockMovement.objects.create(
+        variant=variant,
+        kind=MovementKind.SUPPLIER_RETURN,
+        batch=uuid.uuid4(),
+        supplier_credit=credit,
+        reason="supplier",
         note="wrong colour",
+        **fk,
     )
-    d = mark_damaged(actor=owner, variant_id=variant.pk, qty=1, expected_on_hand=4, note="cracked")
+
+
+def test_adjustment_list_shows_old_supplier_returns_but_not_damaged_actions(
+    owner, variant, make_lot, make_damaged, supplier
+):
+    lot = make_lot(variant, 5, "10.00", supplier=supplier)
+    _old_supplier_return(variant, supplier, on_hand_delta=-1, damaged_delta=0, lot=lot)
+    dlot = make_damaged(lot, 2)
+    # an old "damaged to supplier" row has a credit but takes from the damaged lot: not listed
+    _old_supplier_return(variant, supplier, on_hand_delta=0, damaged_delta=-1, damaged_lot=dlot)
+    d = mark_damaged(actor=owner, variant_id=variant.pk, qty=1, expected_on_hand=3, note="cracked")
     write_off(d[0].pk, actor=owner, qty=1, expected_qty_left=1, note="trash")
     kinds = sorted(r["kind"] for r in adjustment_list())
     assert kinds == ["supplier_return"]
+
+
+def test_adjustment_list_filter_requires_a_supplier_credit():
+    """The filter itself: a supplier_return counts as an adjustment only with a credit set (the
+    DB shape already forbids a credit-less one, so the Q is checked, not a row)."""
+    assert "supplier_credit" in str(_ADJUSTMENT)
 
 
 def test_adjustment_list_query_count_is_fixed(

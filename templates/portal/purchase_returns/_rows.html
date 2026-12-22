@@ -1,0 +1,18 @@
+{% load i18n shop_format %}{% comment %}
+One card per return on phones, a table row from 768 px: date | RET number and supplier (and the supplier's credit
+note) | lines, pieces and who entered it | credit total. A voided return is struck back (`is-off`) with a
+"Voided" pill. The hidden input is the scroll window's dedupe key. Context: `rows` (selector rows).
+{% endcomment %}{% now "Y" as this_year %}{% for r in rows %}
+<li class="s-row s-rrow{% if r.voided_at %} is-off{% endif %}">
+  <input type="hidden" data-select-item value="{{ r.id }}">
+  <a class="s-link s-rlink" href="{% url 'portal:purchase_return_detail' return_id=r.id %}">
+    <time class="s-pdate" datetime="{{ r.date|date:'Y-m-d' }}" title="{{ r.date|date:'d/m/Y' }}"><b>{{ r.date|date:"j" }}</b><small>{{ r.date|date:"M" }}{% if r.date|date:"Y" != this_year %} {{ r.date|date:"y" }}{% endif %}</small></time>
+    <span class="s-text">
+      <span class="s-pnoline"><strong class="s-pno">{{ r.number }}</strong>{% if r.voided_at %}<span class="p-pill off">{% translate "Voided" %}</span>{% endif %}</span>
+      <span class="s-psup">{{ r.supplier_name }}{% if r.credit_ref %} · {{ r.credit_ref }}{% endif %}</span>
+    </span>
+    <span class="s-meta"><span class="s-pitems">{% blocktranslate with q=r.pcs count n=r.line_count %}{{ n }} line · {{ q }} pcs{% plural %}{{ n }} lines · {{ q }} pcs{% endblocktranslate %}</span><span class="s-pby">{{ r.author|default:_("System") }}</span></span>
+    <span class="s-pf s-rtotal"><small class="s-pf-l">{% translate "Credit" %}</small><span class="s-pf-v">{{ r.credit_total|money }}</span></span>
+  </a>
+</li>
+{% endfor %}

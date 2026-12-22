@@ -139,6 +139,7 @@ def supplier_edit(request: HttpRequest, supplier_id: int) -> HttpResponse:
                 "due": money_selectors.supplier_due_with_cost(supplier_id),
                 "credit": money_selectors.supplier_credit_with_cost(supplier_id),
                 "history": money_selectors.supplier_history_with_cost(supplier_id),
+                "legacy_notes": money_selectors.legacy_credit_notes_with_cost(supplier_id),
             }
         return {
             **money,

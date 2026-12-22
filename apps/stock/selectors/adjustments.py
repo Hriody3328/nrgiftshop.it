@@ -14,8 +14,10 @@ from ..models import DamagedLot, MovementKind, StockMovement
 from . import LABEL_COLUMNS, Rows, person_name
 
 _MONEY = DecimalField(max_digits=14, decimal_places=2)
+# Old "return to supplier" adjustments (a credit, taken from a lot) still read as adjustments; the
+# plan-021 purchase-return movements (no credit) never do.
 _ADJUSTMENT = Q(kind__in=[MovementKind.ADJUST_IN, MovementKind.ADJUST_OUT]) | Q(
-    kind=MovementKind.SUPPLIER_RETURN, lot__isnull=False
+    kind=MovementKind.SUPPLIER_RETURN, lot__isnull=False, supplier_credit__isnull=False
 )
 
 

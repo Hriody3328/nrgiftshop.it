@@ -25,13 +25,19 @@ from apps.stock.errors import (
     StockError,
     ValidationFailed,
 )
-from apps.stock.models import PurchasePayment, SupplierPayMethod
+from apps.stock.models import (
+    CASH_PAY_METHODS,
+    PurchasePayment,
+    SupplierPayMethod,
+    SupplierPayOrigin,
+)
 from apps.stock.selectors import purchases as selectors
+from apps.stock.selectors import supplier_payments as credit_selectors
 from apps.stock.services.purchase_payments import add_payment, void_payment
 
 from . import texts
 from .forms import PaymentForm, PaymentVoidForm, today
-from .present import current_user
+from .present import current_user, is_owner
 from .views_purchases import (
     PORTAL_ROLES,
     _banner,
@@ -60,7 +66,12 @@ def _translated(errors: dict[str, list[str]]) -> dict[str, list[str]]:
 
 
 def _last_method(purchase_id: int) -> str:
-    rows = [p for p in selectors.payments_with_cost(purchase_id) if p["voided_at"] is None]
+    """The method of the last live CASH payment (return credit is no way to pay: skipped)."""
+    rows = [
+        p
+        for p in selectors.payments_with_cost(purchase_id)
+        if p["voided_at"] is None and p["method"] in CASH_PAY_METHODS
+    ]
     return rows[-1]["method"] if rows else SupplierPayMethod.CASH
 
 
@@ -156,6 +167,29 @@ def payment_void(request: HttpRequest, purchase_id: int, payment_id: int) -> Htt
     if payment["voided_at"] is not None:
         messages.info(request, _("Already voided."))
         return redirect(detail)
+    if payment["supplier_payment_id"] is not None:
+        # a part of a supplier payment (or of a return's credit) is never voided from here: the
+        # owner is sent to the whole payment's page, staff are told and never see the reference
+        if not is_owner(request):
+            messages.info(request, _("Part of a supplier payment."))
+            return redirect(detail)
+        part = next(
+            (
+                a
+                for a in credit_selectors.purchase_allocations_with_cost(purchase_id)
+                if a["payment_id"] == payment_id
+            ),
+            None,
+        )
+        if part is None:
+            raise Http404("No such payment")
+        if part["origin"] == SupplierPayOrigin.RETURN and part["return_id"]:
+            return redirect("portal:purchase_return_void", return_id=part["return_id"])
+        return redirect(
+            "portal:supplier_payment_void",
+            supplier_id=part["supplier_id"],
+            payment_id=part["supplier_payment_id"],
+        )
     template = "portal/purchases/payment_void.html"
 
     def reply(form: PaymentVoidForm, status: int = 200, **extra: Any) -> HttpResponse:

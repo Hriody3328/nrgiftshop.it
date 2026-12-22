@@ -1,0 +1,82 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "New purchase return" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block content %}
+{% comment %}New purchase return (plan-021), owner only. The purchase form's design and ids (stock.js runs it in
+return mode, `data-return`): the header with Save and the running credit stays on top; supplier, date and
+credit note no. share one card; each line is one lot of one purchase (name, ACQ number and date, the lot's rate
+read-only, a quantity stepper); the credit card holds the typed credit total. Phone first (360 px).{% endcomment %}
+<div class="s-page s-purchase s-return">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title s-head-title">
+      <h1 class="p-h1">{% translate "New return" %}</h1>
+      <p class="s-head-total"><span>{% translate "Credit" %} <strong data-head-total>€0.00</strong></span></p>
+    </div>
+    <div class="p-edithead-acts"><button type="submit" class="btn btn-primary s-save" form="purchase-form">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save" %}</span></button></div>
+  </header>
+  {% if form.errors or error_lines %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  <form id="purchase-form" class="p-form s-form" method="post" action="{{ action }}" novalidate data-purchase-form data-return data-totals>
+    {% csrf_token %}
+    {{ form.entry_key }}
+    <section class="p-section s-card s-details" aria-labelledby="s-det-h">
+      <h2 class="p-h2" id="s-det-h">{% translate "Details" %}</h2>
+      <div class="s-det-grid">
+        <div class="fld s-supplier{% if form.supplier.errors %} has-error{% endif %}" id="supplier-field">
+          <label for="supplier-select">{% translate "Supplier" %}</label>
+          <select id="supplier-select" name="supplier" required>
+            <option value="">{% translate "Choose a supplier" %}</option>
+            {% for s in suppliers %}<option value="{{ s.id }}"{% if supplier_id == s.id %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+          </select>
+          {% for error in form.supplier.errors %}<p class="err">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="s-det-date">{% include "portal/products/_field.html" with field=form.date %}</div>
+        <div class="s-det-inv">{% include "portal/products/_field.html" with field=form.credit_ref %}</div>
+      </div>
+      <details class="p-more s-note"{% if form.note.value or form.note.errors %} open{% endif %}>
+        <summary>{% translate "Add a note" %}</summary>
+        {% include "portal/products/_field.html" with field=form.note %}
+      </details>
+    </section>
+    <section class="p-section s-card s-products" aria-labelledby="s-prod-h">
+      <div class="s-card-head">
+        <h2 class="p-h2" id="s-prod-h">{% translate "Products" %} <span class="p-count" data-line-count>{{ lines|length }}</span></h2>
+        <span class="s-chip">{% translate "Rates are the purchase rates" %}</span>
+      </div>
+      <div class="s-lines-box">
+        <div class="s-lines-head" aria-hidden="true"><span>{% translate "Product" %}</span><span>{% translate "Qty" %}</span><span>{% translate "Rate €" %}</span><span>{% translate "Total" %}</span></div>
+        <ul id="pl-lines" class="s-lines">{% for line in lines %}{% include "portal/purchase_returns/_line.html" %}{% endfor %}</ul>
+        <p class="s-lines-empty">{% translate "Choose the supplier, then add the stock you send back." %}</p>
+      </div>
+      <div class="s-prod-foot">
+        <button type="button" class="s-add" data-pfind-open aria-haspopup="dialog" aria-controls="pfind">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Add product" %}</span></button>
+        <p class="s-total">{% translate "Total" %} <strong data-grand-total>€0.00</strong></p>
+      </div>
+    </section>
+    <section class="p-section s-card s-pay s-creditcard" aria-labelledby="s-pay-h">
+      <h2 class="p-h2" id="s-pay-h">{% translate "Credit total" %}</h2>
+      <div class="s-pay-bill">
+        {% include "portal/products/_field.html" with field=form.credit_total %}
+        <p class="help s-pay-vat" data-credit-excl hidden>{% translate "Some rates exclude IVA: type the credit total from the supplier's credit note." %}</p>
+        <p class="help s-credit-warn" data-credit-warn role="status" hidden>{% translate "This is much more than the goods cost. Check it before saving." %}</p>
+      </div>
+      <p class="help s-pay-later">{% translate "This becomes credit with the supplier. The next purchase from them uses it." %}</p>
+    </section>
+  </form>
+</div>
+{% endblock %}
+{% block extra_body %}
+<div id="pfind" class="s-sheet" role="dialog" aria-modal="true" aria-labelledby="pfind-title" hidden>
+  <div class="s-sheet-scrim" data-pfind-close aria-hidden="true"></div>
+  <div class="s-sheet-panel">
+  <div class="s-sheet-head">
+    <h2 class="s-sheet-title" id="pfind-title">{% translate "Add product" %}</h2>
+    <button type="button" class="s-sheet-x" data-pfind-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button>
+    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" maxlength="60" placeholder="{% translate 'Name, SKU or purchase no.' %}" aria-label="{% translate 'Search stock' %}" enterkeyhint="search" autocomplete="off" data-pfind-input
+      hx-get="{% url 'portal:purchase_return_lots' %}" hx-trigger="input changed delay:300ms, search" hx-include="#supplier-select" hx-target="#pfind-results" hx-swap="innerHTML" hx-sync="this:queue last"></label>
+  </div>
+  <div id="pfind-results" class="s-sheet-body" aria-live="polite" hx-disinherit="hx-target hx-select hx-swap hx-indicator">{% include "portal/purchase_returns/_lots.html" %}</div>
+  </div>
+</div>
+{% endblock %}

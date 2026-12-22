@@ -34,9 +34,13 @@ from ..errors import (
     StaleEditError,
     ValidationFailed,
 )
-from ..models import Purchase, PurchasePayment, SupplierPayment
+from ..models import Purchase, PurchasePayment, SupplierPayment, SupplierPayOrigin
 from ..selectors.purchases import with_money
-from ..selectors.supplier_payments import CreditPart, credit_parts_with_cost
+from ..selectors.supplier_payments import (
+    CreditPart,
+    credit_parts_with_cost,
+    supplier_credit_with_cost,
+)
 from ._common import SYSTEM, Actor, check_credit, fresh_actor, log, require_actor, require_owner
 from .credit import lock_supplier
 from .pay_state import (
@@ -52,6 +56,8 @@ from .purchases import author_id, check_date, clean_reason
 # an allocation row is shown to staff on their purchase page: it never carries the owner's text
 _ALLOC_VOID_REASON = gettext_noop("Supplier payment voided")
 MAX_ALLOCATIONS = 200  # purchases in one payment: the screen lists at most this many (AC2)
+_RETURN_OWNS = gettext_noop("This credit comes from a return: void the return.")
+_REFUND_NEEDS = gettext_noop("Void the refund first.")
 _ZERO = Decimal("0.00")
 
 
@@ -94,8 +100,8 @@ def locked_credit_parts(supplier_id: int) -> list[CreditPart]:
 
 
 def locked_credit(supplier_id: int) -> Decimal:
-    """The supplier's credit, summed from `locked_credit_parts` (same lock rule)."""
-    return sum((part.free for part in locked_credit_parts(supplier_id)), _ZERO)
+    """The supplier's NET credit (after live refunds, plan-021), one statement (same lock rule)."""
+    return supplier_credit_with_cost(supplier_id)
 
 
 def _replay(entry_key: UUID, actor: Actor, supplier_id: int) -> SupplierPayment | None:
@@ -321,7 +327,8 @@ def void_supplier_payment(payment_id: int, *, actor: Actor | None, reason: str) 
     """Void a supplier payment as a whole (owner, reason required): every live allocation is
     voided with it and the pay states are recomputed. A payment voided before returns
     voided=False. `reopened` lists what each purchase owes again (the page shows it).
-    Raises PermissionDeniedError, ValidationFailed (reason), SupplierPayment.DoesNotExist.
+    Raises PermissionDeniedError, ValidationFailed (reason), SupplierPayment.DoesNotExist,
+    LockedError (plan-021: the header comes from a return, or a live refund needs its credit).
 
     Lock order: Supplier -> header -> the purchases of its live allocations (id ascending, one
     query) -> its live allocations RE-SELECTED FOR UPDATE: a trim may have replaced a row between
@@ -341,6 +348,10 @@ def void_supplier_payment(payment_id: int, *, actor: Actor | None, reason: str) 
         who = fresh_actor(actor, owner_only=True, what=gettext_noop("Voiding a supplier payment"))
         if header.voided_at is not None:
             return VoidResult(header, False, ())
+        if header.origin == SupplierPayOrigin.RETURN:  # plan-021: its return owns it
+            raise LockedError(_RETURN_OWNS)
+        if supplier_credit_with_cost(supplier_id, excluding_header=header.pk) < 0:
+            raise LockedError(_REFUND_NEEDS)
         ids = sorted(
             set(
                 PurchasePayment.objects.filter(
