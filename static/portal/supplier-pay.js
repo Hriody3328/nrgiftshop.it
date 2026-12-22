@@ -10,7 +10,8 @@
      at 0 and the line turns red. The typed amount never changes by a tick;
    - with no amount typed, a tick fills the full due and the amount becomes the sum of the ticked parts;
    - unticking clears the row; a row amount may be typed (0 < x <= its due);
-   - an amount above the placed sum is fine: the rest goes to credit.
+   - an amount above the placed sum is fine: the rest goes to credit;
+   - "Pay all" types the sum of every listed due and spreads it again (it is hidden while nothing is due).
    Without this script the server's own spread is on the page and the form still posts. */
 (function () {
   "use strict";
@@ -64,6 +65,11 @@
       sum += partCents(row) || 0;
     });
     return sum;
+  }
+
+  // the sum of the dues of every purchase that can be paid now
+  function allCents(root) {
+    return rowsOf(root).reduce((sum, row) => (payable(row) ? sum + dueOf(row) : sum), 0);
   }
 
   function spread(root) {
@@ -123,6 +129,14 @@
     if (save) save.disabled = amountBad || amt <= 0 || left < 0 || bad;
     const again = root.querySelector("[data-spay-spread]");
     if (again) again.hidden = root.dataset.edited !== "1";
+    const all = root.querySelector("[data-spay-all]");
+    if (all) {
+      const total = allCents(root);
+      all.hidden = total <= 0;
+      const label = all.querySelector("[data-spay-all-text]");
+      if (label) label.textContent = text(root, "all", { amount: eur(total) });
+      all.classList.toggle("is-on", total > 0 && amt === total && placed === total && !bad);
+    }
   }
 
   function init(root) {
@@ -187,6 +201,17 @@
   });
 
   document.addEventListener("click", (e) => {
+    const all = e.target.closest && e.target.closest("[data-spay-all]");
+    const allRoot = all && rootOf(all);
+    if (allRoot) {
+      e.preventDefault();
+      amountEl(allRoot).value = plain(allCents(allRoot));
+      allRoot.dataset.auto = "0";
+      allRoot.dataset.edited = "0";
+      spread(allRoot);
+      refresh(allRoot);
+      return;
+    }
     const btn = e.target.closest && e.target.closest("[data-spay-spread]");
     const root = btn && rootOf(btn);
     if (!root) return;

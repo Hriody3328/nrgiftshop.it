@@ -2,10 +2,12 @@
 (plan-004 Build A: V1, V13, F2, T10)."""
 
 import re
+from decimal import Decimal
 
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 
 from apps.audit.models import ActivityLog
 from apps.stock.models import Supplier
@@ -86,10 +88,11 @@ def test_list_empty_state(owner_client):
 def test_inactive_filter_is_owner_only(owner, owner_client, staff_client, supplier):
     Supplier.objects.create(name="Vecchio", active=False, created_by=owner)
     assert "Vecchio" not in owner_client.get(LIST).content.decode()
-    mine = owner_client.get(LIST, {"inactive": "1"}).content.decode()
-    assert "Vecchio" in mine and "Inactive" in mine
-    theirs = staff_client.get(LIST, {"inactive": "1"}).content.decode()
-    assert "Vecchio" not in theirs and "Including inactive" not in theirs
+    mine = owner_client.get(LIST, {"show": "inactive"}).content.decode()
+    assert "Vecchio" in mine and "Inactive" in mine and "Fiorita Srl" not in mine
+    assert "Vecchio" in owner_client.get(LIST, {"inactive": "1"}).content.decode()  # old link
+    theirs = staff_client.get(LIST, {"show": "inactive"}).content.decode()
+    assert "Vecchio" not in theirs and "Fiorita Srl" in theirs  # unknown value: the default list
 
 
 def test_list_search_counts_and_last_purchase(owner, owner_client, supplier, variant, receive):
@@ -351,3 +354,132 @@ def test_query_counts_do_not_grow(request, who, owner, supplier, variant, receiv
     # plan-020: the owner's supplier page also reads Due, Credit and the payments (3 more queries,
     # constant); the number must stay constant, which `counts() == small` pins
     assert max(small) <= 16
+
+
+# ---- list cards, filters and the owner's money --------------------------------------------------
+
+
+def _pay_credit(owner, supplier, amount: str):
+    import uuid
+
+    from apps.stock.services.supplier_payments import pay_supplier
+
+    pay_supplier(
+        supplier.pk,
+        actor=owner,
+        amount=Decimal(amount),
+        allocations=[],
+        entry_key=uuid.uuid4(),
+        paid_on=timezone.localdate(),
+        method="cash",
+        reference="",
+    )
+
+
+@pytest.fixture
+def money_suppliers(owner, variant, receive, supplier):
+    """Fiorita owes 10.00; Bianchi is paid up with 5.00 credit; Verdi has no purchase."""
+    receive(owner, (variant, 2, "5.00"), supplier_id=supplier.pk)
+    bianchi = Supplier.objects.create(name="Bianchi", email="b@x.it", created_by=owner)
+    _pay_credit(owner, bianchi, "5.00")
+    verdi = Supplier.objects.create(name="Verdi", created_by=owner)
+    return supplier, bianchi, verdi
+
+
+def _chip(html: str, key: str) -> str:
+    match = re.search(rf'<a class="s-stat is-{key}\b[^>]*>(.*?)</a>', html, re.S)
+    assert match, key
+    return " ".join(re.sub(r"<[^>]+>", " ", match.group(1)).split())
+
+
+def test_owner_cards_count_and_filter(owner_client, money_suppliers):
+    html = owner_client.get(LIST).content.decode()
+    assert "Owed to suppliers" in html and "€10.00" in html
+    assert _chip(html, "all").endswith("3")
+    assert _chip(html, "due") == "Due €10.00 1"
+    assert _chip(html, "credit") == "Credit €5.00 1"
+    assert _chip(html, "month").endswith("1") and _chip(html, "inactive").endswith("0")
+    due = owner_client.get(LIST, {"show": "due"}).content.decode()
+    assert "Fiorita Srl" in due and "Bianchi" not in due and "Verdi" not in due
+    assert "s-suprow is-due" in due and "€10.00" in due
+    credit = owner_client.get(LIST, {"show": "credit"}).content.decode()
+    assert "Bianchi" in credit and "Fiorita" not in credit and "€5.00" in credit
+    month = owner_client.get(LIST, {"show": "month"}).content.decode()
+    assert "Fiorita Srl" in month and "Verdi" not in month
+    # the cards follow the search
+    html = owner_client.get(LIST, {"q": "b@x.it"}).content.decode()
+    assert "Bianchi" in html and "Verdi" not in html
+    assert _chip(html, "all").endswith("1") and _chip(html, "due").endswith("0")
+
+
+def test_search_covers_email_and_vat(owner, owner_client):
+    Supplier.objects.create(name="Alfa", vat_no="IT999", email="zz@q.it", created_by=owner)
+    Supplier.objects.create(name="Beta", created_by=owner)
+    assert "Alfa" in owner_client.get(LIST, {"q": "it999"}).content.decode()
+    html = owner_client.get(LIST, {"q": "zz@"}).content.decode()
+    assert "Alfa" in html and "Beta" not in html
+
+
+def test_staff_never_get_supplier_money(staff_client, money_suppliers):
+    html = staff_client.get(LIST).content.decode()
+    assert "€" not in html and "Owed to suppliers" not in html
+    assert "s-supdue" not in html and "s-supcred" not in html
+    assert "Credit" not in html and "Inactive" not in html
+    assert _chip(html, "all").endswith("3") and _chip(html, "month").endswith("1")
+    for show in ("due", "credit"):  # owner-only values fall back to the default list
+        again = staff_client.get(LIST, {"show": show}).content.decode()
+        assert "Verdi" in again and "€" not in again
+
+
+def test_list_query_count_is_fixed_for_many_suppliers(owner, owner_client, money_suppliers):
+    def count() -> int:
+        with CaptureQueriesContext(connection) as ctx:
+            assert owner_client.get(LIST).status_code == 200
+        return len(ctx)
+
+    small = count()
+    for i in range(10):
+        Supplier.objects.create(name=f"Many {i}", created_by=owner)
+    assert count() == small
+
+
+# ---- the supplier page --------------------------------------------------------------------------
+
+
+def test_page_owner_balance_card_and_selectors(owner_client, money_suppliers):
+    supplier, bianchi, _verdi = money_suppliers
+    html = owner_client.get(page(supplier)).content.decode()
+    assert 'class="s-supbar-pills"' in html and "Due €10.00" in html
+    assert re.search(r'class="[^"]*s-supbar-btn[^"]*" href="[^"]*/pay/"', html)
+    assert "Balance" in html and 'id="supplier-form"' in html and 'id="payments"' in html
+    assert f"/portal/purchases/new/?supplier={supplier.pk}" in html
+    assert "Record refund" not in html  # no credit
+    credit = owner_client.get(page(bianchi)).content.decode()
+    assert "Credit €5.00" in credit and "/refund/" in credit
+
+
+def test_page_recent_purchase_shows_number_and_the_due_mark(
+    owner, staff, owner_client, staff_client, supplier, variant, receive
+):
+    p = receive(staff, (variant, 2, COST), supplier_id=supplier.pk)
+    for client in (owner_client, staff_client):
+        html = client.get(page(supplier)).content.decode()
+        assert p.number in html and "s-surow is-due" in html
+    age(p, 30)
+    html = staff_client.get(page(supplier)).content.decode()
+    assert "€" not in html and p.number in html and ">Due<" in html
+
+
+def test_staff_page_has_no_money_cards(staff_client, money_suppliers):
+    supplier = money_suppliers[0]
+    html = staff_client.get(page(supplier)).content.decode()
+    assert "s-supbar-pills" not in html and "Balance" not in html and "payments" not in html
+    assert "Deactivate supplier" not in html and 'id="supplier-form"' in html
+    assert "€10" not in html and "€" not in html
+
+
+def test_new_supplier_page_has_only_details(owner_client):
+    html = owner_client.get(NEW).content.decode()
+    assert "Supplier details" in html and "Balance" not in html and 'id="payments"' not in html
+    # the intro badge (initials while typing), icon fields and a Save at the foot of the card
+    assert "data-sup-initials" in html and "s-ifld" in html and "s-supnew-save" in html

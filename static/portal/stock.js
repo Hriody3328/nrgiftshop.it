@@ -482,3 +482,31 @@ function nrSheetNoScroll(on) {
     }
   });
 })();
+
+/* New supplier (templates/portal/suppliers/form.html): the round badge shows the initials of the name while it
+   is typed, the same rule as the list (apps/portal/stock/views_suppliers.py _initials). */
+(function () {
+  if (window.__nrSupInitials) return;
+  window.__nrSupInitials = true;
+  function initials(name) {
+    const words = String(name || "").replace(/-/g, " ").split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w));
+    if (!words.length) return "";
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
+  function paint() {
+    const badge = document.querySelector("[data-sup-initials]");
+    const input = document.querySelector("#supplier-form [name='name']");
+    if (!badge || !input) return;
+    const text = initials(input.value);
+    const letters = badge.querySelector("[data-sup-letters]");
+    if (letters) letters.textContent = text;
+    badge.classList.toggle("has-letters", text !== "");
+  }
+  document.addEventListener("input", (e) => {
+    if (e.target.matches && e.target.matches("#supplier-form [name='name']")) paint();
+  });
+  document.addEventListener("htmx:load", paint);
+  if (document.readyState !== "loading") paint();
+  else document.addEventListener("DOMContentLoaded", paint);
+})();

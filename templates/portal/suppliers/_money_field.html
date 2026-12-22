@@ -1,0 +1,7 @@
+{% comment %}A money amount with a big "€" box (pay and refund pages). Context: `field` (a BoundField). It keeps the
+`.fld` wrapper: static/portal/supplier-pay.js marks it `.has-error` for a bad amount.{% endcomment %}<div class="fld s-money{% if field.errors %} has-error{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  <div class="s-money-box"><span class="s-money-cur" aria-hidden="true">€</span>{{ field }}</div>
+  {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+  {% for error in field.errors %}<p class="err">{{ error }}</p>{% endfor %}
+</div>

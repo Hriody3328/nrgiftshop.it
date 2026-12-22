@@ -661,7 +661,7 @@ def test_e4_last_supplier_quick_add_and_supplier_pages(
 
         # supplier pages: list shows it with a purchase count; create and edit one
         page.goto(f"{e2e_base_url}/portal/suppliers/?q={stamp}", wait_until="networkidle")
-        row = page.locator("li.s-srow", has_text=name)
+        row = page.locator("li.s-suprow", has_text=name)
         assert row.count() == 1
         assert re.search(r"1 purchase|1 acquist", row.inner_text())
         page.goto(f"{e2e_base_url}/portal/suppliers/new/", wait_until="networkidle")
@@ -672,7 +672,7 @@ def test_e4_last_supplier_quick_add_and_supplier_pages(
         page.wait_for_load_state("networkidle")
         assert page.locator(".p-messages").inner_text().strip()
         page.goto(f"{e2e_base_url}/portal/suppliers/?q={stamp}", wait_until="networkidle")
-        page.locator("li.s-srow", has_text=page_name).locator("a.s-link").tap()
+        page.locator("li.s-suprow", has_text=page_name).locator("a.s-link").tap()
         page.wait_for_url(re.compile(r"/portal/suppliers/\d+/$"))
         page.wait_for_load_state("networkidle")
         assert page.locator("#id_name").input_value() == page_name

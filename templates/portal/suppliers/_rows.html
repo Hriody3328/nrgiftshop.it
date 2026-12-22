@@ -1,13 +1,24 @@
-{% load i18n %}{% comment %}One card per supplier. Context: `rows`. The hidden input is the scroll window's dedupe key.{% endcomment %}{% for s in rows %}
-<li class="s-row s-srow{% if not s.active %} is-off{% endif %}">
+{% load i18n shop_format %}{% comment %}
+One card per supplier on phones, a table row from 768 px. Columns: initials avatar | name with phone and email
+under it | purchases (count, last date) | Due | Credit. Due and Credit are the owner's (D3): `s.due` / `s.credit`
+are None for staff and nothing money is drawn. A supplier with something due is tinted (`is-due`); an inactive
+one is muted with an "Inactive" pill. On phones the Due / Credit pills sit on the card's right, with the word in
+front of the amount; from 768 px the header row names the columns and the words go.
+Context: `rows`, `is_owner`. The hidden input is the scroll window's dedupe key.
+{% endcomment %}{% for s in rows %}
+<li class="s-row s-suprow{% if not s.active %} is-off{% elif s.is_due %} is-due{% endif %}">
   <input type="hidden" data-select-item value="{{ s.id }}">
-  <a class="s-link s-plink" href="{% url 'portal:supplier_edit' supplier_id=s.id %}">
-    <span class="s-text">
-      <strong class="s-name">{{ s.name }}</strong>
-      <span class="s-label">{% blocktranslate count n=s.purchase_count %}{{ n }} purchase{% plural %}{{ n }} purchases{% endblocktranslate %}{% if s.last_purchase %} · {% blocktranslate with d=s.last_purchase|date:"d/m/Y" %}last {{ d }}{% endblocktranslate %}{% endif %}</span>
-      {% if s.phone %}<small class="s-sku">{{ s.phone }}</small>{% endif %}
+  <a class="s-link s-suplink" href="{% url 'portal:supplier_edit' supplier_id=s.id %}">
+    <span class="s-supav tone-{{ s.tone }}" aria-hidden="true">{{ s.initials }}</span>
+    <span class="s-text s-suptext">
+      <span class="s-supnameline"><strong class="s-name">{{ s.name }}</strong>{% if not s.active %}<span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</span>
+      <span class="s-supcontact">{% if s.phone %}{{ s.phone }}{% endif %}{% if s.phone and s.email %} · {% endif %}{% if s.email %}{{ s.email }}{% endif %}{% if not s.phone and not s.email %}<span class="s-pna">{% translate "No contact details" %}</span>{% endif %}</span>
     </span>
-    <span class="s-avail">{% if not s.active %}<span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</span>
+    <span class="s-supbuys"><span class="s-supcount">{% blocktranslate count n=s.purchase_count %}{{ n }} purchase{% plural %}{{ n }} purchases{% endblocktranslate %}</span>{% if s.last_purchase %}<small class="s-suplast">{% blocktranslate with d=s.last_purchase|date:"d/m/Y" %}last {{ d }}{% endblocktranslate %}{% if s.month_count %} · {% blocktranslate with n=s.month_count %}{{ n }} this month{% endblocktranslate %}{% endif %}</small>{% endif %}</span>
+    {% if is_owner %}
+    <span class="s-supdue{% if not s.is_due and not s.purchase_count %} is-na{% endif %}">{% if s.is_due %}<span class="p-pill bad s-due"><span class="s-suplb">{% translate "Due" %} </span>{{ s.due|money }}</span>{% elif s.purchase_count %}<span class="p-pill s-paid">{% translate "Paid" %}</span>{% else %}<span class="s-pna">—</span>{% endif %}</span>
+    <span class="s-supcred{% if not s.credit %} is-na{% endif %}">{% if s.credit %}<span class="p-pill warn"><span class="s-suplb">{% translate "Credit" %} </span>{{ s.credit|money }}</span>{% else %}<span class="s-pna">—</span>{% endif %}</span>
+    {% endif %}
   </a>
 </li>
 {% endfor %}

@@ -5,30 +5,28 @@
 {% block content %}
 {% comment %}plan-021: cash a supplier paid back (owner only). It uses the supplier's credit, so it can never be
 more than the credit shown. No JavaScript: a plain form that works after a boosted click and on a direct load.{% endcomment %}
-<div class="s-page s-spay">
+<div class="s-page s-spay is-narrow">
   <header class="p-edithead s-head">
     <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
-    <div class="p-edithead-title"><h1 class="p-h1">{% blocktranslate with n=supplier.name %}Refund from {{ n }}{% endblocktranslate %}</h1>{% if not supplier.active %} <span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</div>
+    <div class="p-edithead-title s-head-title">
+      <h1 class="p-h1">{% blocktranslate with n=supplier.name %}Refund from {{ n }}{% endblocktranslate %}</h1>
+      <p class="s-head-total"><span class="s-spay-pills"><span class="p-pill{% if credit > 0 %} warn{% else %} s-paid{% endif %}">{% translate "Credit" %} {{ credit|money }}</span></span>{% if not supplier.active %} <span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</p>
+    </div>
   </header>
   {% if error_lines or form.non_field_errors or form.entry_key.errors %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for e in form.entry_key.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
   <form method="post" action="{{ action }}" id="refund-form" class="p-form s-spay-form" novalidate>
     {% csrf_token %}
     {{ form.entry_key }}
-    <p class="s-spay-pills"><span class="p-pill{% if credit > 0 %} warn{% else %} s-paid{% endif %}">{% translate "Credit" %} {{ credit|money }}</span></p>
     <section class="p-section s-card s-spay-card" aria-labelledby="s-ref-h">
       <h2 class="p-h2" id="s-ref-h">{% translate "Refund" %}</h2>
       <p class="help">{% translate "Cash the supplier paid back to you. It is taken from the supplier's credit, so it cannot be more than the credit." %}</p>
-      <div class="s-spay-amt">{% include "portal/products/_field.html" with field=form.amount %}</div>
+      <div class="s-spay-amt">{% include "portal/suppliers/_money_field.html" with field=form.amount %}</div>
       {% include "portal/products/_field.html" with field=form.paid_on %}
-      <fieldset class="s-seg{% if form.pay_method.errors %} has-error{% endif %}">
-        <legend class="s-seg-legend">{{ form.pay_method.label }}</legend>
-        <div class="s-seg-opts">{% for radio in form.pay_method %}<label class="s-seg-opt" for="{{ radio.id_for_label }}">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
-        {% for e in form.pay_method.errors %}<p class="err">{{ e }}</p>{% endfor %}
-      </fieldset>
-      {% include "portal/products/_field.html" with field=form.reference %}
+      {% include "portal/suppliers/_pay_method.html" with field=form.pay_method %}
+      {% include "portal/suppliers/_ifield.html" with field=form.reference icon="hash" %}
     </section>
     <div class="p-savebar s-spay-bar">
-      <button type="submit" class="btn btn-primary">{% translate "Save refund" %}</button>
+      <button type="submit" class="btn btn-primary s-spay-save">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save refund" %}</span></button>
       <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
     </div>
   </form>

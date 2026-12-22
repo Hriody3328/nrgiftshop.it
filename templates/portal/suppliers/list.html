@@ -1,20 +1,33 @@
 {% extends "portal/base.html" %}
-{% load i18n static %}
+{% load i18n static shop_format %}
 {% block title %}{% translate "Suppliers" %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
 {% block content %}
-<div class="s-page s-listpage">
+<div class="s-page s-listpage s-suplist">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Suppliers" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
     <div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:supplier_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New supplier" %}</span></a></div>
   </div>
-  {% if is_owner %}<nav class="p-chips s-chips" aria-label="{% translate 'Filter' %}">
-    <a href="{{ list_url }}"{% if not inactive %} class="on" aria-current="true"{% endif %}>{% translate "Active" %}</a>
-    <a href="{{ inactive_url }}"{% if inactive %} class="on" aria-current="true"{% endif %}>{% translate "Including inactive" %}</a>
-  </nav>{% endif %}
+  {% comment %}Summary cards, as on the purchase list: the owner's "Owed to suppliers" (D3: owner only), then one card
+  per filter with how many suppliers it holds for the current search; a tap filters the list. Due, Credit and
+  Inactive are the owner's; staff see All and This month.{% endcomment %}
+  <nav class="s-stats s-supstats{% if owed is not None %} has-value{% endif %}" aria-label="{% translate 'Filter' %}">
+    {% if owed is not None %}{% with v=owed|money %}
+    <div class="s-stat is-value" role="group" aria-label="{% translate 'Owed to suppliers' %}">
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name="cash" %}</span>
+      <strong class="s-stat-n{% if v|length > 10 %} is-long is-xlong{% elif v|length > 8 %} is-long{% endif %}">{{ v }}</strong>
+      <span class="s-stat-label">{% translate "Owed to suppliers" %}</span>
+    </div>
+    {% endwith %}{% endif %}
+    {% for c in chips %}<a class="s-stat is-{{ c.key }}{% if c.on %} on{% endif %}{% if not c.count %} is-zero{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>
+      <span class="s-stat-label">{{ c.label }}{% if c.amount %}<span class="s-stat-sub">{{ c.amount|money }}</span>{% endif %}</span>
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name=c.icon %}</span>
+      <strong class="s-stat-n">{{ c.count }}</strong>
+    </a>{% endfor %}
+  </nav>
   <form class="s-toolbar" method="get" action="{{ list_url }}" role="search">
-    {% if inactive %}<input type="hidden" name="inactive" value="1">{% endif %}
-    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="{% translate 'Name or phone' %}" aria-label="{% translate 'Search suppliers' %}" enterkeyhint="search" autocomplete="off"
+    {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
+    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="{% translate 'Name, phone, email or VAT no.' %}" aria-label="{% translate 'Search suppliers' %}" enterkeyhint="search" autocomplete="off"
       hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="closest form" hx-sync="this:replace"
       hx-target="#p-list" hx-select="#p-list" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
     <button class="btn btn-line s-search-btn" type="submit">{% translate "Search" %}</button>
@@ -22,13 +35,17 @@
   <div id="p-list" class="p-list">
   {% if rows %}
     <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results" hx-disinherit="hx-target hx-select hx-swap hx-indicator">
-      <ul id="s-rows" class="s-rows">{% include "portal/suppliers/_rows.html" %}</ul>
+      <div class="s-table s-suptable{% if not is_owner %} is-staff{% endif %}">
+        <div class="s-thead" aria-hidden="true"><span></span><span>{% translate "Supplier" %}</span><span>{% translate "Purchases" %}</span>{% if is_owner %}<span class="s-th-num">{% translate "Due" %}</span><span class="s-th-num">{% translate "Credit" %}</span>{% endif %}</div>
+        <ul id="s-rows" class="s-rows">{% include "portal/suppliers/_rows.html" %}</ul>
+      </div>
       {% include "portal/stock/_more.html" %}
       {% include "portal/stock/_pager.html" %}
     </div>
   {% elif has_filters %}
     <div class="p-empty">
       <h2 class="p-h2">{% translate "Nothing matches" %}</h2>
+      <p class="p-text">{% translate "Try other words or remove a filter." %}</p>
       <a class="btn btn-primary" href="{{ list_url }}">{% translate "Clear filters" %}</a>
     </div>
   {% else %}

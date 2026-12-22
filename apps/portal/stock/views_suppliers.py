@@ -1,6 +1,7 @@
 """Suppliers: list, new, edit, owner deactivate / reactivate, and the quick add inside the
 purchase form (F2). Thin: forms check shape, `apps.stock` services own the rules."""
 
+from decimal import Decimal
 from typing import Any
 
 from django.contrib import messages
@@ -10,6 +11,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.accounts.models import Role
@@ -53,6 +55,24 @@ def _banner(exc: StockError) -> list[str]:
 
 # ---- list ---------------------------------------------------------------------------------------
 
+# The filter cards above the list: (show value, label, icon, owner only). Each carries its count.
+SUPPLIER_CHIPS = (
+    ("", _lazy("All"), "users", False),
+    ("due", _lazy("Due"), "alert", True),
+    ("credit", _lazy("Credit"), "card", True),
+    ("month", _lazy("This month"), "clock", False),
+    ("inactive", _lazy("Inactive"), "lock", True),
+)
+
+
+def _initials(name: str) -> str:
+    words = [w for w in name.replace("-", " ").split() if w[:1].isalnum()]
+    if not words:
+        return "?"
+    if len(words) == 1:
+        return words[0][:2].upper()
+    return (words[0][0] + words[1][0]).upper()
+
 
 @require_role(*PORTAL_ROLES)
 @require_GET
@@ -60,17 +80,79 @@ def supplier_list(request: HttpRequest) -> HttpResponse:
     user = current_user(request)
     owner = is_owner(request)
     q = clean_q(request.GET.get("q"))
-    inactive = owner and request.GET.get("inactive") == "1"
-    qs = selectors.supplier_list(q=q, include_inactive=inactive)
+    show = request.GET.get("show", "")
+    if request.GET.get("inactive") == "1":  # older links
+        show = "inactive"
+    allowed = {
+        value for value, _label, _icon, owner_only in SUPPLIER_CHIPS if owner or not owner_only
+    }
+    if show not in allowed:
+        show = ""
+    day = timezone.localdate()
+
+    # one row per supplier (tens): the cards are counted here; the money only for the owner (D3)
+    flags = selectors.supplier_flags(q=q, today=day)
+    live = [f for f in flags if f.active and f.match]
+    counts = {
+        "": len(live),
+        "month": sum(1 for f in live if f.month),
+        "inactive": sum(1 for f in flags if not f.active and f.match),
+    }
+    balances: dict[int, tuple[Any, Any]] = {}
+    owed = None
+    due_amount = credit_amount = None
+    ids: set[int] | None = None
+    if owner:
+        balances = money_selectors.supplier_balances_with_cost()
+        zero = Decimal("0.00")
+        owed = sum((balances[f.id][0] for f in flags if f.active and f.id in balances), zero)
+        due_ids = {f.id for f in live if balances[f.id][0] > 0}
+        credit_ids = {f.id for f in live if balances[f.id][1] > 0}
+        counts["due"], counts["credit"] = len(due_ids), len(credit_ids)
+        due_amount = sum((balances[i][0] for i in due_ids), zero)
+        credit_amount = sum((balances[i][1] for i in credit_ids), zero)
+        if show == "due":
+            ids = due_ids
+        elif show == "credit":
+            ids = credit_ids
+    if show == "month":
+        ids = {f.id for f in live if f.month}
+    qs = selectors.supplier_list(q=q, inactive_only=show == "inactive", ids=ids, today=day)
     page, per_page = paginate(user, qs, "suppliers", request.GET.get("page"))
     list_url = reverse("portal:supplier_list")
-    base = {"q": q, "inactive": "1" if inactive else ""}
+    base = {"q": q, "show": show}
 
     def link(number: int | None) -> str:
         return f"{list_url}?{query_string(base, page=number)}"
 
+    rows = []
+    for r in page.object_list:
+        due, credit = balances.get(r["id"], (None, None))
+        rows.append(
+            {
+                **r,
+                "initials": _initials(r["name"]),
+                "tone": r["id"] % 5,
+                "due": due,
+                "credit": credit if credit is not None and credit > 0 else None,
+                "is_due": bool(due and due > 0),
+            }
+        )
+    chips = [
+        {
+            "key": value or "all",
+            "label": label,
+            "icon": icon,
+            "count": counts.get(value, 0),
+            "url": f"{list_url}?{query_string(base, show=value)}" if (q or value) else list_url,
+            "on": show == value,
+            "amount": {"due": due_amount, "credit": credit_amount}.get(value) or None,
+        }
+        for value, label, icon, owner_only in SUPPLIER_CHIPS
+        if owner or not owner_only
+    ]
     context = {
-        "rows": list(page.object_list),
+        "rows": rows,
         "page": page,
         "pager": numbered_pager(
             page,
@@ -80,9 +162,10 @@ def supplier_list(request: HttpRequest) -> HttpResponse:
             next_url=f"{list_url}?{query_string(base)}",
         ),
         "q": q,
-        "inactive": inactive,
-        "inactive_url": f"{list_url}?{query_string(base, inactive='' if inactive else '1')}",
-        "has_filters": bool(q or inactive),
+        "show": show,
+        "chips": chips,
+        "owed": owed,
+        "has_filters": bool(q or show),
         "is_owner": owner,
         "list_url": list_url,
     }

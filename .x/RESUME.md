@@ -1,8 +1,17 @@
 # Resume
-_Last updated: 2026-12-22 evening (home PC). **plan-021 Purchase returns is built, reviewed, verified and COMMITTED locally (the commit right after `4e4d40d` (see `git log`), owner 2026-12-22: "commit koro"); NOT pushed.** plan-020 is commit `4e4d40d`, also NOT pushed. The VPS still runs 93c274f: not deployed._
+_Last updated: 2026-12-22 night (home PC). **plan-021 is committed (`9a80c03`), pushed and DEPLOYED to the VPS (owner 2026-12-22: "deploy with update db" → the VPS DB was replaced with a copy of this PC's dev DB, see `.x/.memory/vps.md`). After it: the supplier pages redesign (owner request), COMMITTED locally in the commit after `9a80c03`; NOT pushed, NOT deployed.**_
+
+## Supplier pages redesign (2026-12-22 night, committed after `9a80c03`, not pushed / not deployed)
+- Owner asked: "/portal/suppliers/ list and related pages: design like the last pages (purchases), modern"; then "/suppliers/<id>/pay/ and /suppliers/new/: sondor modern".
+- List `/portal/suppliers/`: filter cards (All / Due / Credit / This month / Inactive, `?show=`; old `?inactive=1` = only inactive), owner "Owed to suppliers" card, table from 768 px, phone cards, avatar initials, due rows tinted. Selector `supplier_balances_with_cost` (2 queries), `supplier_list` / `supplier_flags` (search name/phone/email/VAT).
+- Supplier page: header Due / Credit pills; from 1024 px two columns, sticky Balance card (tiles, Pay supplier, Record refund / New return / Ledger / New purchase) + Status; Details with icon fields; Recent purchases with date badge.
+- Pay page: purchases left, sticky Payment card right (bar inside); big € amount + "Pay all €X" chip (`static/portal/supplier-pay.js` `[data-spay-all]`); payment type tiles with icons (`suppliers/_pay_method.html`, also on the refund page); date badges in rows.
+- New supplier: narrow page, intro badge with live initials (`static/portal/stock.js` `__nrSupInitials`), icon fields (`suppliers/_ifield.html`), Cancel / Save supplier at the foot. New icons: phone, mail, bank, hash, dots, cheque.
+- Verified: ruff / format / mypy 195 / lint-imports 5 / makemigrations no changes / node --check; portal supplier unit tests 409 passed (+ the 1697 portal + supplier run by the implementer); e2e pay 41/41, refund 37/37, spa 11/11, stock 119/119 (one selector `li.s-srow` → `li.s-suprow` updated), stock -k supplier 17/17; layout checks 360/390/768/1280 light + dark (owner + staff, staff sees no €): 0 problems; Lighthouse mobile list 92/100, supplier page 92/100, pay 90/100, new 92/100, refund 92/100. Scripts and shots in `.x/.tmp/supui/`.
+- Next: push + deploy when the owner says so (no migration in this work).
 
 ## Current goal
-plan-021 Purchase returns + supplier refunds (`docs/plan-021/plan.md`; read "Build map" §0–§8 and "Build notes (2026-12-22, home PC)" at the end). Next: the owner's word on push / deploy.
+plan-021 Purchase returns + supplier refunds (`docs/plan-021/plan.md`; read "Build map" §0–§8 and "Build notes (2026-12-22, home PC)" at the end). Next: the owner's choice of the next plan (ROADMAP) and the open decisions below.
 
 ## Where it stopped (2026-12-22 evening)
 - **Committed in the commit right after `4e4d40d` (see `git log`)** (all verified, see below; the tree is clean):
@@ -13,13 +22,13 @@ plan-021 Purchase returns + supplier refunds (`docs/plan-021/plan.md`; read "Bui
 - **e2e server on port 8001:** stopped at the end.
 
 ## Next steps
-1. Push `4e4d40d` + the commit right after `4e4d40d` (see `git log`) only on the owner's word. Another PC cannot resume until they are pushed.
-2. Deploy only on an explicit yes: back up the VPS DB, `migrate` (stock 0006 – 0012), `convert_overpaid --dry-run`, check, then for real.
+1. Done 2026-12-22: pushed and deployed `9a80c03` (VPS logins are now the dev logins; replace the weak owner password before go-live).
+2. Next plan: ask the owner (ROADMAP order).
 3. Owner decisions waiting in `.x/.ai-suggest-me/`: `2026-12-22-return-credit-total-confirm.md` (confirm a typed credit far above the goods), `2026-12-22-apply-credit-to-due.md` (use credit on existing dues), `2026-12-22-plan020-staff-credit-probe.md`.
 4. On another PC after a push: `git pull`, `pip install`, `python manage.py migrate` (stock 0008 – 0012 are new).
 
 ## Open questions for the user
-- Push plan-020 + plan-021? Deploy?
+- Which plan next?
 - The three suggestion files above.
 - Older: plan-018 R13 switch for old purchases; `.env.example` keys (the one failing unit test); Sendcloud / Google / PayPal / SMTP keys; Italian wording.
 

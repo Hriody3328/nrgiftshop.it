@@ -1,0 +1,6 @@
+{% comment %}The payment type as tiles with an icon (pay and refund pages). Context: `field` (the pay_method
+BoundField). Each tile is a `label.s-seg-opt` holding its radio, so it works without JavaScript.{% endcomment %}<fieldset class="s-seg s-paytiles{% if field.errors %} has-error{% endif %}">
+  <legend class="s-seg-legend lbl">{{ field.label }}</legend>
+  <div class="s-seg-opts">{% for radio in field %}<label class="s-seg-opt" for="{{ radio.id_for_label }}">{{ radio.tag }}{% with v=radio.data.value %}{% if v == "cash" %}{% include "portal/partials/icon.html" with name="cash" %}{% elif v == "bank_transfer" %}{% include "portal/partials/icon.html" with name="bank" %}{% elif v == "card" %}{% include "portal/partials/icon.html" with name="card" %}{% elif v == "cheque" %}{% include "portal/partials/icon.html" with name="cheque" %}{% else %}{% include "portal/partials/icon.html" with name="dots" %}{% endif %}{% endwith %}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+  {% for e in field.errors %}<p class="err">{{ e }}</p>{% endfor %}
+</fieldset>

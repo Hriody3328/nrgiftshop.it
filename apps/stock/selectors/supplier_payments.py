@@ -4,6 +4,7 @@ its payment history. All of it is money, so every function is `*_with_cost` and 
 live allocations placed on purchases.
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -11,7 +12,7 @@ from typing import Any
 
 from django.db import connection
 from django.db.models import Count, DecimalField, F, OuterRef, Subquery, Sum
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, Greatest
 
 from .. import rules
 from ..models import (
@@ -159,6 +160,54 @@ def supplier_credit_with_cost(supplier_id: int, *, excluding_header: int | None 
         cur.execute(_NET_CREDIT_SQL, {"sid": supplier_id, "skip": excluding_header})
         (value,) = cur.fetchone()
     return Decimal(value).quantize(_ZERO)
+
+
+_BALANCES_CREDIT_SQL = """
+SELECT s.id,
+  COALESCE(h.t, 0) - COALESCE(a.t, 0) - COALESCE(r.t, 0)
+FROM stock_supplier s
+LEFT JOIN (SELECT supplier_id, SUM(amount) AS t FROM stock_supplierpayment
+           WHERE voided_at IS NULL GROUP BY supplier_id) h ON h.supplier_id = s.id
+LEFT JOIN (SELECT sp.supplier_id, SUM(pp.amount) AS t FROM stock_purchasepayment pp
+           JOIN stock_supplierpayment sp ON sp.id = pp.supplier_payment_id
+           WHERE sp.voided_at IS NULL AND pp.voided_at IS NULL
+           GROUP BY sp.supplier_id) a ON a.supplier_id = s.id
+LEFT JOIN (SELECT supplier_id, SUM(amount) AS t FROM stock_supplierrefund
+           WHERE voided_at IS NULL GROUP BY supplier_id) r ON r.supplier_id = s.id
+WHERE (%(all)s OR s.id = ANY(%(ids)s::bigint[]))
+"""
+
+
+def supplier_balances_with_cost(
+    ids: Collection[int] | None = None,
+) -> dict[int, tuple[Decimal, Decimal]]:
+    """`{supplier_id: (due, net credit)}` for many suppliers (all of them when `ids` is None) in
+    two grouped queries. The same numbers as `supplier_due_with_cost` and
+    `supplier_credit_with_cost` give one by one (the supplier list and its cards). Owner only."""
+    wanted = None if ids is None else list(ids)
+    if wanted is not None and not wanted:
+        return {}
+    purchases = Purchase.objects.filter(supplier_id__isnull=False)
+    if wanted is not None:
+        purchases = purchases.filter(supplier_id__in=wanted)
+    due_rows = (
+        with_money(purchases.filter(DUE))
+        .order_by()
+        .values("supplier_id")
+        .annotate(
+            d=Sum(
+                Greatest(F("payable") - F("paid"), _ZERO, output_field=_MONEY), output_field=_MONEY
+            )
+        )
+        .values_list("supplier_id", "d")
+    )
+    dues = {sid: Decimal(d or 0).quantize(_ZERO) for sid, d in due_rows}
+    out: dict[int, tuple[Decimal, Decimal]] = {}
+    with connection.cursor() as cur:
+        cur.execute(_BALANCES_CREDIT_SQL, {"all": wanted is None, "ids": wanted or []})
+        for sid, credit in cur.fetchall():
+            out[sid] = (dues.get(sid, _ZERO), Decimal(credit).quantize(_ZERO))
+    return out
 
 
 def live_refunds_with_cost(supplier_id: int) -> Decimal:
@@ -453,6 +502,7 @@ __all__ = [
     "legacy_credit_notes_with_cost",
     "live_refunds_with_cost",
     "purchase_allocations_with_cost",
+    "supplier_balances_with_cost",
     "supplier_credit_with_cost",
     "supplier_due_with_cost",
     "supplier_history_with_cost",

@@ -1,0 +1,8 @@
+{% comment %}One form field with an icon inside the box, on the left. Context: `field` (a BoundField), `icon` (a
+name from portal/partials/icon.html). Same parts and classes as portal/products/_field.html (`.fld`, `.help`,
+`.err`), so form errors look the same.{% endcomment %}<div class="fld s-ifld{% if field.errors %} has-error{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="s-req" aria-hidden="true">*</span>{% endif %}</label>
+  <div class="s-ifld-box{% if field.widget_type == 'textarea' %} is-area{% endif %}">{% include "portal/partials/icon.html" with name=icon %}{{ field }}</div>
+  {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+  {% for error in field.errors %}<p class="err">{{ error }}</p>{% endfor %}
+</div>
