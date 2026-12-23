@@ -3,31 +3,129 @@
 .cp-page { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); max-width: 1100px; }
 .cp-page > * { min-width: 0; }
 
-/* list */
-.cp-search { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); margin: 0; }
-.cp-search .p-search { display: block; position: relative; min-width: 0; }
-.cp-search input[type=search] { width: 100%; min-height: 48px; padding: 0 14px 0 40px; font: inherit; font-size: 16px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); color: var(--ink); }
-html.js .cp-search-btn { display: none; }
-.cp-search-btn { min-height: 48px; }
-.cp-rows { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
-.cp-row { position: relative; margin: 0; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-.cp-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "code state" "name name" "kind kind" "dates dates" "uses given"; gap: 4px 10px; align-items: center; padding: 12px 64px 12px 14px; min-height: 72px; color: inherit; text-decoration: none; }
-.cp-code { grid-area: code; font-weight: 700; letter-spacing: .02em; overflow-wrap: anywhere; }
-.cp-state { grid-area: state; justify-self: end; }
-.cp-name { grid-area: name; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
-.cp-kind { grid-area: kind; font-weight: 600; }
-.cp-dates { grid-area: dates; color: var(--muted); font-size: 14px; }
-.cp-uses { grid-area: uses; font-size: 14px; font-variant-numeric: tabular-nums; }
-.cp-given { grid-area: given; justify-self: end; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
-.cp-given small { display: block; color: var(--muted); font-size: 12px; }
-.cp-menu { position: absolute; top: 8px; right: 8px; }
+/* list (owner 2026-12-23: "like the other lists"): stat cards, search bar and the table of stock.css.
+   Phones: one card per coupon (icon | code, name | status; the discount under; a strip with Valid / Uses /
+   Discount given, each with its word). From 768 px a table row with a header; Valid is under the discount
+   until 1280 px, then its own column. The colour of the icon, the status pill and the uses bar follows the
+   status (row class is-<status>): active green, scheduled blue, paused amber, expired grey, used up purple. */
+.cp-row { --tone: #1f7a4d; --tone-bg: #e1f3e8; position: relative; }
+.cp-row.is-scheduled { --tone: #1d5fa8; --tone-bg: #e3eefb; }
+.cp-row.is-paused { --tone: #9a5700; --tone-bg: #fdf0d9; }
+.cp-row.is-expired { --tone: #545b66; --tone-bg: #eceef1; }
+.cp-row.is-used_up { --tone: #5640bd; --tone-bg: #eeeaff; }
+.cp-stats .s-stat.is-active { --tone: #1f7a4d; --tone-bg: #e1f3e8; --tone-soft: #f4fbf6; }
+.cp-stats .s-stat.is-scheduled { --tone: #1d5fa8; --tone-bg: #e3eefb; --tone-soft: #f5f9fe; }
+.cp-stats .s-stat.is-paused { --tone: #9a5700; --tone-bg: #fdf0d9; --tone-soft: #fffaf0; }
+.cp-stats .s-stat.is-expired { --tone: #545b66; --tone-bg: #eceef1; --tone-soft: #f8f9fa; }
+.cp-stats .s-stat.is-used_up { --tone: #5640bd; --tone-bg: #eeeaff; --tone-soft: #faf8ff; }
+@media (max-width: 639px) {
+  /* eight slots: the value card (two) and six filters, two rows of four */
+  .s-stats.cp-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cp-stats .s-stat.is-value { grid-column: span 2; }
+}
+@media (max-width: 1279px) {
+  /* narrow cards: "Scheduled" shrinks a little instead of breaking inside the word */
+  .cp-stats .s-stat-label { overflow-wrap: normal; font-size: min(11.5px, 18cqi); }
+}
+.cp-link {
+  grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "ico main state" "ico kind kind" "cells cells cells";
+  gap: 3px 12px; align-items: center; padding: 12px 14px;
+}
+.cp-table.has-menu .cp-link { grid-template-columns: 40px minmax(0, 1fr) auto 36px; grid-template-areas: "ico main state ." "ico kind kind ." "cells cells cells cells"; }
+.cp-ico { grid-area: ico; align-self: start; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--tone-bg); color: var(--tone); }
+.cp-ico .pi { width: 20px; height: 20px; stroke-width: 2; }
+.cp-main { grid-area: main; display: grid; gap: 2px; min-width: 0; }
+.cp-codeline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.cp-code { min-width: 0; padding: 1px 8px; border: 1px dashed var(--bd); border-radius: 7px; background: var(--hover); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; font-weight: 700; letter-spacing: .04em; line-height: 22px; overflow-wrap: anywhere; }
+.cp-row.is-expired .cp-code, .cp-row.is-used_up .cp-code { color: var(--muted); }
+.cp-tag { display: inline-flex; align-items: center; min-height: 20px; padding: 0 8px; border-radius: 999px; background: #dff1f1; color: #0f6f73; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.cp-name { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.cp-state { grid-area: state; justify-self: end; align-self: start; }
+/* (four classes: beats the dark theme's .p-pill.off / .warn) */
+.cp-rows .cp-row .cp-state .p-pill { background: var(--tone-bg); color: var(--tone); }
+.cp-kind { grid-area: kind; min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.cp-cells { grid-area: cells; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .9fr) minmax(0, 1.1fr); gap: 10px; margin-top: 8px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.cp-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; font-size: 13px; }
+.cp-l { color: var(--muted); font-size: 12px; font-weight: 500; }
+.cp-v { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cp-dates .cp-v { font-weight: 500; }
+.cp-to { white-space: nowrap; }
+.cp-given { align-items: flex-end; text-align: right; }
+.cp-given small { color: var(--muted); font-size: 11.5px; }
+.cp-bar { appearance: none; display: block; width: 100%; max-width: 110px; height: 5px; margin-top: 3px; border: 0; border-radius: 999px; background: var(--line); color: var(--tone); overflow: hidden; }
+.cp-bar::-webkit-progress-bar { background: var(--line); border-radius: 999px; }
+.cp-bar::-webkit-progress-value { background: var(--tone); border-radius: 999px; }
+.cp-bar::-moz-progress-bar { background: var(--tone); border-radius: 999px; }
+.cp-menu { position: absolute; top: 8px; right: 8px; z-index: 2; }
+.cp-menu[open] { z-index: 40; }  /* above the next rows' menu buttons */
 .cp-menu summary { list-style: none; }
 .cp-menu summary::-webkit-details-marker { display: none; }
-.cp-more { min-width: 44px; min-height: 44px; padding: 0 10px; }
-.cp-menu-body { position: absolute; top: 48px; right: 0; z-index: 30; display: grid; gap: 6px; min-width: 180px; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 28px -10px rgba(28, 27, 26, .35); }
+.cp-more { min-width: 44px; min-height: 44px; padding: 0 10px; border-color: transparent; background: transparent; }
+.cp-more .pi { width: 20px; height: 20px; }
+.cp-menu[open] .cp-more, .cp-more:hover { background: var(--hover); border-color: var(--line); }
+.cp-menu-body { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; display: grid; gap: 4px; min-width: 190px; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 28px -10px rgba(28, 27, 26, .35); }
 .cp-menu-body form { margin: 0; }
-.cp-menu-body .btn { width: 100%; min-height: 44px; justify-content: flex-start; }
+.cp-menu-body .btn { width: 100%; min-height: 44px; justify-content: flex-start; gap: 10px; padding: 0 12px; border-color: transparent; border-radius: 10px; box-shadow: none; }
+.cp-menu-body .btn:hover { background: var(--hover); }
+.cp-menu-body .btn .pi { width: 17px; height: 17px; flex: none; }
 .cp-danger { color: var(--danger); }
+/* the last rows open their menu upwards (the bottom bar on phones, the pager under the table) */
+.cp-row:nth-last-child(-n+2):not(:nth-child(-n+3)) .cp-menu-body { top: auto; bottom: calc(100% + 4px); }
+@media (min-width: 768px) {
+  /* the menu opens over the rows below: the table must not clip it, so its corners are rounded per part */
+  .s-table.cp-table, .s-table.cp-table > .s-rows { overflow: visible; }
+  .s-table.cp-table .s-thead { padding-left: 14px; padding-right: 14px; border-radius: 14px 14px 0 0; }
+  .cp-table .cp-row:last-child { border-radius: 0 0 14px 14px; }
+  /* tablets and the 1024 px screen beside the sidebar: icon | coupon | discount, valid under it | uses | given | status */
+  .s-table.cp-table .s-thead, .s-table.cp-table .cp-link { grid-template-columns: 40px minmax(0, 1.3fr) minmax(0, 1.1fr) 92px 96px 104px; column-gap: 12px; }
+  .s-table.cp-table.has-menu .s-thead, .s-table.cp-table.has-menu .cp-link { grid-template-columns: 40px minmax(0, 1.3fr) minmax(0, 1.1fr) 92px 96px 104px 36px; }
+  .s-table.cp-table .cp-link { grid-template-areas: "ico main kind uses given state" "ico main dates uses given state"; row-gap: 2px; padding: 10px 14px; min-height: 64px; }
+  .s-table.cp-table.has-menu .cp-link { grid-template-areas: "ico main kind uses given state ." "ico main dates uses given state ."; }
+  .cp-th-valid { display: none; }
+  .cp-th-state, .cp-state { padding-left: 10px; }
+  .cp-ico { grid-row: 1 / span 2; align-self: center; }
+  .cp-state { align-self: center; justify-self: start; }
+  .cp-kind { align-self: end; }
+  .cp-cells { display: contents; }
+  .cp-cell { align-items: stretch; }
+  .cp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cp-dates { grid-area: dates; align-self: start; color: var(--muted); font-size: 12.5px; }
+  .cp-dates .cp-v { font-weight: 400; }
+  .cp-uses { grid-area: uses; }
+  .cp-given { grid-area: given; }
+  .cp-uses, .cp-given { align-self: center; }
+  .cp-menu { top: 50%; right: 8px; transform: translateY(-50%); }
+}
+@media (min-width: 1280px) {
+  /* wide screens: Valid gets its own column */
+  .s-table.cp-table .s-thead, .s-table.cp-table .cp-link { grid-template-columns: 40px minmax(0, 1.2fr) minmax(0, .9fr) minmax(0, 1.5fr) 96px 96px 104px; }
+  .s-table.cp-table.has-menu .s-thead, .s-table.cp-table.has-menu .cp-link { grid-template-columns: 40px minmax(0, 1.2fr) minmax(0, .9fr) minmax(0, 1.5fr) 96px 96px 104px 36px; }
+  .s-table.cp-table .cp-link { grid-template-rows: auto; grid-template-areas: "ico main kind dates uses given state"; }
+  .s-table.cp-table.has-menu .cp-link { grid-template-areas: "ico main kind dates uses given state ."; }
+  .cp-ico { grid-row: auto; }
+  .cp-th-valid { display: block; }
+  .cp-kind, .cp-dates { align-self: center; }
+  .cp-dates { color: inherit; font-size: 13px; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .cp-more { min-width: 36px; min-height: 36px; padding: 0 8px; }
+  .cp-menu-body .btn { min-height: 36px; }
+  .cp-ico { width: 36px; height: 36px; border-radius: 10px; }
+  .cp-ico .pi { width: 18px; height: 18px; }
+  .s-table.cp-table .s-thead, .s-table.cp-table .cp-link { column-gap: 12px; }
+}
+html[data-theme=dark] .cp-row { --tone: #8fd6ad; --tone-bg: #213d2e; }
+html[data-theme=dark] .cp-row.is-scheduled { --tone: #9cc5f5; --tone-bg: #24364d; }
+html[data-theme=dark] .cp-row.is-paused { --tone: #e6b35c; --tone-bg: #48391a; }
+html[data-theme=dark] .cp-row.is-expired { --tone: #bcc2cc; --tone-bg: #3a3d42; }
+html[data-theme=dark] .cp-row.is-used_up { --tone: #b9acff; --tone-bg: #35304f; }
+html[data-theme=dark] .cp-stats .s-stat.is-active { --tone: #8fd6ad; --tone-bg: #213d2e; --tone-soft: #2b332d; }
+html[data-theme=dark] .cp-stats .s-stat.is-scheduled { --tone: #9cc5f5; --tone-bg: #24364d; --tone-soft: #2b3038; }
+html[data-theme=dark] .cp-stats .s-stat.is-paused { --tone: #e6b35c; --tone-bg: #48391a; --tone-soft: #36302a; }
+html[data-theme=dark] .cp-stats .s-stat.is-expired { --tone: #bcc2cc; --tone-bg: #3a3d42; --tone-soft: #31302e; }
+html[data-theme=dark] .cp-stats .s-stat.is-used_up { --tone: #b9acff; --tone-bg: #35304f; --tone-soft: #312e38; }
+html[data-theme=dark] .cp-tag { background: #1c3d3e; color: #7fd6d9; }
+html[data-theme=dark] .cp-menu-body { box-shadow: 0 12px 28px -10px rgba(0, 0, 0, .6); }
 
 /* detail */
 .cp-dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 16px; margin: 0; }
@@ -93,11 +191,6 @@ html.js .cp-search-btn { display: none; }
 .cp-counter .btn { min-height: 48px; }
 
 @media (min-width: 768px) {
-  .cp-search { grid-template-columns: minmax(0, 1fr) auto; }
-  .cp-rows { gap: 8px; }
-  .cp-link { grid-template-columns: minmax(0, 1.2fr) 96px minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1.4fr) 110px 140px; grid-template-areas: "code state name kind dates uses given"; gap: 12px; padding: 10px 66px 10px 14px; min-height: 64px; }
-  .cp-state { justify-self: start; }
-  .cp-code { display: grid; gap: 4px; justify-items: start; }
   .cp-dl { grid-template-columns: 220px minmax(0, 1fr); }
   .cp-dl dt { margin-top: 0; }
 }

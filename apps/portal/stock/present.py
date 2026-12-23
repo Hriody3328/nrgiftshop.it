@@ -9,6 +9,7 @@ from django.utils.translation import get_language, gettext
 from apps.accounts.models import Role, User
 from apps.catalogue.models import ProductImage
 from apps.stock.errors import PermissionDeniedError, StockError, ValidationFailed
+from apps.stock.selectors.purchases import HistoryRefs
 
 from . import texts
 
@@ -49,6 +50,15 @@ def dress(row: dict[str, Any]) -> dict[str, Any]:
     out["label"] = label_of(row)
     out["thumb_url"] = thumb_url(row.get("thumb"))
     return out
+
+
+def history_names(refs: HistoryRefs) -> texts.HistoryNames:
+    """Names a history shows: "Rosa · Red / M" and the SKU per variant, supplier names, lines."""
+    variants: dict[int, tuple[str, str]] = {}
+    for variant_id, row in refs.variants.items():
+        name, label = _pick(row.get("name_it"), row.get("name_en")), label_of(row)
+        variants[variant_id] = (f"{name} · {label}" if label else name, str(row.get("sku") or ""))
+    return texts.HistoryNames(suppliers=refs.suppliers, lines=refs.lines, variants=variants)
 
 
 def status_for(exc: StockError) -> int:

@@ -146,6 +146,67 @@ def test_new_form_preselects_the_last_supplier_and_the_param(
     assert re.search(rf'<option value="{other.pk}" selected>', html)
 
 
+# ---- the supplier dropdown: the chosen supplier on the page, the rest from the server (20 a page)
+
+
+OPTIONS = "/portal/purchases/suppliers/"
+
+
+def test_the_form_draws_only_the_chosen_supplier(owner, owner_client, supplier, variant, receive):
+    Supplier.objects.create(name="Altro Srl", created_by=owner)
+    receive(owner, (variant, 1, "1.00"), supplier_id=supplier.pk)
+    html = owner_client.get(NEW).content.decode()
+    assert re.search(rf'<option value="{supplier.pk}" selected>Fiorita Srl</option>', html)
+    assert "Altro Srl" not in html and f'data-combo-src="{OPTIONS}"' in html
+    assert "data-combo-keep" not in html  # a new purchase offers active suppliers only
+
+
+@pytest.mark.parametrize("who", ["owner_client", "staff_client"])
+def test_supplier_options_come_20_a_page_by_name(request, who, owner):
+    client = request.getfixturevalue(who)
+    for n in range(45, 0, -1):
+        Supplier.objects.create(name=f"Fornitore {n:02d}", created_by=owner)
+    Supplier.objects.create(name="Fornitore spento", active=False, created_by=owner)
+    response = client.get(OPTIONS)
+    assert response.status_code == 200 and "no-store" in response["Cache-Control"]
+    data = response.json()
+    assert (data["page"], data["pages"], data["per_page"], data["total"]) == (1, 3, 20, 45)
+    assert [r["name"] for r in data["results"]] == [f"Fornitore {n:02d}" for n in range(1, 21)]
+    assert all(set(r) == {"id", "name"} for r in data["results"])  # names only, no money (D3)
+    third = client.get(OPTIONS, {"page": "3"}).json()
+    assert [r["name"] for r in third["results"]] == [f"Fornitore {n}" for n in range(41, 46)]
+    assert client.get(OPTIONS, {"page": "x"}).json()["page"] == 1
+    past = client.get(OPTIONS, {"page": "9"}).json()
+    assert past["results"] == [] and past["total"] == 45
+    found = client.get(OPTIONS, {"q": "  fornitore   1"}).json()
+    assert [r["name"] for r in found["results"]] == [f"Fornitore {n}" for n in range(10, 20)]
+    assert client.get(OPTIONS, {"q": "spento"}).json()["total"] == 0  # inactive: not offered
+
+
+def test_supplier_options_keep_an_edits_inactive_supplier(
+    owner, owner_client, staff_client, supplier, variant, receive
+):
+    purchase = receive(owner, (variant, 1, "1.00"), supplier_id=supplier.pk)
+    supplier.active = False
+    supplier.save()
+    unused = Supplier.objects.create(name="Mai usato", active=False, created_by=owner)
+    for client in (owner_client, staff_client):
+        assert client.get(OPTIONS).json()["total"] == 0
+        kept = client.get(OPTIONS, {"keep": str(supplier.pk)}).json()
+        assert [r["id"] for r in kept["results"]] == [supplier.pk]
+        assert client.get(OPTIONS, {"keep": str(unused.pk)}).json()["total"] == 0  # no purchase
+    html = owner_client.get(edit(purchase)).content.decode()
+    assert re.search(rf'<option value="{supplier.pk}" selected>Fiorita Srl</option>', html)
+    assert f'data-combo-keep="{supplier.pk}"' in html
+
+
+def test_supplier_options_need_a_portal_login(client, customer_client, staff_client):
+    response = client.get(OPTIONS)
+    assert response.status_code == 302 and "/accounts/login/" in response["Location"]
+    assert customer_client.get(OPTIONS).status_code == 403
+    assert staff_client.post(OPTIONS).status_code == 405
+
+
 def test_new_form_chip_follows_the_setting(owner_client, shop_settings):
     shop_settings.purchase_rates_include_vat = False
     shop_settings.save()
@@ -778,6 +839,88 @@ def test_edit_date_change_and_future_date(owner, owner_client, variant, receive)
     assert response.status_code == 422
 
 
+def history_text(html: str) -> list[str]:
+    """The History box: one plain-text string per change row (tags dropped, spaces folded)."""
+    box = html[
+        html.index('class="p-histlist"') : html.index("</details>", html.index("p-histlist"))
+    ]
+    rows = re.findall(r'<li class="s-hc is-[a-z]+">(.*?)</li>', box, re.S)
+    return [" ".join(re.sub(r"<[^>]+>", " ", row).split()) for row in rows]
+
+
+def test_history_says_what_changed_old_to_new(
+    owner, owner_client, variant, variant2, make_product, supplier, receive
+):
+    """Owner 2026-12-23: the history names each change, old -> new; unchanged fields stay out."""
+    third = make_product("Girasole").variants.get()
+    p = receive(owner, (variant, 3, "5.00"), (variant2, 2, "1.50"), invoice_ref="A-1", note="n1")
+    rose, tulip = line_rows(p)
+    new_day = timezone.localdate() - timedelta(days=2)
+    rows = [
+        (rose[0], variant, 7, "6.50", False),  # qty 3 -> 7, rate 5.00 -> 6.50
+        (tulip[0], variant2, 2, "1.50", True),  # removed
+        ("", third.pk, 4, "2.00", False),  # added
+    ]
+    data = edit_post(
+        owner_client,
+        p,
+        rows,
+        supplier=str(supplier.pk),
+        date=new_day.isoformat(),
+        invoice_ref="A-2",
+    )
+    assert owner_client.post(edit(p), data).status_code == 302
+    items = history_text(owner_client.get(detail(p)).content.decode())
+    assert items[-1] == "Created with 2 lines", items  # newest first: the creation is last
+    changes = items[:-1]
+    assert "Supplier No supplier → to Fiorita Srl" in changes, changes
+    day = new_day.strftime("%d/%m/%Y")
+    assert f"Date {timezone.localdate():%d/%m/%Y} → to {day}" in changes, changes
+    assert "Invoice no. changed" in changes, changes
+    rose_sku, tulip_sku, third_sku = variant.sku, variant2.sku, third.sku
+    assert f"Rosa {rose_sku} Qty 3 → to 7 Rate €5.00 → to €6.50" in changes, changes
+    assert f"Removed Tulipano {tulip_sku} 2 pcs at €1.50" in changes, changes
+    assert f"Added Girasole {third_sku} 4 pcs at €2.00" in changes, changes
+    assert len(changes) == 6, changes  # the note did not change: not listed
+    # free text stays out of the log (plan-004 S7): the page shows only that it changed
+    assert "A-1" not in str(ActivityLog.objects.get(action="stock.purchase_updated").data)
+
+
+def test_history_of_a_rate_only_edit_lists_only_the_rate(owner, owner_client, variant, receive):
+    p = receive(owner, (variant, 3, "5.00"))
+    (line_id, v, *_rest) = line_rows(p)[0]
+    owner_client.post(edit(p), edit_post(owner_client, p, [(line_id, v, 3, "5.25", False)]))
+    items = history_text(owner_client.get(detail(p)).content.decode())
+    assert items == [f"Rosa {variant.sku} Rate €5.00 → to €5.25", "Created with 1 line"], items
+
+
+@pytest.mark.usefixtures("strict_templates")
+def test_history_renders_old_rows_and_unknown_ids(owner, owner_client, variant, receive):
+    """Rows written before this change (field names only) and ids that no longer resolve still
+    read; nothing is left unresolved in the template."""
+    p = receive(owner, (variant, 3, "5.00"))
+    ActivityLog.objects.create(
+        actor=owner,
+        action="stock.purchase_updated",
+        object_type="stock.purchase",
+        object_id=str(p.pk),
+        data={
+            "changes": {"supplier_id": [999999, None], "bill_total": [None, "12.00"]},
+            "text_fields": ["note"],
+            "lines": {"added": [], "removed": [888888], "changed": {"777777": {"qty": [1, 2]}}},
+            "credit": {"trimmed": "1.00", "converted": "2.50"},
+        },
+    )
+    html = owner_client.get(detail(p)).content.decode()
+    assert "INVALID" not in html
+    items = history_text(html)
+    assert "Supplier Supplier #999999 → to No supplier" in items, items
+    assert "Bill total not set → to €12.00" in items, items
+    assert "Note changed" in items, items
+    assert "Removed A product" in items and "A product Qty 1 → to 2" in items, items
+    assert "€3.50 paid above the new total moved to supplier credit" in items, items
+
+
 # ---- void ---------------------------------------------------------------------------------------
 
 
@@ -960,7 +1103,10 @@ def test_voided_purchase_page_shows_only_the_lines_the_void_took_out(
     owner_client.post(void(p), {"loaded_at": stamp, "reason": "Wrong entry"})
     html = owner_client.get(detail(p)).content.decode()
     assert "2 lines · 3 pcs" in html and "€5.00" in html and "€55.00" not in html
-    assert third.sku not in html
+    lines_part, history_part = html.split('class="p-section s-card s-hist"')
+    assert third.sku not in lines_part
+    # the owner's history still names the line removed by the edit
+    assert f"Removed Giglio {third.sku} 5 pcs at €10.00" in history_text(history_part)
     row = owner_client.get(LIST).content.decode()
     assert "€5.00" in row and "€55.00" not in row
 

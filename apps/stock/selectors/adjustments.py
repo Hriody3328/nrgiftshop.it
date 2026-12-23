@@ -23,7 +23,7 @@ _ADJUSTMENT = Q(kind__in=[MovementKind.ADJUST_IN, MovementKind.ADJUST_OUT]) | Q(
 
 def adjustment_list() -> Rows:
     """OWNER ONLY. One dict per adjustment (movements grouped by batch), newest first: variant,
-    kind, reason, note, who, signed `qty` and `last_at`."""
+    kind, reason, note, who, signed `qty`, `last_at` and the variant's stock now (`on_hand_now`)."""
     return (
         StockMovement.objects.filter(_ADJUSTMENT)
         .order_by()
@@ -33,6 +33,7 @@ def adjustment_list() -> Rows:
             "reason",
             "note",
             "variant_id",
+            on_hand_now=Coalesce(F("variant__stock__on_hand"), 0),
             sku=F("variant__sku"),
             name_it=F("variant__product__name_it"),
             name_en=F("variant__product__name_en"),

@@ -1,12 +1,15 @@
 {% load i18n %}{% comment %}
-The supplier combo of the purchase form (replaced as a whole by the quick-add reply). Context: `suppliers`
-(id, name), `supplier_id`, optional `form` (field errors), `oob` (the quick-add reply also refreshes the sheet).
+The supplier dropdown of the purchase form (replaced as a whole by the quick-add reply). The select holds only
+"No supplier" and the chosen supplier: static/portal/combo.js makes it a searchable dropdown that loads the
+suppliers from purchase_supplier_options, 20 at a time (`data-combo-src`; `data-combo-keep` keeps an edit's
+inactive supplier in the list). Context: `supplier` ({id, name} or None), `supplier_keep`, optional `form`
+(field errors), `oob` (the quick-add reply also refreshes the sheet).
 {% endcomment %}<div class="fld s-supplier" id="supplier-field">
   <label for="supplier-select">{% translate "Supplier" %}</label>
   <div class="s-supplier-row">
-    <select id="supplier-select" name="supplier" aria-label="{% translate 'Supplier' %}">
+    <select id="supplier-select" name="supplier" aria-label="{% translate 'Supplier' %}" data-combo data-combo-src="{% url 'portal:purchase_supplier_options' %}"{% if supplier_keep %} data-combo-keep="{{ supplier_keep }}"{% endif %}>
       <option value="">{% translate "No supplier" %}</option>
-      {% for s in suppliers %}<option value="{{ s.id }}"{% if supplier_id == s.id %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+      {% if supplier %}<option value="{{ supplier.id }}" selected>{{ supplier.name }}</option>{% endif %}
     </select>
     <button type="button" class="btn btn-line s-newsup" data-quick-open aria-haspopup="dialog" aria-controls="supplier-quick" aria-label="{% translate 'New supplier' %}" title="{% translate 'New supplier' %}">{% include "portal/partials/icon.html" with name="plus" %}</button>
   </div>

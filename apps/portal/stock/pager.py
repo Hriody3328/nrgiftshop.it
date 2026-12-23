@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlencode
 
-from django.core.paginator import Page, Paginator
+from django.core.paginator import EmptyPage, Page, PageNotAnInteger, Paginator
 
 from apps.accounts.models import User
 from apps.portal import services as portal_services
@@ -52,6 +52,27 @@ def paginate(user: User, qs: Any, key: str, page_param: str | None) -> tuple[Pag
     A junk or too-large page number gives a valid page."""
     per_page = int(portal_services.get_preference(user, f"{key}.per_page"))
     return Paginator(qs, per_page).get_page(page_param), per_page
+
+
+# a searchable dropdown that loads its options from the server (combo.js, `data-combo-src`) asks for
+# this many at a time
+OPTIONS_PER_PAGE = 20
+
+
+def option_page(rows: Any, page_param: str | None) -> dict[str, Any]:
+    """One page of a server-loaded dropdown (rows of {id, name}, ordered) as JSON data:
+    {results: [{id, name}], page, pages, per_page, total}. A junk page number is page 1; one past
+    the end (the list shrank since the last page) has no results. Two queries (count + page)."""
+    paginator = Paginator(rows, OPTIONS_PER_PAGE)
+    meta = {"pages": paginator.num_pages, "per_page": OPTIONS_PER_PAGE, "total": paginator.count}
+    try:
+        page = paginator.page(page_param or 1)
+    except PageNotAnInteger:
+        page = paginator.page(1)
+    except EmptyPage:
+        return {"results": [], "page": 0, **meta}
+    rows_ = [{"id": r["id"], "name": r["name"]} for r in page.object_list]
+    return {"results": rows_, "page": page.number, **meta}
 
 
 def query_string(params: dict[str, Any], **extra: Any) -> str:

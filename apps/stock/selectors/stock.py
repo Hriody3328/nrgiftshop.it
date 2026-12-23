@@ -55,6 +55,23 @@ def available_for(variant_ids: Iterable[int]) -> dict[int, int]:
     return {int(pk): int(avail) for pk, avail in rows}
 
 
+def stock_counts(variant_ids: Iterable[int]) -> dict[int, dict[str, int]]:
+    """{variant_id: {on_hand, reserved, available}} in one query (all 0 without a counter row).
+    Quantities only, no cost: the product picker of the owner screens shows them per variant."""
+    rows = (
+        Variant.objects.filter(pk__in=list(variant_ids))
+        .annotate(
+            on_hand_n=Coalesce(F("stock__on_hand"), 0),
+            reserved_n=Coalesce(F("stock__reserved"), 0),
+        )
+        .values_list("pk", "on_hand_n", "reserved_n")
+    )
+    return {
+        int(pk): {"on_hand": int(on), "reserved": int(res), "available": int(on) - int(res)}
+        for pk, on, res in rows
+    }
+
+
 def _ever_stocked(ref: str = "pk") -> Exists:
     return Exists(StockLot.objects.filter(variant_id=OuterRef(ref), voided_at__isnull=True))
 

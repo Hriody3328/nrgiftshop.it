@@ -333,7 +333,7 @@ def test_boosted_form_posts_once_and_lands_on_the_list(make_page, e2e_base_url) 
     )
     page.fill("#supplier-form input[name='name']", f"SPA e2e {int(time.time() * 1000)}")
     posts = watch_posts(page)
-    page.locator("button[form='supplier-form']").dblclick()  # a double tap sends one POST
+    page.locator("#supplier-form button.s-supnew-save").dblclick()  # a double tap sends one POST
     page.wait_for_url("**/portal/suppliers/")
     settled(page)
     assert same_document(page)
@@ -362,14 +362,14 @@ def test_a_post_with_an_unknown_outcome_is_never_sent_again(make_page, e2e_base_
     page.fill("#supplier-form input[name='name']", "never saved")
     requests: list[str] = []
     page.on("request", lambda r: requests.append(f"{r.method} {r.url}") if r.url == url else None)
-    page.locator("button[form='supplier-form']").click()
+    page.locator("#supplier-form button.s-supnew-save").click()
     alert = page.locator(".nav-alert")
     alert.wait_for()
     assert "502" in alert.text_content()
     page.wait_for_timeout(500)
     assert requests == [f"POST {url}"], requests  # no silent GET, no second POST
     assert same_document(page) and page.url == url
-    assert page.locator("button[form='supplier-form']").is_disabled()
+    assert page.locator("#supplier-form button.s-supnew-save").is_disabled()
     box = alert.bounding_box()
     assert box and box["width"] <= 390 and alert.locator("button").bounding_box()["height"] >= 44
 
@@ -384,7 +384,7 @@ def test_a_post_with_an_unknown_outcome_is_never_sent_again(make_page, e2e_base_
     )
     mark(page)
     page.fill("#supplier-form input[name='name']", "never saved either")
-    page.locator("button[form='supplier-form']").click()
+    page.locator("#supplier-form button.s-supnew-save").click()
     page.locator(".nav-alert").wait_for()
     assert same_document(page)
-    assert page.locator("button[form='supplier-form']").is_disabled()
+    assert page.locator("#supplier-form button.s-supnew-save").is_disabled()

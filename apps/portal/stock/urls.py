@@ -29,6 +29,11 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("purchases/find/", views_purchases.purchase_find, name="purchase_find"),
     path("purchases/line/", views_purchases.purchase_line, name="purchase_line"),
     path(
+        "purchases/suppliers/",
+        views_purchases.purchase_supplier_options,
+        name="purchase_supplier_options",
+    ),
+    path(
         "purchases/credit-hint/",
         views_purchases.purchase_credit_hint,
         name="purchase_credit_hint",
@@ -95,6 +100,11 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("purchase-returns/new/", views_returns.purchase_return_new, name="purchase_return_new"),
     path("purchase-returns/lots/", views_returns.purchase_return_lots, name="purchase_return_lots"),
     path("purchase-returns/line/", views_returns.purchase_return_line, name="purchase_return_line"),
+    path(
+        "purchase-returns/suppliers/",
+        views_returns.purchase_return_supplier_options,
+        name="purchase_return_supplier_options",
+    ),
     path(
         "purchase-returns/<int:return_id>/",
         views_returns.purchase_return_detail,

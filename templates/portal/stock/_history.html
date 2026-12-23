@@ -1,0 +1,19 @@
+{% load i18n %}{% comment %}
+The History of a purchase or a purchase return (owner only): one entry per log row, newest first, each
+listing what changed. Context: `history` = [{at, who, items}], an item = {kind, what, sub, parts, text}
+(apps/portal/stock/texts.py `history_items`): a header field or a line with its old -> new values, a line
+added / removed / returned with its pcs and rate, or a sentence. Unchanged fields are not listed.
+{% endcomment %}<ul class="p-histlist">
+{% for h in history %}<li class="p-histitem">
+  <p class="p-histmeta">{{ h.at|date:"d/m/Y H:i" }} · {{ h.who|default:_("System") }}</p>
+  <ul class="s-hc-list">
+  {% for c in h.items %}<li class="s-hc is-{{ c.kind }}">
+    {% if c.kind == "add" %}<span class="s-hc-tag">{% translate "Added" %}</span>{% elif c.kind == "remove" %}<span class="s-hc-tag">{% translate "Removed" %}</span>{% elif c.kind == "return" %}<span class="s-hc-tag">{% translate "Returned" %}</span>{% endif %}
+    {% if c.what %}<span class="s-hc-what">{{ c.what }}{% if c.sub %} <small>{{ c.sub }}</small>{% endif %}</span>{% endif %}
+    {% for p in c.parts %}<span class="s-hc-part">{% if p.label %}<span class="s-hc-label">{{ p.label }}</span> {% endif %}<del>{{ p.old }}</del><span class="s-hc-arrow" aria-hidden="true">→</span><span class="sr-only"> {% translate "to" %} </span><ins>{{ p.new }}</ins></span>{% endfor %}
+    {% if c.text %}<span class="s-hc-text">{{ c.text }}</span>{% endif %}
+  </li>{% endfor %}
+  </ul>
+</li>
+{% empty %}<li>{% translate "No history yet." %}</li>{% endfor %}
+</ul>

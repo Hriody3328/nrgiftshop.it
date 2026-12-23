@@ -1,6 +1,7 @@
 {% extends "portal/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% translate "Products" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% endblock %}
 {% block content %}
 <div data-select-root class="p-products">
   <div class="p-head">

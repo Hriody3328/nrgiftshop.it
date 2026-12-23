@@ -111,6 +111,24 @@ def test_picker_finds_variants_as_links(owner_client, variant, multi_variants):
     assert owner_client.get(PICK, {"to": "nope", "q": "ro"}).status_code == 404
 
 
+def test_picker_shows_each_variants_stock(owner_client, owner, variant, multi_variants, receive):
+    """Owner 2026-12-23: the item-wise stock shows in the picker, before a product is chosen."""
+    receive(owner, (variant, 7, COST))
+    hold_stock(variant, 2)
+    small, medium = multi_variants
+    receive(owner, (small, 4, COST))
+    html = owner_client.get(PICK, {"to": "adjust", "q": "ros"}).content.decode()
+    stock = re.search(r'<span class="s-pick-stock">(.*?)</span></a>', html, re.S)
+    assert stock, html
+    assert "<b>7</b>" in stock.group(1) and "on hand" in stock.group(1)
+    assert "2 reserved" in stock.group(1)
+    html = owner_client.get(PICK, {"to": "damaged", "q": "scat"}).content.decode()
+    chip = re.compile(r'\?variant=(\d+)">[^<]*<span class="s-vchip-n([^"]*)">(\d+)')
+    chips = {int(v): (cls, int(n)) for v, cls, n in chip.findall(html)}
+    assert chips[small.pk] == ("", 4), chips
+    assert chips[medium.pk] == (" is-out", 0), chips  # never stocked: 0, marked as out
+
+
 def test_new_without_variant_offers_the_picker(owner_client):
     html = owner_client.get(NEW).content.decode()
     assert "Choose a product" in html
@@ -305,6 +323,7 @@ def test_list_shows_adjustments_grouped_by_batch(owner_client, owner, variant, r
     assert html.count("Gift for the florist") == 1
     assert "-4" in html and "Adjustment (out)" in html and "Gift" in html
     assert "Olga Owner" in html
+    assert '<small class="s-now">Stock now 2</small>' in html  # 6 received, 4 given away
 
 
 def test_empty_list(owner_client):

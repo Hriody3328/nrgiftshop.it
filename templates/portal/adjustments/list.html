@@ -18,7 +18,7 @@
   {% else %}
     <div class="p-empty">
       <h2 class="p-h2">{% translate "No adjustments yet" %}</h2>
-      <p class="p-text">{% translate "Count your stock, add units, remove units or return them to a supplier." %}</p>
+      <p class="p-text">{% translate "Count your stock, add units or remove units. Returns to a supplier are on the Purchase returns page." %}</p>
       <a class="btn btn-primary" href="{% url 'portal:adjustment_new' %}">+ {% translate "New adjustment" %}</a>
     </div>
   {% endif %}

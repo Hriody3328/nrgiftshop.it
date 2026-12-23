@@ -450,12 +450,86 @@ def purchase_returns_with_cost(purchase_id: int) -> list[dict[str, Any]]:
 
 
 def history(purchase_id: int) -> Rows:
-    """Owner only: the log rows of this purchase, oldest first."""
+    """Owner only: the log rows of this purchase, newest first (owner 2026-12-23)."""
     return (
         ActivityLog.objects.filter(object_type="stock.purchase", object_id=str(purchase_id))
-        .order_by("at", "id")
+        .order_by("-at", "-id")
         .values("id", "action", "at", "data", actor_name=person_name("actor"))
     )
+
+
+@dataclass(frozen=True)
+class HistoryRefs:
+    """Owner only. What a purchase or purchase-return history needs to name the things its log
+    rows hold by id: supplier names, purchase lines (variant, qty, rate) and variant rows (names,
+    option columns, SKU). At most three queries, none when the rows name nothing."""
+
+    suppliers: dict[int, str]
+    lines: dict[int, dict[str, Any]]
+    variants: dict[int, dict[str, Any]]
+
+
+def _ids(values: Iterable[Any]) -> set[int]:
+    out: set[int] = set()
+    for value in values:
+        if isinstance(value, bool):
+            continue
+        try:
+            out.add(int(value))
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def _named_in(data: Any) -> tuple[set[int], set[int], set[int]]:
+    """(supplier ids, purchase line ids, variant ids) one log row's data names."""
+    if not isinstance(data, dict):
+        return set(), set(), set()
+    changes = data.get("changes")
+    pair = changes.get("supplier_id") if isinstance(changes, dict) else None
+    suppliers = _ids(pair if isinstance(pair, list) else [])
+    lines, variants = set(), set()
+    detail = data.get("lines")
+    if isinstance(detail, dict):  # a purchase edit: changed / removed line ids, added lines
+        changed = detail.get("changed")
+        lines |= _ids(changed.keys() if isinstance(changed, dict) else [])
+        removed = detail.get("removed")
+        lines |= _ids(removed if isinstance(removed, list) else [])
+        detail = detail.get("added")
+    if isinstance(detail, list):  # added lines, or the lines of a new purchase / return
+        variants |= _ids(row.get("variant_id") for row in detail if isinstance(row, dict))
+    return suppliers, lines, variants
+
+
+def history_refs(rows: Iterable[dict[str, Any]]) -> HistoryRefs:
+    """Owner only: the names behind the ids of these log rows (see HistoryRefs)."""
+    supplier_ids: set[int] = set()
+    line_ids: set[int] = set()
+    variant_ids: set[int] = set()
+    for row in rows:
+        s, ln, v = _named_in(row.get("data"))
+        supplier_ids |= s
+        line_ids |= ln
+        variant_ids |= v
+    lines: dict[int, dict[str, Any]] = {
+        r["id"]: dict(r)
+        for r in PurchaseLine.objects.filter(pk__in=line_ids).values(
+            "id", "variant_id", "qty", "unit_cost"
+        )
+    }
+    variant_ids |= {r["variant_id"] for r in lines.values()}
+    variants: dict[int, dict[str, Any]] = {
+        r["variant_id"]: dict(r)
+        for r in Variant.objects.filter(pk__in=variant_ids).values(
+            "sku",
+            variant_id=F("pk"),
+            name_it=F("product__name_it"),
+            name_en=F("product__name_en"),
+            **LABEL_COLUMNS,
+        )
+    }
+    suppliers = dict(Supplier.objects.filter(pk__in=supplier_ids).values_list("pk", "name"))
+    return HistoryRefs(suppliers=suppliers, lines=lines, variants=variants)
 
 
 # ---- the product finder -------------------------------------------------------------------------
@@ -558,12 +632,24 @@ def supplier_choices() -> Rows:
     return Supplier.objects.filter(active=True).order_by("name", "id").values("id", "name")
 
 
-def supplier_choices_keeping(keep: int | None) -> list[dict[str, Any]]:
-    """Active suppliers, plus `keep` when it is an inactive supplier that has purchases (an edit
-    page keeps the purchase's own supplier selectable; an unrelated id adds nothing)."""
-    choices = list(supplier_choices())
-    if keep and all(c["id"] != keep for c in choices):
-        row = Supplier.objects.filter(pk=keep, purchases__isnull=False).values("id", "name").first()
-        if row:
-            choices.append(row)
-    return choices
+def supplier_options(q: str = "", keep: int | None = None) -> Rows:
+    """The purchase form's supplier combo, by name: {id, name}. Active suppliers whose name holds
+    `q`, plus `keep` when it is an inactive supplier that has purchases (an edit page keeps the
+    purchase's own supplier selectable; an unrelated id adds nothing). One query; the view pages
+    it."""
+    cond = Q(active=True)
+    if keep:
+        cond |= Q(pk=keep) & Q(Exists(Purchase.objects.filter(supplier_id=OuterRef("pk"))))
+    rows = Supplier.objects.filter(cond)
+    term = q.strip()
+    if term:
+        rows = rows.filter(name__icontains=term)
+    return rows.order_by("name", "id").values("id", "name")
+
+
+def supplier_option(supplier_id: int | None, keep: int | None = None) -> dict[str, Any] | None:
+    """The chosen supplier for the combo's one server-drawn option, by the same rule as
+    `supplier_options` (None when it may not be chosen). One query, none without an id."""
+    if not supplier_id:
+        return None
+    return supplier_options(keep=keep).filter(pk=supplier_id).first()

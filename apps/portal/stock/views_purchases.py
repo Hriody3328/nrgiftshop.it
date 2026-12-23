@@ -11,7 +11,7 @@ from uuid import uuid4
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -58,8 +58,8 @@ from .forms import (
     read_lines,
     today,
 )
-from .pager import numbered_pager, paginate, query_string
-from .present import current_user, dress, is_owner
+from .pager import numbered_pager, option_page, paginate, query_string
+from .present import current_user, dress, history_names, is_owner
 
 PORTAL_ROLES = (Role.OWNER, Role.STAFF)
 # The filter cards above the list: (show value, label, icon). Each card carries its row count.
@@ -135,11 +135,15 @@ def _detail_url(purchase_id: int) -> str:
     return reverse("portal:purchase_detail", kwargs={"purchase_id": purchase_id})
 
 
-def _supplier_choices(keep: int | None = None, keep_name: str = "") -> list[dict[str, Any]]:
-    choices = list(selectors.supplier_choices())
-    if keep and all(c["id"] != keep for c in choices):
-        choices.append({"id": keep, "name": keep_name})  # an inactive supplier stays selectable
-    return choices
+def _chosen_supplier(
+    supplier_id: int | None, keep: int | None = None, keep_name: str = ""
+) -> dict[str, Any] | None:
+    """The supplier combo's one server-drawn option (the rest load from purchase_supplier_options):
+    the chosen supplier when it may be chosen. An edit's own supplier (`keep`) stays, even when it
+    is inactive now."""
+    if supplier_id and supplier_id == keep:
+        return {"id": keep, "name": keep_name}
+    return selectors.supplier_option(supplier_id)
 
 
 def _credit_for(supplier_id: int | None) -> Any:
@@ -396,15 +400,15 @@ def _form_context(
     edit = bool(extra.get("edit"))
     chosen = form["supplier"].value()
     supplier_id = int_or_none(str(chosen)) if chosen not in (None, "") else None
+    keep = extra.pop("keep_supplier", None)
     owner = is_owner(request)
     return {
         "form": form,
         "lines": lines,
         "credit": _credit_for(supplier_id) if owner and not edit else None,
-        "suppliers": _supplier_choices(
-            extra.pop("keep_supplier", None), extra.pop("keep_name", "")
-        ),
+        "supplier": _chosen_supplier(supplier_id, keep, extra.pop("keep_name", "")),
         "supplier_id": supplier_id,
+        "supplier_keep": keep,
         "include_vat": get_settings().purchase_rates_include_vat,
         "is_owner": owner,
         "recent_groups": _find_groups(selectors.recent_variants(user, 8)),
@@ -431,10 +435,9 @@ def purchase_new(request: HttpRequest) -> HttpResponse:
         "edit": False,
     }
     if request.method != "POST":
-        wanted = int_or_none(request.GET.get("supplier"))
-        choices = {c["id"] for c in selectors.supplier_choices()}
+        wanted = selectors.supplier_option(int_or_none(request.GET.get("supplier")))
         last = selectors.last_supplier_for(user)
-        supplier = wanted if wanted in choices else (last["id"] if last else None)
+        supplier = wanted["id"] if wanted else (last["id"] if last else None)
         form = PurchaseHeaderForm(
             initial={
                 "entry_key": uuid4(),
@@ -531,6 +534,19 @@ def _note_credit_used(request: HttpRequest, purchase: Any) -> None:
         else _("%(used)s paid from supplier credit, %(due)s still due")
     )
     messages.info(request, text % {"used": money(used), "due": money(due)})
+
+
+@require_role(*PORTAL_ROLES)
+@require_GET
+def purchase_supplier_options(request: HttpRequest) -> HttpResponse:
+    """The purchase form's supplier dropdown loads its options from here, 20 at a time
+    (static/portal/combo.js, `data-combo-src`): active suppliers whose name holds `q`, plus `keep`
+    (an edit's own supplier, inactive now). `?q=&page=&keep=` -> {results: [{id, name}], page,
+    pages, total}. Names only, no money (D3)."""
+    rows = selectors.supplier_options(
+        clean_q(request.GET.get("q")), int_or_none(request.GET.get("keep"))
+    )
+    return protect(JsonResponse(option_page(rows, request.GET.get("page"))), form=False)
 
 
 @require_role(Role.OWNER)
@@ -690,14 +706,16 @@ def purchase_detail(request: HttpRequest, purchase_id: int) -> HttpResponse:
     )
     need_bill = bool(pay) and not header["rates_include_vat"] and pay["bill_total"] is None
     history = []
-    if owner:
+    if owner:  # what changed, old -> new, named (owner 2026-12-23)
+        logged = list(selectors.history(purchase_id))
+        names = history_names(selectors.history_refs(logged))
         history = [
             {
                 "at": h["at"],
                 "who": h["actor_name"],
-                "lines": texts.history_lines(h["action"], h["data"]),
+                "items": texts.history_items(h["action"], h["data"], names),
             }
-            for h in selectors.history(purchase_id)
+            for h in logged
         ]
     edit_until = None
     if can_change and not owner:

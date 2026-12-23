@@ -1,27 +1,44 @@
 {% extends "portal/base.html" %}
-{% load i18n static %}
+{% load i18n static shop_format %}
 {% block title %}{% translate "Coupons" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
-<div class="cp-page">
+<div class="s-page s-listpage cp-list">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Coupons" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
     {% if is_owner %}<div class="p-head-acts"><a class="btn btn-primary" href="{{ new_url }}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New coupon" %}</span></a></div>{% endif %}
   </div>
-  <form class="cp-search" method="get" action="{{ list_url }}" role="search">
+  {% comment %}Summary cards, as on the supplier and purchase lists: the discount all coupons have given on
+  completed orders, then one card per status filter with how many coupons it holds for the current search;
+  a tap filters the list (the search is kept).{% endcomment %}
+  <nav class="s-stats cp-stats has-value" aria-label="{% translate 'Status' %}">
+    {% with v=given|money %}
+    <div class="s-stat is-value" role="group" aria-label="{% translate 'Discount given' %}">
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name="percent" %}</span>
+      <strong class="s-stat-n{% if v|length > 10 %} is-long is-xlong{% elif v|length > 8 %} is-long{% endif %}">{{ v }}</strong>
+      <span class="s-stat-label">{% translate "Discount given" %}</span>
+    </div>
+    {% endwith %}
+    {% for c in cards %}<a class="s-stat is-{{ c.key }}{% if c.on %} on{% endif %}{% if not c.count %} is-zero{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>
+      <span class="s-stat-label">{{ c.label }}</span>
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name=c.icon %}</span>
+      <strong class="s-stat-n">{{ c.count }}</strong>
+    </a>{% endfor %}
+  </nav>
+  <form class="s-toolbar" method="get" action="{{ list_url }}" role="search">
     {% if query.status %}<input type="hidden" name="status" value="{{ query.status }}">{% endif %}
     <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ query.q }}" maxlength="100" placeholder="{% translate 'Code or name' %}" aria-label="{% translate 'Search coupons' %}" enterkeyhint="search" autocomplete="off"
       hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="closest form" hx-sync="this:replace"
       hx-target="#p-list" hx-select="#p-list" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
-    <button class="btn btn-line cp-search-btn" type="submit">{% translate "Search" %}</button>
+    <button class="btn btn-line s-search-btn" type="submit">{% translate "Search" %}</button>
   </form>
-  <nav class="p-chips cp-chips" aria-label="{% translate 'Status' %}">
-    {% for t in chips %}<a href="{{ t.url }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}
-  </nav>
   <div id="p-list" class="p-list" aria-live="polite">
   {% if rows %}
     <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results" hx-disinherit="hx-target hx-select hx-swap hx-indicator">
-      <ul id="cp-rows" class="cp-rows">{% include "portal/coupons/_rows.html" %}</ul>
+      <div class="s-table cp-table{% if is_owner %} has-menu{% endif %}">
+        <div class="s-thead" aria-hidden="true"><span></span><span>{% translate "Coupon" %}</span><span>{% translate "Discount" %}</span><span class="cp-th-valid">{% translate "Valid" %}</span><span>{% translate "Uses" %}</span><span class="s-th-num">{% translate "Given" %}</span><span class="cp-th-state">{% translate "Status" %}</span></div>
+        <ul id="cp-rows" class="s-rows cp-rows">{% include "portal/coupons/_rows.html" %}</ul>
+      </div>
       {% include "portal/stock/_more.html" with rows_id="cp-rows" %}
       {% include "portal/coupons/_pager.html" %}
     </div>

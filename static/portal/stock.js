@@ -291,9 +291,12 @@ function nrSheetNoScroll(on) {
       const input = q.querySelector("input[name=name]");
       if (input && q.querySelector(".err")) input.focus();
     } else if (quickPending) {
-      // the supplier was added: the reply replaced the select, so focus the new one
+      // the supplier was added: the reply replaced the field, so focus the new dropdown (combo.js has
+      // already built it on htmx:afterSwap; the select itself is hidden inside it)
       const select = document.getElementById("supplier-select");
-      if (select) select.focus({ preventScroll: true });
+      const box = select && select.closest(".p-combo");
+      const target = (box && box.querySelector(".p-combo-input")) || select;
+      if (target) target.focus({ preventScroll: true });
       refreshCredit();
     }
     quickPending = false;

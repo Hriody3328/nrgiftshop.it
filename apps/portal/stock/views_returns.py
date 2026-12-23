@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -28,6 +28,7 @@ from apps.stock.errors import (
     ValidationFailed,
 )
 from apps.stock.models import PurchaseReturn, Supplier
+from apps.stock.selectors import purchases as purchase_selectors
 from apps.stock.selectors import returns as selectors
 from apps.stock.services.returns import ReturnLineInput, receive_return, void_return
 
@@ -40,8 +41,8 @@ from .forms_returns import (
     apply_return_errors,
     read_return_rows,
 )
-from .pager import numbered_pager, paginate, query_string
-from .present import banner, current_user, dress, status_for
+from .pager import numbered_pager, option_page, paginate, query_string
+from .present import banner, current_user, dress, history_names, status_for
 from .views_purchases import _fields_errors
 
 OWNER = (Role.OWNER,)
@@ -218,14 +219,12 @@ def _form_context(
     chosen = form["supplier"].value()
     supplier_id = int_or_none(str(chosen)) if chosen not in (None, "") else None
     groups, cut = _sheet_groups(supplier_id, "") if supplier_id else ([], False)
-    suppliers = extra.pop("suppliers", None)
-    if suppliers is None:
-        suppliers = selectors.return_suppliers_keeping(supplier_id)
     action = reverse("portal:purchase_return_new")
     return {
         "form": form,
         "lines": lines,
-        "suppliers": suppliers,
+        # the dropdown's one server-drawn option (the rest: purchase_return_supplier_options)
+        "supplier": selectors.return_supplier_option(supplier_id),
         "supplier_id": supplier_id,
         "groups": groups,
         "cut": cut,
@@ -245,18 +244,11 @@ def purchase_return_new(request: HttpRequest) -> HttpResponse:
     template = "portal/purchase_returns/form.html"
     if request.method != "POST":
         wanted = int_or_none(request.GET.get("supplier"))
-        choices = list(selectors.return_suppliers())
-        known = {s["id"] for s in choices}
+        known = bool(wanted) and selectors.return_suppliers().filter(pk=wanted).exists()
         form = ReturnHeaderForm(
-            initial={
-                "entry_key": uuid4(),
-                "date": today(),
-                "supplier": wanted if wanted in known else "",
-            }
+            initial={"entry_key": uuid4(), "date": today(), "supplier": wanted if known else ""}
         )
-        return protect(
-            render(request, template, _form_context(request, form, [], suppliers=choices))
-        )
+        return protect(render(request, template, _form_context(request, form, [])))
 
     user = current_user(request)
     form = ReturnHeaderForm(request.POST)
@@ -334,6 +326,19 @@ def purchase_return_new(request: HttpRequest) -> HttpResponse:
 
 @require_role(*OWNER)
 @require_GET
+def purchase_return_supplier_options(request: HttpRequest) -> HttpResponse:
+    """The return form's supplier dropdown loads its options from here, 20 at a time
+    (static/portal/combo.js, `data-combo-src`): suppliers with stock to take back whose name holds
+    `q`, plus `keep` (the supplier the form already chose). `?q=&page=&keep=` -> {results:
+    [{id, name}], page, pages, total}."""
+    rows = selectors.return_supplier_options(
+        clean_q(request.GET.get("q")), int_or_none(request.GET.get("keep"))
+    )
+    return protect(JsonResponse(option_page(rows, request.GET.get("page"))), form=False)
+
+
+@require_role(*OWNER)
+@require_GET
 def purchase_return_lots(request: HttpRequest) -> HttpResponse:
     """The sheet's list: the chosen supplier's purchase lots with stock, by product (`?supplier`,
     `?q` = name, SKU or purchase number)."""
@@ -392,13 +397,15 @@ def _detail_or_404(return_id: int) -> dict[str, Any]:
 def purchase_return_detail(request: HttpRequest, return_id: int) -> HttpResponse:
     ret = _detail_or_404(return_id)
     lines = [dress(ln) for ln in ret["lines"]]
+    logged = list(selectors.return_history(return_id))
+    names = history_names(purchase_selectors.history_refs(logged))
     history = [
         {
             "at": h["at"],
             "who": h["actor_name"],
-            "lines": texts.return_history_lines(h["action"], h["data"]),
+            "items": texts.return_history_items(h["action"], h["data"], names),
         }
-        for h in selectors.return_history(return_id)
+        for h in logged
     ]
     context = {
         "r": ret,

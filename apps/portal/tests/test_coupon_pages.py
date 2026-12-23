@@ -146,6 +146,7 @@ def test_staff_list_has_no_actions_and_detail_shows_a_recipient_count(
     html = staff_client.get(url("coupons")).content.decode()
     assert "MARIA-ONLY" in html and "New coupon" not in html and "Duplicate" not in html
     assert "End now" not in html and "/pause/" not in html
+    assert "cp-menu" not in html and "has-menu" not in html  # no actions column for staff
     detail = staff_client.get(url("coupon_detail", coupon_id=c.pk)).content.decode()
     assert "Recipients: 1" in detail and "maria@example.test" not in detail
     assert "Edit" not in detail.split("</header>")[0]
@@ -198,8 +199,54 @@ def test_list_uses_and_money_columns(owner_client, make_coupon, stocked):
 
     c = make_coupon("NATALE10", max_uses=100)
     html = owner_client.get(url("coupons")).content.decode()
-    assert "Uses 0 / 100" in html and "Discount €0.00" in html
+    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html))
+    assert "Uses 0 / 100" in text and "Discount given €0.00" in text
+    assert '<progress class="cp-bar" value="0" max="100"></progress>' in html
     assert c.code in html
+
+
+def _card_count(html: str, key: str) -> int:
+    hit = re.search(
+        rf'class="s-stat is-{key}[^"]*"[^>]*>.*?<strong class="s-stat-n">(\d+)</strong>', html, re.S
+    )
+    assert hit, key
+    return int(hit.group(1))
+
+
+def test_list_status_cards_count_what_each_filter_shows(owner_client, owner, make_coupon, stocked):
+    from apps.marketing import selectors as sel
+    from apps.orders.tests.svc import place
+
+    make_coupon("LIVE1")
+    make_coupon("LIVE2", name="Second spring")
+    make_coupon("SOON", starts_at=timezone.now() + timedelta(days=3))
+    svc.pause(make_coupon("HOLD").pk, actor=owner)
+    svc.end_now(make_coupon("GONE", starts_at=timezone.now() - timedelta(days=9)).pk, actor=owner)
+    make_coupon("ONCE", max_uses=1)
+    order = place((stocked, 1), coupon_code="ONCE").order  # its live use fills the only slot
+    now = timezone.now()
+    counts = sel.coupon_status_counts(now=now)
+    want = {"": 6, "active": 2, "scheduled": 1, "paused": 1, "expired": 1, "used_up": 1}
+    assert counts == want
+    for status in want:  # the cards and the filters agree
+        assert counts[status] == sel.coupon_list(status=status, now=now).count(), status
+    spring = sel.coupon_status_counts(q="spring", now=now)
+    assert spring == {**dict.fromkeys(want, 0), "": 1, "active": 1}
+    html = owner_client.get(url("coupons")).content.decode()
+    for status, n in want.items():
+        assert _card_count(html, status or "all") == n, status
+    paused = owner_client.get(url("coupons"), {"status": "paused"}).content.decode()
+    assert re.search(r'class="s-stat is-paused on"[^>]*aria-current="true"', paused)
+    assert 'class="s-row cp-row is-paused"' in paused and "LIVE1" not in paused
+    # "Discount given" adds up the consumed uses only (the reserved one gives nothing yet)
+    assert sel.discount_given_total() == Decimal("0.00")
+    CouponUse.objects.filter(order=order).update(
+        state="consumed", consumed_at=timezone.now(), discount=Decimal("2.50")
+    )
+    assert sel.discount_given_total() == Decimal("2.50")
+    html = owner_client.get(url("coupons")).content.decode()
+    given = html.split('aria-label="Discount given"')[1].split("</div>")[0]
+    assert "€2.50" in given
 
 
 def test_list_query_count_is_flat(owner_client, make_coupon):
@@ -221,10 +268,10 @@ def test_list_paging_and_rows_per_page(owner_client, owner, make_coupon):
     assert 'rel="next"' in page1 and "of 23" in page1
     assert 'id="p-more"' in page1  # the phone scroll window
     page2 = owner_client.get(url("coupons"), {"page": 2}).content.decode()
-    assert page2.count('class="cp-row"') == 3
+    assert page2.count('<li class="s-row cp-row ') == 3
     done = owner_client.post(url("coupons_per_page_pref"), {"per_page": "50"})
     assert done.status_code == 303
-    assert owner_client.get(url("coupons")).content.decode().count('class="cp-row"') == 23
+    assert owner_client.get(url("coupons")).content.decode().count('<li class="s-row cp-row ') == 23
     assert owner_client.post(url("coupons_per_page_pref"), {"per_page": "7"}).status_code == 400
 
 

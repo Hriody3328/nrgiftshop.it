@@ -110,10 +110,9 @@ def return_lots_with_cost(lot_ids: list[int], supplier_id: int) -> dict[int, dic
     return {r["lot_id"]: r for r in rows}
 
 
-def return_suppliers() -> Rows:
-    """Suppliers with at least one lot a return could take from (units left and free of
-    reservations), by name: {id, name}. An inactive supplier still shows while it has such stock.
-    One query."""
+def _has_returnable_stock() -> Exists:
+    """A supplier has at least one lot a return could take from (units left and free of
+    reservations)."""
     lots = (
         _live_lots_any()
         .annotate(
@@ -125,13 +124,36 @@ def return_suppliers() -> Rows:
         )
         .filter(variant_free__gt=0)
     )
-    return (
-        Supplier.objects.filter(
-            Exists(lots.filter(purchase_line__purchase__supplier_id=OuterRef("pk")))
-        )
-        .order_by("name", "id")
-        .values("id", "name")
-    )
+    return Exists(lots.filter(purchase_line__purchase__supplier_id=OuterRef("pk")))
+
+
+def return_suppliers() -> Rows:
+    """Suppliers with at least one lot a return could take from, by name: {id, name}. An inactive
+    supplier still shows while it has such stock. One query."""
+    return return_supplier_options()
+
+
+def return_supplier_options(q: str = "", keep: int | None = None) -> Rows:
+    """The return form's supplier combo, by name: {id, name}. `return_suppliers()` whose name holds
+    `q`, plus `keep` (the supplier the form already chose) even when it has no stock to take back
+    any more. One query; the view pages it."""
+    cond = Q(_has_returnable_stock())
+    if keep:
+        cond |= Q(pk=keep)
+    rows = Supplier.objects.filter(cond)
+    term = q.strip()
+    if term:
+        rows = rows.filter(name__icontains=term)
+    return rows.order_by("name", "id").values("id", "name")
+
+
+def return_supplier_option(supplier_id: int | None) -> dict[str, Any] | None:
+    """The chosen supplier for the return form's one server-drawn option: any supplier that exists
+    (a refused form keeps a supplier whose stock is gone). One query, none without an id."""
+    if not supplier_id:
+        return None
+    row = Supplier.objects.filter(pk=supplier_id).values("id", "name").first()
+    return dict(row) if row else None
 
 
 def _live_lots_any() -> QuerySet[StockLot]:
@@ -142,18 +164,6 @@ def _live_lots_any() -> QuerySet[StockLot]:
         purchase_line__voided_at__isnull=True,
         purchase_line__purchase__voided_at__isnull=True,
     )
-
-
-def return_suppliers_keeping(keep: int | None) -> list[dict[str, Any]]:
-    """`return_suppliers()` plus `keep` (the supplier a refused form already chose) when it has no
-    stock to take back any more. At most two queries."""
-    choices = list(return_suppliers())
-    if keep and all(c["id"] != keep for c in choices):
-        row = Supplier.objects.filter(pk=keep).values("id", "name").first()
-        if row:
-            choices.append(row)
-            choices.sort(key=lambda c: (c["name"].lower(), c["id"]))
-    return choices
 
 
 def return_filter_suppliers(keep: int | None) -> Rows:
@@ -281,9 +291,9 @@ def return_detail_with_cost(return_id: int) -> dict[str, Any] | None:
 
 
 def return_history(return_id: int) -> Rows:
-    """The log rows of this return, oldest first: {id, action, at, data, actor_name}."""
+    """The log rows of this return, newest first: {id, action, at, data, actor_name}."""
     return (
         ActivityLog.objects.filter(object_type="stock.purchase_return", object_id=str(return_id))
-        .order_by("at", "id")
+        .order_by("-at", "-id")
         .values("id", "action", "at", "data", actor_name=person_name("actor"))
     )

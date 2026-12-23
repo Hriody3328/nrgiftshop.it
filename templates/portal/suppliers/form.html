@@ -4,13 +4,14 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
 {% block content %}
 {% comment %}A supplier, laid out like the purchase page: the header with the name and (owner) the Due / Credit pills
-under it, Save at the right; a Details card with the form, recent purchases and the payments in the main
+under it, Edit at the right; a Details card with the form, recent purchases and the payments in the main
 column; the owner's Balance card (Due and Credit tiles, Pay supplier, the other actions) and the Status card
 in the side column from 1024 px. On phones everything is one column and the Balance card comes first.
 Money (Due, Credit, payments, Status) is the owner's alone (D3).
 A saved supplier opens in view mode (owner 2026-12-22): the Details card shows the data (phone and email are
 links) and the header's Edit button turns the card into the form in place (static/portal/stock.js, the page's
-is-editing class), with Save in the header and Cancel / Save changes at the card's foot. A form that comes back
+is-editing class), with Cancel / Save changes at the card's foot. The form has one Save, at its foot (owner
+2026-12-22: no second Save in the header); the same holds for a new supplier. A form that comes back
 with errors is shown open; its Cancel loads the saved values again.{% endcomment %}
 <div class="s-page s-supview{% if not is_new %} s-supedit{% if editing %} is-editing{% endif %}{% endif %}"{% if not is_new %} data-sup-page{% endif %}>
   <header class="p-edithead s-head">
@@ -21,7 +22,7 @@ with errors is shown open; its Cancel loads the saved values again.{% endcomment
       <p class="s-head-total">{% if is_owner %}<span class="s-supbar-pills"><span class="p-pill{% if due %} bad{% else %} s-paid{% endif %}">{% translate "Due" %} {{ due|money }}</span>{% if credit > 0 %} <span class="p-pill warn">{% translate "Credit" %} {{ credit|money }}</span>{% endif %}</span>{% endif %}{% if not s.active %}<span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</p>
       {% endif %}
     </div>
-    <div class="p-edithead-acts">{% if is_new %}<button type="submit" class="btn btn-primary s-save" form="supplier-form">{% translate "Save" %}</button>{% else %}<button type="button" class="btn btn-line s-supedit-btn" data-sup-edit data-view-only>{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></button><button type="submit" class="btn btn-primary s-save" form="supplier-form" data-edit-only>{% translate "Save" %}</button>{% endif %}</div>
+    {% if not is_new %}<div class="p-edithead-acts"><button type="button" class="btn btn-line s-supedit-btn" data-sup-edit data-view-only>{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></button></div>{% endif %}
   </header>
   {% if stale %}<div class="p-alert" role="alert"><p>{% for line in error_lines %}{{ line }} {% endfor %}{% translate "Nothing was saved." %} <a href="{{ action }}">{% translate "Reload the latest version" %}</a></p></div>
   {% elif form.errors or error_lines %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for e in form.loaded_at.errors %}<p>{{ e }}</p>{% endfor %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}

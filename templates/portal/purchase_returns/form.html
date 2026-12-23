@@ -25,9 +25,10 @@ read-only, a quantity stepper); the credit card holds the typed credit total. Ph
       <div class="s-det-grid">
         <div class="fld s-supplier{% if form.supplier.errors %} has-error{% endif %}" id="supplier-field">
           <label for="supplier-select">{% translate "Supplier" %}</label>
-          <select id="supplier-select" name="supplier" required>
+          {# the chosen supplier only: combo.js loads the others, 20 at a time, as the list is searched and scrolled #}
+          <select id="supplier-select" name="supplier" required data-combo data-combo-src="{% url 'portal:purchase_return_supplier_options' %}"{% if supplier_id %} data-combo-keep="{{ supplier_id }}"{% endif %}>
             <option value="">{% translate "Choose a supplier" %}</option>
-            {% for s in suppliers %}<option value="{{ s.id }}"{% if supplier_id == s.id %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+            {% if supplier %}<option value="{{ supplier.id }}" selected>{{ supplier.name }}</option>{% endif %}
           </select>
           {% for error in form.supplier.errors %}<p class="err">{{ error }}</p>{% endfor %}
         </div>

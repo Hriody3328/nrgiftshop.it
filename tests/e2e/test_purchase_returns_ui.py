@@ -39,6 +39,7 @@ from test_stock_ui import (  # noqa: F401
     _tap_el,
     new_page,
     owner,
+    pick_supplier,
     retire_products,
     retire_suppliers,
     seed_products,
@@ -141,8 +142,8 @@ def _pills(page: Page) -> str:
     return " ".join(page.locator(".s-supbar-pills").inner_text().split())
 
 
-def _open_sheet_for(page: Page, supplier_id: int) -> None:
-    page.select_option("#supplier-select", str(supplier_id))
+def _open_sheet_for(page: Page, supplier: str) -> None:
+    pick_supplier(page, supplier)
     _tap(page, "[data-pfind-open]")
     expect(page.locator("#pfind")).to_be_visible()
 
@@ -191,7 +192,7 @@ def test_return_sheet_lists_lots_with_rates_and_a_line_has_no_scroll(
     page.keyboard.press("Escape")
     expect(page.locator("#pfind")).to_be_hidden()
 
-    _open_sheet_for(page, layout_data["supplier"])
+    _open_sheet_for(page, f"{layout_data['stamp']} Fornitore")
     lots = page.locator("#pfind-results .s-lotbtn")
     expect(lots).to_have_count(2)  # one lot of Rosa, one of Vaso Blu
     text = " ".join(page.locator("#pfind-results").inner_text().split())
@@ -234,7 +235,7 @@ def test_return_two_pieces_uses_credit_on_the_next_purchase_then_void(
     # the form: opened on a direct load, then the supplier and the lot
     page.goto(f"{e2e_base_url}/portal/purchase-returns/new/", wait_until="networkidle")
     _mark(page)
-    _open_sheet_for(page, sid)
+    _open_sheet_for(page, f"{stamp} Fornitore")
     page.fill("[data-pfind-input]", f"{stamp} Ros")
     lots = page.locator("#pfind-results .s-lotbtn")
     expect(lots).to_have_count(1)
@@ -270,12 +271,18 @@ def test_return_two_pieces_uses_credit_on_the_next_purchase_then_void(
     page.fill("[data-credit-total]", "")
     expect(page.locator("[data-credit-warn]")).to_be_hidden()
 
-    # another supplier clears the lines (their lots belong to this one)
-    other = page.locator("#supplier-select option").nth(1).get_attribute("value")
-    if other and other != str(sid):
-        page.select_option("#supplier-select", other)
+    # another supplier clears the lines (their lots belong to this one); the dropdown loads the
+    # suppliers from the server, so take another one from its opened list
+    mine = f"{stamp} Fornitore"
+    _tap_el(page, page.locator(".s-supplier .p-combo-input"))
+    rows = page.locator(".s-supplier .p-combo-opt")
+    expect(rows.nth(1)).to_be_visible()
+    others = [n.strip() for n in rows.all_inner_texts()[1:] if n.strip() != mine]
+    page.keyboard.press("Escape")
+    if others:
+        pick_supplier(page, others[0])
         expect(line).to_have_count(0)
-        page.select_option("#supplier-select", str(sid))
+        pick_supplier(page, mine)
         _tap(page, "[data-pfind-open]")
         page.fill("[data-pfind-input]", f"{stamp} Ros")
         expect(lots).to_have_count(1)
@@ -309,7 +316,7 @@ def test_return_two_pieces_uses_credit_on_the_next_purchase_then_void(
     new_line = page.locator("#pl-lines [data-line]").first
     new_line.locator("[data-qty]").fill("1")
     new_line.locator("[data-rate]").fill("5")
-    page.select_option("#supplier-select", str(sid))
+    pick_supplier(page, f"{stamp} Fornitore")
     expect(page.locator("#supplier-credit .s-credit-note")).to_contain_text(
         "Supplier credit €8.00 will be used"
     )

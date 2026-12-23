@@ -110,7 +110,7 @@ def variant_view(variant_id: int | None) -> dict[str, Any] | None:
 @require_GET
 def stock_pick(request: HttpRequest) -> HttpResponse:
     """Fragment of the find sheet: variants that match `q`, each a link to the target page with
-    `?variant=<id>`. `to` is `adjust` or `damaged`."""
+    `?variant=<id>` and its stock now (on hand, reserved). `to` is `adjust` or `damaged`."""
     target = PICK_TARGETS.get(request.GET.get("to", ""))
     if target is None:
         raise Http404("Unknown target")
@@ -119,6 +119,10 @@ def stock_pick(request: HttpRequest) -> HttpResponse:
         mode, rows = "short", []
     else:
         found = list(purchase_selectors.find_variants(q, 20))
+        counts = stock_selectors.stock_counts(row["variant_id"] for row in found)
+        empty = {"on_hand": 0, "reserved": 0, "available": 0}
+        for row in found:
+            row.update(counts.get(row["variant_id"], empty))
         mode, rows = ("results" if found else "none"), found
     context = {"mode": mode, "groups": _find_groups(rows), "base_url": reverse(target)}
     return render(request, "portal/stock/_pick.html", context)

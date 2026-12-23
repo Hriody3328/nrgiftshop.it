@@ -1,6 +1,9 @@
 """Words for the stock screens: translate the plain-English messages of `apps.stock` services,
 movement-kind labels, and the human lines of the purchase history (never a name or an email)."""
 
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from django.utils.translation import gettext, gettext_lazy, gettext_noop, ngettext
@@ -157,15 +160,6 @@ def kind_label(kind: str) -> str:
     return str(label) if label else kind
 
 
-_FIELD_LABELS = {
-    "supplier_id": gettext_lazy("supplier"),
-    "date": gettext_lazy("date"),
-    "invoice_ref": gettext_lazy("invoice no."),
-    "note": gettext_lazy("note"),
-    "bill_total": gettext_lazy("bill total"),
-}
-
-
 def method_label(method: str | None) -> str:
     """The words for a supplier payment type ("" for an unknown one)."""
     try:
@@ -181,76 +175,238 @@ def _paid_line(data: dict[str, Any]) -> str:
     }
 
 
-def history_lines(action: str, data: dict[str, Any] | None) -> list[str]:
-    """Human lines for one log row of a purchase (owner pages only)."""
-    data = data or {}
+# ---- history: one log row -> the changes it holds, old -> new (owner pages only) ---------------
+#
+# Each item is a dict with the same keys, so a strict template never meets a missing one:
+#   kind   "field" (a header field), "line" (a line's qty / rate), "add", "remove", "return"
+#          (a line of a purchase return) or "plain" (a sentence)
+#   what   what changed: a field name, or a product name with its options
+#   sub    the SKU of a product ("" otherwise)
+#   parts  [{label, old, new}]: the values that changed
+#   text   one sentence ("4 pcs at 2,00 €", "changed", "Confirmed: …")
+# Invoice no. and note are free text: the log keeps only that they changed (plan-004 S7).
+
+
+@dataclass(frozen=True)
+class HistoryNames:
+    """The names behind the ids of the log rows: supplier names, purchase lines (variant, qty,
+    rate) and (product name with options, SKU) per variant."""
+
+    suppliers: dict[int, str] = field(default_factory=dict)
+    lines: dict[int, dict[str, Any]] = field(default_factory=dict)
+    variants: dict[int, tuple[str, str]] = field(default_factory=dict)
+
+
+def _item(
+    kind: str,
+    *,
+    what: str = "",
+    sub: str = "",
+    parts: list[dict[str, str]] | None = None,
+    text: str = "",
+) -> dict[str, Any]:
+    return {"kind": kind, "what": what, "sub": sub, "parts": parts or [], "text": text}
+
+
+def _part(label: str, old: str, new: str) -> dict[str, str]:
+    return {"label": label, "old": old, "new": new}
+
+
+def _plain(text: str) -> dict[str, Any]:
+    return _item("plain", text=text)
+
+
+def _int(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _supplier(value: Any, names: HistoryNames) -> str:
+    key = _int(value)
+    if key is None:
+        return gettext("No supplier")
+    return names.suppliers.get(key) or gettext("Supplier #%(id)d") % {"id": key}
+
+
+def _day(value: Any) -> str:
+    try:
+        return date.fromisoformat(str(value)).strftime("%d/%m/%Y")
+    except ValueError:
+        return str(value)
+
+
+def _amount(value: Any) -> str:
+    return gettext("not set") if value is None else money(value)
+
+
+def _product(variant_id: Any, names: HistoryNames) -> tuple[str, str]:
+    key = _int(variant_id)
+    found = names.variants.get(key) if key is not None else None
+    return found or (gettext("A product"), "")
+
+
+def _pcs(qty: Any, unit_cost: Any) -> str:
+    n = _int(qty) or 0
+    return ngettext("%(q)d pc at %(rate)s", "%(q)d pcs at %(rate)s", n) % {
+        "q": n,
+        "rate": money(unit_cost),
+    }
+
+
+_HEADER = (
+    ("supplier_id", gettext_lazy("Supplier"), _supplier),
+    ("date", gettext_lazy("Date"), lambda v, _n: _day(v)),
+    ("bill_total", gettext_lazy("Bill total"), lambda v, _n: _amount(v)),
+)
+_TEXT_FIELDS = {"invoice_ref": gettext_lazy("Invoice no."), "note": gettext_lazy("Note")}
+
+
+def _header_items(data: dict[str, Any], names: HistoryNames) -> list[dict[str, Any]]:
+    changes = data.get("changes") if isinstance(data.get("changes"), dict) else {}
+    items = []
+    for key, label, show in _HEADER:
+        pair = changes.get(key)
+        if isinstance(pair, list) and len(pair) == 2:
+            old, new = (show(v, names) for v in pair)
+            items.append(_item("field", what=str(label), parts=[_part("", old, new)]))
+    for key in data.get("text_fields") or []:
+        label = _TEXT_FIELDS.get(key)
+        if label:
+            items.append(_item("field", what=str(label), text=gettext("changed")))
+    return items
+
+
+def _line_items(detail: Any, names: HistoryNames) -> list[dict[str, Any]]:
+    if not isinstance(detail, dict):
+        return []
+    items = []
+    changed = detail.get("changed") if isinstance(detail.get("changed"), dict) else {}
+    for line_id, values in changed.items():
+        line = names.lines.get(_int(line_id) or 0, {})
+        what, sku = _product(line.get("variant_id"), names)
+        parts = []
+        qty = values.get("qty") if isinstance(values, dict) else None
+        if isinstance(qty, list) and len(qty) == 2:
+            parts.append(_part(gettext("Qty"), str(qty[0]), str(qty[1])))
+        cost = values.get("unit_cost") if isinstance(values, dict) else None
+        if isinstance(cost, list) and len(cost) == 2:
+            parts.append(_part(gettext("Rate"), money(cost[0]), money(cost[1])))
+        items.append(_item("line", what=what, sub=sku, parts=parts))
+    for added in detail.get("added") or []:
+        if isinstance(added, dict):
+            what, sku = _product(added.get("variant_id"), names)
+            text = _pcs(added.get("qty"), added.get("unit_cost"))
+            items.append(_item("add", what=what, sub=sku, text=text))
+    for line_id in detail.get("removed") or []:
+        line = names.lines.get(_int(line_id) or 0)
+        what, sku = _product(line and line.get("variant_id"), names)
+        text = _pcs(line["qty"], line["unit_cost"]) if line else ""
+        items.append(_item("remove", what=what, sub=sku, text=text))
+    return items
+
+
+def _credit_item(credit: Any) -> list[dict[str, Any]]:
+    if not isinstance(credit, dict):
+        return []
+    try:
+        total = Decimal(str(credit.get("trimmed") or 0)) + Decimal(
+            str(credit.get("converted") or 0)
+        )
+    except ArithmeticError:
+        return []
+    if total <= 0:
+        return []
+    return [
+        _plain(
+            gettext("%(amount)s paid above the new total moved to supplier credit")
+            % {"amount": money(total)}
+        )
+    ]
+
+
+def history_items(action: str, data: Any, names: HistoryNames) -> list[dict[str, Any]]:
+    """The changes one log row of a purchase holds (owner pages only)."""
+    data = data if isinstance(data, dict) else {}
     if action == "stock.purchase_created":
-        lines = [gettext("Created with %(n)d lines") % {"n": len(data.get("lines", []))}]
+        n = len(data.get("lines", []))
+        items = [
+            _plain(ngettext("Created with %(n)d line", "Created with %(n)d lines", n) % {"n": n})
+        ]
         paid = data.get("payment")
         if paid:
-            lines.append(_paid_line(paid))
-        return lines
+            items.append(_plain(_paid_line(paid)))
+        return items
     if action == "stock.purchase_voided":
-        lines = [
-            gettext("Voided: %(n)d lines, %(q)d pcs")
-            % {"n": data.get("lines", 0), "q": data.get("qty", 0)}
+        n = _int(data.get("lines")) or 0
+        items = [
+            _plain(
+                ngettext("Voided: %(n)d line, %(q)d pcs", "Voided: %(n)d lines, %(q)d pcs", n)
+                % {"n": n, "q": data.get("qty", 0)}
+            )
         ]
         if data.get("payments"):
-            lines.append(
-                gettext("Payments voided: %(n)d (%(amount)s)")
-                % {"n": data["payments"], "amount": money(data.get("paid"))}
+            items.append(
+                _plain(
+                    gettext("Payments voided: %(n)d (%(amount)s)")
+                    % {"n": data["payments"], "amount": money(data.get("paid"))}
+                )
             )
-        return lines
+        return items
     if action == "stock.purchase_confirmed":
-        return [gettext("Confirmed: it can no longer be edited")]
+        return [_plain(gettext("Confirmed: it can no longer be edited"))]
     if action == "stock.purchase_payment_added":
-        return [_paid_line(data)]
+        return [_plain(_paid_line(data))]
     if action == "stock.purchase_payment_voided":
-        return [gettext("Payment voided: %(amount)s") % {"amount": money(data.get("amount"))}]
-    if action == "stock.purchase_updated":
-        lines: list[str] = []
-        names = [str(_FIELD_LABELS.get(f, f)) for f in data.get("changes", {})]
-        names += [str(_FIELD_LABELS.get(f, f)) for f in data.get("text_fields", [])]
-        if names:
-            lines.append(gettext("Changed: %(fields)s") % {"fields": ", ".join(names)})
-        detail = data.get("lines", {})
-        for key, text in (
-            ("added", gettext("Lines added: %(n)d")),
-            ("removed", gettext("Lines removed: %(n)d")),
-            ("changed", gettext("Lines changed: %(n)d")),
-        ):
-            if detail.get(key):
-                lines.append(text % {"n": len(detail[key])})
-        return lines or [gettext("Changed")]
-    return [action]
-
-
-def return_history_lines(action: str, data: dict[str, Any] | None) -> list[str]:
-    """Human lines for one log row of a purchase return (owner pages only)."""
-    data = data or {}
-    if action == "stock.return_created":
         return [
-            ngettext(
-                "Created: %(n)d line, %(q)d pcs",
-                "Created: %(n)d lines, %(q)d pcs",
-                len(data.get("lines", [])),
+            _plain(gettext("Payment voided: %(amount)s") % {"amount": money(data.get("amount"))})
+        ]
+    if action == "stock.purchase_updated":
+        items = _header_items(data, names) + _line_items(data.get("lines"), names)
+        items += _credit_item(data.get("credit"))
+        return items or [_plain(gettext("Changed"))]
+    return [_plain(action)]
+
+
+def return_history_items(action: str, data: Any, names: HistoryNames) -> list[dict[str, Any]]:
+    """What one log row of a purchase return holds (owner pages only)."""
+    data = data if isinstance(data, dict) else {}
+    if action == "stock.return_created":
+        lines = [ln for ln in data.get("lines") or [] if isinstance(ln, dict)]
+        items = [
+            _plain(
+                ngettext(
+                    "Created: %(n)d line, %(q)d pcs",
+                    "Created: %(n)d lines, %(q)d pcs",
+                    len(lines),
+                )
+                % {"n": len(lines), "q": data.get("qty", 0)}
             )
-            % {"n": len(data.get("lines", [])), "q": data.get("qty", 0)},
-            gettext("Credit %(amount)s") % {"amount": money(data.get("credit_total"))},
         ]
+        for line in lines:
+            what, sku = _product(line.get("variant_id"), names)
+            text = _pcs(line.get("qty"), line.get("unit_cost"))
+            items.append(_item("return", what=what, sub=sku, text=text))
+        items.append(
+            _plain(gettext("Credit %(amount)s") % {"amount": money(data.get("credit_total"))})
+        )
+        return items
     if action == "stock.return_voided":
-        lines = [
-            gettext("Voided: %(q)d pcs back in stock") % {"q": data.get("qty", 0)},
-        ]
+        items = [_plain(gettext("Voided: %(q)d pcs back in stock") % {"q": data.get("qty", 0)})]
         if data.get("purchase_ids"):
             n = len(data["purchase_ids"])
-            lines.append(
-                ngettext(
-                    "Credit taken back from %(n)d purchase",
-                    "Credit taken back from %(n)d purchases",
-                    n,
+            items.append(
+                _plain(
+                    ngettext(
+                        "Credit taken back from %(n)d purchase",
+                        "Credit taken back from %(n)d purchases",
+                        n,
+                    )
+                    % {"n": n}
                 )
-                % {"n": n}
             )
-        return lines
-    return [action]
+        return items
+    return [_plain(action)]

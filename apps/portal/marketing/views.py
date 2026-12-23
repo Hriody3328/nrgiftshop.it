@@ -56,6 +56,20 @@ from .views_preview import preview_context, sample_subtotal
 
 FORM_SCOPE = "coupon"
 STATUS_CHIPS = (("", gettext_lazy("All")), *texts.STATUS_LABELS.items())
+# the list cards (owner 2026-12-23: "the coupon list like the other lists"): one icon per status
+STATUS_ICONS = {
+    "": "ticket",
+    "active": "check",
+    "scheduled": "clock",
+    "paused": "pause",
+    "expired": "history",
+    "used_up": "lock",
+}
+KIND_ICONS = {
+    CouponKind.PERCENT: "percent",
+    CouponKind.AMOUNT: "cash",
+    CouponKind.FREE_SHIPPING: "truck",
+}
 
 
 def fail(request: HttpRequest, exc: MarketingError) -> None:
@@ -79,6 +93,7 @@ def _row(c: Any, now: Any, owner: bool) -> dict[str, Any]:
         "status_label": texts.STATUS_LABELS[status],
         "status_class": texts.STATUS_CLASS[status],
         "kind_text": texts.kind_text(c.kind, c.value, c.max_discount),
+        "kind_icon": KIND_ICONS.get(c.kind, "ticket"),
         "starts_at": c.starts_at,
         "ends_at": c.ends_at,
         "uses": c.uses_count,
@@ -110,6 +125,7 @@ def coupons_list(request: HttpRequest) -> HttpResponse:
         user, sel.coupon_list(q=query.q, status=query.status, now=now), "coupons", query.page
     )
     list_url = reverse("portal:coupons")
+    counts = sel.coupon_status_counts(q=query.q, now=now)
 
     def link(number: int | None) -> str:
         return query.url(list_url, page=str(number) if number else None)
@@ -125,10 +141,18 @@ def coupons_list(request: HttpRequest) -> HttpResponse:
         "list_url": list_url,
         "is_owner": owner,
         "new_url": reverse("portal:coupon_new"),
-        "chips": [
-            {"label": label, "url": query.url(list_url, status=key), "on": query.status == key}
+        "cards": [
+            {
+                "key": key or "all",
+                "label": label,
+                "icon": STATUS_ICONS[key],
+                "count": counts.get(key, 0),
+                "url": query.url(list_url, status=key),
+                "on": query.status == key,
+            }
             for key, label in STATUS_CHIPS
         ],
+        "given": sel.discount_given_total(),
     }
     response = render(request, "portal/coupons/list.html", context)
     patch_vary_headers(response, ("HX-Request",))

@@ -1,32 +1,44 @@
 {% extends "portal/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% translate "History" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% endblock %}
 {% block content %}
-<div class="p-head">
+{% comment %}The product's change log as a timeline, newest first, one group per day: what changed, then the
+time and who. Context: `entries` [{at, who, text}], `page` (Newer / Older links).{% endcomment %}
+<div class="p-histpage">
+<header class="p-edithead">
   <a class="btn btn-line p-back" href="{% url 'portal:product_edit' product.pk %}" aria-label="{% translate 'Back to the product' %}">&larr;</a>
-  <h1 class="p-h1">{% translate "History" %}</h1>
-</div>
-<p class="p-text">{{ product.name_it }}</p>
+  <div class="p-edithead-title">
+    <div class="p-vtitle">
+      <h1 class="p-h1">{% translate "History" %}</h1>
+      <span class="p-vprod">{{ product.name_it }}</span>
+    </div>
+  </div>
+</header>
 {% if entries %}
-<table class="p-table">
-  <thead><tr><th scope="col">{% translate "When" %}</th><th scope="col">{% translate "Who" %}</th><th scope="col">{% translate "What" %}</th></tr></thead>
-  <tbody>
-    {% for e in entries %}
-    <tr>
-      <td class="p-cell-main">{{ e.at|date:"d/m/Y H:i" }}</td>
-      <td data-label="{% translate 'Who' %}">{{ e.who }}</td>
-      <td data-label="{% translate 'What' %}">{{ e.text }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<section class="p-section p-tl">
+  {% regroup entries by at|date:"Y-m-d" as days %}
+  {% for day in days %}
+  <h2 class="p-tl-day">{% with first=day.list.0 %}{{ first.at|date:"l j F Y" }}{% endwith %}</h2>
+  <ol class="p-tl-list">
+    {% for e in day.list %}<li class="p-tl-item">
+      <span class="p-tl-av" aria-hidden="true">{{ e.who|default:"?"|first|upper }}</span>
+      <div class="p-tl-body">
+        <p class="p-tl-text">{{ e.text }}</p>
+        <p class="p-tl-meta"><time datetime="{{ e.at|date:'c' }}">{{ e.at|date:"H:i" }}</time> · {{ e.who|default:_("System") }}</p>
+      </div>
+    </li>{% endfor %}
+  </ol>
+  {% endfor %}
+</section>
 {% if page.has_other_pages %}
-<p class="p-load">
-  {% if page.has_previous %}<a class="btn btn-line" href="?page={{ page.previous_page_number }}">{% translate "Newer" %}</a>{% endif %}
-  {% if page.has_next %}<a class="btn btn-line" href="?page={{ page.next_page_number }}">{% translate "Older" %}</a>{% endif %}
-</p>
+<nav class="p-load p-tl-pager" aria-label="{% translate 'Pages' %}">
+  {% if page.has_previous %}<a class="btn btn-line" href="?page={{ page.previous_page_number }}">{% include "portal/partials/icon.html" with name="chev-left" %}<span>{% translate "Newer" %}</span></a>{% endif %}
+  {% if page.has_next %}<a class="btn btn-line" href="?page={{ page.next_page_number }}"><span>{% translate "Older" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</a>{% endif %}
+</nav>
 {% endif %}
 {% else %}
 <div class="p-empty"><h2 class="p-h2">{% translate "No changes yet" %}</h2></div>
 {% endif %}
+</div>
 {% endblock %}

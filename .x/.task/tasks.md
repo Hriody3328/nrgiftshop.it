@@ -4,6 +4,10 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [x] Supplier dropdown on purchase new/edit and return new: searchable, loads 20 at a time from the server, 3-page window (scroll up brings earlier pages back); supplier page and new supplier: one Save only (2026-12-22, uncommitted)
+- [x] Coupon list redesign: status cards with counts + Discount given, toolbar search, table from 768 px, phone cards (2026-12-23, uncommitted)
+- [x] Product pages design pass: variant, history, bulk price, phone list card, phone edit header (2026-12-23, uncommitted, templates + CSS only)
+- [ ] Commit / push / deploy the supplier dropdown + adjustments item-stock + login + history + coupon list + product pages work when the owner says so (no migration)
 - [x] plan-020 built: SupplierPayment + credit + overpaid conversion + ledger (stock 0008-0010), Pay supplier / ledger / CSV / picker pages, "Paid now" removed; reviews + 2 fix rounds; unit 6631 passed (1 known .env.example fail); e2e pay 41 + stock (2026-12-22)
 - [x] Commit plan-020 (2026-12-22, local only)
 - [ ] Push plan-020 when the owner says so

@@ -361,8 +361,9 @@ def supplier_quick(request: HttpRequest) -> HttpResponse:
         error = str(next(iter(form.errors.get("name", [""])), ""))
         status = 422
     context = {
-        "suppliers": purchase_selectors.supplier_choices_keeping(selected),
+        "supplier": purchase_selectors.supplier_option(selected, keep=selected),
         "supplier_id": selected,
+        "supplier_keep": selected,
         "quick_error": error,
         "quick_name": request.POST.get("name", "") if status == 422 else "",
         "quick_open": status == 422,

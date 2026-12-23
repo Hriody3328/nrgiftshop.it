@@ -194,12 +194,12 @@ def test_detail_allocations_are_what_a_void_reopens(owner, supplier, variant):
     assert (row["number"], row["amount"]) == (new.number, D("6.00"))
 
 
-def test_history_lists_the_log_rows_oldest_first(owner, supplier, variant):
+def test_history_lists_the_log_rows_newest_first(owner, supplier, variant):
     _, lot = buy(owner, supplier, variant, qty=5)
     ret = make_return(owner, supplier, item(lot, 1))
     void_return(ret.pk, actor=owner, reason="by mistake")
     actions = [h["action"] for h in sel.return_history(ret.pk)]
-    assert actions == ["stock.return_created", "stock.return_voided"]
+    assert actions == ["stock.return_voided", "stock.return_created"]
     assert all(h["actor_name"] for h in sel.return_history(ret.pk))
     assert list(sel.return_history(999999)) == []
 

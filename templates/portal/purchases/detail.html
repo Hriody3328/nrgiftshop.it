@@ -109,10 +109,7 @@ history (folded) come last. Money only for viewers who may see it (D3).{% endcom
     <section class="p-section s-card s-hist">
       <details class="s-histbox">
         <summary><span class="p-h2">{% translate "History" %}</span> <span class="p-count">{{ history|length }}</span></summary>
-        <ul class="p-histlist">
-        {% for h in history %}<li class="p-histitem"><p class="p-histmeta">{{ h.at|date:"d/m/Y H:i" }} · {{ h.who|default:_("System") }}</p><ul>{% for line in h.lines %}<li>{{ line }}</li>{% endfor %}</ul></li>
-        {% empty %}<li>{% translate "No history yet." %}</li>{% endfor %}
-        </ul>
+        {% include "portal/stock/_history.html" %}
       </details>
     </section>
     {% endif %}

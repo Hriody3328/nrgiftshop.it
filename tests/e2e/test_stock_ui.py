@@ -280,6 +280,22 @@ def _tap_el(page: Page, loc: Any) -> None:
         loc.click()
 
 
+def pick_supplier(page: Page, name: str) -> None:
+    """Choose a supplier in the purchase / return form's dropdown as a user does: combo.js loads the
+    list from the server (20 at a time), so type the name and tap its row. The empty choice ("No
+    supplier", "Choose a supplier") heads the list when nothing is typed: open it and tap that."""
+    box = page.locator(".s-supplier .p-combo")
+    field = box.locator(".p-combo-input")
+    field.evaluate("e => e.scrollIntoView({block: 'center'})")
+    if name in ("No supplier", "Choose a supplier"):
+        _tap_el(page, field)
+    else:
+        field.fill(name)
+    _tap_el(page, box.get_by_role("option", name=name, exact=True))
+    expect(field).to_have_value(name)
+    expect(box).not_to_have_class(re.compile(r"\bopen\b"))
+
+
 def _available(page: Page, base: str, variant_id: int) -> int:
     page.goto(f"{base}/portal/stock/v/{variant_id}/", wait_until="networkidle")
     return _number(page.locator(".s-tile-main .s-tile-n").inner_text())
@@ -519,9 +535,7 @@ def test_e2_purchase_on_a_phone_books_stock_and_total(
     expect(page.locator("[data-grand-total]")).to_contain_text(re.compile(MONEY_55))
     # plan-020: no "Paid now" on the form; a purchase is saved unpaid, payments come after saving
     assert page.locator("input[name='pay_mode']").count() == 0
-    page.select_option(
-        "#supplier-select", ""
-    )  # no supplier: the plain purchase pay page (plan-018)
+    pick_supplier(page, "No supplier")  # no supplier: the plain purchase pay page (plan-018)
     _tap(page, "button.s-save")
     page.wait_for_url(re.compile(r"/portal/purchases/\d+/$"))
     page.wait_for_load_state("networkidle")
@@ -667,7 +681,7 @@ def test_e4_last_supplier_quick_add_and_supplier_pages(
         page.goto(f"{e2e_base_url}/portal/suppliers/new/", wait_until="networkidle")
         page.fill("#id_name", page_name)
         page.fill("#id_phone", "+39 06 1234567")
-        _tap(page, "button.s-save")
+        _tap(page, "#supplier-form button.s-supnew-save")
         page.wait_for_url(re.compile(r"/portal/suppliers/(\?.*)?$"))
         page.wait_for_load_state("networkidle")
         assert page.locator(".p-messages").inner_text().strip()
@@ -729,6 +743,131 @@ def test_e4b_new_supplier_dialog_on_the_list(owner, e2e_base_url: str) -> None:
             page.goto(f"{e2e_base_url}/portal/suppliers/?q={stamp}", wait_until="networkidle")
             assert page.locator("li.s-suprow", has_text=name).count() == 1
             assert not _only_real_errors(errors), errors
+    finally:
+        retire_suppliers(*names)
+
+
+def _scroll_combo(page: Page, where: str) -> None:
+    """Scroll the open dropdown list to its end or its top (the list listens to its scroll)."""
+    page.evaluate(
+        """(w) => { const l = document.querySelector('.p-combo.open .p-combo-list');
+            l.scrollTop = w === 'end' ? l.scrollHeight : 0; }""",
+        where,
+    )
+
+
+def test_e4c_supplier_dropdown_loads_20_at_a_time(owner, e2e_base_url: str) -> None:
+    """Owner 2026-12-22: the purchase form's supplier dropdown is searched on the server and loads
+    20 suppliers at a time; scrolling down brings the next 20, scrolling back up the earlier ones
+    (at most three pages are drawn, earlier pages come back without a new request); a typed name
+    and Enter choose it; nothing reloads the page."""
+    stamp = _stamp()
+    names = [f"{stamp} Forn {n:02d}" for n in range(1, 66)]  # 4 pages: 20 + 20 + 20 + 5
+    _orm(f"""
+        for name in {names!r}:
+            suppliers.create_supplier(actor=owner, name=name)
+        print("null")
+    """)
+    try:
+        for width in (360, 1280):
+            page = owner(width)
+            errors = _watch_console(page)
+            page.goto(f"{e2e_base_url}/portal/purchases/new/", wait_until="networkidle")
+            page.evaluate("window.__spa = 1")
+            box = page.locator(".s-supplier .p-combo")
+            field = box.locator(".p-combo-input")
+            rows = box.locator(".p-combo-opt")
+            assert page.locator("#supplier-select option").count() <= 2  # the rest loads on demand
+
+            # nothing typed: "No supplier" and the first 20
+            _tap_el(page, field)
+            expect(rows).to_have_count(21)
+            expect(rows.first).to_have_text("No supplier")
+            page.keyboard.press("Escape")
+
+            # typed: the server's matches, 20 at a time, as the list scrolls
+            field.fill(stamp)
+            expect(rows).to_have_count(20)
+            expect(rows.first).to_have_text(names[0])
+            asked: list[str] = []
+            page.on(
+                "request",
+                lambda r, asked=asked: (
+                    asked.append(r.url) if "/purchases/suppliers/" in r.url else None
+                ),
+            )
+            _scroll_combo(page, "end")
+            expect(rows).to_have_count(40)
+            _scroll_combo(page, "end")
+            expect(rows).to_have_count(60)
+            _scroll_combo(page, "end")  # the 4th page: the 1st is dropped
+            expect(rows.last).to_have_text(names[-1])
+            expect(rows.first).to_have_text(names[20])
+            assert len(asked) == 3, asked
+            _scroll_combo(page, "top")  # back up: the 1st page again, from memory
+            expect(rows.first).to_have_text(names[0])
+            assert len(asked) == 3, asked
+            assert (
+                page.evaluate("document.querySelector('.p-combo.open .p-combo-list').scrollTop")
+                > 100
+            ), "the earlier rows were added above the ones on screen"
+
+            # typed fast and Enter at once: the typed name is chosen, never a match of the
+            # shorter text the list showed while the search was on its way
+            page.keyboard.press("Escape")
+            field.fill("")
+            field.press_sequentially(f"{stamp} Forn 12", delay=5)
+            field.press("Enter")
+            expect(field).to_have_value(names[11])
+            expect(box).not_to_have_class(re.compile(r"\bopen\b"))
+
+            # a typed name and Enter choose it
+            field.fill(f"{stamp} Forn 33")
+            expect(rows).to_have_count(1)
+            field.press("Enter")
+            expect(field).to_have_value(names[32])
+            expect(box).not_to_have_class(re.compile(r"\bopen\b"))
+            assert page.locator("#supplier-select option:checked").inner_text() == names[32]
+
+            # keys only, nothing typed: Enter chooses the highlighted row (not a search for the
+            # name the box shows)
+            _tap_el(page, field)
+            expect(rows).to_have_count(21)
+            field.press("ArrowDown")
+            field.press("ArrowDown")
+            wanted = box.locator(".p-combo-opt.on").inner_text().strip()
+            field.press("Enter")
+            expect(field).to_have_value(wanted)
+            assert wanted != names[32]
+
+            # Tab right after typing chooses the typed name's first match as focus moves on
+            field.fill("")
+            field.press_sequentially(f"{stamp} Forn 07", delay=5)
+            field.press("Tab")
+            expect(field).to_have_value(names[6])
+
+            assert not _page_problems(page, width, errors)
+
+            # a failed request says so; tapping the message asks again
+            fail = {"left": 1}
+
+            def flaky(route: Any, _request: Any = None, fail: dict[str, int] = fail) -> None:
+                if fail["left"]:
+                    fail["left"] -= 1
+                    route.abort()
+                else:
+                    route.continue_()
+
+            page.route("**/purchases/suppliers/**", flaky)
+            field.fill(f"{stamp} Forn 6")
+            retry = box.locator(".p-combo-empty.is-retry")
+            expect(retry).to_be_visible()
+            _tap_el(page, retry)
+            expect(rows).to_have_count(6)  # Forn 60 ... Forn 65
+            page.unroute("**/purchases/suppliers/**")
+            page.keyboard.press("Escape")
+            assert page.evaluate("window.__spa") == 1, "the dropdown reloaded the page"
+            assert all("ERR_FAILED" in e for e in errors), errors  # only the request it failed
     finally:
         retire_suppliers(*names)
 

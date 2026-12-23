@@ -3,6 +3,7 @@
   <span class="p-rowtext">
     <strong>{{ row.card.name }}</strong>
     {% if row.default %}<small class="p-sku">{{ row.default.sku }}</small>{% endif %}
-    <span class="p-phone-only p-sub">{% if row.card.category %}{{ row.card.category }} · {% endif %}{% include "portal/products/cells/price.html" %} {% include "portal/products/cells/status.html" %}</span>
+    <span class="p-phone-only p-sub">{% include "portal/products/cells/price.html" %}{% if row.card.category %} <span class="p-subcat">{{ row.card.category }}</span>{% endif %}</span>
+    <span class="p-phone-only p-substate">{% include "portal/products/cells/status.html" %}</span>
   </span>
 </a>

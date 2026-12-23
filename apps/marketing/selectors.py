@@ -6,7 +6,8 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Count, Q, QuerySet, Sum
+from django.db.models import Count, F, OuterRef, Q, QuerySet, Subquery, Sum
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from apps.catalogue.models import Category, Product
@@ -90,6 +91,46 @@ def _filter_status(qs: Any, status: str, now: datetime) -> Any:
     if status == "active":
         return qs.filter(live, starts_at__lte=now)
     return qs
+
+
+def coupon_status_counts(*, q: str = "", now: datetime | None = None) -> dict[str, int]:
+    """How many coupons each list filter holds for this search: {"": all, "active": n, ...}.
+    ONE query. The conditions mirror `_filter_status` (a test keeps the two equal)."""
+    now = now or timezone.now()
+    used = Coalesce(
+        Subquery(
+            CouponUse.objects.filter(coupon=OuterRef("pk"), state__in=LIVE_STATES)
+            .order_by()
+            .values("coupon")
+            .annotate(n=Count("pk"))
+            .values("n")[:1]
+        ),
+        0,
+    )
+    qs = Coupon.objects.annotate(used_n=used)
+    term = q.strip()
+    if term:
+        qs = qs.filter(Q(code__icontains=term) | Q(name__icontains=term))
+    not_ended = Q(ends_at__isnull=True) | Q(ends_at__gt=now)
+    not_used_up = Q(max_uses__isnull=True) | Q(used_n__lt=F("max_uses"))
+    live = Q(status=CouponStatus.ACTIVE) & not_ended & not_used_up
+    conditions = {
+        "active": live & Q(starts_at__lte=now),
+        "scheduled": live & Q(starts_at__gt=now),
+        "paused": Q(status=CouponStatus.PAUSED),
+        "expired": Q(status=CouponStatus.ACTIVE, ends_at__lte=now),
+        "used_up": Q(status=CouponStatus.ACTIVE)
+        & not_ended
+        & Q(max_uses__isnull=False, used_n__gte=F("max_uses")),
+    }
+    row = qs.aggregate(all=Count("pk"), **{k: Count("pk", filter=c) for k, c in conditions.items()})
+    return {"": int(row["all"]), **{k: int(row[k]) for k in conditions}}
+
+
+def discount_given_total() -> Decimal:
+    """The discount every coupon has given on completed orders (consumed uses), in euro."""
+    total = CouponUse.objects.filter(state=UseState.CONSUMED).aggregate(v=Sum("discount"))["v"]
+    return total if total is not None else Decimal("0.00")
 
 
 @dataclass(frozen=True)

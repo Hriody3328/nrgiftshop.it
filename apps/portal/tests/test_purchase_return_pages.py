@@ -24,6 +24,7 @@ BASE = "/portal/purchase-returns/"
 NEW = f"{BASE}new/"
 LOTS = f"{BASE}lots/"
 LINE = f"{BASE}line/"
+OPTIONS = f"{BASE}suppliers/"
 INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)(?![^>]*type=\"application/json\")[^>]*>", re.I)
 STYLE_ATTR = re.compile(r"<[a-z][^>]*\sstyle=", re.I)
 
@@ -61,7 +62,7 @@ def post_data(of, lots, **over) -> dict:
 
 # ---- who may use it -----------------------------------------------------------------------------
 
-ROUTES = [BASE, NEW, LOTS, f"{LINE}?lot=1&supplier=1", f"{BASE}1/", f"{BASE}1/void/"]
+ROUTES = [BASE, NEW, LOTS, OPTIONS, f"{LINE}?lot=1&supplier=1", f"{BASE}1/", f"{BASE}1/void/"]
 
 
 @pytest.mark.parametrize("path", ROUTES)
@@ -123,11 +124,29 @@ def test_the_form_has_the_purchase_form_ids_and_return_markers(
 def test_the_supplier_select_lists_only_suppliers_with_stock(
     owner_client, owner, supplier, variant
 ):
-    Supplier.objects.create(name="Vuoto Srl", created_by=owner)
+    empty = Supplier.objects.create(name="Vuoto Srl", created_by=owner)
     buy(owner, supplier, variant)
     html = owner_client.get(NEW).content.decode()
-    assert "Fiorita Srl" in html and "Vuoto Srl" not in html
+    # the page draws no supplier list: the dropdown loads it from the server, 20 at a time
+    assert "Fiorita Srl" not in html and f'data-combo-src="{OPTIONS}"' in html
     assert "Choose the supplier first." in html  # nothing chosen: the sheet says so
+    response = owner_client.get(OPTIONS)
+    assert "no-store" in response["Cache-Control"]
+    data = response.json()
+    assert [r["name"] for r in data["results"]] == ["Fiorita Srl"]
+    assert (data["page"], data["pages"], data["per_page"], data["total"]) == (1, 1, 20, 1)
+    assert [r["name"] for r in owner_client.get(OPTIONS, {"q": "FIOR"}).json()["results"]] == [
+        "Fiorita Srl"
+    ]
+    assert owner_client.get(OPTIONS, {"q": "vuoto"}).json()["total"] == 0
+    # the supplier a form already chose stays in the list, stock or not
+    kept = owner_client.get(OPTIONS, {"keep": str(empty.pk)}).json()
+    assert [r["name"] for r in kept["results"]] == ["Fiorita Srl", "Vuoto Srl"]
+    html = owner_client.get(NEW, {"supplier": str(supplier.pk)}).content.decode()
+    assert f'<option value="{supplier.pk}" selected>Fiorita Srl</option>' in html
+    assert f'data-combo-keep="{supplier.pk}"' in html
+    html = owner_client.get(NEW, {"supplier": str(empty.pk)}).content.decode()
+    assert "Vuoto Srl" not in html  # a supplier with nothing to return is not chosen from the link
 
 
 def test_the_first_sheet_lists_the_chosen_suppliers_lots(owner_client, owner, supplier, variant):
@@ -407,6 +426,11 @@ def test_the_detail_page_shows_lines_credit_and_history(owner_client, owner, sup
     assert p.number in html and "€4.00" in html and "€12.00" in html and "3 pcs" in html
     assert "Credit used on" in html and new.number in html and "€2.00" in html
     assert "Created: 1 line, 3 pcs" in html
+    # each returned line is named with its pcs and rate (owner 2026-12-23)
+    returned = re.search(r'<li class="s-hc is-return">(.*?)</li>', html, re.S)
+    assert returned, html
+    text = " ".join(re.sub(r"<[^>]+>", " ", returned.group(1)).split())
+    assert text == f"Returned Rosa {variant.sku} 3 pcs at €4.00", text
     assert f"{BASE}{ret.pk}/void/" in html
     assert not INLINE_SCRIPT.search(html) and not STYLE_ATTR.search(html)
 

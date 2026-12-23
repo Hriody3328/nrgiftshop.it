@@ -1,57 +1,73 @@
 {% extends "portal/base.html" %}
-{% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}
+{% load i18n static shop_format %}{% get_current_language as LANGUAGE_CODE %}
 {% block title %}{% translate "Change prices" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% endblock %}
 {% block content %}
-<div class="p-head">
+{% comment %}Bulk price change, full width: how to change on the left, the preview (old -> new per variant)
+and the Confirm button on the right from 1024 px; stacked on phones. Nothing is saved before Confirm.{% endcomment %}
+<div class="p-bulkpage">
+<header class="p-edithead">
   <a class="btn btn-line p-back" href="{{ list_url }}" aria-label="{% translate 'Back to products' %}">&larr;</a>
-  <h1 class="p-h1">{% translate "Change prices" %}</h1>
-</div>
-<p class="p-text">{% blocktranslate count n=ids|length %}{{ n }} product selected. Every variant of it is changed.{% plural %}{{ n }} products selected. Every variant of them is changed.{% endblocktranslate %}</p>
+  <div class="p-edithead-title">
+    <div class="p-vtitle">
+      <h1 class="p-h1">{% translate "Change prices" %}</h1>
+      <span class="p-vprod">{% blocktranslate count n=ids|length %}{{ n }} product selected. Every variant of it is changed.{% plural %}{{ n }} products selected. Every variant of them is changed.{% endblocktranslate %}</span>
+    </div>
+  </div>
+</header>
 {% include "portal/products/_banner.html" %}
 
-<form class="p-edit-page p-narrow" method="post" action="{% url 'portal:product_bulk_price' %}">
-  {% csrf_token %}
-  <input type="hidden" name="ids" value="{{ ids_text }}">
-  <section class="p-section">
-    {% include "portal/products/_field.html" with field=form.mode %}
-    {% include "portal/products/_field.html" with field=form.value %}
-    {% include "portal/products/_field.html" with field=form.clear_compare_at %}
-    <button class="btn btn-primary" type="submit">{% translate "Preview" %}</button>
-  </section>
-</form>
-
-{% if preview %}
-<section class="p-section p-narrow-wide">
-  <h2 class="p-h2">{% translate "Preview" %}</h2>
-  {% if preview.rows %}
-  <table class="p-table p-preview-table">
-    <thead><tr><th scope="col">{% translate "Product" %}</th><th scope="col">{% translate "Price" %}</th><th scope="col">{% translate "Old price" %}</th></tr></thead>
-    <tbody>
-      {% for r in preview.rows %}
-      <tr{% if r.problem %} class="is-bad"{% endif %}>
-        <td class="p-cell-main"><span class="p-rowtext"><strong>{{ r.product_name }}</strong><small>{{ r.sku }}</small></span></td>
-        <td data-label="{% translate 'Price' %}">{% if r.old_price %}{{ r.old_price|money:LANGUAGE_CODE }}{% else %}-{% endif %} &rarr; <strong>{{ r.new_price|money:LANGUAGE_CODE }}</strong>{% if r.problem %} <span class="p-pill bad">{% translate r.problem %}</span>{% endif %}</td>
-        <td data-label="{% translate 'Old price' %}">{% if r.old_compare_at %}{{ r.old_compare_at|money:LANGUAGE_CODE }}{% else %}-{% endif %} &rarr; {% if r.new_compare_at %}{{ r.new_compare_at|money:LANGUAGE_CODE }}{% else %}-{% endif %}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% else %}<p class="help">{% translate "No variant with a price to change." %}</p>{% endif %}
-  {% if preview.skipped %}<p class="help">{% blocktranslate with skus=preview.skipped|join:", " %}Skipped, no price yet: {{ skus }}{% endblocktranslate %}</p>{% endif %}
-
-  {% if preview.token %}
-  <form method="post" action="{% url 'portal:product_bulk_price' %}">
+<div class="p-bpcols">
+  <form class="p-edit-page p-bpform" method="post" action="{% url 'portal:product_bulk_price' %}">
     {% csrf_token %}
-    <input type="hidden" name="step" value="confirm">
     <input type="hidden" name="ids" value="{{ ids_text }}">
-    <input type="hidden" name="mode" value="{{ form.mode.value }}">
-    <input type="hidden" name="value" value="{{ form.value.value }}">
-    {% if form.clear_compare_at.value %}<input type="hidden" name="clear_compare_at" value="on">{% endif %}
-    <input type="hidden" name="token" value="{{ preview.token }}">
-    <input type="hidden" name="next" value="{{ list_url }}">
-    <div class="p-savebar"><button class="btn btn-primary" type="submit">{% translate "Confirm and change prices" %}</button></div>
+    <section class="p-section">
+      <h2 class="p-h2">{% translate "How to change" %}</h2>
+      {% include "portal/products/_field.html" with field=form.mode %}
+      {% include "portal/products/_field.html" with field=form.value %}
+      {% include "portal/products/_field.html" with field=form.clear_compare_at %}
+      <button class="btn btn-primary p-bp-go" type="submit">{% include "portal/partials/icon.html" with name="search" %}<span>{% translate "Preview" %}</span></button>
+      <p class="help">{% translate "Nothing changes until you confirm the preview." %}</p>
+    </section>
   </form>
-  {% endif %}
-</section>
-{% endif %}
+
+  <section class="p-section p-bpprev">
+    <h2 class="p-h2">{% translate "Preview" %}{% if preview.rows %} <span class="p-count">{{ preview.rows|length }}</span>{% endif %}</h2>
+    {% if preview %}
+    {% if preview.rows %}
+    <div class="p-bphead" aria-hidden="true"><span>{% translate "Product" %}</span><span>{% translate "Price" %}</span><span>{% translate "Old price" %}</span></div>
+    <ul class="p-bplist">
+      {% for r in preview.rows %}
+      <li class="p-bprow{% if r.problem %} is-bad{% endif %}">
+        <span class="p-bpname"><strong>{{ r.product_name }}</strong><small>{{ r.sku }}</small></span>
+        <span class="p-bpprice"><span class="p-bplabel">{% translate "Price" %}</span><span class="p-bpvals">{% if r.old_price %}<del>{{ r.old_price|money:LANGUAGE_CODE }}</del>{% else %}<del>-</del>{% endif %}<span class="p-bparrow" aria-hidden="true">→</span><span class="sr-only"> {% translate "to" %} </span><ins>{{ r.new_price|money:LANGUAGE_CODE }}</ins></span>{% if r.problem %}<span class="p-pill bad">{% translate r.problem %}</span>{% endif %}</span>
+        <span class="p-bpold"><span class="p-bplabel">{% translate "Old price" %}</span>{% if r.old_compare_at or r.new_compare_at %}<span class="p-bpvals">{% if r.old_compare_at %}<del>{{ r.old_compare_at|money:LANGUAGE_CODE }}</del>{% else %}<del>-</del>{% endif %}<span class="p-bparrow" aria-hidden="true">→</span><span class="sr-only"> {% translate "to" %} </span>{% if r.new_compare_at %}<ins>{{ r.new_compare_at|money:LANGUAGE_CODE }}</ins>{% else %}<ins>{% translate "none" %}</ins>{% endif %}</span>{% else %}<span class="p-none">{% translate "none" %}</span>{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="help">{% translate "No variant with a price to change." %}</p>{% endif %}
+    {% if preview.skipped %}<p class="help">{% blocktranslate with skus=preview.skipped|join:", " %}Skipped, no price yet: {{ skus }}{% endblocktranslate %}</p>{% endif %}
+
+    {% if preview.token %}
+    <form method="post" action="{% url 'portal:product_bulk_price' %}">
+      {% csrf_token %}
+      <input type="hidden" name="step" value="confirm">
+      <input type="hidden" name="ids" value="{{ ids_text }}">
+      <input type="hidden" name="mode" value="{{ form.mode.value }}">
+      <input type="hidden" name="value" value="{{ form.value.value }}">
+      {% if form.clear_compare_at.value %}<input type="hidden" name="clear_compare_at" value="on">{% endif %}
+      <input type="hidden" name="token" value="{{ preview.token }}">
+      <input type="hidden" name="next" value="{{ list_url }}">
+      <div class="p-savebar"><button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Confirm and change prices" %}</span></button></div>
+    </form>
+    {% endif %}
+    {% else %}
+    <div class="p-bpempty">
+      <span class="p-bpempty-ico" aria-hidden="true">{% include "portal/partials/icon.html" with name="percent" %}</span>
+      <p>{% translate "Choose how to change the prices and press Preview. The new price of every variant shows here before anything is saved." %}</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+</div>
 {% endblock %}

@@ -35,6 +35,7 @@ from test_stock_ui import (  # noqa: F401
     _tap_el,
     new_page,
     owner,
+    pick_supplier,
     retire_products,
     retire_suppliers,
     seed_products,
@@ -564,7 +565,7 @@ def test_amount_above_the_dues_goes_to_credit_and_the_next_purchase_uses_it(
     line_el = page.locator("#pl-lines [data-line]").first
     line_el.locator("[data-qty]").fill("1")
     line_el.locator("[data-rate]").fill("40")
-    page.select_option("#supplier-select", str(sid))
+    pick_supplier(page, f"{stamp} Fornitore")
     note = page.locator("#supplier-credit .s-credit-note")
     expect(note).to_contain_text("Supplier credit €25.00 will be used")
     page.screenshot(path=str(screenshot_dir / f"spay-credit-hint-{width}.png"))

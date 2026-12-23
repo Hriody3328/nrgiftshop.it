@@ -1,8 +1,9 @@
 {% extends "portal/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% if product %}{{ product.name_it }}{% else %}{% translate "New product" %}{% endif %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% endblock %}
 {% block content %}
-<header class="p-edithead">
+<header class="p-edithead p-prodhead">
   <a class="btn btn-line p-back" href="{% url 'portal:product_list' %}" aria-label="{% translate 'Back to products' %}">&larr;</a>
   <div class="p-edithead-title">
     <h1 class="p-h1">{% if product %}{{ product.name_it }}{% else %}{% translate "New product" %}{% endif %}</h1>
