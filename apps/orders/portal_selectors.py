@@ -66,6 +66,7 @@ from .models import (
     OrderLine,
     OrderStatus,
     Payment,
+    TaxFreeRecord,
 )
 from .selectors import (
     SIGNED_AMOUNT,
@@ -118,7 +119,8 @@ def _with_paypal_net(qs: "QuerySet[Order]") -> "QuerySet[Order]":
 
 def annotate_list_extras(qs: "QuerySet[Order]") -> "QuerySet[Order]":
     """What an order row needs besides the balance: the linked user (for the customer label) and
-    `pay_method`, the method of the order's first payment row (the counter's Cash / Card label).
+    `pay_method`, the method of the order's first payment row (the counter's Cash / Card label),
+    and `tax_free_state`, the state of the live Tax Free record (None: no record; plan-023).
     Shared by the orders list, Home's latest orders and the customer page, so none of them
     queries per row."""
     first_method = (
@@ -126,8 +128,15 @@ def annotate_list_extras(qs: "QuerySet[Order]") -> "QuerySet[Order]":
         .order_by("id")
         .values("method")[:1]
     )
+    tax_free = (
+        TaxFreeRecord.objects.filter(order_id=OuterRef("pk"))
+        .exclude(state="cancelled")
+        .order_by("-id")
+        .values("state")[:1]
+    )
     return qs.select_related("user").annotate(
-        pay_method=Subquery(first_method, output_field=CharField())
+        pay_method=Subquery(first_method, output_field=CharField()),
+        tax_free_state=Subquery(tax_free, output_field=CharField()),
     )
 
 
@@ -164,6 +173,7 @@ def order_list(
     method: str = "",
     channel: str = "",
     pay_method: str = "",
+    tax_free: bool = False,
     q: str = "",
     now: datetime | None = None,
 ) -> "QuerySet[Order]":
@@ -173,6 +183,7 @@ def order_list(
     `tab` is one of `TABS` (unknown = all); `filters` are keys of `FILTERS` (combined with AND,
     unknown keys ignored); `method` is a delivery method and `channel` is `online` or `store`
     (counter sales); `pay_method` (counter sales only) keeps the orders paid by that method;
+    `tax_free` (counter sales only) keeps the sales with a live Tax Free record;
     `q` searches number, name, email and phone."""
     now = now or timezone.now()
     keys = set(filters)
@@ -219,6 +230,10 @@ def order_list(
             Exists(
                 Payment.objects.filter(order_id=OuterRef("pk"), kind="payment", method=pay_method)
             )
+        )
+    if tax_free and channel == Channel.STORE:
+        qs = qs.filter(
+            Exists(TaxFreeRecord.objects.filter(order_id=OuterRef("pk")).exclude(state="cancelled"))
         )
 
     text = (q or "").strip()
@@ -534,3 +549,56 @@ def _paypal_net(order_id: int) -> Decimal:
         ]
         or ZERO
     )
+
+
+# --- Tax Free (plan-023) -----------------------------------------------------------------------
+@dataclass(frozen=True)
+class TaxFreeRow:
+    sale_date: datetime
+    number: str
+    total: Decimal
+    net_total: Decimal  # the total after credits (the amount the sale stands at now)
+    operator: str
+    form_number: str
+    state: str
+    validated_at: datetime | None
+
+
+def tax_free_month(year: int, month: int) -> list[TaxFreeRow]:
+    """Every Tax Free record (cancelled ones too, the state says so) of the sales made in the
+    calendar month, oldest first, in one query. Owner-only data (the CSV for the commercialista)."""
+    first = date(year, month, 1)
+    after = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
+    start, _ = _day_window(first)
+    end, _ = _day_window(after)
+    credits = (
+        OrderCredit.objects.filter(order_id=OuterRef("order_id"))
+        .order_by()
+        .values("order_id")
+        .annotate(s=Sum("amount"))
+        .values("s")
+    )
+    rows = (
+        TaxFreeRecord.objects.filter(order__created_at__gte=start, order__created_at__lt=end)
+        .select_related("order")
+        .annotate(credit_sum=Coalesce(Subquery(credits, output_field=_MONEY), Value(ZERO)))
+        .order_by("order__created_at", "id")
+    )
+    return [
+        TaxFreeRow(
+            sale_date=r.order.created_at,
+            number=r.order.number,
+            total=r.order.total,
+            net_total=r.order.total - r.credit_sum,
+            operator=r.operator_other or r.operator,
+            form_number=r.form_number,
+            state=r.state,
+            validated_at=r.validated_at,
+        )
+        for r in rows
+    ]
+
+
+def tax_free_records(order_id: int) -> list[TaxFreeRecord]:
+    """The records of one order, newest first (the detail card)."""
+    return list(TaxFreeRecord.objects.filter(order_id=order_id).order_by("-id"))

@@ -124,6 +124,8 @@ def loggable(value: Any) -> Any:
         return value
     if isinstance(value, Decimal):
         return str(value)
+    if isinstance(value, list):
+        return [loggable(v) for v in value]
     text = str(value)
     return text if len(text) <= TEXT_LOG_LIMIT else text[:TEXT_LOG_LIMIT]
 

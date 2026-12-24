@@ -41,6 +41,12 @@
     {% include "portal/settings/_caps.html" with field=form.cod_caps saved=form.initial.cod_caps %}
   </section>
   <section class="p-section">
+    <h2 class="p-h2">{% translate "Tax Free (counter sales)" %}</h2>
+    <p class="help">{% translate "Only a record that a tax-free form was made. It changes no price, VAT or stock. The operator's app holds the traveller's passport data, not this system." %}</p>
+    {% include "portal/products/_field.html" with field=form.tax_free_min %}
+    {% include "portal/products/_field.html" with field=form.tax_free_operators %}
+  </section>
+  <section class="p-section">
     <h2 class="p-h2">{% translate "Accounting" %}</h2>
     {% include "portal/products/_field.html" with field=form.purchase_rates_include_vat %}
   </section>

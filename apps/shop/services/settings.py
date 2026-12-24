@@ -1,7 +1,7 @@
 """Shop info and Payments pages (owner only). One stamp per page, one log row per save."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from typing import IO, Any
@@ -30,6 +30,7 @@ from ..models import (
     CapKind,
     RefusedDeposit,
     ShopSettings,
+    default_tax_free_operators,
 )
 from ..validators import (
     check_social_url,
@@ -74,6 +75,8 @@ class PaymentsInput:
     max_order_units: int = 30
     refused_deposit_default: str = RefusedDeposit.KEEP
     manual_confirm_enabled: bool = True
+    tax_free_min: Decimal | int | str = Decimal("70.01")
+    tax_free_operators: str | list[str] = field(default_factory=default_tax_free_operators)
 
 
 def _clean_int(value: object, field: str, bounds: tuple[int, int], errors: Errors) -> int | None:
@@ -219,6 +222,37 @@ def update_shop_info(
     return row
 
 
+TAX_FREE_OPERATORS_MAX = 10
+TAX_FREE_OPERATOR_LEN = 40
+TAX_FREE_OTHER = "Other"  # reserved: the "Other" choice on the sale form
+
+
+def _clean_operators(value: str | list[str], errors: Errors) -> list[str]:
+    """Raw lines (or a list) -> at most 10 unique names of 1-40 characters; "Other" is reserved."""
+    raw = value.splitlines() if isinstance(value, str) else list(value)
+    names: list[str] = []
+    seen: set[str] = set()
+    for item in raw:
+        name = " ".join(str(item).split())
+        if not name:
+            continue
+        if len(name) > TAX_FREE_OPERATOR_LEN:
+            add_error(
+                errors,
+                "tax_free_operators",
+                f"Each name is at most {TAX_FREE_OPERATOR_LEN} characters.",
+            )
+        elif name.lower() == TAX_FREE_OTHER.lower():
+            add_error(errors, "tax_free_operators", 'The name "Other" is reserved.')
+        elif name.lower() in seen:
+            add_error(errors, "tax_free_operators", f"{name} is listed twice.")
+        seen.add(name.lower())
+        names.append(name)
+    if len(names) > TAX_FREE_OPERATORS_MAX:
+        add_error(errors, "tax_free_operators", f"At most {TAX_FREE_OPERATORS_MAX} operators.")
+    return names
+
+
 def _clean_payments(data: PaymentsInput) -> tuple[dict[str, Any], list[str]]:
     errors: Errors = {}
     if not data.option_a_enabled:
@@ -257,8 +291,12 @@ def _clean_payments(data: PaymentsInput) -> tuple[dict[str, Any], list[str]]:
     }
     if data.refused_deposit_default not in RefusedDeposit.values:
         add_error(errors, "refused_deposit_default", "Choose keep or refund.")
+    tax_free_min = clean_money(data.tax_free_min, "tax_free_min", errors)
+    operators = _clean_operators(data.tax_free_operators, errors)
     raise_if(errors)
     values: dict[str, Any] = {
+        "tax_free_min": tax_free_min,
+        "tax_free_operators": operators,
         "option_a_enabled": True,
         "option_b_enabled": bool(data.option_b_enabled),
         "option_c_enabled": bool(data.option_c_enabled),

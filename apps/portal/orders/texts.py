@@ -84,6 +84,23 @@ EVENT_LABELS = {
     "paypal_reversal": gettext_lazy("PayPal payment reversed"),
     "paypal_reinstatement": gettext_lazy("PayPal payment reinstated"),
     "paypal_refund_classified": gettext_lazy("PayPal refund classified"),
+    "tax_free_added": gettext_lazy("Tax Free record added"),
+    "tax_free_state": gettext_lazy("Tax Free state changed"),
+    "tax_free_review": gettext_lazy("Tax Free record needs a look"),
+}
+
+# plan-023: the Tax Free record of a counter sale
+TAX_FREE_STATE_LABELS = {
+    "issued": gettext_lazy("Issued"),
+    "validated": gettext_lazy("Validated"),
+    "cancelled": gettext_lazy("Cancelled"),
+}
+TAX_FREE_STATE_CLASS = {"issued": "warn", "validated": "", "cancelled": "off"}
+TAX_FREE_REASON_LABELS = {
+    "": gettext_lazy("No reason"),
+    "reissued": gettext_lazy("Re-issued"),
+    "customs_refused": gettext_lazy("Customs refused"),
+    "other": gettext_lazy("Other"),
 }
 
 # Staff payment methods (never PayPal: S06). Labels come from the money screens.
@@ -135,6 +152,11 @@ def option_label(option: str) -> str:
 
 def kind_label(kind: str) -> str:
     return str(KIND_LABELS.get(kind, kind))
+
+
+def tax_free_label(state: str) -> str:
+    label = TAX_FREE_STATE_LABELS.get(state)
+    return str(label) if label else ""
 
 
 def event_label(event_type: str) -> str:

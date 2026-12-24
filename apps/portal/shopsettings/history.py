@@ -38,6 +38,8 @@ FIELD_LABELS = {
     "max_line_qty": gettext_lazy("Most units of one item per order"),
     "max_order_units": gettext_lazy("Most units in one order"),
     "refused_deposit_default": gettext_lazy("Deposit when a delivery is refused"),
+    "tax_free_min": gettext_lazy("Tax Free minimum sale (€)"),
+    "tax_free_operators": gettext_lazy("Tax Free operators"),
 }
 METHOD_LABELS = {
     "standard": gettext_lazy("Standard"),
@@ -61,6 +63,8 @@ EMPTY = "—"
 
 
 def _value(value: Any) -> str:
+    if isinstance(value, list):
+        return ", ".join(str(v) for v in value) or EMPTY
     if isinstance(value, bool):
         return gettext("Yes") if value else gettext("No")
     if value is None or value == "":

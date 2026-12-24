@@ -385,6 +385,50 @@ def test_orders_and_sales_channel_tabs_change_in_place(
     _no_real_errors(errors)
 
 
+def test_tax_free_add_and_validate_on_a_counter_sale(
+    new_context, e2e_base_url: str, day: dict[str, Any]
+) -> None:
+    """plan-023: a counter sale over the Tax Free minimum gets a record (add) and then Validated,
+    each a plain form that changes the page in place (`window.__spa` survives); the Counter list
+    shows the TF badge and the Tax Free filter keeps the sale. Written, not run in the build."""
+    base = e2e_base_url
+    page, errors = _staff_page(new_context, base)
+    _open(page, base, "/portal/counter-sale/")
+    search = page.locator("input[type=search][name=q]").first
+    search.fill(day["rosa"])
+    chip = page.locator("#find-results .sa-chip", has_text=day["rosa"])
+    chip.first.wait_for()
+    _tap(page, chip)
+    qty = page.locator("#ticket input[name='qty[]']").first
+    qty.fill("3")  # 3 x 25.00 = 75.00, over the 70.01 minimum
+    qty.blur()
+    expect(page.locator("#sale-total")).to_have_text(re.compile(r"75[.,]00"))
+    _go(page, page.locator("button.sa-complete"))
+    number = page.locator(".sa-done-num").inner_text().strip()
+
+    _detail(page, base, number)
+    page.evaluate("window.__spa = 1")
+    card = page.locator("#taxfree")
+    expect(card).to_be_visible()
+    card.locator("input[name=form_number]").fill("E2E-1001")
+    with page_change(page):
+        _tap(page, card.get_by_role("button", name="Add Tax Free record"))
+    assert page.evaluate("window.__spa === 1"), "adding the record reloaded the page"
+    expect(page.locator("#taxfree")).to_contain_text("E2E-1001")
+    expect(page.locator("#taxfree .p-pill")).to_have_text("Issued")
+    with page_change(page):
+        _tap(page, page.locator("#taxfree").get_by_role("button", name="Mark as validated"))
+    assert page.evaluate("window.__spa === 1"), "validating reloaded the page"
+    expect(page.locator("#taxfree .p-pill")).to_have_text("Validated")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+    _open(page, base, "/portal/orders/?ch=store&tf=1")
+    row = page.locator(".o-srow", has_text=number)
+    expect(row).to_have_count(1)
+    expect(row.locator(".o-tf")).to_contain_text("Validated")
+    _no_real_errors(errors)
+
+
 # --- Owner --------------------------------------------------------------------------------------
 
 

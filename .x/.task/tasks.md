@@ -4,6 +4,18 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [ ] **New online orders badge** (owner 2026-12-24, approved; build after plan-023 lands): red count on the
+  Online tab of /portal/orders/ = online orders created since THIS staff user last opened the Online tab.
+  Per-staff marker in the DB (small portal model + migration, OneToOne user, `online_seen_at`; first view
+  sets it to now, so no backlog count). Count endpoint (staff only) polled with htmx `hx-trigger="every 60s"`
+  (no inline JS, CSP), badge hidden at 0; opening the Online tab (?ch=online) sets the marker to now.
+  Order read = a selector in apps/orders (count online since t). Tests: unit (count, clear, per-user,
+  no access for customers/anon), e2e tab tap + badge, ui-verifier 360/390/768/1280 (tap 44 px).
+  Not money/stock: normal reviewer + security-auditor. Menu badge = suggestion only
+  (.x/.ai-suggest-me/2026-12-24-new-online-orders-badge-menu.md).
+- [x] Orders list: All/Online/Counter moved into the search row (list.html + orders.css, 2026-12-24,
+  office PC). Checked: e2e test_orders_ui 6/6, 360/390/768/1280 no scroll / no errors; was:
+  tests/e2e/test_orders_ui.py and the 360/390/768/1280 check.
 - Owner 2026-12-24: counter payments = manual (cash / card terminal / bank transfer) + PayPal only; no integrated card reader / Satispay for now. plan-024 "PayPal QR at the counter" to be written when the owner says so (reuse plan-006 QR collect + pay token; counter sale must stay unpaid-held until a verified capture, D0006). Owner must create the PayPal Business REST app (sandbox then live): PAYPAL_MODE / CLIENT_ID / CLIENT_SECRET / MERCHANT_ID / WEBHOOK_ID in the VPS .env; webhook https://<domain>/payments/paypal/webhook/ with the 10 events in apps/payments/checks.py.
 - plan-022 (docs/plan-022/plan.md): owner answers Q1-Q5 (defaults in bold), then build WP1 data -> WP2 manual confirm + WP4 details backend + WP7 counter contact -> WP3 -> WP6 list, WP5 details pages -> WP8; ui-verifier 360/390/768/1280; e2e serial.
 - [x] plan-010 Offers built (OF-B, OF-A, OF-C, OF-D, OF-E), reviews + fixes, UI + Lighthouse checked, dev DB migrated + demo offer (2026-12-23, NOT committed)

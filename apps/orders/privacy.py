@@ -110,7 +110,7 @@ class OrdersSection:
     def export(self, s: Subject) -> dict[str, Any]:
         out: list[dict[str, Any]] = []
         qs = subject_orders(s).prefetch_related(
-            "lines", "payments", "credits", "events", "detail_changes"
+            "lines", "payments", "credits", "events", "detail_changes", "tax_free_records"
         )
         for o in qs.order_by("id"):
             if _typed_only(o):
@@ -204,6 +204,18 @@ class OrdersSection:
                     "detail_changes": [
                         {"field": c.field, "old": c.old, "new": c.new, "at": iso(c.at)}
                         for c in o.detail_changes.all()
+                    ],
+                    # plan-023: information only; the operator ties the number to a passport
+                    "tax_free": [
+                        {
+                            "operator": r.operator_other or r.operator,
+                            "form_number": r.form_number,
+                            "state": r.state,
+                            "created_at": iso(r.created_at),
+                            "validated_at": iso(r.validated_at),
+                            "cancelled_at": iso(r.cancelled_at),
+                        }
+                        for r in o.tax_free_records.all()
                     ],
                 }
             )

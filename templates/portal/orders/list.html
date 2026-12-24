@@ -17,7 +17,6 @@ the cards already filter).{% endcomment %}
     <h1 class="p-h1">{% translate "Orders & sales" as page_title %}{{ page_title|force_escape }} <span class="p-count">{{ pager.total }}</span></h1>
     <div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:counter_sale' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Counter sale" %}</span></a></div>
   </div>
-  <nav class="o-seg" aria-label="{% translate 'Channel' %}">{% for g in segments %}<a class="o-seg-b{% if g.on %} on{% endif %}" href="{{ g.url }}"{% if g.on %} aria-current="page"{% endif %}>{% if g.key == "online" %}{% include "portal/partials/icon.html" with name="globe" %}{% elif g.key == "store" %}{% include "portal/partials/icon.html" with name="store" %}{% else %}{% include "portal/partials/icon.html" with name="layers" %}{% endif %}<span>{{ g.label }}</span></a>{% endfor %}</nav>
   {% if query.is_store %}{% if counter_cards %}<nav class="s-stats o-stats is-counter" aria-label="{% translate 'Counter sales' %}">
     {% for c in counter_cards %}{% if c.url %}<a class="s-stat is-{{ c.key }}{% if c.on %} on{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>{% else %}<div class="s-stat is-{{ c.key }}">{% endif %}
       <span class="s-stat-ico">{% include "portal/partials/icon.html" with name=c.icon %}</span>
@@ -38,6 +37,7 @@ the cards already filter).{% endcomment %}
   </nav>{% endif %}
   <form id="o-form" class="s-toolbar o-toolbar" method="get" action="{{ list_url }}" role="search">
     {% if query.tab != "all" %}<input type="hidden" name="tab" value="{{ query.tab }}">{% endif %}{% if query.channel %}<input type="hidden" name="ch" value="{{ query.channel }}">{% endif %}
+    <nav class="o-seg" aria-label="{% translate 'Channel' %}">{% for g in segments %}<a title="{{ g.label }}" class="o-seg-b{% if g.on %} on{% endif %}" href="{{ g.url }}"{% if g.on %} aria-current="page"{% endif %}>{% if g.key == "online" %}{% include "portal/partials/icon.html" with name="globe" %}{% elif g.key == "store" %}{% include "portal/partials/icon.html" with name="store" %}{% else %}{% include "portal/partials/icon.html" with name="layers" %}{% endif %}<span>{{ g.label }}</span></a>{% endfor %}</nav>
     <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ query.q }}" maxlength="100" placeholder="{% translate 'Number, name, email or phone' %}" aria-label="{% translate 'Search orders' %}" enterkeyhint="search" autocomplete="off"
       hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="#o-form" hx-sync="this:replace"
       hx-target="#p-list" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
@@ -45,7 +45,9 @@ the cards already filter).{% endcomment %}
       <summary class="btn btn-line or-fbtn{% if filters_on %} is-on{% endif %}">{% include "portal/partials/icon.html" with name="sliders" %}<span>{% translate "Filters" %}{% if filters_on %}<span class="sr-only"> ({% translate "in use" %})</span>{% endif %}</span>{% if filters_on %}<i class="or-dot" aria-hidden="true"></i>{% endif %}</summary>
       <div class="or-pop">
         {% if query.is_store %}<div class="or-sels"><div class="fld"><label for="o-pm">{% translate "Payment method" %}</label>
-            <select id="o-pm" name="pm"><option value="">{% translate "Any" %}</option>{% for key, label, on in pay_options %}<option value="{{ key }}"{% if on %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div></div>
+            <select id="o-pm" name="pm"><option value="">{% translate "Any" %}</option>{% for key, label, on in pay_options %}<option value="{{ key }}"{% if on %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+          <label class="or-chk"><input type="checkbox" name="tf" value="1"{% if query.tf %} checked{% endif %}><span>{% translate "Tax Free" %}</span></label></div>
+        {% if tf_csv %}<div class="or-csv"><p class="help">{% translate "Tax Free list for the accountant (CSV)" %}</p>{% for label, url in tf_csv %}<a class="btn btn-line" href="{{ url }}" hx-boost="false">{% include "portal/partials/icon.html" with name="download" %}<span>{{ label }}</span></a>{% endfor %}</div>{% endif %}
         {% else %}<fieldset class="or-fset"><legend>{% translate "Show only" %}</legend>
           <div class="or-chips">{% for key, label, on in filter_options %}<label class="or-chk"><input type="checkbox" name="f" value="{{ key }}"{% if on %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
         </fieldset>

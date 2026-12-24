@@ -415,13 +415,17 @@ html[data-theme=dark] .o-pflag.is-request { background: #48391a; color: #e6c26b;
 /* Orders & sales: the channel switch (All / Online / Counter) under the header: plain links (D0011), full width and
    44 px tall on phones, a compact group from 640 px. The Counter cards reuse .s-stat: two per row on phones (a
    count and an amount need the room), one row from 640 px like every other card set. */
-.o-seg { display: flex; gap: 4px; margin: 0 0 12px; padding: 4px; background: var(--field); border: 1px solid var(--line); border-radius: 14px; }
-.o-seg-b { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 10px; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; transition: background-color .15s, color .15s; }
+/* channel switch (All / Online / Counter): a small segmented control at the start of the search row; icons only
+   on phones (the word stays for screen readers and in the title), the words from 768 px */
+.o-seg { display: inline-flex; flex: none; gap: 2px; margin: 0; padding: 1px; background: var(--field); border: 1px solid var(--bd); border-radius: 12px; }
+.o-seg-b { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 10px; color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none; transition: background-color .15s, color .15s; }
 .o-seg-b .pi { width: 17px; height: 17px; flex: none; }
+.o-seg-b > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .o-seg-b:hover { color: var(--ink); }
 .o-seg-b.on { background: var(--card); color: var(--red-t); box-shadow: var(--shadow-sm); }
 .o-seg-b:focus-visible { outline: 2px solid var(--red-t); outline-offset: 2px; }
-@media (min-width: 640px) { .o-seg { display: inline-flex; min-width: 360px; } .o-seg-b { flex: 1 1 auto; padding: 0 18px; } }
+@media (min-width: 768px) { .o-seg-b { padding: 0 12px; } .o-seg-b > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; } }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .o-seg { border-radius: 10px; } .o-seg-b { min-height: 36px; border-radius: 8px; font-size: 13.5px; } }
 .o-stats.is-counter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .o-stats.is-counter .s-stat-units { display: inline; }
 .s-stat.is-today, .s-stat.is-month { --tone: #1d5fa8; --tone-bg: #e3eefb; --tone-soft: #f5f9ff; }
@@ -440,3 +444,10 @@ html[data-theme=dark] .o-chan.is-store { background: #213d2e; color: #8fd6ad; }
 html[data-theme=dark] .o-chan.is-online { background: #24364d; color: #9cc5f5; }
 .o-chan-t { display: none; }
 @media (min-width: 640px) { .o-chan-t { display: inline; } }
+
+/* plan-023: the Tax Free badge on a counter row and the owner's CSV links in the filter panel */
+.o-tf { flex: none; text-decoration: none; }
+.or-csv { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.or-csv .btn { min-height: 44px; }
+.o-s-taxfree .o-acts { display: grid; gap: 10px; }
+.o-s-taxfree > .o-form, .o-s-taxfree > .o-act { margin-top: 12px; }

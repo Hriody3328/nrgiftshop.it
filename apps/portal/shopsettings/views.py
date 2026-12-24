@@ -148,6 +148,7 @@ def settings_payments(request: HttpRequest) -> HttpResponse:
                 option_a_enabled=True,
                 **{k: form.cleaned_data[k] for k in form.FIELDS},
                 cod_caps=form.cleaned_data["cod_caps"],
+                tax_free_operators=form.cleaned_data["tax_free_operators"],
             ),
         ),
     )

@@ -1,5 +1,5 @@
 # Plan 023: Tax Free record on counter sales (no VAT change)
-Status: final (owner approved the approach and the Q1-Q2 defaults 2026-12-24; build after plan-022) · Created: 2026-12-24
+Status: built 2026-12-24 (office PC), NOT yet reviewed (reviewer + security-auditor + adversarial architect pass and ui-verifier still to run, see Build notes) · was: final (owner approved the approach and the Q1-Q2 defaults 2026-12-24) · Created: 2026-12-24
 Requirement: owner 2026-12-24. Non-EU tourists in Firenze may ask for Tax Free. The system records only that a tax-free form was made, through which operator, its number and its state. There is **no VAT or tax change**, and **no passport data** in our system.
 
 ## Background (to confirm with the shop's commercialista; not legal advice)
@@ -129,3 +129,10 @@ Verified fine:
 - No VAT, money or stock column is touched.
 
 Open questions: **Q1** time limit (default above). **Q2** the note becomes a short choice list rather than free text (default: the choice list).
+
+
+## Build notes (2026-12-24, office PC)
+- Built WP1 data (orders 0010_tax_free, shop 0007_tax_free), WP2 service `apps/orders/services/tax_free.py` + review handler, WP3 portal (card `_tax_free.html`, `views_tax_free.py`, `forms_tax_free.py`, list filter `tf` + TF badge, owner-only monthly CSV), privacy export, settings fields, it .po entries.
+- Deviations: staff correction of a final state is a 403 (not 409); Tax Free form errors show as messages after a 303 back to `#taxfree`; the privacy export lists records only in the full-export branch (typed-email-only store orders keep the minimal export).
+- Checks run: unit full suite 7281 passed, 1 skipped, 1 failed (known env.example test), ruff/format clean, mypy 201 files clean, lint-imports 5 kept, makemigrations --check clean; e2e `test_orders_ui` 6/6 (incl. the new Tax Free test), `test_settings_ui` 21/21, `test_spa_nav` 11/11.
+- Still to do: reviewer + security-auditor on the diff, independent adversarial (architect) review of the built code (touches orders), ui-verifier 360/390/768/1280 on the order detail Tax Free card, settings Payments page and the TF list filter; fix round.

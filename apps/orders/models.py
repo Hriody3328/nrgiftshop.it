@@ -8,6 +8,7 @@ No cost columns live here: cost and profit are in the owner-only `OrderLineCost`
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Func, Q
+from django.db.models.functions import Lower, Upper
 from django.utils import timezone
 
 MAX_MONEY = 10**8  # exclusive: numeric(10, 2)
@@ -568,6 +569,93 @@ class MoneyFormKey(models.Model):
 
     def __str__(self) -> str:
         return f"{self.action} key {self.key} on order {self.order_id}"
+
+
+class TaxFreeState(models.TextChoices):
+    ISSUED = "issued"
+    VALIDATED = "validated"
+    CANCELLED = "cancelled"
+
+
+class TaxFreeReason(models.TextChoices):
+    """The optional short choice that replaces a free-text note (no personal data)."""
+
+    NONE = "", "None"
+    REISSUED = "reissued", "Re-issued"
+    CUSTOMS_REFUSED = "customs_refused", "Customs refused"
+    OTHER = "other", "Other"
+
+
+TAX_FREE_OTHER = "Other"  # the reserved operator name: the real name is in `operator_other`
+TAX_FREE_NUMBER_REGEX = r"^[A-Z0-9][A-Z0-9-]{3,39}$"
+
+
+class TaxFreeRecord(models.Model):
+    """Information only (plan-023): a tax-free form was made for a counter sale. No money, VAT or
+    stock column anywhere, and no passport or identity data. A DB trigger freezes the identity of
+    the record (order, operator, number, author, time) and refuses DELETE; the state moves along
+    the service's transitions. One non-cancelled record per order (partial UNIQUE)."""
+
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="tax_free_records")
+    operator = models.CharField(max_length=40)
+    operator_other = models.CharField(max_length=40, blank=True)
+    form_number = models.CharField(max_length=40)  # trimmed and upper-cased by the service
+    reason_choice = models.CharField(max_length=15, blank=True, choices=TaxFreeReason.choices)
+    state = models.CharField(
+        max_length=10, choices=TaxFreeState.choices, default=TaxFreeState.ISSUED
+    )
+    created_by = _user_fk()
+    created_at = models.DateTimeField(default=timezone.now)
+    validated_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+        indexes = [models.Index("order", "id", name="ord_taxfree_order")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(state__in=TaxFreeState.values), name="ord_taxfree_state_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(reason_choice__in=TaxFreeReason.values),
+                name="ord_taxfree_reason_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(form_number__regex=TAX_FREE_NUMBER_REGEX),
+                name="ord_taxfree_number_format",
+            ),
+            models.CheckConstraint(
+                condition=Q(operator__regex=r"\S"), name="ord_taxfree_operator_set"
+            ),
+            models.CheckConstraint(
+                condition=(Q(operator=TAX_FREE_OTHER) & Q(operator_other__regex=r"\S"))
+                | (~Q(operator=TAX_FREE_OTHER) & Q(operator_other="")),
+                name="ord_taxfree_other_shape",
+            ),
+            models.CheckConstraint(
+                condition=Q(state="validated", validated_at__isnull=False)
+                | (~Q(state="validated") & Q(validated_at__isnull=True)),
+                name="ord_taxfree_validated_at",
+            ),
+            models.CheckConstraint(
+                condition=Q(state="cancelled", cancelled_at__isnull=False)
+                | (~Q(state="cancelled") & Q(cancelled_at__isnull=True)),
+                name="ord_taxfree_cancelled_at",
+            ),
+            # One live record per sale; a voided form can be re-issued with a new record.
+            models.UniqueConstraint(
+                "order", condition=~Q(state="cancelled"), name="ord_taxfree_one_live"
+            ),
+            models.UniqueConstraint(
+                Lower("operator"),
+                Lower("operator_other"),
+                Upper("form_number"),
+                name="ord_taxfree_number_unique",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"tax free {self.pk} on order {self.order_id}"
 
 
 from .models_cart import Cart, CartItem  # noqa: E402,F401  (the cart lives in its own module)

@@ -24,6 +24,7 @@ class ListQuery:
     method: str = ""
     channel: str = ""
     pm: str = ""  # counter sales only: the payment method (cash / card_terminal / bank_transfer)
+    tf: bool = False  # counter sales only: the sales that carry a live Tax Free record
     q: str = ""
     page: str = ""
 
@@ -41,7 +42,13 @@ class ListQuery:
         if channel == "store":
             # a sale has no status tabs, delivery or online-order filters: only the payment method
             pm = get.get("pm", "")
-            return cls(channel=channel, pm=pm if pm in ps.PAY_METHODS else "", q=q, page=page)
+            return cls(
+                channel=channel,
+                pm=pm if pm in ps.PAY_METHODS else "",
+                tf=get.get("tf", "") == "1",
+                q=q,
+                page=page,
+            )
         return cls(
             tab=tab if tab in ps.TABS else "all",
             filters=keys,
@@ -66,7 +73,7 @@ class ListQuery:
 
     @property
     def has_filters(self) -> bool:
-        return bool(self.filters or self.method or self.pm or self.q)
+        return bool(self.filters or self.method or self.pm or self.tf or self.q)
 
     def params(self, **extra: str | None) -> list[tuple[str, str]]:
         """The query as (key, value) pairs; `extra` overrides `tab` / `q` / `page` (None drops)."""
@@ -81,6 +88,8 @@ class ListQuery:
             pairs.append(("ch", self.channel))
         if self.pm:
             pairs.append(("pm", self.pm))
+        if self.tf:
+            pairs.append(("tf", "1"))
         return pairs
 
     def url(self, base: str, **extra: str | None) -> str:

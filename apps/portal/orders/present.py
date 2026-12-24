@@ -115,6 +115,10 @@ def list_row(order: Order) -> dict[str, Any]:
         "needs_review": order.needs_review,
         "request_open": cancel_request_is_open(order),
         "store": order.channel == Channel.STORE,
+        "tax_free": texts.tax_free_label(getattr(order, "tax_free_state", None) or ""),
+        "tax_free_class": texts.TAX_FREE_STATE_CLASS.get(
+            getattr(order, "tax_free_state", None) or "", ""
+        ),
         "method": texts.delivery_label(order.delivery_method or ""),
         "items": getattr(order, "item_count", 0),
         # inline Deliver: Shipped, nothing due and nothing overpaid, not held for review

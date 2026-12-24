@@ -1,0 +1,69 @@
+{% load i18n %}{% comment %}
+Tax Free card of a counter sale (plan-023): only a record that a tax-free form was made. No VAT, price or
+stock change, and no passport data (the operator's app holds that). The forms are plain POSTs: the body's
+hx-boost changes the page in place and the 303 lands back on this card. Context: `tax_free` (see
+apps/portal/orders/tax_free.py).
+{% endcomment %}
+{% if tax_free %}{% with tf=tax_free %}
+<section class="p-section s-card o-sec o-s-taxfree" id="taxfree" aria-labelledby="o-tf-h">
+  <div class="s-card-head"><h2 class="p-h2" id="o-tf-h">{% translate "Tax Free" %}</h2>{% if tf.live %}<span class="p-pill {{ tf.live.state_class }}">{{ tf.live.state_label }}</span>{% endif %}</div>
+  <p class="help">{% translate "A note that a tax-free form was made for this sale. It changes no price, VAT or stock. Passport data stays in the operator's app, never here." %}</p>
+  {% if tf.live %}
+  <dl class="s-facts o-facts">
+    <div><dt>{% translate "Operator" %}</dt><dd>{{ tf.live.operator }}</dd></div>
+    <div><dt>{% translate "Form number" %}</dt><dd class="s-pno">{{ tf.live.number }}</dd></div>
+    <div><dt>{% translate "Added" %}</dt><dd>{{ tf.live.created_at|date:"d/m/Y H:i" }}</dd></div>
+    {% if tf.live.validated_at %}<div><dt>{% translate "Validated" %}</dt><dd>{{ tf.live.validated_at|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+  </dl>
+  {% if tf.live.state == "issued" %}
+  <div class="o-acts">
+    <form class="o-form" method="post" action="{{ tf.state_url }}">{% csrf_token %}
+      <input type="hidden" name="record_id" value="{{ tf.live.id }}">
+      <input type="hidden" name="expected_state" value="issued">
+      <input type="hidden" name="to_state" value="validated">
+      <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Mark as validated" %}</span></button>
+      <p class="help">{% translate "Validated means the operator confirmed the customs stamp." %}</p>
+    </form>
+    <details class="o-act is-danger"><summary class="btn btn-line s-danger">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Cancel the form" %}</span></summary>
+      <form class="o-form" method="post" action="{{ tf.state_url }}">{% csrf_token %}
+        <input type="hidden" name="record_id" value="{{ tf.live.id }}">
+        <input type="hidden" name="expected_state" value="issued">
+        <input type="hidden" name="to_state" value="cancelled">
+        <label>{% translate "Reason (optional)" %}
+          <select name="reason"><option value="">{% translate "No reason" %}</option>{% for key, label in tf.reasons %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+        <button class="btn btn-danger" type="submit">{% translate "Cancel the form" %}</button>
+      </form>
+    </details>
+  </div>
+  {% endif %}
+  {% elif tf.latest %}
+  <p class="o-small">{% blocktranslate with n=tf.latest.number %}The last form ({{ n }}) was cancelled.{% endblocktranslate %}</p>
+  {% endif %}
+  {% if tf.correct %}
+  <details class="o-act" id="taxfree-correct"><summary class="btn btn-line">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Correct the state" %}</span></summary>
+    <form class="o-form" method="post" action="{{ tf.state_url }}">{% csrf_token %}
+      <input type="hidden" name="record_id" value="{{ tf.correct.id }}">
+      <input type="hidden" name="expected_state" value="{{ tf.correct.state }}">
+      <label>{% translate "New state" %}
+        <select name="to_state" required>{% for key, label in tf.correct_targets %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+      <label>{% translate "Reason" %}
+        <select name="reason" required><option value="">{% translate "Choose a reason" %}</option>{% for key, label in tf.reasons %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+      <button class="btn btn-primary" type="submit">{% translate "Save the correction" %}</button>
+    </form>
+  </details>
+  {% endif %}
+  {% if tf.can_add %}
+  <form class="o-form" method="post" action="{{ tf.add_url }}">{% csrf_token %}
+    <label>{% translate "Operator" %}
+      <select name="operator" required>{% for name in tf.operators %}<option value="{{ name }}">{{ name }}</option>{% endfor %}</select></label>
+    <label>{% translate "Operator name (only for Other)" %}<input type="text" name="operator_other" maxlength="40" autocomplete="off"></label>
+    <label>{% translate "Form number" %}<input type="text" name="form_number" maxlength="40" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    {% if tf.late %}<label>{% translate "Why so late?" %}
+      <select name="reason_choice" required><option value="">{% translate "Choose a reason" %}</option>{% for key, label in tf.reasons %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>{% endif %}
+    <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Add Tax Free record" %}</span></button>
+  </form>
+  {% elif not tf.live %}
+  <p class="o-small">{% if tf.late_staff and not tf.blocked %}{% translate "This sale is over 7 days old: only the owner can add a record." %}{% else %}{% translate tf.blocked %}{% endif %}</p>
+  {% endif %}
+</section>
+{% endwith %}{% endif %}

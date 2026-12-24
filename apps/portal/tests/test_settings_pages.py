@@ -100,6 +100,8 @@ def payments_data(stamp: str, **over) -> dict:
         "max_line_qty": "10",
         "max_order_units": "30",
         "refused_deposit_default": "keep",
+        "tax_free_min": "70.01",
+        "tax_free_operators": "Global Blue\nPlanet",
     }
     data.update(over)
     return {k: v for k, v in data.items() if v is not None}

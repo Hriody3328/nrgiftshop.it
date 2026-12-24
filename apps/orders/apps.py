@@ -25,11 +25,13 @@ class OrdersConfig(AppConfig):
         from .services.handlers import grant_verified_on_delivery, revoke_verified_on_reversal
         from .services.maintenance import blank_hashes, redact_sent_order_links
         from .services.settings_guard import guard_manual_confirm_off
+        from .services.tax_free import review_on_ledger_change
         from .transitions import on_ledger_changed
 
         privacy.register_section(OrdersSection())
         shop_hooks.register_payments_guard(guard_manual_confirm_off)
         hooks.register_on_ledger_changed(on_ledger_changed)
+        hooks.register_on_ledger_changed(review_on_ledger_change)
         hooks.register_on_delivered(grant_verified_on_delivery)
         hooks.register_on_reversal(revoke_verified_on_reversal)
         hooks.register_on_event(emails.on_event)

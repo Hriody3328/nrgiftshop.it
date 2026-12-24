@@ -49,6 +49,7 @@ from apps.portal.views import PORTAL_ROLES
 
 from . import present, texts
 from . import selectors as list_selectors
+from . import tax_free as tax_free_present
 from .forms import CARRIER_DELIVERED, ListQuery
 
 DUE = "due"  # the "Payment due" filter, which the "To collect" card turns on
@@ -152,6 +153,7 @@ def orders_list(request: HttpRequest) -> HttpResponse:
             method=query.method,
             channel=query.channel,
             pay_method=query.pm,
+            tax_free=query.tf,
             q=query.q,
         )
         return qs if delivered is None else qs.filter(pk__in=delivered)
@@ -211,14 +213,26 @@ def orders_list(request: HttpRequest) -> HttpResponse:
         "filter_options": [(k, label, k in query.filters) for k, label in FILTER_LABELS],
         "method_options": [(m, texts.delivery_label(m), m == query.method) for m in ps.METHODS],
         "pay_options": [(m, texts.method_label(m), m == query.pm) for m in ps.PAY_METHODS],
-        "filters_on": bool(query.filters or query.method or query.pm),
+        "filters_on": bool(query.filters or query.method or query.pm or query.tf),
         "per_page_url": reverse("portal:orders_per_page_pref"),
+        "tf_csv": _tax_free_csv_links(user) if query.is_store else [],
     }
     response = render(
         request, "portal/orders/_rows.html" if partial else "portal/orders/list.html", context
     )
     patch_vary_headers(response, ("HX-Request",))
     return protect(response)
+
+
+def _tax_free_csv_links(user: Any) -> list[tuple[str, str]]:
+    """The owner's Tax Free CSV downloads (this and last month); staff get none."""
+    if getattr(user, "role", "") != Role.OWNER:
+        return []
+    url = reverse("portal:tax_free_csv")
+    return [
+        (label, f"{url}?month={value}")
+        for label, value in tax_free_present.month_links(timezone.localdate())
+    ]
 
 
 def _segments(query: ListQuery, list_url: str) -> list[dict[str, Any]]:
@@ -361,6 +375,8 @@ def order_detail(request: HttpRequest, number: str) -> HttpResponse:
             ),
         }
     )
+    if context["store"]:
+        context["tax_free"] = tax_free_present.card(page.order, page.bal, owner=role == Role.OWNER)
     if role == Role.OWNER:
         # Owner branch only: cost and profit never reach a staff page (S02).
         from apps.orders import owner_selectors

@@ -1,6 +1,18 @@
 # Resume
 _Last updated: 2026-12-24 (home PC). **Everything is committed and pushed to `origin/main`** (owner: "commit everything, push to GitHub, so another PC can resume from here"): the commit "feat: plan-010 offers; orders list, order detail and counter sale redesign ..." is on top of `c9126e5`, `e1f7bca`, `f82b973` (all pushed now). **Deployed to the VPS on 2026-12-24: it runs `b09e412` with a copy of this PC's dev DB (no backup of the old VPS DB, owner's choice).**_
 
+## 2026-12-24 late, office PC: HANDOVER (read this first)
+- **Pushed in this commit:** plan-023 Tax Free BUILT (not yet reviewed) + the orders list change "All / Online / Counter as a small segmented control at the start of the search row" (owner request; icons only below 768 px, words from 768 px).
+- **On the other PC first:** `git pull`, then `uv run python manage.py migrate` (new: shop 0006 + 0007, orders 0009 + 0010; without them /portal/orders/ gives a 500), and migrate the e2e DB too. Restart the dev server, Ctrl+Shift+R.
+- **Checks that ran on this PC (real results):** see the commit message / plan-023 Build notes: unit full suite 7281 passed, 1 skipped, 1 failed (the known test_env_example_lists_every_settings_key); ruff + format clean; mypy 201 files clean; lint-imports 5 kept; e2e test_orders_ui 6/6, test_settings_ui 21/21, test_spa_nav 11/11; orders list at 360/390/768/1280: no sideways scroll, no console errors (only the known 20 px caption labels).
+- **Next, in owner-approved order ("sob approve", one by one):**
+  1. plan-023 review: reviewer + security-auditor in parallel, plus the adversarial architect pass (touches orders); ui-verifier on the order detail Tax Free card, Settings > Payments (2 new fields), the TF filter; fix round; then commit/push.
+  2. **New online orders badge** (owner 2026-12-24, approved): spec in `.x/.task/tasks.md` (top of Next). Red count on the Online tab, per-staff "seen" marker in the DB, htmx poll every 60 s, cleared when the Online tab is opened.
+  3. plan-024 "PayPal QR at the counter": write + adversarial review + build (counter sale held unpaid with stock reserved until a verified capture, D0006).
+  4. Login page 768 px tap targets (`.x/.ai-suggest-me/2026-12-24-login-768-tap-targets.md`).
+  - Later, owner only: PayPal sandbox keys in the VPS .env; VPS deploy of plan-022/023 (needs the owner's explicit OK).
+- Small known look: at 360 px the search box in the orders row is narrow (placeholder cut to "Numbe..."); fine for now, maybe a shorter phone placeholder.
+
 ## Current goal
 No plan is in progress. plan-010 Offers and the 2026-12-23/24 design passes (orders list, order detail + related pages, counter sale) are done, committed, pushed and deployed (VPS `b09e412`). Next: whatever the owner asks (deploy, the next ROADMAP plan, or more design passes; reports only when the owner says so).
 

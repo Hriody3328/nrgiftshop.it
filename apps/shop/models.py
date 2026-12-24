@@ -4,7 +4,8 @@ import uuid
 from decimal import Decimal
 
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Func, Q, Value
+from django.db.models.lookups import Exact
 from django.utils import timezone
 
 CAP_REGEX = r"^[0-9]{5}$"
@@ -15,6 +16,10 @@ MIN_DEPOSIT_WHEN_B = Decimal("1.00")  # owner question 9 (default): PayPal canno
 
 def logo_path(instance: models.Model, filename: str) -> str:
     return f"shop/logo/{uuid.uuid4()}.webp"
+
+
+def default_tax_free_operators() -> list[str]:
+    return ["Global Blue", "Planet"]
 
 
 class RefusedDeposit(models.TextChoices):
@@ -84,6 +89,9 @@ class ShopSettings(models.Model):
     refused_deposit_default = models.CharField(
         max_length=6, choices=RefusedDeposit.choices, default=RefusedDeposit.KEEP
     )
+    # plan-023: the Tax Free record on counter sales (information only, no VAT change)
+    tax_free_min = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("70.01"))
+    tax_free_operators = models.JSONField(default=default_tax_free_operators)
     payments_updated_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -124,6 +132,21 @@ class ShopSettings(models.Model):
                 condition=Q(manual_confirm_enabled=True)
                 | (Q(option_b_enabled=False) & Q(option_c_enabled=False)),
                 name="shop_manual_confirm_options",
+            ),
+            models.CheckConstraint(
+                condition=Q(tax_free_min__gte=0, tax_free_min__lt=10**8),
+                name="shop_settings_tax_free_min",
+            ),
+            models.CheckConstraint(
+                condition=Exact(
+                    Func(
+                        F("tax_free_operators"),
+                        function="jsonb_typeof",
+                        output_field=models.CharField(),
+                    ),
+                    Value("array"),
+                ),
+                name="shop_settings_tax_free_ops_array",
             ),
             models.CheckConstraint(
                 condition=Q(deposit_pct__gte=0, deposit_pct__lte=100),

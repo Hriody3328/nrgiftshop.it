@@ -254,6 +254,20 @@ class PaymentsForm(StampedForm):
         choices=[("keep", _("Keep the deposit")), ("refund", _("Refund the deposit"))],
     )
 
+    tax_free_min = MoneyField(
+        label=_("Tax Free minimum sale (€)"),
+        help_text=_("A Tax Free record needs a fully paid counter sale of at least this amount."),
+    )
+    tax_free_operators = forms.CharField(
+        label=_("Tax Free operators"),
+        required=False,
+        max_length=1000,
+        widget=forms.Textarea(
+            attrs={"rows": 4, "autocapitalize": "off", "autocomplete": "off", "spellcheck": "false"}
+        ),
+        help_text=_('One per line, at most 10. "Other" is always offered on the sale.'),
+    )
+
     FIELDS = [
         "manual_confirm_enabled",
         "option_b_enabled",
@@ -269,6 +283,7 @@ class PaymentsForm(StampedForm):
         "max_line_qty",
         "max_order_units",
         "refused_deposit_default",
+        "tax_free_min",
     ]
 
     def __init__(self, *args: Any, row: ShopSettings, **kwargs: Any) -> None:
@@ -284,6 +299,7 @@ class PaymentsForm(StampedForm):
         return {
             **{name: getattr(row, name) for name in self.FIELDS},
             "cod_caps": "\n".join(selectors.cap_list(CapKind.COD)),
+            "tax_free_operators": "\n".join(row.tax_free_operators),
         }
 
     def clean(self) -> dict[str, Any]:

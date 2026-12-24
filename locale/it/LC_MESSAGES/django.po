@@ -8237,3 +8237,60 @@ msgstr "Per annullare questa vendita usa i Resi (in arrivo)."
 #: templates/portal/counter/_contact.html
 msgid "The linked customer account is used for this sale."
 msgstr "Per questa vendita viene usato l'account cliente collegato."
+
+msgid "After 7 days only the owner can add a Tax Free record."
+msgstr "Dopo 7 giorni solo il titolare può aggiungere un record Tax Free."
+
+msgid "Choose a reason for the correction."
+msgstr "Scegli un motivo per la correzione."
+
+msgid "Choose a reason: the sale is over 7 days old."
+msgstr "Scegli un motivo: la vendita ha più di 7 giorni."
+
+msgid "Choose a valid state."
+msgstr "Scegli uno stato valido."
+
+msgid "Choose an operator from the list."
+msgstr "Scegli un operatore dall'elenco."
+
+msgid "Choose one of the listed reasons."
+msgstr "Scegli uno dei motivi indicati."
+
+msgid "Enter the operator's name."
+msgstr "Inserisci il nome dell'operatore."
+
+msgid "Enter the operator's real name."
+msgstr "Inserisci il nome reale dell'operatore."
+
+msgid "Only the owner can correct a final Tax Free state."
+msgstr "Solo il titolare può correggere uno stato Tax Free definitivo."
+
+msgid "Tax Free can only be recorded on a delivered sale."
+msgstr "Il Tax Free si registra solo su una vendita consegnata."
+
+msgid "Tax Free is only for counter sales: the goods leave with the traveller."
+msgstr "Il Tax Free è solo per le vendite in negozio: la merce parte con il viaggiatore."
+
+msgid "The Tax Free record changed since you opened this page."
+msgstr "Il record Tax Free è cambiato da quando hai aperto questa pagina."
+
+msgid "The form number is 4 to 40 letters, digits or dashes."
+msgstr "Il numero del modulo è di 4-40 lettere, cifre o trattini."
+
+msgid "The sale is below the Tax Free minimum."
+msgstr "La vendita è sotto il minimo Tax Free."
+
+msgid "The sale is not fully paid."
+msgstr "La vendita non è pagata per intero."
+
+msgid "This form number is already recorded for this operator."
+msgstr "Questo numero di modulo è già registrato per questo operatore."
+
+msgid "This sale already has a Tax Free record. Cancel it first."
+msgstr "Questa vendita ha già un record Tax Free. Annullalo prima."
+
+msgid "This sale already has another live Tax Free record."
+msgstr "Questa vendita ha già un altro record Tax Free attivo."
+
+msgid "This sale has no Tax Free record."
+msgstr "Questa vendita non ha un record Tax Free."
