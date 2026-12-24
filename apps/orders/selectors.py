@@ -268,6 +268,15 @@ def open_cancel_request_q() -> Q:
     )
 
 
+def bc_waiting_q() -> Q:
+    """Option B / C orders that still wait for a manual confirm: New, or Cancelling that started
+    from New (an abort would bring them back to New). Plan-022 R1-3."""
+    return Q(payment_option__in=["B", "C"]) & (
+        Q(status=OrderStatus.NEW)
+        | Q(status=OrderStatus.CANCELLING, previous_status=OrderStatus.NEW)
+    )
+
+
 def cancel_request_is_open(order: Order) -> bool:
     """Python twin of `open_cancel_request_q()` for one loaded order."""
     return (

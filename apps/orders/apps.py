@@ -14,6 +14,7 @@ class OrdersConfig(AppConfig):
         from apps.accounts import privacy
         from apps.catalogue import hooks as catalogue_hooks
         from apps.core import tick_registry
+        from apps.shop import hooks as shop_hooks
 
         from . import account_signals, checks, emails, hooks  # noqa: F401  (registers the system checks)
         from .cart import signals as cart_signals
@@ -23,9 +24,11 @@ class OrdersConfig(AppConfig):
         from .services.expiry import expire_due
         from .services.handlers import grant_verified_on_delivery, revoke_verified_on_reversal
         from .services.maintenance import blank_hashes, redact_sent_order_links
+        from .services.settings_guard import guard_manual_confirm_off
         from .transitions import on_ledger_changed
 
         privacy.register_section(OrdersSection())
+        shop_hooks.register_payments_guard(guard_manual_confirm_off)
         hooks.register_on_ledger_changed(on_ledger_changed)
         hooks.register_on_delivered(grant_verified_on_delivery)
         hooks.register_on_reversal(revoke_verified_on_reversal)

@@ -12,6 +12,8 @@
   <section class="p-section">
     <h2 class="p-h2">{% translate "Payment options" %}</h2>
     <div class="fld"><p class="chk p-fixed"><span>{% translate "Pay in full (PayPal)" %}</span> <span class="p-pill">{% translate "Always on" %}</span></p></div>
+    {% include "portal/products/_field.html" with field=form.manual_confirm_enabled %}
+    {% if form.manual_confirm_enabled.errors %}<p class="help"><a href="{% url 'portal:orders' %}?f=bc_new">{% translate "Show these orders" %}</a></p>{% endif %}
     {% include "portal/products/_field.html" with field=form.option_b_enabled %}
     {% include "portal/products/_field.html" with field=form.option_c_enabled %}
   </section>

@@ -22,6 +22,23 @@ def fire_settings_changed(
         fn(section, actor_id, changes)
 
 
+# (new_values) -> None; raises ValidationFailed to refuse a Payments save (plan-022 R1-1).
+PaymentsGuardHook = Callable[[dict[str, Any]], None]
+
+_payments_guard: list[PaymentsGuardHook] = []
+
+
+def register_payments_guard(fn: PaymentsGuardHook) -> None:
+    if fn not in _payments_guard:
+        _payments_guard.append(fn)
+
+
+def fire_payments_guard(new_values: dict[str, Any]) -> None:
+    """Called by `update_payments` under the settings lock, before the save."""
+    for fn in list(_payments_guard):
+        fn(new_values)
+
+
 def registered_hooks() -> list[SettingsChangedHook]:
     """For tests: snapshot (copy) of the registry."""
     return list(_settings_changed)

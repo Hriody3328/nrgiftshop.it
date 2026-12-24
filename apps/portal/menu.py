@@ -78,7 +78,13 @@ GROUPS: tuple[MenuGroup, ...] = (
         "sales",
         _("Sales"),
         (
-            MenuItem("orders", _("Orders"), plan="plan-008", icon="orders", path="/portal/orders/"),
+            MenuItem(
+                "orders",
+                _("Orders & sales"),
+                plan="plan-008",
+                icon="orders",
+                path="/portal/orders/",
+            ),
             MenuItem(
                 "deliveries",
                 _("Today's deliveries"),

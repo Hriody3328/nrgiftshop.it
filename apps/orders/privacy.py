@@ -17,6 +17,7 @@ from . import hooks
 from .models import (
     Channel,
     Order,
+    OrderDetailChange,
     OrderEvent,
     OrderLine,
     OrderStatus,
@@ -37,7 +38,14 @@ _NO_MONEY_BACK = {OrderStatus.CANCELLED, OrderStatus.EXPIRED, OrderStatus.REJECT
 def subject_orders(s: Subject) -> QuerySet[Order]:
     """The user's orders plus unlinked guest orders placed with the subject's verified email."""
     guest = Q(user__isnull=True, channel=Channel.ONLINE, email__in=list(s.emails))
-    return Order.objects.filter(Q(user_id=s.user_id) | guest)
+    # a counter sale with a typed email (plan-022 AC10); a store order with none stays out
+    walk_in = Q(user__isnull=True, channel=Channel.STORE, email__in=list(s.emails))
+    return Order.objects.filter(Q(user_id=s.user_id) | guest | walk_in)
+
+
+def _typed_only(order: Order) -> bool:
+    """An unlinked counter sale found only by a typed (never verified) email."""
+    return order.user_id is None and order.channel == Channel.STORE
 
 
 def _refund_chosen(order: Order) -> bool:
@@ -64,6 +72,8 @@ class OrdersSection:
         found: set[str] = set()
         orders = list(subject_orders(s))
         for order in orders:
+            if _typed_only(order):  # no open money: the erase still blanks it
+                continue
             if order.status not in _DONE:
                 found.add("open_order")
             if order.needs_review:
@@ -89,7 +99,7 @@ class OrdersSection:
                 found.add("money_due")
         hold = now - timedelta(days=ps.ERASURE_PAYPAL_HOLD_DAYS)
         if Payment.objects.filter(
-            order_id__in=[o.pk for o in orders],
+            order_id__in=[o.pk for o in orders if not _typed_only(o)],
             method=PaymentMethod.PAYPAL,
             kind=PaymentKind.PAYMENT,
             created_at__gt=hold,
@@ -98,9 +108,31 @@ class OrdersSection:
         return [c for c in ps.BLOCKER_CODES if c in found]
 
     def export(self, s: Subject) -> dict[str, Any]:
-        out = []
-        qs = subject_orders(s).prefetch_related("lines", "payments", "credits", "events")
+        out: list[dict[str, Any]] = []
+        qs = subject_orders(s).prefetch_related(
+            "lines", "payments", "credits", "events", "detail_changes"
+        )
         for o in qs.order_by("id"):
+            if _typed_only(o):
+                # the email was typed at the counter and never verified: whoever knows it could
+                # ask for the data, so only what the typist could already see by the receipt
+                out.append(
+                    {
+                        "number": o.number,
+                        "created_at": iso(o.created_at),
+                        "total": str(o.total),
+                        "lines": [
+                            {
+                                "product": ln.product_name_it,
+                                "variant": ln.variant_label_it,
+                                "qty": ln.qty,
+                                "unit_price": str(ln.unit_price),
+                            }
+                            for ln in o.lines.all()
+                        ],
+                    }
+                )
+                continue
             b = balance(o)
             out.append(
                 {
@@ -169,6 +201,10 @@ class OrdersSection:
                         }
                         for e in o.events.all()
                     ],
+                    "detail_changes": [
+                        {"field": c.field, "old": c.old, "new": c.new, "at": iso(c.at)}
+                        for c in o.detail_changes.all()
+                    ],
                 }
             )
         return {"orders": out}
@@ -201,8 +237,14 @@ class OrdersSection:
         lines = (
             OrderLine.objects.filter(order_id__in=ids).exclude(gift_note="").update(gift_note="")
         )
+        changes = (
+            OrderDetailChange.objects.filter(order_id__in=ids)
+            .exclude(old="", new="")
+            .update(old="", new="")
+        )
         carts = Cart.objects.filter(user_id=s.user_id).delete()[0]
         return {
+            "detail_changes": changes,
             "orders": len(orders),
             "gift_notes": lines,
             "carts": carts,

@@ -14,12 +14,16 @@ The status sets mirror `apps.orders.portal_selectors` (the `tab` branch of `orde
 user sees these amounts, as on Home."""
 
 from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
 from django.db.models import Count, Q, QuerySet, Sum
+from django.utils import timezone
 
+from apps.orders.models import Order, Payment
 from apps.orders.models import OrderStatus as S
+from apps.orders.selectors import SIGNED_AMOUNT
 
 ZERO = Decimal("0.00")
 TAB_STATUSES: dict[str, tuple[str, ...]] = {
@@ -67,4 +71,53 @@ def list_summary(orders: "QuerySet[Any]") -> ListSummary:
         amounts={k: found[f"v_{k}"] or ZERO for k in TAB_KEYS},
         collect_count=int(found["collect_n"] or 0),
         collect_amount=found["collect_v"] or ZERO,
+    )
+
+
+@dataclass(frozen=True)
+class CounterSummary:
+    today_count: int
+    today_amount: Decimal
+    month_count: int
+    month_amount: Decimal
+    cash_amount: Decimal
+    card_amount: Decimal
+
+
+def _local_start(day: date) -> datetime:
+    return timezone.make_aware(datetime.combine(day, time.min), timezone.get_current_timezone())
+
+
+def counter_summary(orders: "QuerySet[Any]", *, today: date) -> CounterSummary:
+    """The Counter tab's cards over `orders` (store orders with the search, never the `pm`
+    filter, so a card does not read 0 while the other one is selected). Two queries.
+
+    - counts: sales created in the window, cancelled / returned ones left out (`NO_SALE`);
+    - money: net takings, Σ `SIGNED_AMOUNT` of the payment rows dated in the window (a refund,
+      reversal or reinstatement counts when it is booked), so the cards match the ledger. Cash and
+      Card are the month's net by method (`cash` / `card_terminal`)."""
+    day_start = _local_start(today)
+    next_day = _local_start(today + timedelta(days=1))
+    month_start = _local_start(today.replace(day=1))
+    ids = orders.order_by().values("pk")
+    sold = Order.objects.filter(pk__in=ids).exclude(status__in=NO_SALE)
+    counts = sold.aggregate(
+        today=Count("pk", filter=Q(created_at__gte=day_start, created_at__lt=next_day)),
+        month=Count("pk", filter=Q(created_at__gte=month_start, created_at__lt=next_day)),
+    )
+    in_today = Q(created_at__gte=day_start, created_at__lt=next_day)
+    in_month = Q(created_at__gte=month_start, created_at__lt=next_day)
+    money = Payment.objects.filter(order_id__in=ids).aggregate(
+        today=Sum(SIGNED_AMOUNT, filter=in_today),
+        month=Sum(SIGNED_AMOUNT, filter=in_month),
+        cash=Sum(SIGNED_AMOUNT, filter=in_month & Q(method="cash")),
+        card=Sum(SIGNED_AMOUNT, filter=in_month & Q(method="card_terminal")),
+    )
+    return CounterSummary(
+        today_count=int(counts["today"] or 0),
+        today_amount=money["today"] or ZERO,
+        month_count=int(counts["month"] or 0),
+        month_amount=money["month"] or ZERO,
+        cash_amount=money["cash"] or ZERO,
+        card_amount=money["card"] or ZERO,
     )

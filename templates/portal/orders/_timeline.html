@@ -1,9 +1,12 @@
-{% load i18n %}
+{% load i18n order_details_tags %}
+{% order_detail_changes number timeline as changes %}
 {% if timeline %}
 <ol class="o-timeline">
   {% for e in timeline %}
-  <li><span class="o-tl-what">{{ e.label }}{% if e.reason %} <span class="o-tl-why">· {{ e.reason }}</span>{% endif %}</span>
-    <span class="o-tl-meta">{{ e.at|date:"d/m/Y H:i" }}{% if e.who %} · {{ e.who }}{% endif %}</span></li>
+  <li><span class="o-tl-what">{{ e.label }}{% for g in changes %}{% if g.at == e.at %}: {{ g.labels }}{% endif %}{% endfor %}{% if e.reason %} <span class="o-tl-why">· {{ e.reason }}</span>{% endif %}</span>
+    <span class="o-tl-meta">{{ e.at|date:"d/m/Y H:i" }}{% if e.who %} · {{ e.who }}{% endif %}</span>
+    {% for g in changes %}{% if g.at == e.at %}<details class="o-tl-changes"><summary>{% translate "Show old and new values" %}</summary>
+      <ul>{% for r in g.rows %}<li><b>{{ r.label }}</b>: {{ r.old|default:"—" }} &rarr; {{ r.new|default:"—" }}</li>{% endfor %}</ul></details>{% endif %}{% endfor %}</li>
   {% endfor %}
 </ol>
 {% else %}<p class="help">{% translate "Nothing yet." %}</p>{% endif %}

@@ -1,7 +1,7 @@
 {% extends "portal/base.html" %}
 {% load i18n static shop_format %}
 {% block title %}{{ number }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><link rel="stylesheet" href="{% static 'portal/css/order-details.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
 {% comment %}An order, laid out in the purchase page's pattern (owner 2026-12-24: "the purchase entry / update / view
 pages show the design pattern"; stock.css `s-purchase s-pview`): the sticky header with the status, the total,

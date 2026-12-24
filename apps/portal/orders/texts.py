@@ -10,6 +10,9 @@ from apps.portal.payments.selectors import choice_label
 # customer's own request text is never copied into the timeline (plan-007 rule, plan-008 2.4).
 APPROVE_REASON = gettext_noop("Cancelled at the customer's request")
 
+# Shown on a counter sale's detail page (plan-022 AC11): a sale is undone by a return, not an edit.
+COUNTER_UNDO_NOTE = gettext_lazy("To undo this sale, use Returns (coming).")
+
 STATUS_CLASS = {
     "new": "warn",
     "confirmed": "",
@@ -73,6 +76,7 @@ EVENT_LABELS = {
     "option_switched": gettext_lazy("Switched to pay-later"),
     "account_linked": gettext_lazy("Linked to an account"),
     "counter_sale": gettext_lazy("Counter sale"),
+    "details_edited": gettext_lazy("Details edited"),
     "pay_token_issued": gettext_lazy("Payment QR shown"),
     "pay_token_used": gettext_lazy("Payment link used"),
     "retracked": gettext_lazy("Tracking number replaced"),

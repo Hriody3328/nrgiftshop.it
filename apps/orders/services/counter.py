@@ -13,11 +13,14 @@ from decimal import Decimal
 from typing import NamedTuple
 from uuid import UUID
 
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_noop
 
 from apps.accounts.models import Role, User
+from apps.core.privacy import ERASED_DOMAIN
 from apps.stock.models import MAX_QTY
 from apps.stock.services import reservations
 
@@ -37,9 +40,55 @@ from ._common import actor_role, add_event, fresh_actor, log, stock_for
 from ._lines import create_lines
 from .ledger import insert_staff_payment, parse_method, parse_reference
 from .lifecycle import record_costs
-from .placement import _advisory_locks
+from .placement import _advisory_locks, lock_placement_keys
 
 COUNTER_SLOTS = ("base", "offer", "coupon")  # no shipping, no deposit at the counter
+
+
+@dataclass(frozen=True)
+class CounterContact:
+    """Optional quick contact typed at the counter (plan-022 AC9). Stored on the store order at
+    INSERT (the Order trigger forbids setting an email later). A linked customer account
+    overrides it, and it NEVER enters `CustomerRef` (personal coupons need a linked account)."""
+
+    name: str = ""
+    phone: str = ""
+    email: str = ""
+
+
+def _clean_contact(contact: CounterContact | None) -> tuple[str, str, str]:
+    """(name, phone, email) trimmed and checked; the email is lower-cased. Blank is fine."""
+    if contact is None:
+        return "", "", ""
+    name = " ".join(contact.name.replace("\x00", " ").split())
+    phone = " ".join(contact.phone.replace("\x00", " ").split())
+    email = contact.email.replace("\x00", "").strip().lower()
+    errors: dict[str, list[str]] = {}
+    if len(name) > 150:
+        errors["name"] = [Msg(gettext_noop("This text is too long."))]
+    if len(phone) > 30:
+        errors["phone"] = [Msg(gettext_noop("This text is too long."))]
+    if email:
+        try:
+            validate_email(email)
+            if len(email) > 254 or email.endswith(ERASED_DOMAIN):
+                raise ValidationError("bad")
+        except ValidationError:
+            errors["email"] = [Msg(gettext_noop("Enter a valid email address."))]
+        else:
+            # a staff or owner address would hand that person's data rights to a stranger's sale
+            if User.objects.filter(email__iexact=email, role__in=(Role.STAFF, Role.OWNER)).exists():
+                errors["email"] = [Msg(gettext_noop("Use the customer's own email."))]
+    if errors:
+        raise ValidationFailed(errors=errors)
+    return name, phone, email
+
+
+def _linked_contact(customer: User) -> tuple[str, str, str]:
+    """The linked account's own name, phone (profile) and email: they replace typed values."""
+    profile = getattr(customer, "customer_profile", None)
+    phone = (getattr(profile, "phone", "") or "").strip()
+    return (customer.full_name or "").strip(), phone, (customer.email or "").strip().lower()
 
 
 @dataclass(frozen=True)
@@ -103,6 +152,7 @@ def create_counter_sale(
     *,
     actor: User,
     customer: User | None = None,
+    contact: CounterContact | None = None,
     coupon_code: str = "",
     sale_key: str = "",
     expected_total: Decimal | None = None,
@@ -113,6 +163,7 @@ def create_counter_sale(
         payment,
         actor=actor,
         customer=customer,
+        contact=contact,
         coupon_code=coupon_code,
         sale_key=sale_key,
         expected_total=expected_total,
@@ -125,6 +176,7 @@ def place_counter_sale(
     *,
     actor: User,
     customer: User | None = None,
+    contact: CounterContact | None = None,
     coupon_code: str = "",
     sale_key: str = "",
     expected_total: Decimal | None = None,
@@ -147,7 +199,11 @@ def place_counter_sale(
     staff_method = parse_method(payment.method)
     reference = parse_reference(staff_method, payment.reference)
     items = tuple(lines)
+    # A linked account overrides the typed contact (and the typed values are then not even checked).
+    typed = _clean_contact(contact if customer is None else None)
     with transaction.atomic():
+        if typed[2]:  # step 0: serialise with a privacy erase of this email, before the key lookup
+            lock_placement_keys(emails=[typed[2]])
         if key:
             _advisory_locks([key], prefix="sk:")  # lock step 0; `sk:` never meets checkout `ck:`
             done = Order.objects.filter(checkout_key=f"store:{actor.pk}:{key}").first()
@@ -181,10 +237,14 @@ def place_counter_sale(
                 Msg(gettext_noop("The price changed. Check the new total.")), quote=q
             )
         now = timezone.now()
+        name, phone, email = _linked_contact(customer) if customer is not None else typed
         order = Order.objects.create(
             channel="store",
             status=OrderStatus.DELIVERED,
             user=customer,
+            name=name,
+            phone=phone,
+            email=email or None,
             subtotal=q.subtotal,
             savings=q.savings,
             coupon_code=q.coupon_code,

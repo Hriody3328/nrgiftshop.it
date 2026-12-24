@@ -1,7 +1,9 @@
 """Helpers shared by the order services: actors, the order lock, events, alerts, stock release.
 
-Lock order (V25): 0 advisory limit locks, 1 the Order row (`lock_order`), 2 VariantStock rows
-(ONE `lock_stock` call per transaction: only `stock_for`), 3.. lots and providers, 7 profile.
+Lock order (V25): 0 advisory limit locks, 0.5 the settings row (`share_settings`, placement of
+B / C only; plan-022: never lock an Order and then the settings row), 1 the Order row
+(`lock_order`), 2 VariantStock rows (ONE `lock_stock` call per transaction: only `stock_for`),
+3.. lots and providers, 7 profile.
 
 Two notes on the order inside one service:
 - Handlers that lock the customer profile (Verified grant / revoke, lock step 7) run LAST: a

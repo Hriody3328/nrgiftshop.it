@@ -1,0 +1,19 @@
+{% load i18n %}{% comment %}
+The quick contact card of a counter sale. With a linked customer account it is read-only (the account wins: no
+inputs are rendered, so nothing typed can be posted); otherwise name, phone and email are optional. The ticket
+swap re-renders it out of band (`oob`) when the owner links or removes a customer.
+{% endcomment %}<section id="sa-contact" class="p-section s-card sa-contact" aria-labelledby="sa-contact-h"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <h2 class="p-h2" id="sa-contact-h">{% translate "Customer (optional)" %}</h2>
+  {% if customer %}
+  <p class="sa-hint">{% translate "The linked customer account is used for this sale." %}</p>
+  <dl class="sa-contact-ro">
+    <div><dt>{% translate "Name" %}</dt><dd>{{ customer.full_name|default:"—" }}</dd></div>
+    <div><dt>{% translate "Email" %}</dt><dd>{{ customer.email }}</dd></div>
+  </dl>
+  {% else %}
+  <p class="sa-hint">{% translate "Leave empty for a walk-in customer. Fill it in only when there is a reason, such as a receipt by email, a later pickup or an invoice request. An email links this sale to that person's data rights: they can ask for an export, and an erase is blocked during the return window." %}</p>
+  <div class="fld"><label for="sa-c-name">{% translate "Name" %}</label><input id="sa-c-name" type="text" name="contact_name" maxlength="150" value="{{ contact.name }}" autocomplete="off"></div>
+  <div class="fld"><label for="sa-c-phone">{% translate "Phone" %}</label><input id="sa-c-phone" type="tel" name="contact_phone" maxlength="30" value="{{ contact.phone }}" inputmode="tel" autocomplete="off"></div>
+  <div class="fld"><label for="sa-c-email">{% translate "Email" %}</label><input id="sa-c-email" type="email" name="contact_email" maxlength="254" value="{{ contact.email }}" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+  {% endif %}
+</section>

@@ -50,6 +50,13 @@ def acts(**kw) -> frozenset[str]:
         ({"option": "B"}, {"cancel"}, {"confirm", "reject"}),
         ({"option": "B", "deposit_in": True, "paid": D("20")}, {"confirm"}, {"reject", "cancel"}),
         ({"option": "A"}, {"cancel"}, {"confirm", "reject"}),
+        # Manual confirm off: no Confirm, no Switch to pay-later; Reject / Cancel stay
+        ({"manual_confirm": False}, {"reject", "cancel"}, {"confirm"}),
+        (
+            {"option": "B", "deposit_in": True, "paid": D("20"), "manual_confirm": False},
+            set(),
+            {"confirm"},
+        ),
         # ship / ready / pay on Confirmed; collect never on Confirmed
         (
             {"status": "confirmed", "method": "express"},
@@ -188,7 +195,13 @@ def test_t06_action_state_builds_from_an_order():
     bal = Balance(total=D("60"), credits=D("0"), paid=D("20"), paypal_net=D("20"))
     viewer = mock.Mock(pk=7, email="me@example.test")
     st = A.action_state(
-        order, role="staff", bal=bal, in_flight=False, request_open=False, viewer=viewer
+        order,
+        role="staff",
+        bal=bal,
+        in_flight=False,
+        request_open=False,
+        manual_confirm=True,
+        viewer=viewer,
     )
     assert st.deposit_in and st.expired and st.is_own_order
     assert st.balance == D("40") and st.option == "B" and st.method == "express"
@@ -198,6 +211,7 @@ def test_t06_action_state_builds_from_an_order():
         bal=bal,
         in_flight=False,
         request_open=False,
+        manual_confirm=True,
         viewer=mock.Mock(pk=8, email="x@y.z"),
     )
     assert not other.is_own_order
@@ -332,7 +346,8 @@ def test_t06_service_cross_check(name, role, owner, staff, variant):
     )
     st = A.action_state(
         order, role=role, bal=bal, in_flight=in_flight, request_open=cancel_request_is_open(order),
-        viewer=who, pin_blocked=order.pin_failures >= 5, pay_later_delivery_ok=d1_ok,
+        manual_confirm=True, viewer=who, pin_blocked=order.pin_failures >= 5,
+        pay_later_delivery_ok=d1_ok,
     )  # fmt: skip
     shown = A.available_actions(st)
     patch = mock.patch.object(hooks, "fire_has_payment_in_flight", return_value=in_flight)

@@ -11,7 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .. import tokens
-from ..models import Order, OrderEvent, OrderStatus
+from ..models import Channel, Order, OrderEvent, OrderStatus
 from ._common import SYSTEM, Actor, add_event, lock_order
 
 _PIN_OPEN = (OrderStatus.NEW, OrderStatus.CONFIRMED, OrderStatus.READY_FOR_PICKUP)
@@ -21,6 +21,8 @@ RESEND_DAY_LIMIT = 5  # and at most 5 per day
 
 
 def _rotate_locked(locked: Order, actor: Actor) -> str:
+    if locked.channel != Channel.ONLINE:  # a counter sale may carry an email but has no guest link
+        raise ValueError("only an online order has an access link")
     raw = tokens.new_raw_token()
     locked.access_token_hash = tokens.hash_token(raw)
     fields = ["access_token_hash"]
@@ -58,7 +60,9 @@ def resend_link(order_number: str, email: str) -> str | None:
     order, wrong email, rotated too recently, daily limit) so the caller gives one generic
     reply. The email is compared normalised and in constant time; the rate is counted from the
     `link_rotated` events under the order lock."""
-    found = Order.objects.filter(number=(order_number or "").strip()).values_list("pk", flat=True)
+    found = Order.objects.filter(
+        number=(order_number or "").strip(), channel=Channel.ONLINE
+    ).values_list("pk", flat=True)
     order_id = found.first()
     if order_id is None:
         tokens.email_matches("dummy@example.test", email)  # keep the work similar

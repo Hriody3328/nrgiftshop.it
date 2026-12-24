@@ -1,5 +1,7 @@
 """`place_order` (F5, O1-O6, O12, O14, V18, V25): the one atomic step that turns a basket into an
-order. Lock order: 0 advisory locks -> idempotency -> Order row (created here) -> ONE lock_stock.
+order. Lock order: 0 advisory locks -> settings row (FOR SHARE, options B / C only, R1-2)
+-> idempotency -> Order row (created here) -> ONE lock_stock. No path locks an Order and then
+the settings row.
 
 Nothing is created unless every check passes: a price change, a forged option, a limit, a taken
 `checkout_key` or short stock all leave the database as it was. No email is sent here (Build B).
@@ -21,6 +23,7 @@ from apps.accounts.models import User
 from apps.accounts.selectors import address_snapshot, customer_level
 from apps.core.privacy import ERASED_DOMAIN
 from apps.shop import selectors as shop_selectors
+from apps.shop.services.locks import share_settings
 from apps.stock.errors import ShortStockError
 from apps.stock.services import reservations
 
@@ -332,6 +335,9 @@ def place_order(inp: PlaceOrderInput) -> Placed:
                         )
                     )
                 )
+        if inp.payment_option in ("B", "C"):
+            # a Payments save that turns Manual confirm off waits for us (or we see its result)
+            share_settings()
         replay = _replay(inp)
         if replay is not None:
             return replay

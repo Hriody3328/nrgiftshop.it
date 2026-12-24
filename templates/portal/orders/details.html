@@ -1,0 +1,47 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% blocktranslate with n=number %}Edit details {{ n }}{% endblocktranslate %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><link rel="stylesheet" href="{% static 'portal/css/order-details.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+{% comment %}Edit the contact and delivery details of an online order (plan-022 WP5), laid out like the other portal
+edit pages: the header with the back arrow, full-width cards, one sticky Save bar on phones. Only the fields
+the service allows are on the form (`form.fields`). The email, the items and the money never change here:
+a wrong order is fixed by cancel or return. `details_version` is the stale stamp: another save answers 409
+and this page again with the fresh values.{% endcomment %}
+<div class="s-page o-dedit">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title s-head-title">
+      <h1 class="p-h1">{% translate "Edit details" %}</h1>
+      <p class="s-head-total"><span class="s-pno">{{ number }}</span></p>
+    </div>
+  </header>
+  {% if stale %}<div class="p-alert" role="alert"><p>{% translate "Someone else changed these details. The latest values are shown; nothing was saved." %}</p></div>
+  {% elif form.errors or error_lines %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  <form id="details-form" class="p-form s-form o-dform" method="post" action="{{ action }}" novalidate>
+    {% csrf_token %}
+    {{ form.details_version }}
+    <section class="p-section s-card" aria-labelledby="o-dc-h">
+      <h2 class="p-h2" id="o-dc-h">{% translate "Customer" %}</h2>
+      <div class="o-dgrid">
+        {% for field in contact_fields %}{% include "portal/products/_field.html" %}{% endfor %}
+      </div>
+      <p class="help">{% translate "The customer's email cannot be changed." %}</p>
+    </section>
+    {% if address_fields or address_locked %}
+    <section class="p-section s-card" aria-labelledby="o-da-h">
+      <h2 class="p-h2" id="o-da-h">{% translate "Delivery address" %}</h2>
+      {% if address_locked %}<p class="help">{% if paid %}{% translate "This order is paid: only the owner can change the address." %}{% else %}{% translate "The address cannot be changed now." %}{% endif %}</p>{% endif %}
+      <div class="o-dgrid">
+        {% for field in address_fields %}<div class="o-dcell{% if field.name == 'addr_street' or field.name == 'addr_notes' or field.name == 'addr_recipient' %} is-wide{% endif %}">{% include "portal/products/_field.html" %}</div>{% endfor %}
+      </div>
+    </section>
+    {% endif %}
+    <p class="help o-dnote">{% translate "Changing these details is recorded. The customer gets an email that lists what changed. To change the items or the money, cancel the order or use a return." %}</p>
+    <div class="p-savebar">
+      <button type="submit" class="btn btn-primary">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save details" %}</span></button>
+      <a class="btn btn-line" href="{{ back_url }}" data-back>{% translate "Cancel" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

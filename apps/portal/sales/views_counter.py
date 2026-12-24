@@ -48,12 +48,14 @@ from apps.orders.models import Order, PaymentKind
 from apps.orders.portal_selectors import counter_variants
 from apps.orders.pricing import Quote, QuoteItem, QuoteLine
 from apps.orders.services.counter import (
+    CounterContact,
     CounterPayment,
     counter_quote,
     place_counter_sale,
     refusal_codes,
 )
 from apps.orders.services.ledger import StaffMethod
+from apps.portal.orders.present import customer_label
 from apps.portal.orders.texts import method_label
 from apps.portal.orders.views import see_other
 from apps.portal.stock.texts import translate
@@ -61,7 +63,14 @@ from apps.portal.views import PORTAL_ROLES
 from apps.stock.errors import StockError
 from apps.stock.selectors.stock import available_for
 
-from .forms import CounterSaleForm, CustomerPick, posted_coupon, posted_lines, private_page
+from .forms import (
+    ContactFields,
+    CounterSaleForm,
+    CustomerPick,
+    posted_coupon,
+    posted_lines,
+    private_page,
+)
 
 OWNER = Role.OWNER
 MAX_QUERY = 100
@@ -254,6 +263,14 @@ def _ticket_context(
     }
 
 
+def _posted_contact(request: HttpRequest) -> dict[str, str]:
+    return {
+        "name": request.POST.get("contact_name", "")[:150],
+        "phone": request.POST.get("contact_phone", "")[:30],
+        "email": request.POST.get("contact_email", "")[:254],
+    }
+
+
 def _sale_context(request: HttpRequest, ticket: dict[str, Any], key: Any) -> dict[str, Any]:
     return {
         **ticket,
@@ -266,6 +283,7 @@ def _sale_context(request: HttpRequest, ticket: dict[str, Any], key: Any) -> dic
         "coupon_value": ticket.get("coupon_code", ""),
         "method": request.POST.get("method", StaffMethod.CASH.value),
         "reference": request.POST.get("reference", ""),
+        "contact": _posted_contact(request),
         "reauth_url": reverse("account_reauthenticate")
         + "?"
         + urlencode({"next": reverse("portal:counter_sale")}),
@@ -312,12 +330,22 @@ def _complete_sale(request: HttpRequest) -> HttpResponse:
             messages.error(request, _("Add at least one item."))
         return again(422, malformed=not shape_ok)
     data = form.cleaned_data
+    typed = ContactFields(request.POST)
+    if not typed.is_valid():
+        messages.error(request, _("The customer details are too long."))
+        return again(422)
+    contact = CounterContact(
+        name=typed.cleaned_data["contact_name"],
+        phone=typed.cleaned_data["contact_phone"],
+        email=typed.cleaned_data["contact_email"],
+    )
     try:
         sale = place_counter_sale(
             items,
             CounterPayment(data["method"], data["reference"]),
             actor=request.user,  # type: ignore[arg-type]
             customer=customer,
+            contact=contact,
             coupon_code=code,
             sale_key=str(key),
             expected_total=data["expected_total"],
@@ -405,7 +433,12 @@ def counter_quote_view(request: HttpRequest) -> HttpResponse:
             *ctx["errors"],
             _("Linking a customer needs your password. Link it again."),
         ]
-    return render(request, "portal/counter/_quote.html", {**ctx, "oob": True}, status=status)
+    return render(
+        request,
+        "portal/counter/_quote.html",
+        {**ctx, "oob": True, "contact": _posted_contact(request)},
+        status=status,
+    )
 
 
 @require_role(OWNER)
@@ -422,7 +455,7 @@ def counter_customers(request: HttpRequest) -> HttpResponse:
 @require_GET
 @private_page
 def counter_done(request: HttpRequest, number: str) -> HttpResponse:
-    order = Order.objects.filter(number=number, channel="store").first()
+    order = Order.objects.select_related("user").filter(number=number, channel="store").first()
     if order is None:
         raise Http404
     first_method = (
@@ -439,5 +472,6 @@ def counter_done(request: HttpRequest, number: str) -> HttpResponse:
             "receipt_url": reverse("portal:order_receipt", kwargs={"number": order.number}),
             "replay": request.GET.get("replay") == "1",
             "method_label": method_label(first_method) if first_method else "",
+            "customer_name": customer_label(order),
         },
     )

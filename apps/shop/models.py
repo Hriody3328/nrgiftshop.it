@@ -64,6 +64,8 @@ class ShopSettings(models.Model):
     option_a_enabled = models.BooleanField(default=True)
     option_b_enabled = models.BooleanField(default=True)
     option_c_enabled = models.BooleanField(default=True)
+    # plan-022: off = an order is confirmed only by the full online payment (no B / C)
+    manual_confirm_enabled = models.BooleanField(default=True)
     deposit_pct = models.PositiveSmallIntegerField(default=30)
     deposit_min = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("10.00"))
     deposit_full_below = models.DecimalField(
@@ -117,6 +119,11 @@ class ShopSettings(models.Model):
                 | Q(option_b_enabled=True)
                 | Q(option_c_enabled=True),
                 name="shop_settings_one_option_on",
+            ),
+            models.CheckConstraint(
+                condition=Q(manual_confirm_enabled=True)
+                | (Q(option_b_enabled=False) & Q(option_c_enabled=False)),
+                name="shop_manual_confirm_options",
             ),
             models.CheckConstraint(
                 condition=Q(deposit_pct__gte=0, deposit_pct__lte=100),

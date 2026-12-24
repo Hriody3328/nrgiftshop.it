@@ -238,6 +238,7 @@ def _owner_confirm_redirect(request: HttpRequest, order: Order, action: str) -> 
         bal=balance(order),
         in_flight=False,
         request_open=cancel_request_is_open(order),
+        manual_confirm=True,  # only the money rows are asked here, and they ignore the switch
     )
     if not actions.needs_owner_confirm(action, state):
         return None

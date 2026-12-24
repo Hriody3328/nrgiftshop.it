@@ -187,6 +187,7 @@ def test_t47_staff_day_on_a_phone(new_context, e2e_base_url: str, day: dict[str,
     collect = card.locator("form.sa-form button.btn-primary")
     expect(collect).to_have_text(re.compile(r"Collect .*& deliver"))
     assert card.locator("select[name=method]").input_value() == "cash"
+    page.wait_for_timeout(350)  # the toast enters at scale(.98) for .26s: measure after it settles
     found = page.evaluate(CHECK_JS, limits(WIDTH, portal=True))  # collect form + out-for-delivery
     assert not found, found
     _go(page, collect)
@@ -353,6 +354,34 @@ def test_counter_quote_logs_no_console_error_for_staff(
     chip.first.wait_for()
     _tap(page, chip)
     expect(page.locator("#ticket .sa-line")).to_have_count(1)
+    _no_real_errors(errors)
+
+
+def test_orders_and_sales_channel_tabs_change_in_place(
+    new_context, e2e_base_url: str, day: dict[str, Any]
+) -> None:
+    """plan-022 AC1/AC2 + D0011: the All / Online / Counter control is a set of plain links, so a
+    tap swaps the page without a reload (`window.__spa` survives) and the cards switch with it."""
+    base = e2e_base_url
+    page, errors = _staff_page(new_context, base)
+    _open(page, base, "/portal/orders/")
+    expect(page.locator("h1.p-h1")).to_contain_text("Orders & sales")
+    expect(page.locator(".o-stats .s-stat.is-new")).to_have_count(1)  # the status cards
+    page.evaluate("window.__spa = 1")
+    with page_change(page):
+        _tap(page, page.locator(".o-seg-b", has_text="Counter"))
+    assert page.evaluate("window.__spa === 1"), "the Counter tab reloaded the page"
+    assert "ch=store" in page.url
+    expect(page.locator(".o-seg-b.on")).to_have_attribute("aria-current", "page")
+    for key in ("today", "month", "cash", "card"):
+        expect(page.locator(f".o-stats .s-stat.is-{key}")).to_have_count(1)
+    expect(page.locator(".o-stats .s-stat.is-new")).to_have_count(0)
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    with page_change(page):
+        _tap(page, page.locator(".o-seg-b", has_text="Online"))
+    assert page.evaluate("window.__spa === 1"), "the Online tab reloaded the page"
+    expect(page.locator(".o-stats .s-stat.is-new")).to_have_count(1)
+    expect(page.locator(".o-stats .s-stat.is-cash")).to_have_count(0)
     _no_real_errors(errors)
 
 

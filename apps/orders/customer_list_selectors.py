@@ -18,6 +18,7 @@ from apps.accounts.selectors import CustomerLevel, level_of
 from apps.audit.models import ActivityLog
 
 from .models import Order
+from .portal_selectors import annotate_list_extras
 from .selectors import annotate_balance
 from .tokens import DONE_STATUSES
 
@@ -191,4 +192,6 @@ def customer_card(user_id: int, *, with_reasons: bool = False) -> CustomerCard |
 
 def customer_orders(user_id: int) -> QuerySet[Any]:
     """The customer's orders, newest first, with `paid_sum` / `balance_due` (paginate it)."""
-    return annotate_balance(Order.objects.filter(user_id=user_id)).order_by("-created_at", "-pk")
+    return annotate_list_extras(annotate_balance(Order.objects.filter(user_id=user_id))).order_by(
+        "-created_at", "-pk"
+    )

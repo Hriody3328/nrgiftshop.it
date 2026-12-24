@@ -18,7 +18,7 @@ from apps.notify import selectors as notify_selectors
 from apps.notify.models import Channel
 from apps.notify.services import notify
 
-from . import hooks, pin
+from . import details_selectors, hooks, pin
 from .models import Order, OrderEvent, OrderLine, PaymentOption
 
 GUEST_PLACED_CAP = 3  # order_placed mails per email per 24 h for guest orders
@@ -211,6 +211,17 @@ def on_event(order: Order, event: OrderEvent) -> None:
     if kind == "deposit_received":
         raw = _fresh_token(order)
         order_placed(order, raw, dedupe_key=f"order-{order.pk}-{kind}-{event.pk}", cap=False)
+        return
+    if kind == "details_edited":
+        # field names only, never the values; the key is per event (plan-022 R1-6)
+        pick = 0 if order.language == "en" else 1  # (English, Italian)
+        labels = [
+            details_selectors.FIELD_LABELS[f][pick]
+            for f in event.data.get("fields", [])
+            if f in details_selectors.FIELD_LABELS
+        ]
+        context = {**_base_context(order), "fields": labels}
+        _queue(order, "order_details_changed", context, f"order-{order.pk}-{kind}-{event.pk}")
         return
     if kind == "cancel_requested":
         # customer-initiated, so it is answered even when `_told` would keep the order silent (R12)

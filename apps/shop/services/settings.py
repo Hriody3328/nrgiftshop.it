@@ -73,6 +73,7 @@ class PaymentsInput:
     max_line_qty: int = 10
     max_order_units: int = 30
     refused_deposit_default: str = RefusedDeposit.KEEP
+    manual_confirm_enabled: bool = True
 
 
 def _clean_int(value: object, field: str, bounds: tuple[int, int], errors: Errors) -> int | None:
@@ -228,6 +229,10 @@ def _clean_payments(data: PaymentsInput) -> tuple[dict[str, Any], list[str]]:
     dmin = clean_money(data.deposit_min, "deposit_min", errors)
     full_below = clean_money(data.deposit_full_below, "deposit_full_below", errors)
     limit = clean_money(data.pay_later_limit, "pay_later_limit", errors, positive=True)
+    if not data.manual_confirm_enabled:
+        for name in ("option_b_enabled", "option_c_enabled"):
+            if getattr(data, name):
+                add_error(errors, name, "Turn on Manual confirm to use this option.")
     if data.option_b_enabled and dmin is not None and dmin < MIN_DEPOSIT_WHEN_B:
         add_error(
             errors,
@@ -257,6 +262,7 @@ def _clean_payments(data: PaymentsInput) -> tuple[dict[str, Any], list[str]]:
         "option_a_enabled": True,
         "option_b_enabled": bool(data.option_b_enabled),
         "option_c_enabled": bool(data.option_c_enabled),
+        "manual_confirm_enabled": bool(data.manual_confirm_enabled),
         "deposit_pct": pct,
         "deposit_min": dmin,
         "deposit_full_below": full_below,
@@ -276,6 +282,7 @@ def update_payments(
     values, caps = _clean_payments(data)
     with transaction.atomic():
         row = lock_settings(actor, loaded_at, "payments_updated_at")
+        hooks.fire_payments_guard(values)
         changes = apply_changes(row, values)
         cap_diff = sync_caps(CapKind.COD, caps)
         if changes or cap_diff:

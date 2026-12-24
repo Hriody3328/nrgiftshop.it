@@ -104,6 +104,13 @@ def _reason(value: str) -> str:
     return text
 
 
+def _require_manual_confirm() -> None:
+    """Plan-022: with Manual confirm off, only the full online payment confirms an order.
+    Read AFTER `lock_order` (plain read: no path locks an Order and then the settings row)."""
+    if not shop_selectors.get_settings().manual_confirm_enabled:
+        raise TransitionRefused(Msg(gettext_noop("Manual confirm is turned off in Settings.")))
+
+
 def _confirm(order: Order | int, actor: Actor, option: str) -> Order:
     with transaction.atomic():
         locked = lock_order(order)
@@ -111,6 +118,7 @@ def _confirm(order: Order | int, actor: Actor, option: str) -> Order:
         forbid_own_order(locked, who)
         if locked.payment_option != option:
             raise TransitionRefused(Msg(gettext_noop("This status change is not allowed.")))
+        _require_manual_confirm()
         apply_transition(locked, S.CONFIRMED, who)
         log(who, "order.confirmed", locked, {"option": option})
         return locked
@@ -450,6 +458,8 @@ def abort_cancel(
         target = locked.previous_status
         if locked.status != S.CANCELLING or target not in (S.NEW, S.CONFIRMED):
             raise TransitionRefused(Msg(gettext_noop("This status change is not allowed.")))
+        if target == S.NEW and locked.payment_option in ("B", "C"):
+            _require_manual_confirm()  # the order would wait for a button that is gone (R1-3)
         expires = expiry_window(locked) if target == S.NEW else None
         apply_transition(
             locked, target, who, reason=text, event_type="cancel_aborted", expires_at=expires
@@ -482,6 +492,9 @@ def switch_to_c(
         forbid_own_order(locked, who)
         if locked.status != S.NEW or locked.payment_option not in ("A", "B"):
             raise TransitionRefused(Msg(gettext_noop("This status change is not allowed.")))
+        live = shop_selectors.get_settings()
+        if not (live.option_c_enabled and live.manual_confirm_enabled):
+            raise TransitionRefused(Msg(gettext_noop("Pay-later is turned off in Settings.")))
         if (
             rules.delivery_reason(
                 locked.delivery_method or "", locked.addr_cap, settings_snapshot()

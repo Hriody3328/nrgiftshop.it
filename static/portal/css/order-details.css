@@ -1,0 +1,15 @@
+/* Order details edit page (plan-022): one column on phones, two from 768 px. 16 px inputs so iOS
+   does not zoom; 44 px taps. Also the "Edit details" link and the old -> new fold on the order. */
+.o-dform { display: grid; gap: 16px; }
+.o-dgrid { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
+.o-dform input[type="text"] { font-size: 16px; min-height: 44px; width: 100%; }
+.o-dform .btn { min-height: 44px; }
+.o-dnote { margin: 0; }
+.o-edit-link { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+.o-tl-changes { margin-top: 4px; }
+.o-tl-changes summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.o-tl-changes ul { margin: 0 0 8px; padding-left: 18px; overflow-wrap: anywhere; }
+@media (min-width: 768px) {
+  .o-dgrid { grid-template-columns: 1fr 1fr; }
+  .o-dgrid .is-wide { grid-column: 1 / -1; }
+}

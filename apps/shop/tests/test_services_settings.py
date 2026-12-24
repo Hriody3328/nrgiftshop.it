@@ -501,3 +501,44 @@ def test_cod_cap_warning_uses_the_singular_for_one(shop):
     assert any("1 COD CAP is not" in w for w in selectors.warnings_for("payments"))
     CapZone.objects.create(kind="cod", cap="50101")
     assert any("2 COD CAPs are not" in w for w in selectors.warnings_for("payments"))
+
+
+# plan-022: Manual confirm
+def test_manual_confirm_off_saves_and_logs(shop, owner, payments_input):
+    row = _pay(
+        owner,
+        shop,
+        payments_input(
+            manual_confirm_enabled=False, option_b_enabled=False, option_c_enabled=False
+        ),
+    )
+    assert (row.manual_confirm_enabled, row.option_b_enabled, row.option_c_enabled) == (
+        False,
+        False,
+        False,
+    )
+    entry = _log().get()
+    assert entry.data["changes"]["manual_confirm_enabled"] == [True, False]
+
+
+def test_manual_confirm_off_with_b_or_c_on_is_a_field_error(shop, owner, payments_input):
+    with pytest.raises(ValidationFailed) as exc:
+        _pay(owner, shop, payments_input(manual_confirm_enabled=False))
+    assert set(exc.value.errors) == {"option_b_enabled", "option_c_enabled"}
+    assert ShopSettings.objects.get(pk=1).manual_confirm_enabled is True
+
+
+def test_payments_guard_hook_can_refuse_the_save(shop, owner, payments_input):
+    from apps.shop import hooks
+
+    def refuse(values):
+        raise ValidationFailed(errors={"manual_confirm_enabled": ["no"]})
+
+    saved = list(hooks._payments_guard)
+    hooks.register_payments_guard(refuse)
+    try:
+        with pytest.raises(ValidationFailed):
+            _pay(owner, shop, payments_input(deposit_pct=35))
+    finally:
+        hooks._payments_guard[:] = saved
+    assert ShopSettings.objects.get(pk=1).deposit_pct == 30

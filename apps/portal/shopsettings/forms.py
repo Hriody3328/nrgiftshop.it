@@ -216,6 +216,11 @@ def _limit_field(label: object, bounds: tuple[int, int], help_text: object = "")
 class PaymentsForm(StampedForm):
     stamp_field = "payments_updated_at"
 
+    manual_confirm_enabled = forms.BooleanField(
+        label=_("Manual confirm (deposit / pay later)"),
+        required=False,
+        help_text=_("Off: an order is confirmed only when the full online payment arrives."),
+    )
     option_b_enabled = forms.BooleanField(label=_("Deposit + cash on delivery"), required=False)
     option_c_enabled = forms.BooleanField(label=_("Pay later"), required=False)
     deposit_pct = PercentField(label=_("Deposit (%)"))
@@ -250,6 +255,7 @@ class PaymentsForm(StampedForm):
     )
 
     FIELDS = [
+        "manual_confirm_enabled",
         "option_b_enabled",
         "option_c_enabled",
         "deposit_pct",
@@ -265,11 +271,27 @@ class PaymentsForm(StampedForm):
         "refused_deposit_default",
     ]
 
+    def __init__(self, *args: Any, row: ShopSettings, **kwargs: Any) -> None:
+        super().__init__(*args, row=row, **kwargs)
+        if not row.manual_confirm_enabled:
+            # Saved off: B and C cannot be turned on until the switch is saved on (server-side
+            # state, no inline script). A disabled field keeps its initial value (False).
+            for name in ("option_b_enabled", "option_c_enabled"):
+                self.fields[name].disabled = True
+                self.fields[name].help_text = _("Turn on Manual confirm and save to use this.")
+
     def initial_from(self, row: ShopSettings) -> dict[str, Any]:
         return {
             **{name: getattr(row, name) for name in self.FIELDS},
             "cod_caps": "\n".join(selectors.cap_list(CapKind.COD)),
         }
+
+    def clean(self) -> dict[str, Any]:
+        data = super().clean() or {}
+        if not data.get("manual_confirm_enabled"):
+            data["option_b_enabled"] = False  # the DB CHECK allows no B / C while the switch is off
+            data["option_c_enabled"] = False
+        return data
 
 
 class ShippingForm(StampedForm):

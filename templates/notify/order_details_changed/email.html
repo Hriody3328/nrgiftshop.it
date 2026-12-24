@@ -1,0 +1,8 @@
+{% extends "emails/base.html" %}
+{% block title %}{% if LANGUAGE_CODE == "it" %}I dati di consegna sono stati modificati{% else %}Your delivery details were changed{% endif %}{% endblock %}
+{% block content %}
+<h2>{% if LANGUAGE_CODE == "it" %}I dati di consegna sono stati modificati{% else %}Your delivery details were changed{% endif %}</h2>
+<p>{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}</p>
+<p>{% if LANGUAGE_CODE == "it" %}Per l'ordine {{ number }} sono stati modificati questi dati: {% else %}These details of order {{ number }} were changed: {% endif %}{% for f in fields %}{{ f }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+<p>{% if LANGUAGE_CODE == "it" %}Se non sei stato tu a chiederlo, contattaci subito.{% else %}If you did not ask for this, please contact us right away.{% endif %}</p>
+{% endblock %}

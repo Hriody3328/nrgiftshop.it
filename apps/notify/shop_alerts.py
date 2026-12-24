@@ -13,6 +13,7 @@ from .services import notify
 
 # These msgids match the history page labels, so they share their translations.
 _LABELS = {
+    "manual_confirm_enabled": gettext_lazy("Manual confirm (deposit / pay later)"),
     "option_b_enabled": gettext_lazy("Deposit + cash on delivery"),
     "option_c_enabled": gettext_lazy("Pay later"),
     "deposit_pct": gettext_lazy("Deposit (%)"),

@@ -86,6 +86,7 @@ class ActionState:
     customer_verified: bool = False  # the order's customer account is Verified
     pay_later_delivery_ok: bool = False  # D1: pickup, or express with the CAP in express and cod
     ledger_since_cancel: bool = False  # a ledger row was written since the cancel started
+    manual_confirm: bool = True  # Settings: off = no Confirm / Switch to pay-later button
 
 
 def needs_owner_correction(state: ActionState) -> bool:
@@ -119,7 +120,7 @@ def available_actions(state: ActionState) -> frozenset[str]:
     option_ok = (s.option == PaymentOption.B and s.deposit_in) or (
         s.option == PaymentOption.C and not s.expired
     )
-    if is_new and option_ok and not s.needs_review:
+    if is_new and option_ok and not s.needs_review and s.manual_confirm:
         out.add(CONFIRM)
     rejectable = s.option == PaymentOption.C and s.paid == 0 and not s.needs_review
     if is_new and rejectable and not s.in_flight:
@@ -162,6 +163,7 @@ def available_actions(state: ActionState) -> frozenset[str]:
             is_new
             and s.option in (PaymentOption.A, PaymentOption.B)
             and s.pay_later_delivery_ok
+            and s.manual_confirm
             and not s.in_flight
         ):
             out.add(SWITCH_TO_C)
@@ -200,6 +202,7 @@ def action_state(
     bal: "Balance",
     in_flight: bool,
     request_open: bool,
+    manual_confirm: bool,
     has_live_shipment: bool = False,
     viewer: Any = None,
     customer_verified: bool = False,
@@ -237,4 +240,5 @@ def action_state(
         customer_verified=customer_verified,
         pay_later_delivery_ok=pay_later_delivery_ok,
         ledger_since_cancel=ledger_since_cancel,
+        manual_confirm=manual_confirm,
     )

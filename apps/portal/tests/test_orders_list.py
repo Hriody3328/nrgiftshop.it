@@ -238,3 +238,182 @@ def test_query_count_same_for_5_and_50(staff_client, staff):
     for n in range(45):
         make_order(number=f"NR-2000-{n + 200:06d}")
     assert count() == small
+
+
+# --- Orders & sales: the Counter tab, the channel badge, the shared row extras (plan-022 WP6) ----
+def sale(n: int, **kw):
+    values = {
+        "number": f"NR-2000-{n:06d}",
+        "channel": "store",
+        "email": None,
+        "delivery_method": None,
+        "payment_option": None,
+        "status": "delivered",
+        "name": "",
+    }
+    values.update(kw)
+    return make_order(**values)
+
+
+def test_title_and_menu_label(staff_client):
+    html = staff_client.get(LIST).content.decode()
+    assert "<title>Orders &amp; sales" in html or "<title>Orders & sales" in html
+    assert 'class="p-h1">Orders &amp; sales' in html
+    assert "Orders &amp; sales</span></a>" in html  # the side menu / bottom bar label
+
+
+def test_channel_segments_are_links_and_channel_select_is_gone(staff_client, fleet):
+    response = staff_client.get(LIST + "?q=anna")
+    html = response.content.decode()
+    assert 'id="o-ch"' not in html and 'for="o-ch"' not in html
+    segments = {g["key"]: g for g in response.context["segments"]}
+    assert segments["all"]["on"] and not segments["store"]["on"]
+    assert segments["online"]["url"] == "/portal/orders/?q=anna&ch=online"
+    assert segments["store"]["url"] == "/portal/orders/?q=anna&ch=store"
+    store = staff_client.get(LIST + "?ch=store&pm=cash&q=x&f=due&tab=new")
+    on = [g for g in store.context["segments"] if g["on"]]
+    assert [g["key"] for g in on] == ["store"]
+    assert 'aria-current="page"' in store.content.decode()
+    # leaving Counter drops the payment filter, keeps the search
+    assert {g["key"]: g["url"] for g in store.context["segments"]}["all"] == "/portal/orders/?q=x"
+
+
+def test_counter_tab_lists_only_sales_and_hides_online_filters(staff_client, fleet):
+    sale(10, name="Walk Buyer")
+    response = staff_client.get(LIST + "?ch=store&tab=new&f=due&m=express")
+    assert numbers(response) == ["NR-2000-000010"]
+    html = response.content.decode()
+    assert response.context["tabs"] == []
+    assert 'name="f"' not in html and 'name="m"' not in html and 'name="pm"' in html
+    assert 'name="ch" value="store"' in html and 'name="q"' in html
+    assert "is-new" not in html.split('class="s-stats')[1].split("</nav>")[0]
+    online = staff_client.get(LIST + "?ch=online")
+    assert "NR-2000-000010" not in numbers(online) and len(online.context["tabs"]) == 4
+
+
+def test_counter_cards_are_net_money_and_ignore_pm(staff_client):
+    today = sale(20)
+    cash = make_payment(today, method="cash", amount=Decimal("30.00"))
+    make_payment(today, method="cash", kind="refund", amount=Decimal("5.00"), related_payment=cash)
+    card = sale(21)
+    paid = make_payment(card, method="card_terminal", reference="T1", amount=Decimal("40.00"))
+    rev = make_payment(
+        card,
+        method="card_terminal",
+        reference="T1",
+        kind="reversal",
+        amount=Decimal("40.00"),
+        related_payment=paid,
+    )
+    make_payment(
+        card, method="card_terminal", reference="T1", kind="reinstatement", amount=Decimal("10.00"),
+        related_payment=rev,
+    )  # fmt: skip
+    online = make_order(number="NR-2000-000022")
+    make_payment(online, method="cash", amount=Decimal("99.00"))  # not a sale: never counted
+    cards = {c["key"]: c for c in staff_client.get(LIST + "?ch=store").context["counter_cards"]}
+    assert cards["cash"]["amount"] == Decimal("25.00")
+    assert cards["card"]["amount"] == Decimal("10.00")
+    assert cards["today"]["amount"] == Decimal("35.00") and cards["today"]["count"] == 2
+    assert cards["month"]["amount"] == Decimal("35.00") and cards["month"]["count"] == 2
+    # the pm filter narrows the rows, never the cards
+    response = staff_client.get(LIST + "?ch=store&pm=cash")
+    assert numbers(response) == ["NR-2000-000020"]
+    again = {c["key"]: c["amount"] for c in response.context["counter_cards"]}
+    assert again["card"] == Decimal("10.00") and again["cash"] == Decimal("25.00")
+
+
+def test_pm_filter_toggles_and_is_validated(staff_client):
+    one = sale(30)
+    make_payment(one, method="cash")
+    other = sale(31)
+    make_payment(other, method="card_terminal", reference="T1")
+    cards = {c["key"]: c for c in staff_client.get(LIST + "?ch=store").context["counter_cards"]}
+    assert cards["cash"]["url"] == "/portal/orders/?ch=store&pm=cash" and not cards["cash"]["on"]
+    assert cards["card"]["url"] == "/portal/orders/?ch=store&pm=card_terminal"
+    on = {
+        c["key"]: c for c in staff_client.get(LIST + "?ch=store&pm=cash").context["counter_cards"]
+    }
+    assert on["cash"]["on"] and on["cash"]["url"] == "/portal/orders/?ch=store"
+    assert numbers(staff_client.get(LIST + "?ch=store&pm=card_terminal")) == [other.number]
+    assert set(numbers(staff_client.get(LIST + "?ch=store&pm=paypal"))) == {
+        one.number,
+        other.number,
+    }
+    # pm means nothing outside the Counter tab
+    assert staff_client.get(LIST + "?pm=cash").context["query"].pm == ""
+
+
+def test_rows_show_badge_method_and_customer_label(staff_client, customer):
+    walk = sale(40)
+    make_payment(walk, method="card_terminal", reference="T1")
+    typed = sale(41, name="Giulia Typed")
+    make_payment(typed, method="bank_transfer", reference="B1")
+    linked = sale(42, user=customer)
+    make_payment(linked, method="cash")
+    online = make_order(number="NR-2000-000043", name="Online Olga")
+    response = staff_client.get(LIST)
+    rows = {r["number"]: r for r in response.context["rows"]}
+    assert rows[walk.number]["name"] == "Walk-in customer" and rows[walk.number]["walk_in"]
+    assert rows[walk.number]["pay_method"] == "Card terminal"
+    assert rows[typed.number]["name"] == "Giulia Typed" and not rows[typed.number]["walk_in"]
+    assert rows[typed.number]["pay_method"] == "Bank transfer"
+    assert rows[linked.number]["name"] == (customer.full_name or customer.email)
+    assert rows[linked.number]["pay_method"] == "Cash"
+    assert rows[online.number]["name"] == "Online Olga" and rows[online.number]["pay_method"] == ""
+    html = response.content.decode()
+    assert "o-chan is-store" in html and "o-chan is-online" in html
+    assert "N/A" not in html
+
+
+def test_counter_queries_stay_flat(staff_client, staff, customer, django_assert_max_num_queries):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from apps.portal import services as portal_services
+
+    portal_services.set_preference(staff, "orders.per_page", "100")
+
+    def count() -> int:
+        with CaptureQueriesContext(connection) as ctx:
+            assert staff_client.get(LIST + "?ch=store").status_code == 200
+            assert staff_client.get(LIST).status_code == 200
+        return len(ctx)
+
+    def add(start: int, n: int) -> None:
+        for i in range(n):
+            o = sale(start + i, user=customer if i % 2 else None)
+            make_payment(o, method="cash")
+            make_order(number=f"NR-2000-{start + 500 + i:06d}", user=customer)
+
+    add(100, 5)
+    small = count()
+    add(200, 45)
+    assert count() == small
+
+
+def test_query_cap_counter_tab(staff_client, django_assert_max_num_queries):
+    for n in range(5):
+        make_payment(sale(300 + n), method="cash")
+    staff_client.get(LIST + "?ch=store")
+    with django_assert_max_num_queries(10):
+        assert staff_client.get(LIST + "?ch=store").status_code == 200
+
+
+def test_home_and_customer_page_rows_use_the_shared_extras(
+    staff_client, owner_client, customer, django_assert_max_num_queries
+):
+    walk = sale(400)
+    make_payment(walk, method="cash")
+    make_order(number="NR-2000-000401", user=customer)
+    from apps.orders.customer_list_selectors import customer_orders
+
+    rows = list(customer_orders(customer.pk))
+    assert all(hasattr(o, "pay_method") for o in rows)
+    home = staff_client.get("/portal/").content.decode()
+    assert "Walk-in customer" in home and "o-chan is-store" in home
+
+
+def test_manual_confirm_filter_chip_is_in_the_filters_panel(staff_client):
+    html = staff_client.get(LIST).content.decode()
+    assert 'value="bc_new"' in html and "Waiting for manual confirm" in html

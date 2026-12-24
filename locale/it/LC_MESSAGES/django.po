@@ -8173,3 +8173,67 @@ msgid "Offer price applies to the first %(n)d unit per order."
 msgid_plural "Offer price applies to the first %(n)d units per order."
 msgstr[0] "Il prezzo in offerta vale per %(n)d pezzo per ordine."
 msgstr[1] "Il prezzo in offerta vale per i primi %(n)d pezzi per ordine."
+
+#: apps/orders/services/lifecycle.py
+msgid "Manual confirm is turned off in Settings."
+msgstr "La conferma manuale è disattivata nelle Impostazioni."
+
+#: apps/orders/services/lifecycle.py
+msgid "Pay-later is turned off in Settings."
+msgstr "Il pagamento differito è disattivato nelle Impostazioni."
+
+#: templates/portal/payments/collect.html
+msgid "Collect"
+msgstr "Incassa"
+
+#: templates/portal/payments/collect.html
+msgid "To collect"
+msgstr "Da incassare"
+
+#: apps/orders/services/details.py
+msgid "Enter a name."
+msgstr "Inserisci un nome."
+
+#: apps/orders/services/details.py
+msgid "Once an order is paid, only the owner can change its address."
+msgstr "Quando un ordine è pagato, solo il titolare può cambiarne l'indirizzo."
+
+#: apps/orders/services/details.py
+msgid "The details changed since you opened this page."
+msgstr "I dati sono cambiati da quando hai aperto questa pagina."
+
+#: apps/orders/services/details.py
+msgid "The details of this order can't be changed."
+msgstr "I dati di questo ordine non possono essere modificati."
+
+#: apps/orders/services/details.py
+msgid "This CAP is outside the delivery area of this order's delivery method."
+msgstr ""
+"Questo CAP è fuori dall'area di consegna del metodo di consegna di questo "
+"ordine."
+
+#: apps/fulfilment/hooks.py
+msgid "A shipping label exists for this order. Void it before editing."
+msgstr ""
+"Per questo ordine esiste un'etichetta di spedizione. Annullala prima di "
+"modificare."
+
+#: apps/orders/services/details.py
+msgid "This detail cannot be changed."
+msgstr "Questo dato non può essere modificato."
+
+#: apps/orders/services/counter.py
+msgid "Use the customer's own email."
+msgstr "Usa l'email personale del cliente."
+
+#: apps/portal/orders/views.py
+msgid "Waiting for manual confirm"
+msgstr "In attesa di conferma manuale"
+
+#: apps/portal/orders/texts.py
+msgid "To undo this sale, use Returns (coming)."
+msgstr "Per annullare questa vendita usa i Resi (in arrivo)."
+
+#: templates/portal/counter/_contact.html
+msgid "The linked customer account is used for this sale."
+msgstr "Per questa vendita viene usato l'account cliente collegato."

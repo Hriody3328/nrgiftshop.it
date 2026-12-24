@@ -17,6 +17,8 @@ opens always agree). "Now" is passed in or read once; "today" is a `Europe/Rome`
 * **needs_review**: `needs_review` is set (any status).
 * **cancel_requested**: `selectors.open_cancel_request_q()` (requested, not closed, and the
   status is still New or Confirmed).
+* **bc_new**: `selectors.bc_waiting_q()` (B / C orders New, or cancelling from New): the orders
+  that block turning Manual confirm off.
 * **to_prepare** (Home only): status Confirmed.
 * **deliveries**: delivery method express, status Confirmed or Shipped.
 * **sales**: orders with `delivered_at` inside the day and status Delivered / Partially returned;
@@ -33,8 +35,10 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db.models import (
+    CharField,
     Count,
     DecimalField,
+    Exists,
     F,
     IntegerField,
     OuterRef,
@@ -49,6 +53,7 @@ from django.utils import timezone
 
 from apps.accounts.models import CustomerProfile, Role, User
 from apps.catalogue.models import Variant
+from apps.shop import selectors as shop_selectors
 from apps.stock.selectors import alerts, rates
 from apps.stock.selectors.stock import available_for
 
@@ -67,6 +72,7 @@ from .selectors import (
     Balance,
     OrderView,
     annotate_balance,
+    bc_waiting_q,
     cancel_request_is_open,
     open_cancel_request_q,
     settings_snapshot,
@@ -85,9 +91,11 @@ FILTERS = (
     "due",
     "needs_review",
     "cancel_requested",
+    "bc_new",
 )
 METHODS = ("standard", "express", "pickup")
 CHANNELS = ("online", "store")
+PAY_METHODS = ("cash", "card_terminal", "bank_transfer")  # the counter's payment filter (`pm`)
 _COLLECTABLE = (S.CONFIRMED, S.SHIPPED, S.READY_FOR_PICKUP)
 _SOLD = (S.DELIVERED, S.PARTIALLY_RETURNED)
 RATE_JUMP_DAYS = 7
@@ -105,6 +113,21 @@ def _with_paypal_net(qs: "QuerySet[Order]") -> "QuerySet[Order]":
     )
     return qs.annotate(
         paypal_net=Coalesce(Subquery(net, output_field=_MONEY), Value(ZERO), output_field=_MONEY)
+    )
+
+
+def annotate_list_extras(qs: "QuerySet[Order]") -> "QuerySet[Order]":
+    """What an order row needs besides the balance: the linked user (for the customer label) and
+    `pay_method`, the method of the order's first payment row (the counter's Cash / Card label).
+    Shared by the orders list, Home's latest orders and the customer page, so none of them
+    queries per row."""
+    first_method = (
+        Payment.objects.filter(order_id=OuterRef("pk"), kind="payment")
+        .order_by("id")
+        .values("method")[:1]
+    )
+    return qs.select_related("user").annotate(
+        pay_method=Subquery(first_method, output_field=CharField())
     )
 
 
@@ -140,6 +163,7 @@ def order_list(
     filters: Iterable[str] = (),
     method: str = "",
     channel: str = "",
+    pay_method: str = "",
     q: str = "",
     now: datetime | None = None,
 ) -> "QuerySet[Order]":
@@ -148,11 +172,12 @@ def order_list(
 
     `tab` is one of `TABS` (unknown = all); `filters` are keys of `FILTERS` (combined with AND,
     unknown keys ignored); `method` is a delivery method and `channel` is `online` or `store`
-    (counter sales); `q` searches number, name, email and phone."""
+    (counter sales); `pay_method` (counter sales only) keeps the orders paid by that method;
+    `q` searches number, name, email and phone."""
     now = now or timezone.now()
     keys = set(filters)
     qs = Order.objects.all()
-    qs = annotate_balance(qs)
+    qs = annotate_list_extras(annotate_balance(qs))
     if keys & {"to_confirm", "waiting_payment"}:
         qs = _with_paypal_net(qs)
     items = (
@@ -183,10 +208,18 @@ def order_list(
         qs = qs.filter(needs_review=True)
     if "cancel_requested" in keys:
         qs = qs.filter(open_cancel_request_q())
+    if "bc_new" in keys:
+        qs = qs.filter(bc_waiting_q())
     if method in METHODS:
         qs = qs.filter(delivery_method=method)
     if channel in CHANNELS:
         qs = qs.filter(channel=channel)
+    if pay_method in PAY_METHODS and channel == Channel.STORE:
+        qs = qs.filter(
+            Exists(
+                Payment.objects.filter(order_id=OuterRef("pk"), kind="payment", method=pay_method)
+            )
+        )
 
     text = (q or "").strip()
     if text:
@@ -265,6 +298,7 @@ class DeliveryRow:
     order: Order
     bal: Balance
     in_flight: bool = False
+    manual_confirm: bool = True
 
     def state(
         self,
@@ -281,6 +315,7 @@ class DeliveryRow:
             bal=self.bal,
             in_flight=self.in_flight if in_flight is None else in_flight,
             request_open=cancel_request_is_open(o),
+            manual_confirm=self.manual_confirm,
             has_live_shipment=has_live_shipment,
             viewer=viewer,
         )
@@ -294,6 +329,7 @@ def deliveries() -> list[DeliveryRow]:
     ).order_by("addr_cap", "addr_street", "id")
     orders = list(qs)
     busy = hooks.fire_in_flight_ids(o.pk for o in orders)
+    manual = shop_selectors.get_settings().manual_confirm_enabled
     return [
         DeliveryRow(
             order=o,
@@ -304,6 +340,7 @@ def deliveries() -> list[DeliveryRow]:
                 paypal_net=ZERO,
             ),
             in_flight=o.pk in busy,
+            manual_confirm=manual,
         )
         for o in orders
     ]
@@ -390,6 +427,7 @@ class OrderPage:
     customer_verified: bool
     pay_later_delivery_ok: bool
     ledger_since_cancel: bool
+    manual_confirm: bool
 
     def state(
         self, *, role: str, viewer: object = None, has_live_shipment: bool = False
@@ -400,6 +438,7 @@ class OrderPage:
             bal=self.bal,
             in_flight=self.in_flight,
             request_open=self.request_open,
+            manual_confirm=self.manual_confirm,
             has_live_shipment=has_live_shipment,
             viewer=viewer,
             customer_verified=self.customer_verified,
@@ -484,6 +523,7 @@ def order_page(order_id: int) -> OrderPage | None:
         customer_verified=verified,
         pay_later_delivery_ok=pay_later_ok,
         ledger_since_cancel=order.status == S.CANCELLING and _ledger_since_cancel(order),
+        manual_confirm=shop_selectors.get_settings().manual_confirm_enabled,
     )
 
 

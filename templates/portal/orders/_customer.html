@@ -1,13 +1,14 @@
-{% load i18n %}{% comment %}
+{% load i18n order_details_tags %}{% comment %}
 Details, as the purchase page's (stock.css `s-facts`): the customer (name, phone, email) in the wide cell, then
 date, delivery and payment option; the delivery address and its note below; Call / WhatsApp / Map / Email
 last (the phone and the email above are text: the buttons are the 44 px taps).
 {% endcomment %}
 <section class="p-section s-card s-details o-sec o-s-customer" id="customer" aria-labelledby="o-det-h">
-  <h2 class="p-h2" id="o-det-h">{% translate "Details" %}</h2>
+  {% can_edit_order_details order ledger.paid has_shipment as can_edit %}
+  <div class="s-card-head"><h2 class="p-h2" id="o-det-h">{% translate "Details" %}</h2>{% if can_edit %}<a class="btn btn-line o-edit-link" href="{% url 'portal:order_details' number=number %}">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit details" %}</span></a>{% endif %}</div>
   <dl class="s-facts o-facts o-meta">
     <div class="s-fact-sup"><dt>{% translate "Customer" %}</dt><dd>
-      <strong>{% if customer.name %}{{ customer.name }}{% elif store %}{% translate "Counter sale" %}{% else %}—{% endif %}</strong>
+      <strong>{% if customer.name %}{{ customer.name }}{% elif store %}{% translate "Walk-in customer" %}{% else %}—{% endif %}</strong>
       {% if customer.phone %}<span class="s-tel">{{ customer.phone }}</span>{% endif %}
       {% if customer.email %}<span class="o-mail">{{ customer.email }}</span>{% endif %}
     </dd></div>

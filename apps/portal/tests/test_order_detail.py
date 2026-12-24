@@ -98,6 +98,29 @@ def test_store_order_is_read_only(staff_client):
     assert "counter sale" in html.lower()
 
 
+def test_undo_note_shows_on_store_orders_only(staff_client):
+    note = "To undo this sale, use Returns (coming)."
+    store = make_order(
+        number="NR-2000-000778", channel="store", status="delivered", payment_option=None
+    )
+    assert note in staff_client.get(detail(store)).content.decode()
+    online = make_order(number="NR-2000-000779")
+    assert note not in staff_client.get(detail(online)).content.decode()
+
+
+def test_customer_card_falls_back_to_the_linked_account(staff_client, customer):
+    customer.full_name = ""
+    customer.save(update_fields=["full_name"])
+    order = make_order(
+        number="NR-2000-000780", channel="store", status="delivered", payment_option=None,
+        name="", email=None, user=customer,
+    )  # fmt: skip
+    html = staff_client.get(detail(order)).content.decode()
+    card = html[html.index('id="customer"') :]
+    assert customer.email in card.split("</section>")[0]
+    assert "Walk-in customer" not in card.split("</section>")[0]
+
+
 def test_new_c_shows_confirm_in_the_sticky_bar(staff_client, stocked):
     order = new_c(stocked)
     html = staff_client.get(detail(order)).content.decode()
@@ -138,9 +161,9 @@ def test_overpaid_banner_and_no_staff_money_buttons(
 def test_query_budget(staff_client, owner_client, django_assert_max_num_queries, costed):
     staff_client.get(detail(costed))
     owner_client.get(detail(costed))
-    with django_assert_max_num_queries(25):
+    with django_assert_max_num_queries(26):
         assert staff_client.get(detail(costed)).status_code == 200
-    with django_assert_max_num_queries(25):
+    with django_assert_max_num_queries(26):
         assert owner_client.get(detail(costed)).status_code == 200
 
 

@@ -24,6 +24,7 @@ FIELD_LABELS = {
     "facebook_url": gettext_lazy("Facebook link"),
     "free_shipping_threshold": gettext_lazy("Free shipping from (€)"),
     "option_a_enabled": gettext_lazy("Pay in full (PayPal)"),
+    "manual_confirm_enabled": gettext_lazy("Manual confirm (deposit / pay later)"),
     "option_b_enabled": gettext_lazy("Deposit + cash on delivery"),
     "option_c_enabled": gettext_lazy("Pay later"),
     "deposit_pct": gettext_lazy("Deposit (%)"),

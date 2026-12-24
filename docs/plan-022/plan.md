@@ -1,5 +1,5 @@
 # Plan 022: Orders & sales list, manual confirm switch, order details edit, counter quick contact
-Status: final (owner approved the proposals and Q1-Q5 defaults 2026-12-24; build waits for the owner's go) · Created: 2026-12-24
+Status: built 2026-12-24 (office PC): 4 slices + fix round 1; reviewer + security-auditor + ui-verifier done · Created: 2026-12-24
 Requirement: owner 2026-12-24, in short:
 - The orders list holds both online orders and counter sales, so its filters and cards must make the two clear. It keeps the list style it has now.
 - An online order is confirmed only by a full online payment. A manual Confirm button exists only while a "Manual confirm" setting is on.
@@ -270,3 +270,12 @@ The owner accepted every default ("sob mene nilam, Q1 theke Q5"):
 - **Q5:** once money is on an order, only the owner may change its address. Staff may still change the phone / name / note.
 
 Status: **final, ready to build when the owner says "build"**.
+
+## Fix round 1
+- The privacy erase keeps `addr_cap` and `addr_province` again (plan-007 Q2, data-model): the earlier change that blanked them was reverted. The erase still blanks the `OrderDetailChange` old / new values.
+- An unchanged field never counts as edited: the stored value is normalised like the submitted one (whitespace, upper-case province) before the compare, and untouched fields are not rewritten. Province and CAP are normalised with `normalize_province` / `normalize_cap`.
+- A counter (store) order detail shows "To undo this sale, use Returns (coming)." (AC11).
+- With a linked customer the counter "Customer (optional)" card renders read-only (no inputs), also after the live quote swap.
+- The done page and the order detail customer card use the same name fallback as the list: name, account name, account email, order email, "Walk-in customer".
+- The "Waiting for manual confirm" (`bc_new`) chip is in the Filters panel.
+- Privacy: an unlinked counter sale found only by a typed email exports number, date, total and items only, and does not block an erase. A typed counter email that belongs to a staff or owner account is refused ("Use the customer's own email.").

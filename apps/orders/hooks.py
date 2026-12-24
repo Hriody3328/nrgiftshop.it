@@ -18,6 +18,7 @@ OnEvent = Callable[["Order", "OrderEvent"], None]
 GoLiveCheck = Callable[[], list[str]]
 ShipCheck = Callable[["Order"], None]
 MailExtras = Callable[["Order", "OrderEvent"], dict[str, str]]
+DetailsEditCheck = Callable[["Order"], None]
 
 _in_flight: list[InFlight] = []
 _in_flight_ids: list[InFlightIds] = []
@@ -29,6 +30,7 @@ _on_event: list[OnEvent] = []
 _go_live: list[GoLiveCheck] = []
 _ship_check: list[ShipCheck] = []
 _mail_extras: list[MailExtras] = []
+_details_edit_check: list[DetailsEditCheck] = []
 
 
 def _add(registry: list, fn: Callable) -> None:
@@ -73,6 +75,12 @@ def register_ship_check(fn: ShipCheck) -> None:
     """Register a guard `lifecycle.ship` runs under the order lock. It raises `TransitionRefused`
     (or a subclass) to refuse the move to Shipped; returning means "no objection"."""
     _add(_ship_check, fn)
+
+
+def register_details_edit_check(fn: DetailsEditCheck) -> None:
+    """Register a guard `details.edit_details` runs under the order lock (plan-022 R1-14). It
+    raises `TransitionRefused` to refuse the edit (e.g. a carrier label holds the old address)."""
+    _add(_details_edit_check, fn)
 
 
 def register_mail_extras(fn: MailExtras) -> None:
@@ -129,6 +137,12 @@ def fire_ship_check(order: "Order") -> None:
         fn(order)
 
 
+def fire_details_edit_check(order: "Order") -> None:
+    """Run every details-edit check; the first one that raises refuses the edit."""
+    for fn in list(_details_edit_check):
+        fn(order)
+
+
 def fire_mail_extras(order: "Order", event: "OrderEvent") -> dict[str, str]:
     """The merged extras of every handler, in registration order: a later handler wins on a
     duplicate key. Handlers must be read-only (no HTTP, no writes)."""
@@ -164,7 +178,8 @@ _REGISTRIES: tuple[list[Any], ...] = (
     _go_live,
     _ship_check,
     _mail_extras,
-    _in_flight_ids,  # last: tests index the older registries by position
+    _in_flight_ids,  # tests index the older registries by position: new ones go last
+    _details_edit_check,
 )
 
 

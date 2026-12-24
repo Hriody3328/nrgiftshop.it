@@ -79,7 +79,8 @@ def test_page_has_a_key_a_method_select_and_an_optional_code_box(client, staff):
     assert 'value="cash"' in html and 'value="card_terminal"' in html
     assert 'value="bank_transfer"' in html and "paypal" not in html.lower()
     assert 'name="coupon"' in html and "Discount code (optional)" in html
-    assert "Customer (optional)" not in html  # staff cannot link a customer
+    assert "Link a customer account" not in html  # staff cannot link a customer
+    assert "Customer (optional)" in html and 'name="contact_email"' in html  # but may type contact
     assert "no-store" in response["Cache-Control"]
     assert response["Referrer-Policy"] == "same-origin"
 
@@ -198,7 +199,7 @@ def test_owner_links_a_customer_and_staff_cannot(client, owner, staff, stocked):
     client.force_login(owner)
     reauth(client)
     page = client.get(SALE).content.decode()
-    assert "Customer (optional)" in page
+    assert "Link a customer account" in page
     found = client.get("/portal/counter-sale/customers/", {"q": buyer.email}).content.decode()
     assert buyer.email in found
     chosen = client.post(QUOTE, {"customer": str(buyer.pk)}).content.decode()
@@ -206,6 +207,36 @@ def test_owner_links_a_customer_and_staff_cannot(client, owner, staff, stocked):
     response = client.post(SALE, sale_post(stocked, customer=str(buyer.pk)))
     assert response.status_code == 303
     assert Order.objects.get().user_id == buyer.pk
+
+
+def test_linked_customer_makes_the_contact_card_read_only(client, owner, staff, stocked):
+    buyer = make_customer()
+    client.force_login(owner)
+    reauth(client)
+    assert 'name="contact_email"' in client.get(SALE).content.decode()
+    # the quote swap re-renders the card out of band, without inputs
+    quote = client.post(QUOTE, {"customer": str(buyer.pk), "contact_name": "Typed"})
+    html = quote.content.decode()
+    assert 'id="sa-contact"' in html and 'hx-swap-oob="true"' in html
+    assert 'name="contact_' not in html and buyer.email in html
+    # a full page render with a linked customer (refused sale) has no contact inputs either
+    bad = client.post(SALE, sale_post(stocked, qty=0, customer=str(buyer.pk)))
+    assert 'name="contact_' not in bad.content.decode()
+    # removing the customer brings the typed values back
+    back = client.post(QUOTE, {"op": "clear_customer", "contact_name": "Typed"}).content.decode()
+    assert 'name="contact_name"' in back and 'value="Typed"' in back
+
+
+def test_done_page_names_a_linked_account_without_a_full_name(client, owner, stocked):
+    buyer = make_customer()
+    buyer.full_name = ""
+    buyer.save(update_fields=["full_name"])
+    client.force_login(owner)
+    reauth(client)
+    response = client.post(SALE, sale_post(stocked, customer=str(buyer.pk)))
+    assert response.status_code == 303
+    html = client.get(response["Location"]).content.decode()
+    assert buyer.email in html and "Walk-in customer" not in html
 
 
 def test_invalid_customer_is_refused_and_nothing_is_sold(client, owner, staff, stocked):

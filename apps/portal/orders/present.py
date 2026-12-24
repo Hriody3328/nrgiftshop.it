@@ -75,14 +75,37 @@ def payment_badge(total: Decimal, credits: Decimal, paid: Decimal) -> dict[str, 
 
 
 # --- the list -----------------------------------------------------------------------------------
+def _known_customer(order: Order) -> str:
+    user = order.user if order.user_id is not None else None
+    return str(
+        order.name
+        or (user.full_name or user.email if user is not None else "")
+        or order.email
+        or ""
+    )
+
+
+def customer_label(order: Order) -> str:
+    """Who bought: the typed name, else the linked account's name or email, else the order email;
+    a counter sale with none of them reads "Walk-in customer", an online order "—" (never empty
+    on a counter row, never "N/A"). Needs `select_related("user")` (`annotate_list_extras`)."""
+    name = _known_customer(order)
+    if name:
+        return name
+    return gettext("Walk-in customer") if order.channel == Channel.STORE else ""
+
+
 def list_row(order: Order) -> dict[str, Any]:
     """One row of the orders list. `order` carries the A1 annotations."""
     paid = getattr(order, "paid_sum", ZERO)
     credits = getattr(order, "credit_sum", ZERO)
+    store = order.channel == Channel.STORE
     return {
         "number": order.number,
         "url": reverse("portal:order_detail", kwargs={"number": order.number}),
-        "name": order.name or order.email or "",
+        "name": customer_label(order),
+        "walk_in": store and not _known_customer(order),
+        "pay_method": texts.method_label(getattr(order, "pay_method", "") or "") if store else "",
         "total": order.total,
         "badge": payment_badge(order.total, credits, paid),
         "created_at": order.created_at,
@@ -179,7 +202,9 @@ def _payment(page: ps.OrderPage, row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def customer_card(order: dict[str, Any]) -> dict[str, Any]:
+def customer_card(order: dict[str, Any], obj: Order | None = None) -> dict[str, Any]:
+    """`obj` (the order row, `user` loadable) lets the name follow `customer_label`'s fallback
+    chain: typed name, linked account's name or email, order email, "Walk-in customer"."""
     phone = order.get("addr_phone") or order.get("phone") or ""
     pickup = order.get("delivery_method") == "pickup"
     address = (
@@ -197,7 +222,7 @@ def customer_card(order: dict[str, Any]) -> dict[str, Any]:
         ]
     )
     return {
-        "name": order["name"],
+        "name": customer_label(obj) if obj is not None else order["name"],
         "email": order["email"],
         "phone": phone,
         "tel": tel_href(phone),
@@ -256,7 +281,8 @@ def detail_context(
         "delivery_label": texts.delivery_label(order["delivery_method"] or ""),
         "option_label": texts.option_label(order["payment_option"] or ""),
         "store": order["channel"] == Channel.STORE,
-        "customer": customer_card(order),
+        "customer": customer_card(order, obj),
+        "undo_note": texts.COUNTER_UNDO_NOTE if order["channel"] == Channel.STORE else "",
         "verified": page.customer_verified,
         "lines": [_line(r) for r in view.lines],
         "has_gift": any(r["gift_wrap"] or r["gift_note"] for r in view.lines),

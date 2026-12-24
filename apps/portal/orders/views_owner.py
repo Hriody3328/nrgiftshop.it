@@ -161,6 +161,7 @@ def _state(request: HttpRequest, order: Order, bal: Balance) -> actions.ActionSt
         viewer=present.current_user(request),
         customer_verified=order.user_id is not None,
         pay_later_delivery_ok=True,
+        manual_confirm=shop_selectors.get_settings().manual_confirm_enabled,
     )
 
 

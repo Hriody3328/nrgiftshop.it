@@ -37,7 +37,7 @@ completes the sale.{% endcomment %}
         </div>
         {% elif can_link %}
         <div class="sa-custfind">
-          <label class="lbl" for="sa-cust-q">{% translate "Customer (optional)" %}</label>
+          <label class="lbl" for="sa-cust-q">{% translate "Link a customer account" %}</label>
           <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input id="sa-cust-q" type="search" name="q" maxlength="100" placeholder="{% translate 'Email, phone or name' %}" enterkeyhint="search" autocomplete="off"
             hx-get="{% url 'portal:counter_customers' %}" hx-trigger="input changed delay:350ms, search" hx-sync="this:replace" hx-target="#cust-results" hx-swap="innerHTML" aria-controls="cust-results"></label>
           <div id="cust-results" class="sa-results" aria-live="polite"></div>
@@ -57,6 +57,7 @@ completes the sale.{% endcomment %}
       <form id="sale-form" class="sa-payform" method="post" action="{% url 'portal:counter_sale' %}">
         {% csrf_token %}
         <input type="hidden" name="sale_key" value="{{ sale_key }}">
+        {% include "portal/counter/_contact.html" %}
         <section class="p-section s-card sa-paycard" aria-labelledby="sa-pay-h">
           <h2 class="p-h2" id="sa-pay-h">{% translate "Payment" %}</h2>
           <fieldset class="s-seg sa-method">

@@ -411,3 +411,32 @@ html[data-theme=dark] .o-pflag.is-request { background: #48391a; color: #e6c26b;
   .o-srow .o-row-act .btn { min-height: 36px; padding: 0 16px; font-size: 13.5px; }
 }
 @media (prefers-reduced-motion: reduce) { .or-chk { transition: none; } }
+
+/* Orders & sales: the channel switch (All / Online / Counter) under the header: plain links (D0011), full width and
+   44 px tall on phones, a compact group from 640 px. The Counter cards reuse .s-stat: two per row on phones (a
+   count and an amount need the room), one row from 640 px like every other card set. */
+.o-seg { display: flex; gap: 4px; margin: 0 0 12px; padding: 4px; background: var(--field); border: 1px solid var(--line); border-radius: 14px; }
+.o-seg-b { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 10px; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; transition: background-color .15s, color .15s; }
+.o-seg-b .pi { width: 17px; height: 17px; flex: none; }
+.o-seg-b:hover { color: var(--ink); }
+.o-seg-b.on { background: var(--card); color: var(--red-t); box-shadow: var(--shadow-sm); }
+.o-seg-b:focus-visible { outline: 2px solid var(--red-t); outline-offset: 2px; }
+@media (min-width: 640px) { .o-seg { display: inline-flex; min-width: 360px; } .o-seg-b { flex: 1 1 auto; padding: 0 18px; } }
+.o-stats.is-counter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.o-stats.is-counter .s-stat-units { display: inline; }
+.s-stat.is-today, .s-stat.is-month { --tone: #1d5fa8; --tone-bg: #e3eefb; --tone-soft: #f5f9ff; }
+.s-stat.is-cash { --tone: #1f7a4d; --tone-bg: #e1f3e8; --tone-soft: #f4fbf7; }
+.s-stat.is-card { --tone: #6b4fb0; --tone-bg: #ece6f8; --tone-soft: #f7f4fd; }
+html[data-theme=dark] .s-stat.is-today, html[data-theme=dark] .s-stat.is-month { --tone: #9cc5f5; --tone-bg: #24364d; --tone-soft: #2a3038; }
+html[data-theme=dark] .s-stat.is-cash { --tone: #8fd6ad; --tone-bg: #213d2e; --tone-soft: #29322c; }
+html[data-theme=dark] .s-stat.is-card { --tone: #b9acff; --tone-bg: #35304f; --tone-soft: #312e38; }
+@media (min-width: 640px) { .o-stats.is-counter { grid-template-columns: none; } }
+/* the channel badge next to the order number: icon always, the word from 1280 px (like the Review flag) */
+.o-chan { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 6px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 16px; vertical-align: middle; background: var(--field); color: var(--muted); }
+.o-chan .pi { width: 13px; height: 13px; }
+.o-chan.is-store { background: #e1f3e8; color: #1f7a4d; }
+.o-chan.is-online { background: #e3eefb; color: #1d5fa8; }
+html[data-theme=dark] .o-chan.is-store { background: #213d2e; color: #8fd6ad; }
+html[data-theme=dark] .o-chan.is-online { background: #24364d; color: #9cc5f5; }
+.o-chan-t { display: none; }
+@media (min-width: 640px) { .o-chan-t { display: inline; } }

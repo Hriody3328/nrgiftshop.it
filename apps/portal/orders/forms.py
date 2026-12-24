@@ -23,6 +23,7 @@ class ListQuery:
     filters: tuple[str, ...] = ()
     method: str = ""
     channel: str = ""
+    pm: str = ""  # counter sales only: the payment method (cash / card_terminal / bank_transfer)
     q: str = ""
     page: str = ""
 
@@ -34,14 +35,25 @@ class ListQuery:
         )
         method = get.get("m", "")
         channel = get.get("ch", "")
+        channel = channel if channel in ps.CHANNELS else ""
+        q = clean_q(get.get("q"))
+        page = get.get("page", "")
+        if channel == "store":
+            # a sale has no status tabs, delivery or online-order filters: only the payment method
+            pm = get.get("pm", "")
+            return cls(channel=channel, pm=pm if pm in ps.PAY_METHODS else "", q=q, page=page)
         return cls(
             tab=tab if tab in ps.TABS else "all",
             filters=keys,
             method=method if method in ps.METHODS else "",
-            channel=channel if channel in ps.CHANNELS else "",
-            q=clean_q(get.get("q")),
-            page=get.get("page", ""),
+            channel=channel,
+            q=q,
+            page=page,
         )
+
+    @property
+    def is_store(self) -> bool:
+        return self.channel == "store"
 
     @property
     def core_filters(self) -> tuple[str, ...]:
@@ -54,7 +66,7 @@ class ListQuery:
 
     @property
     def has_filters(self) -> bool:
-        return bool(self.filters or self.method or self.channel or self.q)
+        return bool(self.filters or self.method or self.pm or self.q)
 
     def params(self, **extra: str | None) -> list[tuple[str, str]]:
         """The query as (key, value) pairs; `extra` overrides `tab` / `q` / `page` (None drops)."""
@@ -67,6 +79,8 @@ class ListQuery:
             pairs.append(("m", self.method))
         if self.channel:
             pairs.append(("ch", self.channel))
+        if self.pm:
+            pairs.append(("pm", self.pm))
         return pairs
 
     def url(self, base: str, **extra: str | None) -> str:

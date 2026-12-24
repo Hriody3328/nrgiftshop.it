@@ -17,6 +17,7 @@ from django.http import (
 )
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.cache import patch_cache_control, patch_vary_headers
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
@@ -53,6 +54,7 @@ from .forms import CARRIER_DELIVERED, ListQuery
 DUE = "due"  # the "Payment due" filter, which the "To collect" card turns on
 FILTER_LABELS = (
     ("to_confirm", gettext_lazy("To confirm")),
+    ("bc_new", gettext_lazy("Waiting for manual confirm")),
     ("waiting_payment", gettext_lazy("Waiting for payment")),
     ("ready_pickup", gettext_lazy("Ready for pickup")),
     (DUE, gettext_lazy("Payment due")),
@@ -66,9 +68,10 @@ TAB_LABELS = (
     ("confirmed", gettext_lazy("Confirmed")),
     ("shipped", gettext_lazy("Shipped")),
 )
-CHANNEL_LABELS = (
-    ("online", gettext_lazy("Online orders")),
-    ("store", gettext_lazy("Counter sales")),
+CHANNEL_SEGMENTS = (
+    ("", gettext_lazy("All")),
+    ("online", gettext_lazy("Online")),
+    ("store", gettext_lazy("Counter")),
 )
 
 
@@ -148,6 +151,7 @@ def orders_list(request: HttpRequest) -> HttpResponse:
             filters=query.core_filters,
             method=query.method,
             channel=query.channel,
+            pay_method=query.pm,
             q=query.q,
         )
         return qs if delivered is None else qs.filter(pk__in=delivered)
@@ -158,7 +162,15 @@ def orders_list(request: HttpRequest) -> HttpResponse:
     qs = listed(query.tab)
     # the cards' numbers (status counts and values, money to collect) for the same search and
     # filters, in one query; the search's partial answer has only the rows, so it skips them
-    summary = None if partial else list_selectors.list_summary(listed("all"))
+    summary = None
+    counter = None
+    if not partial and query.is_store:
+        # cards over the channel + search, never the `pm` filter (see `counter_summary`)
+        counter = list_selectors.counter_summary(
+            ps.order_list(channel=query.channel, q=query.q), today=timezone.localdate()
+        )
+    elif not partial:
+        summary = list_selectors.list_summary(listed("all"))
     page, per_page = paginate(user, qs, "orders", query.page)
     rows = [present.list_row(o) for o in page.object_list]
     list_url = reverse("portal:orders")
@@ -180,7 +192,11 @@ def orders_list(request: HttpRequest) -> HttpResponse:
         "return_url": query.url(list_url, page=query.page),
         "query": query,
         "list_url": list_url,
-        "tabs": [
+        "segments": _segments(query, list_url),
+        "counter_cards": _counter_cards(query, counter, list_url),
+        "tabs": []
+        if query.is_store
+        else [
             {
                 "key": key,
                 "label": label,
@@ -194,8 +210,8 @@ def orders_list(request: HttpRequest) -> HttpResponse:
         "collect": _collect_card(query, summary, list_url),
         "filter_options": [(k, label, k in query.filters) for k, label in FILTER_LABELS],
         "method_options": [(m, texts.delivery_label(m), m == query.method) for m in ps.METHODS],
-        "channel_options": [(k, label, k == query.channel) for k, label in CHANNEL_LABELS],
-        "filters_on": bool(query.filters or query.method or query.channel),
+        "pay_options": [(m, texts.method_label(m), m == query.pm) for m in ps.PAY_METHODS],
+        "filters_on": bool(query.filters or query.method or query.pm),
         "per_page_url": reverse("portal:orders_per_page_pref"),
     }
     response = render(
@@ -203,6 +219,74 @@ def orders_list(request: HttpRequest) -> HttpResponse:
     )
     patch_vary_headers(response, ("HX-Request",))
     return protect(response)
+
+
+def _segments(query: ListQuery, list_url: str) -> list[dict[str, Any]]:
+    """All / Online / Counter, a plain link each (D0011). Search and filters travel between All
+    and Online; Counter keeps the search only (a sale has no online filters), and leaving Counter
+    drops its payment-method filter."""
+    out = []
+    for key, label in CHANNEL_SEGMENTS:
+        if key == "store":
+            target = ListQuery(channel="store", q=query.q)
+        else:
+            target = replace(query, channel=key, pm="", page="")
+            if query.is_store:
+                target = ListQuery(channel=key, q=query.q)
+        out.append(
+            {
+                "key": key or "all",
+                "label": label,
+                "url": target.url(list_url),
+                "on": key == query.channel,
+            }
+        )
+    return out
+
+
+def _counter_cards(
+    query: ListQuery, summary: list_selectors.CounterSummary | None, list_url: str
+) -> list[dict[str, Any]]:
+    """The Counter tab's four cards. Cash and Card toggle the `pm` filter; Today / This month are
+    figures only. Empty on other tabs and on the search's partial answer."""
+    if summary is None or not query.is_store:
+        return []
+
+    def toggle(method: str) -> str:
+        return replace(query, pm="" if query.pm == method else method, page="").url(list_url)
+
+    return [
+        {
+            "key": "today",
+            "label": _("Today"),
+            "icon": "clock",
+            "count": summary.today_count,
+            "amount": summary.today_amount,
+        },
+        {
+            "key": "month",
+            "label": _("This month"),
+            "icon": "layers",
+            "count": summary.month_count,
+            "amount": summary.month_amount,
+        },
+        {
+            "key": "cash",
+            "label": _("Cash"),
+            "icon": "cash",
+            "amount": summary.cash_amount,
+            "url": toggle("cash"),
+            "on": query.pm == "cash",
+        },
+        {
+            "key": "card",
+            "label": _("Card"),
+            "icon": "card",
+            "amount": summary.card_amount,
+            "url": toggle("card_terminal"),
+            "on": query.pm == "card_terminal",
+        },
+    ]
 
 
 def _collect_card(
@@ -323,7 +407,9 @@ def order_slip(request: HttpRequest, number: str) -> HttpResponse:
             }
             for r in view.lines
         ],
-        "customer": present.customer_card(order),
+        "customer": present.customer_card(
+            order, Order.objects.select_related("user").get(pk=order["id"])
+        ),
         "delivery_label": texts.delivery_label(order["delivery_method"] or ""),
         "back_url": detail_url(number),
     }

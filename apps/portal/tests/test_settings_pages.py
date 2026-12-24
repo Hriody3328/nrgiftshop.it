@@ -85,6 +85,7 @@ def loaded_at(client, url: str) -> str:
 def payments_data(stamp: str, **over) -> dict:
     data = {
         "loaded_at": stamp,
+        "manual_confirm_enabled": "on",
         "option_b_enabled": "on",
         "option_c_enabled": "on",
         "deposit_pct": "30",
@@ -686,3 +687,62 @@ def test_staff_never_sees_the_order_limits_or_the_shop_cost(client, make_user, u
     client.force_login(make_user("s2@example.test", "staff"))
     assert client.get(url).status_code == 403
     assert client.post(url, {"standard-cost_to_shop": "1.00"}).status_code == 403
+
+
+# plan-022: the Manual confirm switch
+def test_payments_page_shows_the_switch_above_b_and_c(owner_client):
+    html = owner_client.get(PAYMENTS).content.decode()
+    assert "Manual confirm (deposit / pay later)" in html
+    assert "Off: an order is confirmed only when the full online payment arrives." in html
+    assert html.index("manual_confirm_enabled") < html.index("option_b_enabled")
+
+
+def test_switch_off_turns_b_and_c_off_even_when_posted_on(owner_client):
+    reauth(owner_client)
+    stamp = loaded_at(owner_client, PAYMENTS)
+    response = owner_client.post(PAYMENTS, payments_data(stamp, manual_confirm_enabled=None))
+    assert response.status_code == 302
+    row = ShopSettings.objects.get(pk=1)
+    assert (row.manual_confirm_enabled, row.option_b_enabled, row.option_c_enabled) == (
+        False,
+        False,
+        False,
+    )
+    entry = ActivityLog.objects.filter(data__section="payments").latest("id")
+    assert entry.data["changes"]["manual_confirm_enabled"] == [True, False]
+
+
+def test_b_and_c_render_disabled_while_the_switch_is_off(owner_client):
+    ShopSettings.objects.filter(pk=1).update(
+        manual_confirm_enabled=False, option_b_enabled=False, option_c_enabled=False
+    )
+    html = owner_client.get(PAYMENTS).content.decode()
+    for name in ("option_b_enabled", "option_c_enabled"):
+        tag = re.search(rf'<input[^>]*name="{name}"[^>]*>', html).group(0)
+        assert "disabled" in tag
+    assert not INLINE_SCRIPT.search(html) and not STYLE_ATTR.search(html)
+
+
+def test_turning_off_is_refused_with_a_link_while_c_orders_wait(owner_client, monkeypatch):
+    from apps.shop import hooks
+    from apps.shop.errors import ValidationFailed
+
+    def refuse(values):
+        if not values["manual_confirm_enabled"]:
+            raise ValidationFailed(
+                errors={"manual_confirm_enabled": ["2 deposit or pay-later orders still wait."]}
+            )
+
+    saved = list(hooks._payments_guard)
+    hooks._payments_guard[:] = [refuse]
+    try:
+        reauth(owner_client)
+        stamp = loaded_at(owner_client, PAYMENTS)
+        response = owner_client.post(PAYMENTS, payments_data(stamp, manual_confirm_enabled=None))
+    finally:
+        hooks._payments_guard[:] = saved
+    assert response.status_code == 422
+    html = response.content.decode()
+    assert "2 deposit or pay-later orders still wait." in html
+    assert "/portal/orders/?f=bc_new" in html
+    assert ShopSettings.objects.get(pk=1).manual_confirm_enabled is True

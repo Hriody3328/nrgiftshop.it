@@ -48,6 +48,15 @@ class CounterSaleForm(MethodChoices):
     coupon_code = forms.CharField(max_length=40, required=False)  # the code the screen priced
 
 
+class ContactFields(forms.Form):
+    """The optional quick contact of a counter sale. Shape only (length, a stray NUL); the
+    service trims, validates the email and decides whether a linked account overrides it."""
+
+    contact_name = forms.CharField(max_length=150, required=False, strip=True)
+    contact_phone = forms.CharField(max_length=30, required=False, strip=True)
+    contact_email = forms.CharField(max_length=254, required=False, strip=True)
+
+
 def posted_coupon(data: Any) -> str:
     """The code to price: the box the person just typed in (`coupon`), else the one the ticket
     carries (`coupon_code`, what the last quote used). Stripped, upper-case (K1) and cut to 40."""

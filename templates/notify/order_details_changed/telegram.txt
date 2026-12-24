@@ -1,0 +1,1 @@
+{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ordine {{ number }}: dati di consegna modificati{% else %}Order {{ number }}: delivery details changed{% endif %}{% endautoescape %}

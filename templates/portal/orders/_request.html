@@ -53,5 +53,6 @@ flight, blocked PIN, counter sale. Every button is shown only when its action is
 {% if store %}
 <section class="o-banner" id="store-note">
   <p>{% translate "This is a counter sale. It is already paid and delivered, so it is read-only." %}</p>
+  {% if undo_note %}<p id="store-undo-note">{{ undo_note }}</p>{% endif %}
 </section>
 {% endif %}

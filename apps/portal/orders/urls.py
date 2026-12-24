@@ -3,12 +3,17 @@
 from django.urls import URLPattern, URLResolver, path
 
 from .. import converters  # noqa: F401  (registers the path converters)
-from . import views, views_actions, views_labels, views_owner
+from . import views, views_actions, views_details, views_labels, views_owner
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("orders/", views.orders_list, name="orders"),
     path("orders/per-page/", views.orders_per_page_pref, name="orders_per_page_pref"),
     path("orders/<order_number:number>/", views.order_detail, name="order_detail"),
+    path(
+        "orders/<order_number:number>/details/",
+        views_details.order_details,
+        name="order_details",
+    ),
     path("orders/<order_number:number>/act/", views_actions.order_act, name="order_act"),
     path(
         "orders/<order_number:number>/owner/<owner_action:action>/",

@@ -23,6 +23,15 @@ def ship_check(order: Order) -> None:
     )
 
 
+def details_edit_check(order: Order) -> None:
+    """plan-022 R1-14: a label or parcel carries the old address, so ANY non-voided shipment
+    (also label_pending and problem) stops an edit. Void it first."""
+    if live_shipment(order.pk) is not None:
+        raise TransitionRefused(
+            Msg(gettext_noop("A shipping label exists for this order. Void it before editing."))
+        )
+
+
 def shipped_extras(order: Order, event: OrderEvent) -> dict[str, str]:
     """Carrier name, number and link for the "shipped" mail (empty when there is none)."""
     if event.type != "shipped":

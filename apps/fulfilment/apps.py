@@ -17,5 +17,6 @@ class FulfilmentConfig(AppConfig):
         privacy.register_section(FulfilmentSection())
         orders_hooks.register_ship_check(hooks.ship_check)
         orders_hooks.register_mail_extras(hooks.shipped_extras)
+        orders_hooks.register_details_edit_check(hooks.details_edit_check)
         orders_hooks.register_go_live_check(checks.go_live_gaps)
         register_tasks()

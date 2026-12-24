@@ -40,6 +40,7 @@ AREA_KEYS = frozenset(key for key, _label in AREAS)
 ACTION_LABELS = {
     "auth.login": gettext_lazy("Signed in"),
     "auth.logout": gettext_lazy("Signed out"),
+    "order.details_edited": gettext_lazy("Order details edited"),
     "auth.login_failed": gettext_lazy("Failed sign-in"),
     "customer.signed_up": gettext_lazy("Customer signed up"),
     "customer.google_connected": gettext_lazy("Customer connected Google"),

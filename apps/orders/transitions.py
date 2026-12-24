@@ -276,18 +276,19 @@ def receive_deposit(order: Order) -> bool:
         return False
     if OrderEvent.objects.filter(order_id=order.pk, type="deposit_received").exists():
         return False
-    hours = shop_selectors.get_settings().c_expiry_hours
-    order.expires_at = timezone.now() + timedelta(hours=hours)
+    live = shop_selectors.get_settings()
+    order.expires_at = timezone.now() + timedelta(hours=live.c_expiry_hours)
     order.save(update_fields=["expires_at"])
     add_event(
         order, "deposit_received", actor=SYSTEM, data={"expires_at": order.expires_at.isoformat()}
     )
-    alert_portal_users(
-        f"order-{order.pk}-deposit",
-        "Order waiting for confirmation",
-        f"Order {order.number}: the deposit arrived. Please confirm it.",
-        url=portal_order_url(order),
-    )
+    if live.manual_confirm_enabled:  # off: there is no Confirm button to ask staff to press
+        alert_portal_users(
+            f"order-{order.pk}-deposit",
+            "Order waiting for confirmation",
+            f"Order {order.number}: the deposit arrived. Please confirm it.",
+            url=portal_order_url(order),
+        )
     return True
 
 

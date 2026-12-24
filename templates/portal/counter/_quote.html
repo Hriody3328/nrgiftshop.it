@@ -52,5 +52,6 @@ a column header.
 </div>
 {% if oob %}
 <strong id="sale-total" hx-swap-oob="true">{{ total|money }}</strong>
+{% if is_owner %}{% include "portal/counter/_contact.html" %}{% endif %}
 {% if can_link %}<div id="cust-results" class="sa-results" hx-swap-oob="true"></div>{% endif %}
 {% endif %}

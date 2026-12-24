@@ -362,6 +362,44 @@ class OrderEvent(models.Model):
         return f"{self.type} on order {self.order_id}"
 
 
+DETAIL_FIELDS = (
+    "name",
+    "phone",
+    "addr_recipient",
+    "addr_street",
+    "addr_cap",
+    "addr_city",
+    "addr_province",
+    "addr_phone",
+    "addr_notes",
+)
+
+
+class OrderDetailChange(models.Model):
+    """One edited contact / address field of an online order (plan-022 AC7): who, when, old and
+    new value. Append-only by DB trigger; the only UPDATE allowed is the privacy erase, which
+    blanks `old` and `new`. The values are PII, so they live here and never in `OrderEvent`."""
+
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="detail_changes")
+    field = models.CharField(max_length=30)
+    old = models.CharField(max_length=300, blank=True)
+    new = models.CharField(max_length=300, blank=True)
+    user = _user_fk()
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["at", "id"]
+        indexes = [models.Index("order", "at", name="ord_detail_order_at")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(field__in=DETAIL_FIELDS), name="ord_detail_field_valid"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.field} on order {self.order_id}"
+
+
 class PaymentKind(models.TextChoices):
     PAYMENT = "payment"
     REFUND = "refund"

@@ -1,0 +1,5 @@
+{% extends "emails/base.txt" %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Per l'ordine {{ number }} sono stati modificati questi dati: {% else %}These details of order {{ number }} were changed: {% endif %}{% for f in fields %}{{ f }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+
+{% if LANGUAGE_CODE == "it" %}Se non sei stato tu a chiederlo, contattaci subito.{% else %}If you did not ask for this, please contact us right away.{% endif %}{% endautoescape %}{% endblock %}
