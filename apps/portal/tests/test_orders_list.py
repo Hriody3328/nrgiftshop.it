@@ -216,7 +216,8 @@ def test_query_cap(staff_client, django_assert_max_num_queries):
     for n in range(5):
         make_order(number=f"NR-2000-{n + 100:06d}")
     staff_client.get(LIST)
-    with django_assert_max_num_queries(10):
+    # 2 of them are the Online badge (marker + one COUNT)
+    with django_assert_max_num_queries(12):
         assert staff_client.get(LIST).status_code == 200
 
 
@@ -234,6 +235,7 @@ def test_query_count_same_for_5_and_50(staff_client, staff):
 
     for n in range(5):
         make_order(number=f"NR-2000-{n + 100:06d}")
+    staff_client.get(LIST)  # the first visit also creates the badge's marker
     small = count()
     for n in range(45):
         make_order(number=f"NR-2000-{n + 200:06d}")
@@ -387,6 +389,7 @@ def test_counter_queries_stay_flat(staff_client, staff, customer, django_assert_
             make_order(number=f"NR-2000-{start + 500 + i:06d}", user=customer)
 
     add(100, 5)
+    staff_client.get(LIST)  # the first visit also creates the badge's marker
     small = count()
     add(200, 45)
     assert count() == small
@@ -396,7 +399,8 @@ def test_query_cap_counter_tab(staff_client, django_assert_max_num_queries):
     for n in range(5):
         make_payment(sale(300 + n), method="cash")
     staff_client.get(LIST + "?ch=store")
-    with django_assert_max_num_queries(10):
+    # 2 of them are the Online badge (marker + one COUNT)
+    with django_assert_max_num_queries(12):
         assert staff_client.get(LIST + "?ch=store").status_code == 200
 
 

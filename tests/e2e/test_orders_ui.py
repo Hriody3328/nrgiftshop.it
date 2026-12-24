@@ -22,7 +22,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from ops_seed import STAFF_EMAIL, STAFF_PASSWORD, seed_day
+from ops_seed import STAFF_EMAIL, STAFF_PASSWORD, rewind_online_marker, seed_day
 from playwright.sync_api import Browser, BrowserContext, Page, expect
 from spa import page_change
 from test_mobile_layout import CHECK_JS, _login_as_owner, _watch_console, limits
@@ -383,6 +383,30 @@ def test_orders_and_sales_channel_tabs_change_in_place(
     assert page.evaluate("window.__spa === 1"), "the Online tab reloaded the page"
     expect(page.locator(".o-stats .s-stat.is-new")).to_have_count(1)
     expect(page.locator(".o-stats .s-stat.is-cash")).to_have_count(0)
+    _no_real_errors(errors)
+
+
+def test_new_online_orders_badge(new_context, e2e_base_url: str, day: dict[str, Any]) -> None:
+    """The Online segment polls its badge; a count shows without growing the tap target out of
+    shape, and opening the tab clears it without a reload."""
+    base = e2e_base_url
+    page, errors = _staff_page(new_context, base)
+    rewind_online_marker(STAFF_EMAIL)  # today's seeded online orders are "new" again
+    _open(page, base, "/portal/orders/")
+    online = page.locator(".o-seg-b", has_text="Online")
+    poll = online.locator(".o-seg-new")
+    expect(poll).to_have_attribute("hx-trigger", "every 60s")
+    expect(poll).to_have_attribute("hx-get", "/portal/orders/online-badge/")
+    expect(poll.locator(".o-badge")).to_have_text(re.compile(r"^([1-9]\d?|99\+)$"))
+    box = online.bounding_box()
+    assert box and box["width"] >= 44 and box["height"] >= 44, box
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    page.evaluate("window.__spa = 1")
+    with page_change(page):
+        _tap(page, online)
+    assert page.evaluate("window.__spa === 1"), "the Online tab reloaded the page"
+    expect(page.locator(".o-seg-b.on .o-seg-new")).to_have_count(1)
+    expect(page.locator(".o-seg-b .o-badge")).to_have_count(0)
     _no_real_errors(errors)
 
 

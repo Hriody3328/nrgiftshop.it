@@ -182,6 +182,24 @@ def seed_day() -> dict[str, Any]:
     return json.loads(line[len("SEED_JSON ") :])
 
 
+def rewind_online_marker(email: str) -> None:
+    """Put a user's "Online tab last opened" marker a day back on the e2e database, so the orders
+    seeded today count as new on the badge."""
+    env = {
+        **os.environ,
+        "DJANGO_SETTINGS_MODULE": "e2e_settings",
+        "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
+    }
+    code = (
+        "import django, sys; django.setup(); from datetime import timedelta; "
+        "from django.utils import timezone; from apps.accounts.models import User; "
+        "from apps.portal.models import OnlineSeenMarker; "
+        "OnlineSeenMarker.objects.update_or_create(user=User.objects.get(email=sys.argv[1]), "
+        "defaults={'online_seen_at': timezone.now() - timedelta(days=1)})"
+    )
+    subprocess.run([sys.executable, "-c", code, email], cwd=ROOT, env=env, check=True, timeout=180)  # noqa: S603
+
+
 def clear_rate_buckets() -> None:
     """Forget the shop's rate buckets and allauth's login limits (they live in the cache)."""
     env = {

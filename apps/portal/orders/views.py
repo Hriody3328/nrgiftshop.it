@@ -16,6 +16,7 @@ from django.http import (
     HttpResponseRedirect,
 )
 from django.shortcuts import render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import patch_cache_control, patch_vary_headers
@@ -26,6 +27,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import require_role
+from apps.core.middleware import keep_session_expiry
 from apps.core.privacy import ERASED_DOMAIN
 from apps.fulfilment.carriers import CARRIERS
 from apps.fulfilment.selectors import (
@@ -161,6 +163,17 @@ def orders_list(request: HttpRequest) -> HttpResponse:
     # a back / forward restore asks for the whole page: the rows alone would be cached as it
     restoring = request.headers.get("HX-History-Restore-Request") == "true"
     partial = bool(request.headers.get("HX-Request")) and not restoring
+    # the badge on the Online segment. Only the Online tab that lists every online order (tab
+    # All, no filter, no search) clears it, before the rows are read, so an order that arrives in
+    # between is listed rather than lost; a filtered Online view could hide the orders it counted.
+    # Accepted gap: an order whose checkout commits after this mark but was created before it is
+    # never counted (it is on the next list load). The search partial has no segments.
+    new_online = 0
+    if not partial:
+        if _lists_every_online_order(query):
+            portal_services.mark_online_seen(user)
+        else:
+            new_online = _new_online_count(user)
     qs = listed(query.tab)
     # the cards' numbers (status counts and values, money to collect) for the same search and
     # filters, in one query; the search's partial answer has only the rows, so it skips them
@@ -194,7 +207,8 @@ def orders_list(request: HttpRequest) -> HttpResponse:
         "return_url": query.url(list_url, page=query.page),
         "query": query,
         "list_url": list_url,
-        "segments": _segments(query, list_url),
+        "segments": _segments(query, list_url, new_online=new_online),
+        "new_online": new_online,
         "counter_cards": _counter_cards(query, counter, list_url),
         "tabs": []
         if query.is_store
@@ -224,6 +238,29 @@ def orders_list(request: HttpRequest) -> HttpResponse:
     return protect(response)
 
 
+def _lists_every_online_order(query: ListQuery) -> bool:
+    """The view shows exactly what the badge counts: the Online channel, tab All, no filter."""
+    return query.channel == "online" and query.tab == "all" and not query.has_filters
+
+
+def _new_online_count(user: Any) -> int:
+    return ps.new_online_count(portal_services.ensure_online_seen_since(user))
+
+
+@keep_session_expiry
+@require_GET
+def orders_online_badge(request: HttpRequest) -> HttpResponse:
+    """The Online segment's badge, polled by the page. No `require_role`: its redirect to the
+    login page would be followed by the XHR and swapped into the badge. Anyone who is not staff
+    or owner (also after the session expired) gets an empty 286, which clears the badge and
+    stops htmx's polling."""
+    user: Any = request.user
+    if not (user.is_active and getattr(user, "role", None) in PORTAL_ROLES):
+        return protect(HttpResponse(status=286), form=False)
+    body = render_to_string("portal/orders/_online_badge.html", {"count": _new_online_count(user)})
+    return protect(HttpResponse(body), form=False)
+
+
 def _tax_free_csv_links(user: Any) -> list[tuple[str, str]]:
     """The owner's Tax Free CSV downloads (this and last month); staff get none."""
     if getattr(user, "role", "") != Role.OWNER:
@@ -235,14 +272,17 @@ def _tax_free_csv_links(user: Any) -> list[tuple[str, str]]:
     ]
 
 
-def _segments(query: ListQuery, list_url: str) -> list[dict[str, Any]]:
+def _segments(query: ListQuery, list_url: str, *, new_online: int = 0) -> list[dict[str, Any]]:
     """All / Online / Counter, a plain link each (D0011). Search and filters travel between All
     and Online; Counter keeps the search only (a sale has no online filters), and leaving Counter
-    drops its payment-method filter."""
+    drops its payment-method filter. While the badge counts new online orders, Online opens the
+    plain Online list, which shows them all and clears the badge."""
     out = []
     for key, label in CHANNEL_SEGMENTS:
         if key == "store":
             target = ListQuery(channel="store", q=query.q)
+        elif key == "online" and new_online:
+            target = ListQuery(channel="online")
         else:
             target = replace(query, channel=key, pm="", page="")
             if query.is_store:

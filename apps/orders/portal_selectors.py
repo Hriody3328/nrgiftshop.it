@@ -166,6 +166,12 @@ def _day_window(day: date) -> tuple[datetime, datetime]:
 
 
 # --- the orders list (F02) ----------------------------------------------------------------------
+def new_online_count(since: datetime) -> int:
+    """How many orders the Online tab ("All") lists that were created after `since`. One COUNT:
+    it starts from `order_list` so the badge and the list agree (unused columns are dropped)."""
+    return order_list(channel=Channel.ONLINE).filter(created_at__gt=since).count()
+
+
 def order_list(
     *,
     tab: str = "all",

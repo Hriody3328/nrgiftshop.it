@@ -227,6 +227,7 @@ def test_list_query_count_does_not_grow(staff_client, staff):
     for i in range(3):
         order = sale()
         tax_free.add_tax_free(order, actor=staff, operator="Planet", form_number=f"TF-70{i}1")
+    staff_client.get(LIST)  # the first visit also creates the badge's marker
     small = count()
     for i in range(12):
         order = sale()

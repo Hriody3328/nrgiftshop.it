@@ -1,9 +1,14 @@
-"""Boosted navigation (D0011): a boosted click is a page load, never a fragment request."""
+"""Request plumbing: boosted navigation (D0011: a boosted click is a page load, never a fragment
+request) and the session middleware that lets a background poll leave the idle timeout alone."""
 
 import re
 from collections.abc import Callable
+from functools import wraps
+from typing import Any
 from urllib.parse import urlsplit
 
+from django.conf import settings
+from django.contrib.sessions.middleware import SessionMiddleware
 from django.http import HttpRequest, HttpResponse
 from django.utils.cache import has_vary_header, patch_vary_headers
 
@@ -66,3 +71,33 @@ class HtmxBoostMiddleware:
                 secure=request.is_secure(),
                 httponly=False,  # read once by nav.js, then deleted; holds a page anchor only
             )
+
+
+def keep_session_expiry(view: Callable[..., HttpResponse]) -> Callable[..., HttpResponse]:
+    """For a view the page calls by itself (a poll): the request must not count as activity, or
+    an open tab would keep its user signed in for ever. See `IdleAwareSessionMiddleware`."""
+
+    @wraps(view)
+    def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        request.keep_session_expiry = True  # type: ignore[attr-defined]
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
+class IdleAwareSessionMiddleware(SessionMiddleware):
+    """Django's session middleware, except that a request marked by `keep_session_expiry` neither
+    saves the session nor sends its cookie again (`SESSION_SAVE_EVERY_REQUEST` would move the
+    expiry). A session whose key changed (flushed, expired, cycled) or whose data changed is
+    handled as usual, so nothing written to it is lost."""
+
+    def process_response(self, request: HttpRequest, response: HttpResponse) -> HttpResponse:
+        if (
+            getattr(request, "keep_session_expiry", False)
+            and not request.session.modified
+            and request.session.session_key == request.COOKIES.get(settings.SESSION_COOKIE_NAME)
+        ):
+            if request.session.accessed:
+                patch_vary_headers(response, ("Cookie",))
+            return response
+        return super().process_response(request, response)

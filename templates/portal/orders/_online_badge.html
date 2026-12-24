@@ -1,0 +1,1 @@
+{% load i18n %}{% if count %}<b class="o-badge" aria-hidden="true">{% if count > 99 %}99+{% else %}{{ count }}{% endif %}</b><span class="sr-only">{% blocktranslate count n=count %}{{ n }} new online order{% plural %}{{ n }} new online orders{% endblocktranslate %}</span>{% endif %}

@@ -422,12 +422,19 @@ html[data-theme=dark] .o-pflag.is-request { background: #48391a; color: #e6c26b;
 .o-seg { display: inline-flex; flex: none; gap: 2px; margin: 0; padding: 1px; background: var(--field); border: 1px solid var(--bd); border-radius: 12px; }
 .o-seg-b { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 10px; color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none; transition: background-color .15s, color .15s; }
 .o-seg-b .pi { width: 17px; height: 17px; flex: none; }
-.o-seg-b > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.o-seg-b > span:not(.o-seg-new) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .o-seg-b:hover { color: var(--ink); }
 .o-seg-b.on { background: var(--card); color: var(--red-t); box-shadow: var(--shadow-sm); }
 .o-seg-b:focus-visible { outline: 2px solid var(--red-t); outline-offset: 2px; }
-@media (min-width: 768px) { .o-seg-b { padding: 0 12px; } .o-seg-b > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; } }
+@media (min-width: 768px) { .o-seg-b { padding: 0 12px; } .o-seg-b > span:not(.o-seg-new) { position: static; width: auto; height: auto; overflow: visible; clip-path: none; } }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .o-seg { border-radius: 10px; } .o-seg-b { min-height: 36px; border-radius: 8px; font-size: 13.5px; } }
+/* new online orders on the Online segment: on the icon's corner on phones (out of the flow, so the tap size
+   stays), after the word from 768 px; nothing at all while there is no count */
+.o-seg-new { position: absolute; top: 3px; right: 2px; line-height: 0; pointer-events: none; }
+.o-seg-new:not(:has(.o-badge)) { display: none; }
+.o-badge { display: inline-block; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+html[data-theme=dark] .o-badge { background: #ffb4ab; color: #3a0a07; }
+@media (min-width: 768px) { .o-seg-new { position: static; } }
 .o-stats.is-counter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .o-stats.is-counter .s-stat-units { display: inline; }
 .s-stat.is-today, .s-stat.is-month { --tone: #1d5fa8; --tone-bg: #e3eefb; --tone-soft: #f5f9ff; }

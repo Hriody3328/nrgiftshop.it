@@ -44,7 +44,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "apps.core.middleware.HtmxBoostMiddleware",  # boosted clicks render full pages (D0011)
-    "django.contrib.sessions.middleware.SessionMiddleware",
+    "apps.core.middleware.IdleAwareSessionMiddleware",  # polls do not extend the session
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",

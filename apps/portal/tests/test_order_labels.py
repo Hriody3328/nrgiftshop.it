@@ -416,7 +416,8 @@ def test_list_query_budget_with_several_rows(
         Shipment.objects.filter(order=order).update(status="delivered_by_carrier")
     url = url_of("orders") + "?f=carrier_delivered"
     assert len(staff_client.get(url).context["rows"]) == 3
-    with django_assert_max_num_queries(10):
+    # 2 of them are the Online badge (marker + one COUNT)
+    with django_assert_max_num_queries(12):
         assert staff_client.get(url).status_code == 200
 
 

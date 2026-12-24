@@ -11,7 +11,8 @@ filters (a tap filters the list; the All value leaves out cancelled / rejected /
 then the table / phone cards of _rows.html. The toolbar's second control is the Filters button: its panel
 opens over the list (data-popover: portal.js closes it on a click outside or Escape). Filters in use show only as
 the button's dot and the checked chips in its panel, which has "Clear filters" (owner 2026-12-24: no tag row,
-the cards already filter).{% endcomment %}
+the cards already filter). The Online segment carries a badge with the online orders that arrived since this
+user last opened it: .o-seg-new polls its own fragment every minute (the hx-* on it keep the swap to itself).{% endcomment %}
 <div class="s-page s-listpage o-list">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Orders & sales" as page_title %}{{ page_title|force_escape }} <span class="p-count">{{ pager.total }}</span></h1>
@@ -37,7 +38,7 @@ the cards already filter).{% endcomment %}
   </nav>{% endif %}
   <form id="o-form" class="s-toolbar o-toolbar" method="get" action="{{ list_url }}" role="search">
     {% if query.tab != "all" %}<input type="hidden" name="tab" value="{{ query.tab }}">{% endif %}{% if query.channel %}<input type="hidden" name="ch" value="{{ query.channel }}">{% endif %}
-    <nav class="o-seg" aria-label="{% translate 'Channel' %}">{% for g in segments %}<a title="{{ g.label }}" class="o-seg-b{% if g.on %} on{% endif %}" href="{{ g.url }}"{% if g.on %} aria-current="page"{% endif %}>{% if g.key == "online" %}{% include "portal/partials/icon.html" with name="globe" %}{% elif g.key == "store" %}{% include "portal/partials/icon.html" with name="store" %}{% else %}{% include "portal/partials/icon.html" with name="layers" %}{% endif %}<span>{{ g.label }}</span></a>{% endfor %}</nav>
+    <nav class="o-seg" aria-label="{% translate 'Channel' %}">{% for g in segments %}<a title="{{ g.label }}" class="o-seg-b{% if g.on %} on{% endif %}" href="{{ g.url }}"{% if g.on %} aria-current="page"{% endif %}>{% if g.key == "online" %}{% include "portal/partials/icon.html" with name="globe" %}{% elif g.key == "store" %}{% include "portal/partials/icon.html" with name="store" %}{% else %}{% include "portal/partials/icon.html" with name="layers" %}{% endif %}<span>{{ g.label }}</span>{% if g.key == "online" %}<span class="o-seg-new" hx-get="{% url 'portal:orders_online_badge' %}" hx-trigger="every 60s" hx-target="this" hx-swap="innerHTML" hx-select="unset" hx-push-url="false">{% include "portal/orders/_online_badge.html" with count=new_online %}</span>{% endif %}</a>{% endfor %}</nav>
     <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ query.q }}" maxlength="100" placeholder="{% translate 'Number, name, email or phone' %}" aria-label="{% translate 'Search orders' %}" enterkeyhint="search" autocomplete="off"
       hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="#o-form" hx-sync="this:replace"
       hx-target="#p-list" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>

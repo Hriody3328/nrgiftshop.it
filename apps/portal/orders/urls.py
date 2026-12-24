@@ -7,6 +7,7 @@ from . import views, views_actions, views_details, views_labels, views_owner, vi
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("orders/", views.orders_list, name="orders"),
+    path("orders/online-badge/", views.orders_online_badge, name="orders_online_badge"),
     path("orders/per-page/", views.orders_per_page_pref, name="orders_per_page_pref"),
     path("orders/tax-free.csv", views_tax_free.tax_free_csv, name="tax_free_csv"),
     path("orders/<order_number:number>/", views.order_detail, name="order_detail"),
