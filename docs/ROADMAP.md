@@ -48,7 +48,7 @@ Each plan becomes `docs/plan-<id>/plan.md` via `/plan-new <id> <title>` and is b
 ### M5 — After-sales
 | Plan | Scope | BRD | Done when |
 |---|---|---|---|
-| **plan-012 Returns** | Return requests (customer / staff), approve / reject, receive **back to stock (default) / damaged**, write-off and repair, refund through the ledger + PayPal, net figures, R17 | 09 | A return puts stock back or into damaged stock, and refunds and profit are correct |
+| **plan-012 Returns** | Return requests (customer / staff), approve / reject, receive **back to stock (default) / damaged**, write-off and repair, refund through the ledger + PayPal, net figures, R17. A return on a counter sale with a live Tax Free record (plan-023) never changes the record; a ledger row raises the R1-2 review, a status change without one must call the review itself | 09 | A return puts stock back or into damaged stock, and refunds and profit are correct |
 | **plan-013 Reviews** | Verified-purchase reviews, stars on cards and product page, review email, My reviews, moderation (hide with reason / unhide / reply), R19, "how reviews work" text | 11 | Customer reviews a delivered product, owner hides and replies, averages count published reviews only |
 
 ### M6 — Launch

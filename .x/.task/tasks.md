@@ -139,6 +139,7 @@
 - [x] Restyle the delete confirm pages
 
 ## Done
+- [x] 2026-12-25 plan-023 review (4 agents) + fix round (28 fixes, orders 0011); checks in RESUME.md.
 - [x] Analyse demo templates
 - [x] /x-init workspace
 - [x] BRD 00–12 written and approved (2026-12-09)

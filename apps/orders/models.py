@@ -650,6 +650,7 @@ class TaxFreeRecord(models.Model):
                 Lower("operator"),
                 Lower("operator_other"),
                 Upper("form_number"),
+                condition=~Q(state="cancelled"),  # a voided form's number can be used again
                 name="ord_taxfree_number_unique",
             ),
         ]

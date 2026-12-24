@@ -2,8 +2,8 @@
 owner's monthly CSV for the commercialista.
 
 Thin: the forms parse, `apps.orders.services.tax_free` decides. Every write answers 303 back to the
-order's Tax Free card (a refusal is a message; a role error is a 403; a stale page is a 409
-message with the fresh card)."""
+order's Tax Free card (a refusal, a stale page included, is a message on the fresh card; a role
+error is a 403)."""
 
 import io
 import re
@@ -28,13 +28,17 @@ from .forms_tax_free import TaxFreeAddForm, TaxFreeStateForm
 from .views import detail_url, fail, order_id_of, protect, see_other
 
 ANCHOR = "taxfree"
-_MONTH = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])$")
+_MONTH = re.compile(r"^([0-9]{4})-(0[1-9]|1[0-2])$")
+_YEARS = range(2000, 2101)
 
 
-def _form_errors(request: HttpRequest, form: TaxFreeAddForm | TaxFreeStateForm) -> None:
-    for errors in form.errors.values():
+def _form_errors(
+    request: HttpRequest, form: TaxFreeAddForm | TaxFreeStateForm, *, named: bool = False
+) -> None:
+    for name, errors in form.errors.items():
+        label = form.fields[name].label if named and name in form.fields else None
         for text in errors:
-            messages.error(request, str(text))
+            messages.error(request, f"{label}: {text}" if label else str(text))
 
 
 @require_role(*PORTAL_ROLES)
@@ -44,7 +48,7 @@ def order_tax_free_add(request: HttpRequest, number: str) -> HttpResponse:
     back = see_other(detail_url(number, ANCHOR))
     form = TaxFreeAddForm(request.POST)
     if not form.is_valid():
-        _form_errors(request, form)
+        _form_errors(request, form, named=True)
         return back
     data = form.cleaned_data
     try:
@@ -106,7 +110,7 @@ def order_tax_free_state(request: HttpRequest, number: str) -> HttpResponse:
 
 def _month_of(raw: str) -> tuple[int, int]:
     match = _MONTH.match((raw or "").strip())
-    if match:
+    if match and int(match.group(1)) in _YEARS:
         return int(match.group(1)), int(match.group(2))
     today = timezone.localdate()
     return today.year, today.month
@@ -134,6 +138,7 @@ def tax_free_csv(request: HttpRequest) -> HttpResponse:
             _("Form number"),
             _("State"),
             _("Validated on"),
+            _("Recorded on"),
         ]
     )
     for row in ps.tax_free_month(year, month):
@@ -147,6 +152,7 @@ def tax_free_csv(request: HttpRequest) -> HttpResponse:
                 row.form_number,
                 texts.tax_free_label(row.state),
                 _slash(row.validated_at),
+                _slash(row.recorded_at),
             ]
         )
     response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")

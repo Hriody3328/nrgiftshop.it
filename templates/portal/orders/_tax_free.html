@@ -9,9 +9,10 @@ apps/portal/orders/tax_free.py).
   <div class="s-card-head"><h2 class="p-h2" id="o-tf-h">{% translate "Tax Free" %}</h2>{% if tf.live %}<span class="p-pill {{ tf.live.state_class }}">{{ tf.live.state_label }}</span>{% endif %}</div>
   <p class="help">{% translate "A note that a tax-free form was made for this sale. It changes no price, VAT or stock. Passport data stays in the operator's app, never here." %}</p>
   {% if tf.live %}
+  {% if tf.warn %}<p class="o-warn">{% translate tf.warn %}</p>{% endif %}
   <dl class="s-facts o-facts">
+    <div class="o-tf-num"><dt>{% translate "Form number" %}</dt><dd class="s-pno">{{ tf.live.number }}</dd></div>
     <div><dt>{% translate "Operator" %}</dt><dd>{{ tf.live.operator }}</dd></div>
-    <div><dt>{% translate "Form number" %}</dt><dd class="s-pno">{{ tf.live.number }}</dd></div>
     <div><dt>{% translate "Added" %}</dt><dd>{{ tf.live.created_at|date:"d/m/Y H:i" }}</dd></div>
     {% if tf.live.validated_at %}<div><dt>{% translate "Validated" %}</dt><dd>{{ tf.live.validated_at|date:"d/m/Y H:i" }}</dd></div>{% endif %}
   </dl>
@@ -58,8 +59,8 @@ apps/portal/orders/tax_free.py).
       <select name="operator" required>{% for name in tf.operators %}<option value="{{ name }}">{{ name }}</option>{% endfor %}</select></label>
     <label>{% translate "Operator name (only for Other)" %}<input type="text" name="operator_other" maxlength="40" autocomplete="off"></label>
     <label>{% translate "Form number" %}<input type="text" name="form_number" maxlength="40" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-    {% if tf.late %}<label>{% translate "Why so late?" %}
-      <select name="reason_choice" required><option value="">{% translate "Choose a reason" %}</option>{% for key, label in tf.reasons %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>{% endif %}
+    <label>{% if tf.late %}{% translate "Why so late?" %}{% else %}{% translate "Reason (optional)" %}{% endif %}
+      <select name="reason_choice"{% if tf.late %} required{% endif %}><option value="">{% if tf.late %}{% translate "Choose a reason" %}{% else %}{% translate "No reason" %}{% endif %}</option>{% for key, label in tf.reasons %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
     <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Add Tax Free record" %}</span></button>
   </form>
   {% elif not tf.live %}

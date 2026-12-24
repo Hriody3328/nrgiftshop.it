@@ -562,6 +562,7 @@ class TaxFreeRow:
     form_number: str
     state: str
     validated_at: datetime | None
+    recorded_at: datetime
 
 
 def tax_free_month(year: int, month: int) -> list[TaxFreeRow]:
@@ -581,6 +582,17 @@ def tax_free_month(year: int, month: int) -> list[TaxFreeRow]:
     rows = (
         TaxFreeRecord.objects.filter(order__created_at__gte=start, order__created_at__lt=end)
         .select_related("order")
+        .only(
+            "operator",
+            "operator_other",
+            "form_number",
+            "state",
+            "validated_at",
+            "created_at",
+            "order__number",
+            "order__total",
+            "order__created_at",
+        )
         .annotate(credit_sum=Coalesce(Subquery(credits, output_field=_MONEY), Value(ZERO)))
         .order_by("order__created_at", "id")
     )
@@ -594,6 +606,7 @@ def tax_free_month(year: int, month: int) -> list[TaxFreeRow]:
             form_number=r.form_number,
             state=r.state,
             validated_at=r.validated_at,
+            recorded_at=r.created_at,
         )
         for r in rows
     ]

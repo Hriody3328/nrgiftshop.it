@@ -58,3 +58,17 @@ def test_alert_is_in_english_for_an_owner_with_on_off_and_cap_diff(make_user):
     assert context["title"].endswith("payment settings changed")
     assert "Pay later: on -> off" in context["message"]
     assert "Cash on delivery CAPs: added 50100" in context["message"]
+
+
+def test_tax_free_changes_are_labelled_and_the_operators_joined(make_user):
+    owner = make_user("owner@example.test", "owner")
+    make_user("second@example.test", "owner")
+    shop = ShopSettings.objects.get(pk=1)
+    svc.update_payments(
+        actor=owner,
+        loaded_at=shop.payments_updated_at,
+        data=_data(tax_free_min=Decimal("90.00"), tax_free_operators="Planet\nAcme"),
+    )
+    message = NotificationOutbox.objects.get().context["message"]
+    assert "Tax Free minimum sale (€): 70.01 -> 90.00" in message
+    assert "Tax Free operators: Global Blue, Planet -> Planet, Acme" in message

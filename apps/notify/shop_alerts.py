@@ -28,12 +28,16 @@ _LABELS = {
     "max_line_qty": gettext_lazy("Most units of one item per order"),
     "max_order_units": gettext_lazy("Most units in one order"),
     "refused_deposit_default": gettext_lazy("Deposit when a delivery is refused"),
+    "tax_free_min": gettext_lazy("Tax Free minimum sale (€)"),
+    "tax_free_operators": gettext_lazy("Tax Free operators"),
 }
 
 
 def _value(value: Any) -> str:
     if isinstance(value, bool):
         return gettext("on") if value else gettext("off")
+    if isinstance(value, list):
+        return ", ".join(str(v) for v in value)
     return str(value)
 
 

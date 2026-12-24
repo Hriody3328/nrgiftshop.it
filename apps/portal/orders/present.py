@@ -184,12 +184,15 @@ def _who(page: ps.OrderPage, user_id: int | None) -> str:
 
 
 def _event(page: ps.OrderPage, row: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "label": texts.event_label(row["type"]),
-        "who": _who(page, row["user_id"]),
-        "at": row["at"],
-        "reason": translate(row["reason"]) if row["reason"] else "",
-    }
+    label = texts.event_label(row["type"])
+    reason = translate(row["reason"]) if row["reason"] else ""
+    if row["type"].startswith("tax_free_"):  # the reason is a choice key, not a sentence
+        if row["reason"]:
+            reason = str(texts.TAX_FREE_REASON_LABELS.get(row["reason"], row["reason"]))
+        state = texts.tax_free_label((row.get("data") or {}).get("state", ""))
+        if row["type"] == "tax_free_state" and state:
+            label = f"{label}: {state}"
+    return {"label": label, "who": _who(page, row["user_id"]), "at": row["at"], "reason": reason}
 
 
 def _payment(page: ps.OrderPage, row: dict[str, Any]) -> dict[str, Any]:

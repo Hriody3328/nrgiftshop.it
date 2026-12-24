@@ -19,6 +19,7 @@ The orders of the day are seeded by the ORM (`ops_seed.py`), not by clicking thr
 import re
 from collections.abc import Iterator
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from ops_seed import STAFF_EMAIL, STAFF_PASSWORD, seed_day
@@ -390,7 +391,8 @@ def test_tax_free_add_and_validate_on_a_counter_sale(
 ) -> None:
     """plan-023: a counter sale over the Tax Free minimum gets a record (add) and then Validated,
     each a plain form that changes the page in place (`window.__spa` survives); the Counter list
-    shows the TF badge and the Tax Free filter keeps the sale. Written, not run in the build."""
+    shows the TF badge and the Tax Free filter keeps the sale. The form number is new on every
+    run (it is unique per operator)."""
     base = e2e_base_url
     page, errors = _staff_page(new_context, base)
     _open(page, base, "/portal/counter-sale/")
@@ -410,11 +412,12 @@ def test_tax_free_add_and_validate_on_a_counter_sale(
     page.evaluate("window.__spa = 1")
     card = page.locator("#taxfree")
     expect(card).to_be_visible()
-    card.locator("input[name=form_number]").fill("E2E-1001")
+    form_number = f"E2E-{uuid4().hex[:8].upper()}"
+    card.locator("input[name=form_number]").fill(form_number)
     with page_change(page):
         _tap(page, card.get_by_role("button", name="Add Tax Free record"))
     assert page.evaluate("window.__spa === 1"), "adding the record reloaded the page"
-    expect(page.locator("#taxfree")).to_contain_text("E2E-1001")
+    expect(page.locator("#taxfree")).to_contain_text(form_number)
     expect(page.locator("#taxfree .p-pill")).to_have_text("Issued")
     with page_change(page):
         _tap(page, page.locator("#taxfree").get_by_role("button", name="Mark as validated"))

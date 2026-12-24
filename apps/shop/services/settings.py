@@ -17,6 +17,7 @@ from apps.accounts.actors import Actor
 from apps.core.files import delete_files_on_commit
 from apps.core.imaging import ImageRejected, normalize_image
 from apps.core.uploads import validate_image_upload
+from apps.core.validators import clean_line
 
 from .. import hooks
 from ..errors import ImageRejectedError
@@ -233,16 +234,18 @@ def _clean_operators(value: str | list[str], errors: Errors) -> list[str]:
     names: list[str] = []
     seen: set[str] = set()
     for item in raw:
-        name = " ".join(str(item).split())
-        if not name:
-            continue
-        if len(name) > TAX_FREE_OPERATOR_LEN:
+        try:
+            name = clean_line(str(item), TAX_FREE_OPERATOR_LEN)
+        except ValidationError:
             add_error(
                 errors,
                 "tax_free_operators",
-                f"Each name is at most {TAX_FREE_OPERATOR_LEN} characters.",
+                f"Use plain text of up to {TAX_FREE_OPERATOR_LEN} characters.",
             )
-        elif name.lower() == TAX_FREE_OTHER.lower():
+            continue
+        if not name:
+            continue
+        if name.lower() == TAX_FREE_OTHER.lower():
             add_error(errors, "tax_free_operators", 'The name "Other" is reserved.')
         elif name.lower() in seen:
             add_error(errors, "tax_free_operators", f"{name} is listed twice.")

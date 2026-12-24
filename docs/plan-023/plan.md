@@ -90,6 +90,7 @@ The review found 0 blockers, 5 major and 7 minor findings. Finding 1 was re-chec
 - **No free-text note.** Instead an optional short choice: "re-issued" / "customs refused" / "other".
 - OrderEvent and ActivityLog hold only `{record_id, state}`, never the form number. A form number is pseudonymous: the operator can tie it to a passport.
 - When the order is a privacy subject (plan-022 AC10), `export()` includes the record.
+- A typed-email counter sale (no linked account) does not put the record into the privacy export: an unverified email must not unlock a pseudonymous ID. After an erasure the form number is kept as a fiscal record (retention period to be confirmed by the commercialista).
 
 **R1-6 (minor).**
 - `operator_other CharField(40)` is required when the operator is "Other".
@@ -97,7 +98,7 @@ The review found 0 blockers, 5 major and 7 minor findings. Finding 1 was re-chec
 - The number is trimmed and upper-cased, and must match `^[A-Za-z0-9][A-Za-z0-9-]{3,39}$`.
 - An `IntegrityError` inside a savepoint becomes a field error, never a 500.
 
-**R1-7 (minor).** Adding a record while a non-cancelled one exists answers 409. A replay of the same operator and number on the same order returns the existing record.
+**R1-7 (minor).** Adding a record while a non-cancelled one exists is refused: a 303 back to the card with a message (not a 409; every refusal answers this way). A replay of the same operator and number on the same order returns the existing record.
 
 **R1-8 (minor).**
 - `PaymentsInput` gets defaults for the new fields.
@@ -136,3 +137,18 @@ Open questions: **Q1** time limit (default above). **Q2** the note becomes a sho
 - Deviations: staff correction of a final state is a 403 (not 409); Tax Free form errors show as messages after a 303 back to `#taxfree`; the privacy export lists records only in the full-export branch (typed-email-only store orders keep the minimal export).
 - Checks run: unit full suite 7281 passed, 1 skipped, 1 failed (known env.example test), ruff/format clean, mypy 201 files clean, lint-imports 5 kept, makemigrations --check clean; e2e `test_orders_ui` 6/6 (incl. the new Tax Free test), `test_settings_ui` 21/21, `test_spa_nav` 11/11.
 - Still to do: reviewer + security-auditor on the diff, independent adversarial (architect) review of the built code (touches orders), ui-verifier 360/390/768/1280 on the order detail Tax Free card, settings Payments page and the TF list filter; fix round.
+
+## Review fixes (2026-12-25)
+- Nobody acts on their own order; a replay of the same operator and number is answered before eligibility and the 7-day rule.
+- An "Other" name that is a listed operator counts as that operator; names with control or format characters are refused (sale form and Settings).
+- A sale with nothing left due never qualifies, even with a minimum of 0.
+- A cancelled record's number can be used again (partial UNIQUE, migration `orders 0011`). Reopening a cancelled record is refused when the sale no longer qualifies or its number is on another sale.
+- The trigger also refuses an update without a state change.
+- A correction back to Validated restores the earlier validation time.
+- The review event carries the cause (`why`) and is raised once per cause; the card shows a warning on a live record.
+- A second submit of a state form is a quiet no-op; the reason select is always on the add form; add-form errors name the field.
+- Timeline shows the new state and the reason in words; CSV has a "Recorded on" column and ignores impossible months.
+- Payments alert labels the two Tax Free settings; card and list row layout fixes (long numbers).
+
+## Open owner question
+- Is the legal minimum per sale, or per store per day? The code checks it per sale.

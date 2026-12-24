@@ -8294,3 +8294,9 @@ msgstr "Questa vendita ha già un altro record Tax Free attivo."
 
 msgid "This sale has no Tax Free record."
 msgstr "Questa vendita non ha un record Tax Free."
+
+msgid "This form number is now recorded on another sale."
+msgstr "Questo numero di modulo è ora registrato su un'altra vendita."
+
+msgid "Use plain text of up to 40 characters."
+msgstr "Usa solo testo, fino a 40 caratteri."

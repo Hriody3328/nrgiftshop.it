@@ -174,6 +174,34 @@ def latest_flag_event_id(order: Order | int) -> int:
     return found or 0
 
 
+def latest_tax_free_event(order_id: int, record_id: int) -> OrderEvent | None:
+    """The newest Tax Free event (added, state, review) of one record (plan-023)."""
+    return (
+        OrderEvent.objects.filter(
+            order_id=order_id,
+            type__in=["tax_free_added", "tax_free_state", "tax_free_review"],
+            data__record_id=record_id,
+        )
+        .order_by("-pk")
+        .first()
+    )
+
+
+def tax_free_validated_at(order_id: int, record_id: int) -> datetime | None:
+    """When the record was last moved to Validated, from the timeline; None if it never was."""
+    return (
+        OrderEvent.objects.filter(
+            order_id=order_id,
+            type="tax_free_state",
+            data__record_id=record_id,
+            data__state="validated",
+        )
+        .order_by("-pk")
+        .values_list("at", flat=True)
+        .first()
+    )
+
+
 def balance(order: Order) -> Balance:
     """One SQL aggregate over the Payment rows and one over the credits. Call it under the order
     lock when the answer decides a write."""
@@ -383,7 +411,7 @@ def staff_order_view(order_id: int) -> OrderView | None:
         events=[
             dict(r)
             for r in OrderEvent.objects.filter(order_id=order_id).values(
-                "id", "type", "from_status", "to_status", "user_id", "reason", "at"
+                "id", "type", "from_status", "to_status", "user_id", "reason", "at", "data"
             )
         ],
         ledger=ledger_summary(order),

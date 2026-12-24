@@ -383,7 +383,9 @@ html[data-theme=dark] .s-row.is-request .s-pdate { background: #48391a; color: #
 .o-pflag-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html[data-theme=dark] .o-pflag { background: #4a2724; color: #ffb4ab; border-color: #6a3531; }
 html[data-theme=dark] .o-pflag.is-request { background: #48391a; color: #e6c26b; border-color: #5e4b23; }
-.o-srow .s-pnoline .s-pno { flex: 0 1 auto; }
+/* the order number is never cut: the badges wrap under it instead */
+.o-srow .s-pnoline { flex-wrap: wrap; row-gap: 4px; }
+.o-srow .s-pnoline .s-pno { flex: 0 0 auto; }
 .o-srow .o-row-act .btn .pi { width: 17px; height: 17px; }
 
 /* columns. Phones: total top right, then payment | status in the strip under the card. 768 px: date | order
@@ -450,4 +452,10 @@ html[data-theme=dark] .o-chan.is-online { background: #24364d; color: #9cc5f5; }
 .or-csv { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .or-csv .btn { min-height: 44px; }
 .o-s-taxfree .o-acts { display: grid; gap: 10px; }
-.o-s-taxfree > .o-form, .o-s-taxfree > .o-act { margin-top: 12px; }
+.o-s-taxfree > .o-form, .o-s-taxfree > .o-act, .o-s-taxfree > .o-acts { margin-top: 12px; }
+/* two columns at every width; the form number takes a whole row and may wrap */
+.o-s-taxfree .s-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; }
+.o-s-taxfree .o-tf-num { grid-column: 1 / -1; }
+.o-s-taxfree .o-tf-num dd { white-space: normal; overflow-wrap: anywhere; }
+.o-s-taxfree .o-facts > div:nth-child(even):last-child { grid-column: 1 / -1; }
+.o-s-taxfree > .o-warn { margin-top: 8px; }

@@ -12,6 +12,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
+from apps.orders import portal_selectors as ps
 from apps.orders.models import Order, OrderCredit, TaxFreeRecord
 from apps.orders.services import tax_free
 from apps.orders.tests.factories import make_order, make_payment
@@ -160,6 +161,35 @@ def test_unknown_order_is_404(staff_client):
     )
 
 
+def test_a_live_record_warns_when_the_sale_stopped_qualifying(staff_client, staff, owner):
+    order = sale()
+    tax_free.add_tax_free(order, actor=staff, operator="Planet", form_number="TF-5003")
+    assert "below the Tax Free minimum" not in staff_client.get(url(order)).content.decode()
+    OrderCredit.objects.create(order=order, amount=D("50.00"), reason="x", created_by=owner)
+    assert "below the Tax Free minimum" in staff_client.get(url(order)).content.decode()
+
+
+def test_the_reason_select_is_always_on_the_add_form(staff_client):
+    html = staff_client.get(url(sale())).content.decode()
+    assert '<select name="reason_choice">' in html
+
+
+def test_a_form_error_names_its_field(staff_client):
+    r = staff_client.post(url(sale(), "tax-free/"), add_post(form_number=""), follow=True)
+    assert any(m.startswith("Form number: ") for m in messages_of(r))
+
+
+def test_the_timeline_shows_the_new_state_and_the_reason_in_words(staff_client, staff):
+    order = sale()
+    tax_free.add_tax_free(order, actor=staff, operator="Planet", form_number="TF-5004")
+    tax_free.set_tax_free_state(
+        order, actor=staff, to_state="cancelled", expected_state="issued", reason="customs_refused"
+    )
+    html = staff_client.get(url(order)).content.decode()
+    assert "Tax Free state changed: Cancelled" in html
+    assert "Customs refused" in html and "customs_refused</" not in html
+
+
 # --- the list: filter, badge, query count ------------------------------------------------------
 def test_filter_and_badge_on_the_counter_tab(staff_client, staff):
     with_tf = sale()
@@ -236,9 +266,11 @@ def test_csv_rows_amount_after_credits_and_formula_guard(owner_client, owner, st
         "Form number",
         "State",
         "Validated on",
+        "Recorded on",
     ]
     assert rows[1][1:7] == [order.number, "100,00", "74,50", "'=cmd|x", "TF-8001", "Validated"]
-    assert rows[1][7] == timezone.localdate().strftime("%d/%m/%Y")
+    today = timezone.localdate().strftime("%d/%m/%Y")
+    assert rows[1][7:] == [today, today]
 
 
 def test_csv_month_filter_and_a_bad_month_falls_back(owner_client, staff):
@@ -246,6 +278,21 @@ def test_csv_month_filter_and_a_bad_month_falls_back(owner_client, staff):
     tax_free.add_tax_free(order, actor=staff, operator="Planet", form_number="TF-8002")
     assert len(rows_of(owner_client.get(CSV, {"month": "2001-01"}))) == 1  # header only
     assert len(rows_of(owner_client.get(CSV, {"month": "junk"}))) == 2  # this month
+
+
+@pytest.mark.parametrize("month", ["0000-01", "9999-12", "\u0662\u0660\u0662\u0666-\u0660\u0661"])
+def test_csv_an_impossible_month_is_this_month(owner_client, month):
+    r = owner_client.get(CSV, {"month": month})
+    name = f"tax-free-{timezone.localdate():%Y-%m}.csv"
+    assert r.status_code == 200 and name in r["Content-Disposition"]
+
+
+def test_csv_is_one_query(staff, django_assert_num_queries):
+    for i in range(3):
+        tax_free.add_tax_free(sale(), actor=staff, operator="Planet", form_number=f"TF-850{i}")
+    today = timezone.localdate()
+    with django_assert_num_queries(1):
+        assert len(ps.tax_free_month(today.year, today.month)) == 3
 
 
 def test_the_csv_links_are_owner_only_and_not_boosted(owner_client, staff_client):
@@ -293,6 +340,14 @@ def test_settings_save_the_minimum_and_the_operators(owner_client):
 def test_settings_refuse_a_bad_operator_list(owner_client, operators):
     r = _payments_post(owner_client, tax_free_operators=operators)
     assert r.status_code == 422
+    assert ShopSettings.objects.get(pk=1).tax_free_operators == ["Global Blue", "Planet"]
+
+
+@pytest.mark.parametrize("name", ["Plan\u200bet", "Ac\u202eme"])
+def test_settings_refuse_a_control_character_in_a_name(owner_client, name):
+    r = _payments_post(owner_client, tax_free_operators=name)
+    assert r.status_code == 422
+    assert "Use plain text of up to 40 characters." in r.content.decode()
     assert ShopSettings.objects.get(pk=1).tax_free_operators == ["Global Blue", "Planet"]
 
 

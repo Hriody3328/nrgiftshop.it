@@ -1,7 +1,30 @@
 # Resume
-_Last updated: 2026-12-24 (home PC). **Everything is committed and pushed to `origin/main`** (owner: "commit everything, push to GitHub, so another PC can resume from here"): the commit "feat: plan-010 offers; orders list, order detail and counter sale redesign ..." is on top of `c9126e5`, `e1f7bca`, `f82b973` (all pushed now). **Deployed to the VPS on 2026-12-24: it runs `b09e412` with a copy of this PC's dev DB (no backup of the old VPS DB, owner's choice).**_
+_Last updated: 2026-12-25 (home PC). plan-023 Tax Free is reviewed and the fix round is done (commit "fix: plan-023 review round ..." on top of `5200310`, pushed). **The VPS still runs `b09e412`**: plan-022/023 are NOT deployed (needs the owner's explicit OK; new migrations shop 0006 + 0007, orders 0009 + 0010 + 0011)._
 
-## 2026-12-24 late, office PC: HANDOVER (read this first)
+## 2026-12-25 home PC: plan-023 review + fix round (DONE)
+- **Pulled** `0f71511..5200310` (4 office-PC commits). Dev + e2e DBs migrated (shop 0006/0007, orders 0009/0010, then the new orders 0011).
+- **Review:** 4 agents (reviewer, security-auditor, adversarial architect, ui-verifier). No blocker. AC4 holds: Tax Free writes no money, ledger or stock.
+- **Fixed** (28 items; full list in `docs/plan-023/plan.md` "Review fixes (2026-12-25)"):
+  - **Numbers:** a cancelled form number can be used again (partial UNIQUE, migration `orders 0011_taxfree_number_live`). The guard trigger now also refuses an UPDATE without a state change. A reopen of a cancelled record is REFUSED when the sale no longer qualifies or the number is now on another sale (lead's default for architect Q-B).
+  - **Who and when:** `forbid_own_order` in add and state changes. The replay check moved before eligibility. "Other" with a listed name maps to that operator.
+  - **Checks:** the form number is checked with `exists()` before the insert (keeps it out of the PG error log). A €0 sale never qualifies. A double tap is a quiet no-op. An owner correction back to Validated restores the earlier validated time.
+  - **Alerts:** the R1-2 review gets a machine code `why` and is deduped per cause.
+  - **Card:** shows a warning when a live record's sale stops qualifying. The reason select is always shown.
+  - **CSV:** a bad month falls back to the current month (no 500). New "Recorded on" column, built with `.only()`.
+  - **Text:** a readable timeline (reason label, "state changed: Validated"). Operator names go through `clean_line`. The Payments-change alert labels the tax_free fields.
+  - **Tests:** the e2e test uses a unique form number.
+  - **Translations:** 2 new IT strings in `locale/it` (.po hand-appended, .mo rebuilt with polib).
+  - **CSS:** the D1 Tax Free card facts use 2 columns, with the number on its own row, wrapping. D2: the order number in list rows is never cut; badges wrap under it.
+- **Checks (real, 2026-12-25):** focused unit 301 passed; full unit (`apps tests --ignore=tests/e2e`, TEST_DB_NAME=test_nrgift_nb023, 25 min) 7458 passed, 1 skipped, 1 failed = only the known `test_env_example_lists_every_settings_key`; ruff, format (822), mypy (201 clean), lint-imports 5 kept, makemigrations clean; e2e `test_orders_ui` 6/6 (Tax Free test passed twice, so it can be re-run); browser 360/390/768/1024/1280 owner + staff: detail + list no sideways scroll, no cut order number, 2-column facts, no console errors (`.x/.tmp/fix023/check.py`).
+- **Open owner questions from the review:**
+  - Q-A: is the legal minimum per sale (as built) or per store per day? This is for the commercialista.
+  - Q-C: typed-email counter sales leave the record out of the privacy export, and form numbers are kept after an erasure as a fiscal record. Is the retention period OK?
+  - Reviewer minor 10: the CSV groups by sale month, and the "Recorded on" column is now added. Is that enough?
+- Deferred ideas: `.x/.ai-suggest-me/plan-023-followups.md`.
+- Servers: none started by Claude is running (the e2e server on 8001 is stopped; the temp review sessions are deleted).
+- e2e DB test data from this review: sales 000717, 000719 (long number GBX-7…-ABCD), 000720, 000721 and more from the e2e runs.
+
+## 2026-12-24 late, office PC: HANDOVER (step 1 is now DONE, see above)
 - **Pushed in this commit:** plan-023 Tax Free BUILT (not yet reviewed) + the orders list change "All / Online / Counter as a small segmented control at the start of the search row" (owner request; icons only below 768 px, words from 768 px).
 - **On the other PC first:** `git pull`, then `uv run python manage.py migrate` (new: shop 0006 + 0007, orders 0009 + 0010; without them /portal/orders/ gives a 500), and migrate the e2e DB too. Restart the dev server, Ctrl+Shift+R.
 - **Checks that ran on this PC (real results):** see the commit message / plan-023 Build notes: unit full suite 7281 passed, 1 skipped, 1 failed (the known test_env_example_lists_every_settings_key); ruff + format clean; mypy 201 files clean; lint-imports 5 kept; e2e test_orders_ui 6/6, test_settings_ui 21/21, test_spa_nav 11/11; orders list at 360/390/768/1280: no sideways scroll, no console errors (only the known 20 px caption labels).

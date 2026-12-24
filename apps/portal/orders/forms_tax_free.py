@@ -2,13 +2,16 @@
 number format, eligibility, the 7-day limit, who may correct)."""
 
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 
 class TaxFreeAddForm(forms.Form):
-    operator = forms.CharField(max_length=40, strip=True)
-    operator_other = forms.CharField(max_length=40, strip=True, required=False)
-    form_number = forms.CharField(max_length=40, strip=True)
-    reason_choice = forms.CharField(max_length=15, strip=True, required=False)
+    operator = forms.CharField(label=_("Operator"), max_length=40, strip=True)
+    operator_other = forms.CharField(
+        label=_("Operator name (only for Other)"), max_length=40, strip=True, required=False
+    )
+    form_number = forms.CharField(label=_("Form number"), max_length=40, strip=True)
+    reason_choice = forms.CharField(label=_("Reason"), max_length=15, strip=True, required=False)
 
 
 class TaxFreeStateForm(forms.Form):

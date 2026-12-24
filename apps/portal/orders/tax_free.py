@@ -5,7 +5,6 @@ from datetime import date
 from typing import Any
 
 from django.urls import reverse
-from django.utils import timezone
 
 from apps.orders import portal_selectors as ps
 from apps.orders.models import TAX_FREE_OTHER, Order, TaxFreeState
@@ -43,7 +42,7 @@ def card(order: Order, bal: Balance, *, owner: bool) -> dict[str, Any]:
     live = next((r for r in records if r["live"]), None)
     latest = records[0] if records else None
     blocked = service.ineligible_reason(order, bal, settings.tax_free_min)
-    late = timezone.now() - (order.delivered_at or order.created_at) > service.STAFF_WINDOW
+    late = service.is_late(order)
     can_add = live is None and blocked is None and (owner or not late)
     correct = (
         latest
@@ -55,6 +54,7 @@ def card(order: Order, bal: Balance, *, owner: bool) -> dict[str, Any]:
         "live": live,
         "latest": latest,
         "blocked": blocked if live is None else None,
+        "warn": blocked if live else None,  # the live record's sale stopped qualifying
         "late": late,
         "late_staff": late and not owner,
         "can_add": can_add,

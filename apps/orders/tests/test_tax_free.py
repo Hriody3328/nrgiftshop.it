@@ -166,8 +166,6 @@ def test_reissue_after_cancel_makes_a_new_record(staff):
     order = _sale()
     first = _add(order, staff).record
     _state(order, staff, "cancelled", "issued", reason="customs_refused")
-    with pytest.raises(ValidationFailed):  # the cancelled number stays taken
-        _add(order, staff)
     second = _add(order, staff, number="TF-1002", reason_choice="reissued").record
     assert second.pk != first.pk and second.reason_choice == "reissued"
     first.refresh_from_db()
@@ -215,7 +213,7 @@ def test_stale_state_is_409_and_a_double_tap_is_a_success(staff):
     _state(order, staff, "validated", "issued")
     with pytest.raises(StaleOrder):
         _state(order, staff, "cancelled", "issued")  # the page still showed Issued
-    again = _state(order, staff, "validated", "validated")
+    again = _state(order, staff, "validated", "issued")  # the second submit of the same form
     assert again.state == "validated"
     assert OrderEvent.objects.filter(order=order, type="tax_free_state").count() == 1
 
@@ -306,12 +304,23 @@ def test_checks_refuse_a_wrong_shape(staff):
     rec = _add(_sale(), staff).record
     for sql in (
         "UPDATE orders_taxfreerecord SET state = 'validated' WHERE id = %s",  # no validated_at
-        "UPDATE orders_taxfreerecord SET cancelled_at = now() WHERE id = %s",  # still issued
+        # a cancelled_at on a validated record
+        "UPDATE orders_taxfreerecord SET state = 'validated', validated_at = now(), "
+        "cancelled_at = now() WHERE id = %s",
         "UPDATE orders_taxfreerecord SET state = 'bogus' WHERE id = %s",
-        "UPDATE orders_taxfreerecord SET reason_choice = 'free text' WHERE id = %s",
+        "UPDATE orders_taxfreerecord SET reason_choice = 'free text', state = 'cancelled', "
+        "cancelled_at = now() WHERE id = %s",
     ):
         with pytest.raises(IntegrityError):
             _sql(sql, [rec.pk])
+
+
+def test_trigger_refuses_an_update_without_a_state_change(staff):
+    order = _sale()
+    rec = _add(order, staff).record
+    _state(order, staff, "validated", "issued")
+    with pytest.raises(IntegrityError):
+        _sql("UPDATE orders_taxfreerecord SET validated_at = now() WHERE id = %s", [rec.pk])
 
 
 def test_partial_unique_allows_only_one_live_record(staff):
@@ -364,7 +373,7 @@ def test_a_credit_after_the_record_raises_a_review_and_keeps_the_record(staff, o
     OrderCredit.objects.create(order=order, amount=D("50.00"), reason="x", created_by=owner)
     hooks.fire_on_ledger_changed(Order.objects.get(pk=order.pk))
     ev = OrderEvent.objects.get(order=order, type="tax_free_review")
-    assert ev.data == {"record_id": rec.pk, "state": "validated"}
+    assert ev.data == {"record_id": rec.pk, "state": "validated", "why": "below_min"}
     assert NotificationOutbox.objects.filter(
         to_user=owner, dedupe_key__startswith="taxfree-review"
     ).exists()
@@ -395,6 +404,116 @@ def test_no_review_while_the_sale_still_qualifies_or_has_no_record(staff):
     _add(order, staff)
     hooks.fire_on_ledger_changed(order)  # still eligible
     assert not OrderEvent.objects.filter(order=order, type="tax_free_review").exists()
+
+
+def _reviews(order):
+    return list(OrderEvent.objects.filter(order=order, type="tax_free_review").order_by("pk"))
+
+
+def test_the_review_is_raised_once_per_cause(staff, owner):
+    order = _sale("100.00")
+    _add(order, staff)
+    OrderCredit.objects.create(order=order, amount=D("50.00"), reason="x", created_by=owner)
+    hooks.fire_on_ledger_changed(Order.objects.get(pk=order.pk))
+    hooks.fire_on_ledger_changed(Order.objects.get(pk=order.pk))
+    assert [e.data["why"] for e in _reviews(order)] == ["below_min"]
+    alerts = NotificationOutbox.objects.filter(
+        to_user=owner, dedupe_key__startswith="taxfree-review"
+    )
+    assert alerts.count() == 1
+    assert "below the Tax Free minimum" in alerts.get().context["message"]
+    ShopSettings.objects.filter(pk=1).update(tax_free_min=D("10.00"))  # now only "unpaid" is left
+    pay = order.payments.get()
+    make_payment(order, kind="reversal", amount=D("100.00"), related_payment=pay)
+    hooks.fire_on_ledger_changed(Order.objects.get(pk=order.pk))
+    assert [e.data["why"] for e in _reviews(order)] == ["below_min", "unpaid"]
+    assert alerts.count() == 2
+
+
+# --- review fixes ----------------------------------------------------------------------------
+def test_nobody_records_tax_free_on_their_own_order(staff):
+    order = _sale(email=staff.email.upper())
+    with pytest.raises(PermissionDeniedError):
+        _add(order, staff)
+    with pytest.raises(PermissionDeniedError):
+        _state(order, staff, "validated", "issued")
+    assert not TaxFreeRecord.objects.exists()
+
+
+def test_a_replay_still_works_after_a_credit_and_after_the_window(staff, owner):
+    order = _sale("100.00")
+    first = _add(order, staff).record
+    OrderCredit.objects.create(order=order, amount=D("50.00"), reason="x", created_by=owner)
+    Order.objects.filter(pk=order.pk).update(delivered_at=timezone.now() - timedelta(days=8))
+    replay = _add(order, staff)
+    assert replay.record.pk == first.pk and not replay.created
+
+
+def test_an_other_name_that_is_listed_becomes_the_listed_operator(staff):
+    rec = _add(_sale(), staff, operator="Other", operator_other=" global   BLUE ").record
+    assert (rec.operator, rec.operator_other) == ("Global Blue", "")
+    with pytest.raises(ValidationFailed) as err:
+        _add(_sale(), staff)
+    assert "form_number" in err.value.errors
+
+
+@pytest.mark.parametrize("name", ["Acme\u200b", "Ac\u202eme", "x" * 41])
+def test_an_unusable_other_name_is_refused_with_the_plain_text_message(staff, name):
+    with pytest.raises(ValidationFailed) as err:
+        _add(_sale(), staff, operator="Other", operator_other=name)
+    assert str(err.value.errors["operator_other"][0]) == "Use plain text of up to 40 characters."
+
+
+def test_a_fully_credited_sale_is_refused_even_with_a_zero_minimum(staff, owner):
+    ShopSettings.objects.filter(pk=1).update(tax_free_min=D("0.00"))
+    order = _sale("100.00", paid=False)
+    OrderCredit.objects.create(order=order, amount=D("100.00"), reason="x", created_by=owner)
+    with pytest.raises(TransitionRefused) as err:
+        _add(order, staff)
+    assert "below the Tax Free minimum" in str(err.value)
+
+
+def test_a_cancelled_number_is_reusable_and_the_old_record_cannot_come_back(staff, owner):
+    order = _sale()
+    first = _add(order, staff).record
+    _state(order, staff, "cancelled", "issued")
+    _add(_sale(), staff)  # the same number on another sale
+    with pytest.raises(ValidationFailed) as err:
+        _state(order, owner, "issued", "cancelled", reason="other", record_id=first.pk)
+    assert str(err.value.errors["form_number"][0]) == (
+        "This form number is now recorded on another sale."
+    )
+    first.refresh_from_db()
+    assert first.state == "cancelled"
+
+
+def test_reopening_is_refused_when_the_sale_no_longer_qualifies(staff, owner):
+    order = _sale("100.00")
+    _add(order, staff)
+    _state(order, staff, "cancelled", "issued")
+    OrderCredit.objects.create(order=order, amount=D("50.00"), reason="x", created_by=owner)
+    with pytest.raises(TransitionRefused) as err:
+        _state(order, owner, "issued", "cancelled", reason="other")
+    assert "below the Tax Free minimum" in str(err.value)
+
+
+def test_a_correction_back_to_validated_keeps_the_recorded_time(staff, owner):
+    order = _sale()
+    _add(order, staff)
+    _state(order, staff, "validated", "issued")
+    first = OrderEvent.objects.get(order=order, type="tax_free_state")
+    _state(order, owner, "cancelled", "validated", reason="other")
+    rec = _state(order, owner, "validated", "cancelled", reason="other")
+    assert rec.validated_at == first.at
+
+
+def test_a_correction_to_a_never_validated_record_uses_now(staff, owner):
+    order = _sale()
+    _add(order, staff)
+    _state(order, staff, "cancelled", "issued")
+    before = timezone.now()
+    rec = _state(order, owner, "validated", "cancelled", reason="other")
+    assert rec.validated_at >= before
 
 
 # --- the Settings list -----------------------------------------------------------------------
