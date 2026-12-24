@@ -307,23 +307,18 @@ html[data-theme=dark] .s-stat.is-shipped { --tone: #8fd6ad; --tone-bg: #213d2e; 
    filter on, so it also gets the soft tint of a card that is on */
 .s-stat.o-collect { --tone-soft: #fdf7ea; }
 html[data-theme=dark] .s-stat.o-collect { --tone-soft: #36302a; }
-/* phones: the money card takes the whole first row (icon and amount side by side, the order count next to its
-   label: stock.css shows the units only from 640 px), the four status cards share the next one; from 640 px
-   stock.css puts them all in one row, the money card two columns wide */
-@media (max-width: 639.98px) {
-  .s-stats.o-stats.has-value { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .o-stats .s-stat.o-collect { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ico n" "label label"; align-items: center; column-gap: 10px; }
-  .o-stats .o-collect .s-stat-n { justify-self: end; margin-top: 0; }
-  .o-stats .o-collect .s-stat-label { margin-top: 6px; }
-  .o-collect .s-stat-units { display: inline; }
+/* sizes: the cards keep stock.css's grid and size (owner 2026-12-24: "stock er box golor size er hobe"): three
+   per row on phones, one row from 640 px, icon and number side by side from 1280 px. The status amount must not
+   add a line, so below 1280 px it sits in the icon row's free right corner, and from 1280 px it follows the label
+   on the same line ("New · €783.90"). Scoped to .o-stats: purchases and suppliers keep their own .s-stat-sub. */
+.o-stats .s-stat { position: relative; }
+.o-stats .s-stat-sub { position: absolute; top: 10px; right: 8px; left: 40px; margin: 0; display: block; text-align: right; font-size: min(11px, 12cqi); line-height: 26px; letter-spacing: -.01em; }
+@media (min-width: 640px) {
+  .o-stats .s-stat-sub { right: 11px; left: 45px; font-size: min(11.5px, 12cqi); line-height: 28px; }
 }
-/* phones under 410 px: four cards in a row leave about 54 px for a label, too little for "Confirmed" /
-   "Confermato"; so two by two, icon and number side by side with the label under them (as from 1280 px) */
-@media (max-width: 409px) {
-  .s-stats.o-stats, .s-stats.o-stats.has-value { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .o-stats .s-stat { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ico n" "label label"; align-items: center; column-gap: 10px; }
-  .o-stats .s-stat-n { justify-self: end; margin-top: 0; }
-  .o-stats .s-stat-label { margin-top: 6px; }
+@media (min-width: 1280px) {
+  .o-stats .s-stat-sub { position: static; display: inline; font-size: inherit; line-height: inherit; letter-spacing: normal; }
+  .o-stats .s-stat-sub::before { content: " · "; color: var(--muted); font-weight: 400; }
 }
 
 /* toolbar: search, then the Filters button (an icon on phones, icon + word from 640 px); its panel opens

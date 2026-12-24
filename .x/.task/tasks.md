@@ -4,6 +4,8 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- Owner 2026-12-24: counter payments = manual (cash / card terminal / bank transfer) + PayPal only; no integrated card reader / Satispay for now. plan-024 "PayPal QR at the counter" to be written when the owner says so (reuse plan-006 QR collect + pay token; counter sale must stay unpaid-held until a verified capture, D0006). Owner must create the PayPal Business REST app (sandbox then live): PAYPAL_MODE / CLIENT_ID / CLIENT_SECRET / MERCHANT_ID / WEBHOOK_ID in the VPS .env; webhook https://<domain>/payments/paypal/webhook/ with the 10 events in apps/payments/checks.py.
+- plan-022 (docs/plan-022/plan.md): owner answers Q1-Q5 (defaults in bold), then build WP1 data -> WP2 manual confirm + WP4 details backend + WP7 counter contact -> WP3 -> WP6 list, WP5 details pages -> WP8; ui-verifier 360/390/768/1280; e2e serial.
 - [x] plan-010 Offers built (OF-B, OF-A, OF-C, OF-D, OF-E), reviews + fixes, UI + Lighthouse checked, dev DB migrated + demo offer (2026-12-23, NOT committed)
 - [x] plan-010: committed + pushed 2026-12-24 with the design passes below
 - [x] Deploy to the VPS: `b09e412` with the dev DB copy, no old-DB backup (owner), 2026-12-24

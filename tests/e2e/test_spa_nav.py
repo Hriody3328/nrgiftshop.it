@@ -85,7 +85,16 @@ def test_sidebar_menu_changes_page_without_reload(make_page, e2e_base_url) -> No
     page.wait_for_url("**/portal/orders/")
     settled(page)
     assert same_document(page)
+    # the orders list now shares stock.css's list pattern (owner 2026-12-23), so it keeps stock.css
     assert "/static/portal/css/orders.css" in head_sheets(page)
+    assert "/static/portal/stock.css" in head_sheets(page)
+
+    # customers loads orders.css + customers.css but not stock.css: the boosted swap drops it
+    click_menu(page, "/portal/customers/")
+    page.wait_for_url("**/portal/customers/")
+    settled(page)
+    assert same_document(page)
+    assert "/static/portal/customers.css" in head_sheets(page)
     assert "/static/portal/stock.css" not in head_sheets(page)
     assert not errors, errors
 
