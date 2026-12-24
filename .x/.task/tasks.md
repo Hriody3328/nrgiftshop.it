@@ -4,7 +4,8 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
-- [ ] **New online orders badge** (owner 2026-12-24, approved; build after plan-023 lands): red count on the
+- [ ] **plan-025 Report viewer** (owner 2026-12-25): docs/plan-025/plan.md; WP1 engines -> WP2 viewer + WP5a products xlsx -> WP3 orders + Tax Free / WP4 ledger -> WP5b CSV removal -> WP6 e2e + docs. Needs owner OK on Q1-Q9 defaults and MSYS2 + Pango on each Windows PC.
+- [x] **New online orders badge** BUILT 2026-12-25 (uncommitted, checks in RESUME) (owner 2026-12-24, approved; build after plan-023 lands): red count on the
   Online tab of /portal/orders/ = online orders created since THIS staff user last opened the Online tab.
   Per-staff marker in the DB (small portal model + migration, OneToOne user, `online_seen_at`; first view
   sets it to now, so no backlog count). Count endpoint (staff only) polled with htmx `hx-trigger="every 60s"`

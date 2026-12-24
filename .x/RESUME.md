@@ -1,6 +1,32 @@
 # Resume
 _Last updated: 2026-12-25 (home PC). plan-023 Tax Free is reviewed and the fix round is done (commit "fix: plan-023 review round ..." on top of `5200310`, pushed). **The VPS still runs `b09e412`**: plan-022/023 are NOT deployed (needs the owner's explicit OK; new migrations shop 0006 + 0007, orders 0009 + 0010 + 0011)._
 
+## 2026-12-25 home PC, later: online orders badge BUILT (uncommitted) + plan-025 written
+- **Badge (owner-approved, tasks.md spec):**
+  - a red count on the Online segment of /portal/orders/ (new online orders since this user last opened the plain Online list);
+  - model `portal.OnlineSeenMarker` + migration `portal 0002` (dev + e2e DBs migrated);
+  - `apps/portal/services.py` (`mark_online_seen`, `ensure_online_seen_since`); `apps/orders/portal_selectors.py` `new_online_count`;
+  - list view + `orders_online_badge` poll (htmx every 60 s, empty 286 for non-staff stops polling);
+  - `apps/core/middleware.py` `IdleAwareSessionMiddleware` + `keep_session_expiry` (a poll never extends the 12 h idle session; swapped into MIDDLEWARE).
+  - Review fixes:
+    - only the plain Online list (tab All, no filter / search) clears the badge;
+    - with new orders the Online link opens the plain list;
+    - a modified session is still saved;
+    - accepted gap: an order committed after the mark but created before it is not counted.
+  - Checks:
+    - unit full 7482 passed, 1 skipped, 1 known fail (`.env.example`); badge + list tests 121 passed;
+    - ruff, format, mypy (201), lint-imports 5 kept, makemigrations clean;
+    - e2e test_orders_ui 7/7;
+    - browser 360/390/768/1280 light + dark: no sideways scroll, badge on the icon corner on phones and after the word from 768, tap Online = no reload + badge cleared, no console errors (1280 segment 36 px is the existing mouse-only rule).
+  - Reviews: security-auditor (no medium+), reviewer (1 major fixed).
+  - **Not committed yet** (waits for the owner's OK).
+- **plan-025 Report viewer** (owner request 2026-12-25; PDF engine = WeasyPrint, owner choice):
+  - `docs/plan-025/plan.md` written by the architect; adversarial Review 1 done and folded into the plan (0 blockers; M1-M9 binding changes; new owner questions Q10 ledger pages, Q11 receipt language).
+  - Waits for:
+    - the owner's OK on defaults Q1-Q9;
+    - MSYS2 + Pango on each Windows PC (`docs/ops/pdf-windows.md` comes with WP1).
+  - Build order: WP1 -> WP2 + WP5a -> WP3 + WP4 -> WP5b -> WP6. Build only after the badge is committed.
+
 ## 2026-12-25 home PC: plan-023 review + fix round (DONE)
 - **Pulled** `0f71511..5200310` (4 office-PC commits). Dev + e2e DBs migrated (shop 0006/0007, orders 0009/0010, then the new orders 0011).
 - **Review:** 4 agents (reviewer, security-auditor, adversarial architect, ui-verifier). No blocker. AC4 holds: Tax Free writes no money, ledger or stock.
