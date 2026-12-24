@@ -1,8 +1,8 @@
 # Resume
-_Last updated: 2026-12-24 (home PC). **Everything is committed and pushed to `origin/main`** (owner: "commit everything, push to GitHub, so another PC can resume from here"): the commit "feat: plan-010 offers; orders list, order detail and counter sale redesign ..." is on top of `c9126e5`, `e1f7bca`, `f82b973` (all pushed now). **NOT deployed: the VPS still runs `9a80c03`.**_
+_Last updated: 2026-12-24 (home PC). **Everything is committed and pushed to `origin/main`** (owner: "commit everything, push to GitHub, so another PC can resume from here"): the commit "feat: plan-010 offers; orders list, order detail and counter sale redesign ..." is on top of `c9126e5`, `e1f7bca`, `f82b973` (all pushed now). **Deployed to the VPS on 2026-12-24: it runs `b09e412` with a copy of this PC's dev DB (no backup of the old VPS DB, owner's choice).**_
 
 ## Current goal
-No plan is in progress. plan-010 Offers and the 2026-12-23/24 design passes (orders list, order detail + related pages, counter sale) are done, committed and pushed. Next: whatever the owner asks (deploy, the next ROADMAP plan, or more design passes; reports only when the owner says so).
+No plan is in progress. plan-010 Offers and the 2026-12-23/24 design passes (orders list, order detail + related pages, counter sale) are done, committed, pushed and deployed (VPS `b09e412`). Next: whatever the owner asks (deploy, the next ROADMAP plan, or more design passes; reports only when the owner says so).
 
 ## Where it stopped (2026-12-24, home PC)
 - Last work: counter sale redesign (add-on 4 below), before it the order detail + related pages redesign (add-on 3), the orders list cards with amounts (add-ons 1-2), plan-010 Offers (section "plan-010 built" below). Details of each are in the sections below.
@@ -16,13 +16,12 @@ No plan is in progress. plan-010 Offers and the 2026-12-23/24 design passes (ord
 4. Read the sections below (plan-010, the add-ons) for what changed and how it was checked.
 
 ## Next steps
-1. When the owner says so: deploy to the VPS (back up the VPS DB; `marketing 0002` needs `btree_gist`, which `db-init.sql` already creates on a new DB; check the app role on the existing VPS DB). `deploy/update.sh`, runbook `docs/ops/deploy.md`.
+1. Done 2026-12-24: VPS deployed (`b09e412`, dev DB copy; steps and checks in `.x/.memory/vps.md`). Next deploys: `deploy/update.sh`, runbook `docs/ops/deploy.md`.
 2. Owner decision: the colour of the storefront `.eyebrow` text (`.x/.ai-suggest-me/2026-12-23-eyebrow-contrast.md`).
 3. Deferred plan-010 follow-ups: `.x/.ai-suggest-me/plan-010-followups.md` (Omnibus 30-day lowest price, bulk add to an offer, Site-view offer price).
 4. Next plan or design pass: ask the owner (ROADMAP order). Reports: do NOT redesign until the owner asks.
 
 ## Open questions for the user
-- Deploy the pushed work to the VPS now?
 - The eyebrow colour, and the plan-010 follow-ups above.
 - Older open items: `.x/.ai-suggest-me/2026-12-22-*` (return credit confirm, apply credit to due, staff credit probe); the `.env.example` keys (the one failing unit test); Sendcloud / Google / PayPal / SMTP keys.
 

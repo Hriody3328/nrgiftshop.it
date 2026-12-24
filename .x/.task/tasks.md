@@ -6,7 +6,7 @@
 ## Next
 - [x] plan-010 Offers built (OF-B, OF-A, OF-C, OF-D, OF-E), reviews + fixes, UI + Lighthouse checked, dev DB migrated + demo offer (2026-12-23, NOT committed)
 - [x] plan-010: committed + pushed 2026-12-24 with the design passes below
-- [ ] Deploy to the VPS when the owner says so: back up the DB, `marketing 0002` (check `btree_gist` can be created by the app role)
+- [x] Deploy to the VPS: `b09e412` with the dev DB copy, no old-DB backup (owner), 2026-12-24
 - [x] Orders list cards with amounts, order detail + related pages, counter sale redesign (2026-12-24, committed + pushed)
 - [ ] Reports redesign: only when the owner asks
 - [ ] Storefront `.eyebrow` gold contrast 2.93 (owner picks a darker text gold): `.x/.ai-suggest-me/2026-12-23-eyebrow-contrast.md`
@@ -14,7 +14,7 @@
 - [x] Supplier dropdown on purchase new/edit and return new: searchable, loads 20 at a time from the server, 3-page window (scroll up brings earlier pages back); supplier page and new supplier: one Save only (2026-12-22, uncommitted)
 - [x] Coupon list redesign: status cards with counts + Discount given, toolbar search, table from 768 px, phone cards (2026-12-23, uncommitted)
 - [x] Product pages design pass: variant, history, bulk price, phone list card, phone edit header (2026-12-23, uncommitted, templates + CSS only)
-- [x] Commit / push the supplier dropdown + adjustments item-stock + login + history + coupon list + product pages work (c9126e5, pushed 2026-12-24); deploy still open
+- [x] Commit / push the supplier dropdown + adjustments item-stock + login + history + coupon list + product pages work (c9126e5, pushed 2026-12-24); deployed 2026-12-24
 - [x] plan-020 built: SupplierPayment + credit + overpaid conversion + ledger (stock 0008-0010), Pay supplier / ledger / CSV / picker pages, "Paid now" removed; reviews + 2 fix rounds; unit 6631 passed (1 known .env.example fail); e2e pay 41 + stock (2026-12-22)
 - [x] Commit plan-020 (2026-12-22, local only)
 - [ ] Push plan-020 when the owner says so
@@ -25,9 +25,9 @@
 - [x] Push 4e4d40d + plan-021 and deploy to the VPS with the dev DB copy (2026-12-22)
 - [ ] Owner decisions: return credit-total confirm, apply credit to due, staff credit probe (.x/.ai-suggest-me/)
 - [x] Supplier pages redesign: list, supplier page, pay, new, refund (2026-12-22 night, committed locally)
-- [x] Push the supplier pages redesign (pushed 2026-12-24); deploy still open
+- [x] Push the supplier pages redesign (pushed 2026-12-24); deployed 2026-12-24
 - [x] Full-width purchase forms + slim top bar; New supplier as a dialog on the list; supplier page view mode with Edit in place; back arrow trail (static/portal/back.js); full width supplier page / pay / ledger (2026-12-22, committed locally after f82b973)
-- [x] Push that commit (pushed 2026-12-24); deploy still open
+- [x] Push that commit (pushed 2026-12-24); deployed 2026-12-24
 - [ ] Owner: other stock forms (returns, adjustments, damaged, refund) full width too?
 - [x] Portal SPA navigation (D0011): boost + nav.js + middleware, review fixes, e2e page_change, full unit + e2e + Lighthouse (2026-12-20)
 - [x] Menu groups not opening after a boosted change (owner report): stale cached sidebar.js; static JS/CSS URLs now carry ?v=<digest> (config.storage.VersionedStaticFilesStorage), DEBUG asset_version follows mtimes (2026-12-20)
