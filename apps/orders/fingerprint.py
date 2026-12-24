@@ -12,13 +12,29 @@ from .pricing import Quote
 SALT = "orders.quote"
 
 
+def _offer(entry: Any) -> list[Any]:
+    """One `quote.offers` entry as JSON-safe `[id, qty, price, stamp]` (a provider may hand a
+    Decimal or a datetime: `signing.dumps` must never raise)."""
+    line_id, qty, price, stamp = entry
+    return [int(line_id), int(qty), str(price), str(stamp)]
+
+
 def canonical(quote: Quote) -> dict[str, Any]:
     """Everything that must not change between the page and the submit."""
     return {
         "lines": sorted(
-            [ln.variant_id, ln.qty, str(ln.unit_price), bool(ln.gift_wrap), str(ln.coupon_share)]
+            [
+                ln.variant_id,
+                ln.qty,
+                str(ln.unit_price),
+                bool(ln.gift_wrap),
+                str(ln.coupon_share),
+                ln.offer_line_id or 0,
+            ]
             for ln in quote.lines
         ),
+        "offers": [_offer(o) for o in sorted(quote.offers)],
+        "savings": str(quote.savings),
         "subtotal": str(quote.subtotal),
         "discount": str(quote.coupon_discount),
         "coupon_code": quote.coupon_code,
@@ -68,3 +84,25 @@ def coupon_differs(token: object, quote: Quote, *, max_age: int | None = None) -
         return False
     now = canonical(quote)
     return any(data.get(k) != now[k] for k in ("coupon_code", "discount", "coupon_waived"))
+
+
+def offer_differs(token: object, quote: Quote, *, max_age: int | None = None) -> str | None:
+    """Why the offers of a genuine token differ from this quote: "ended" when an offer line of
+    the token is gone, "changed" for any other difference, None when equal (or the token is
+    forged / unreadable: no specific refusal)."""
+    if not isinstance(token, str) or not token:
+        return None
+    try:
+        data = signing.loads(token, salt=SALT, max_age=max_age)
+    except Exception:
+        return None
+    if not isinstance(data, dict):
+        return None
+    then = [list(o) for o in data.get("offers") or []]
+    now = [list(o) for o in sorted(quote.offers)]
+    if then == now:
+        return None
+    live = {o[0] for o in now}
+    if any(o[0] not in live for o in then):
+        return "ended"
+    return "changed"

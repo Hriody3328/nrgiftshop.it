@@ -30,12 +30,13 @@ from ..errors import (
     CouponRefused,
     LimitReached,
     Msg,
+    OfferChanged,
     OptionNotAllowed,
     PriceChanged,
     QuoteRefused,
     ValidationFailed,
 )
-from ..fingerprint import check_fingerprint, coupon_differs
+from ..fingerprint import check_fingerprint, coupon_differs, offer_differs
 from ..models import MAX_MONEY, Order, OrderStatus
 from ..pricing import SHORT_STOCK, CustomerRef, Quote, QuoteItem, quote
 from ..rules import Denied
@@ -351,6 +352,12 @@ def place_order(inp: PlaceOrderInput) -> Placed:
         if not check_fingerprint(inp.quote_fingerprint, q):
             if q.coupon_error and coupon_differs(inp.quote_fingerprint, q):  # K15, R5
                 raise CouponRefused(code=q.coupon_error)  # the caller maps `code` to its text
+            reason = offer_differs(inp.quote_fingerprint, q)  # OF14
+            if reason is not None:
+                raise OfferChanged(
+                    Msg(gettext_noop("Prices or availability changed. Please check again.")),
+                    reason=reason,
+                )
             raise PriceChanged(
                 Msg(gettext_noop("Prices or availability changed. Please check again."))
             )

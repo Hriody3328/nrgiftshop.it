@@ -152,11 +152,15 @@ def test_hidden_products_never_listed(make_live, make_category):
 def test_home_query_count_is_fixed(client, shop_settings, make_live, django_assert_max_num_queries):
     for i in range(3):
         make_live(f"A{i}")
-    with django_assert_max_num_queries(14):
+    with django_assert_max_num_queries(
+        15
+    ):  # was 18 (2 separate offer_prices calls); the grids now share one
         assert client.get("/it/").status_code == 200
     for i in range(30):
         make_live(f"B{i}")
-    with django_assert_max_num_queries(14):
+    with django_assert_max_num_queries(
+        15
+    ):  # was 18 (2 separate offer_prices calls); the grids now share one
         assert client.get("/it/").status_code == 200
 
 

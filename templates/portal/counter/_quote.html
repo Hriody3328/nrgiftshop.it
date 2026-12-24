@@ -1,37 +1,51 @@
-{% load i18n shop_format %}<div id="ticket" class="sa-ticket">
+{% load i18n shop_format %}{% comment %}
+The ticket (swapped whole after every change). Its inputs sit outside the sale form and join it through
+form="sale-form" (sale.html). Layout (sales.css, container query on .sa-lines-box): a narrow box shows
+each product's name over a row of quantity and line total; a wide box puts each product on one row under
+a column header.
+{% endcomment %}<div id="ticket" class="sa-ticket">
   {% if errors %}<ul class="sa-errors" role="alert">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-  <input type="hidden" name="expected_total" value="{{ total|floatformat:'2u' }}">
-  <input type="hidden" name="coupon_code" value="{{ coupon_code }}">
+  <input type="hidden" form="sale-form" name="expected_total" value="{{ total|floatformat:'2u' }}">
+  <input type="hidden" form="sale-form" name="coupon_code" value="{{ coupon_code }}">
   {% if customer %}
   <div class="sa-cust">
-    <input type="hidden" name="customer" value="{{ customer.pk }}">
-    <span><strong>{{ customer.full_name|default:customer.email }}</strong>{% if customer.full_name %} · {{ customer.email }}{% endif %}</span>
+    <input type="hidden" form="sale-form" name="customer" value="{{ customer.pk }}">
+    <span class="sa-cust-ico" aria-hidden="true">{% include "portal/partials/icon.html" with name="users" %}</span>
+    <p class="sa-cust-who"><strong>{{ customer.full_name|default:customer.email }}</strong>{% if customer.full_name %} <span>{{ customer.email }}</span>{% endif %}</p>
     <button class="btn btn-line sa-x" type="button" hx-post="{% url 'portal:counter_quote' %}" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML" hx-vals='{"op":"clear_customer"}'>{% translate "Remove customer" %}</button>
   </div>
   {% endif %}
   {% if ticket %}
-  <ul class="sa-lines">
-    {% for l in ticket %}
-    <li class="sa-line{% if l.error %} sa-bad{% endif %}">
-      <input type="hidden" name="variant[]" value="{{ l.variant_id }}">
-      <div class="sa-line-main">
-        <p class="sa-line-name">{{ l.name }}{% if l.label %} <span>{{ l.label }}</span>{% endif %}</p>
-        <p class="sa-line-meta">{% if l.sku %}{{ l.sku }} · {% endif %}{% blocktranslate with n=l.available %}{{ n }} in stock{% endblocktranslate %}{% if l.unit_price is not None %} · {{ l.unit_price|money }}{% endif %}</p>
-        {% if l.error %}<p class="sa-line-err">{{ l.error }}</p>{% endif %}
-      </div>
-      <div class="sa-qty">
-        <button class="sa-step" type="button" aria-label="{% translate 'One less' %}" hx-post="{% url 'portal:counter_quote' %}" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML" hx-vals='{"op":"dec","v":"{{ l.variant_id }}"}'>−</button>
-        <input type="number" name="qty[]" value="{{ l.qty }}" min="1" max="999" inputmode="numeric" aria-label="{% translate 'Quantity' %}"
-          hx-post="{% url 'portal:counter_quote' %}" hx-trigger="change" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML">
-        <button class="sa-step" type="button" aria-label="{% translate 'One more' %}" hx-post="{% url 'portal:counter_quote' %}" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML" hx-vals='{"op":"inc","v":"{{ l.variant_id }}"}'>+</button>
-      </div>
-      <p class="sa-line-total">{% if l.line_total is not None %}{{ l.line_total|money }}{% endif %}</p>
-      <button class="sa-step sa-rm" type="button" aria-label="{% translate 'Remove' %}" hx-post="{% url 'portal:counter_quote' %}" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML" hx-vals='{"op":"rm","v":"{{ l.variant_id }}"}'>×</button>
-    </li>
-    {% endfor %}
-  </ul>
-  {% if savings > 0 %}<p class="sa-saved">{% blocktranslate with a=savings|money %}Offers save {{ a }}{% endblocktranslate %}</p>{% endif %}
-  {% if coupon_line %}<div class="sa-coupon">{% include "marketing/_coupon_line.html" with line=coupon_line %}</div>{% endif %}
+  <div class="sa-lines-box">
+    <div class="sa-lines-head" aria-hidden="true"><span>{% translate "Product" %}</span><span>{% translate "Qty" %}</span><span>{% translate "Total" %}</span></div>
+    <ul class="sa-lines">
+      {% for l in ticket %}
+      <li class="sa-line{% if l.error %} sa-bad{% endif %}">
+        <input type="hidden" form="sale-form" name="variant[]" value="{{ l.variant_id }}">
+        <div class="sa-line-main">
+          <p class="sa-line-name">{{ l.name }}{% if l.label %} <span>{{ l.label }}</span>{% endif %}</p>
+          <p class="sa-line-meta">{% if l.sku %}{{ l.sku }} · {% endif %}{% blocktranslate with n=l.available %}{{ n }} in stock{% endblocktranslate %}{% if l.parts|length < 2 and l.unit_price is not None %} · {{ l.unit_price|money }}{% endif %}{% if l.on_offer and l.parts|length < 2 %} <span class="p-pill">{% translate "Offer" %}</span>{% endif %}</p>
+          {% if l.parts|length > 1 %}{% for part in l.parts %}<p class="sa-line-meta">{{ part.qty }} × {{ part.unit_price|money }}{% if part.on_offer %} <span class="p-pill">{% translate "Offer" %}</span>{% endif %}</p>{% endfor %}{% endif %}
+          {% if l.error %}<p class="sa-line-err">{{ l.error }}</p>{% endif %}
+        </div>
+        <div class="sa-qty">
+          <button class="sa-step" type="button" aria-label="{% translate 'One less' %}" hx-post="{% url 'portal:counter_quote' %}" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML" hx-vals='{"op":"dec","v":"{{ l.variant_id }}"}'>−</button>
+          <input type="number" form="sale-form" name="qty[]" value="{{ l.qty }}" min="1" max="999" inputmode="numeric" aria-label="{% translate 'Quantity' %}"
+            hx-post="{% url 'portal:counter_quote' %}" hx-trigger="change" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML">
+          <button class="sa-step" type="button" aria-label="{% translate 'One more' %}" hx-post="{% url 'portal:counter_quote' %}" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML" hx-vals='{"op":"inc","v":"{{ l.variant_id }}"}'>+</button>
+        </div>
+        <p class="sa-line-total">{% if l.line_total is not None %}{{ l.line_total|money }}{% endif %}</p>
+        <button class="sa-rm" type="button" aria-label="{% translate 'Remove' %}" hx-post="{% url 'portal:counter_quote' %}" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML" hx-vals='{"op":"rm","v":"{{ l.variant_id }}"}'>{% include "portal/partials/icon.html" with name="close" %}</button>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% if savings > 0 or coupon_line %}
+  <div class="sa-sums">
+    {% if savings > 0 %}<p class="sa-saved">{% blocktranslate with a=savings|money %}Offers save {{ a }}{% endblocktranslate %}</p>{% endif %}
+    {% if coupon_line %}<div class="sa-coupon">{% include "marketing/_coupon_line.html" with line=coupon_line %}</div>{% endif %}
+  </div>
+  {% endif %}
   {% else %}
   <p class="sa-empty">{% translate "The ticket is empty. Search a product above and tap it to add." %}</p>
   {% endif %}

@@ -15,7 +15,7 @@ from django.utils.translation import gettext_lazy
 from apps.accounts.models import Role, User
 from apps.audit.models import ActivityLog
 from apps.catalogue.models import Product
-from apps.marketing.models import Coupon
+from apps.marketing.models import Coupon, Offer
 from apps.orders.models import Order
 from apps.portal.catalogue.tables import describe_activity
 from apps.portal.orders import texts as order_texts
@@ -96,6 +96,10 @@ ACTION_LABELS = {
     "marketing.coupon.ended": gettext_lazy("Coupon ended"),
     "marketing.coupon.personal_created": gettext_lazy("Personal coupon created"),
     "marketing.coupon.sorry_sent": gettext_lazy("Sorry coupon sent"),
+    "marketing.offer.created": gettext_lazy("Offer created"),
+    "marketing.offer.updated": gettext_lazy("Offer changed"),
+    "marketing.offer.ended": gettext_lazy("Offer ended"),
+    "marketing.offer.deleted": gettext_lazy("Offer deleted"),
 }
 
 
@@ -162,9 +166,13 @@ def object_refs(rows: Iterable[ActivityLog], people: dict[int, User]) -> dict[in
         c.pk: c.code
         for c in Coupon.objects.filter(pk__in=_int_ids(ids["marketing.coupon"])).only("code")
     }
+    offers = {
+        o.pk: o.title_en
+        for o in Offer.objects.filter(pk__in=_int_ids(ids["marketing.offer"])).only("title_en")
+    }
     out: dict[int, ObjectRef] = {}
     for r in rows:
-        ref = _ref(r, orders, products, suppliers, people, coupons)
+        ref = _ref(r, orders, products, suppliers, people, coupons, offers)
         if ref:
             out[r.pk] = ref
     return out
@@ -177,6 +185,7 @@ def _ref(
     suppliers: dict[int, str],
     people: dict[int, User],
     coupons: dict[int, str],
+    offers: dict[int, str],
 ) -> ObjectRef | None:
     kind, oid = r.object_type, r.object_id
     num = int(oid) if _ID.fullmatch(oid) else None
@@ -209,6 +218,10 @@ def _ref(
         if num in coupons:
             return ObjectRef(coupons[num], _url("coupon_detail", coupon_id=num))
         return ObjectRef(_("Coupon #%(id)s") % {"id": num})
+    if kind == "marketing.offer":
+        if num in offers:
+            return ObjectRef(offers[num], _url("offer_detail", offer_id=num))
+        return ObjectRef(_("Offer #%(id)s") % {"id": num})  # a deleted offer: no link
     if kind == "accounts.user":
         person = people.get(num)
         if person is not None:

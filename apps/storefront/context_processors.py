@@ -11,6 +11,7 @@ from django.conf import settings
 from django.http import HttpRequest
 
 from apps.catalogue.public_selectors import NavTerms, Term, nav_terms
+from apps.marketing.offer_selectors import ActiveOffer, active_offers
 from apps.marketing.session import get_code
 from apps.orders import gate
 from apps.orders.cart.selectors import cart_count
@@ -83,10 +84,38 @@ class StorefrontShell:
     def account_enabled(self) -> bool:
         return bool(settings.CUSTOMER_ACCOUNTS_ENABLED)
 
+    @cached_property
+    def active_offers(self) -> tuple[ActiveOffer, ...]:
+        """Active offers with something left to sell (A8): ONE query per request, read only when
+        a template or view asks. The dot, the menu link, the shop filter, the strip, the banner
+        and the hero all reuse it."""
+        return active_offers()
+
     @property
     def offers_active(self) -> bool:
-        return False  # plan-010
+        return bool(self.active_offers)
+
+    @property
+    def offers_link(self) -> str:
+        """The `?offer=` value of the menu link: the slug of the only offer, else "all"."""
+        found = self.active_offers
+        return found[0].slug if len(found) == 1 else "all"
+
+    @property
+    def first_offer(self) -> ActiveOffer | None:
+        found = self.active_offers
+        return found[0] if found else None
+
+
+def shell_for(request: HttpRequest) -> StorefrontShell:
+    """The one shell of this request (memoised on it), so a view and the templates it renders
+    share the cached `active_offers`."""
+    shell = getattr(request, "_storefront_shell", None)
+    if shell is None:
+        shell = StorefrontShell(request)
+        request._storefront_shell = shell  # type: ignore[attr-defined]
+    return shell
 
 
 def storefront(request: HttpRequest) -> dict[str, StorefrontShell]:
-    return {"sf": StorefrontShell(request)}
+    return {"sf": shell_for(request)}

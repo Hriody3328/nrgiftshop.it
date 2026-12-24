@@ -86,4 +86,5 @@ def test_query_count_is_fixed(client, make_live):
         make_live(f"Candela x{i}")
     with CaptureQueriesContext(connection) as big:
         _suggest(client, "cand")
-    assert len(small) == len(big) <= 4
+    # 4 before plan-010; + the hidden-by-offer ids and one offer_prices call (A9)
+    assert len(small) == len(big) <= 6

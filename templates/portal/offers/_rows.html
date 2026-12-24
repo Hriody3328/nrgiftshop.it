@@ -1,0 +1,34 @@
+{% load i18n %}{% comment %}
+One card per offer on phones, a table row from 768 px (same grid as the coupon list: icon | offer and slug |
+lines | valid | sold | time | status). Context: `rows` (views_offers._row). The hidden input is the phone scroll
+window's dedupe key. The sold bar is a <progress> (no inline style). The "..." menu is a <details> (no script):
+Edit, Duplicate, End now (Active) and Delete (Scheduled) open their own pages, so nothing is confirmed by a
+browser dialog.
+{% endcomment %}{% for r in rows %}
+<li class="s-row cp-row of-row is-{{ r.status }}">
+  <input type="hidden" data-select-item value="{{ r.id }}">
+  <a class="s-link cp-link" href="{{ r.url }}">
+    <span class="cp-ico" aria-hidden="true">{% include "portal/partials/icon.html" with name="percent" %}</span>
+    <span class="cp-main">
+      <strong class="of-title">{{ r.title }}</strong>
+      <span class="cp-name">{{ r.slug }}</span>
+    </span>
+    <span class="cp-state"><span class="p-pill p-dot {{ r.status_class }}">{{ r.status_label }}</span></span>
+    <span class="cp-kind">{% blocktranslate count n=r.lines %}{{ n }} line{% plural %}{{ n }} lines{% endblocktranslate %}</span>
+    <span class="cp-cells">
+      <span class="cp-cell cp-dates"><span class="cp-l">{% translate "Valid" %} </span><span class="cp-v">{{ r.starts_at|date:"j M Y" }} <span class="cp-to">→ {{ r.ends_at|date:"j M Y" }}</span></span></span>
+      <span class="cp-cell cp-uses"><span class="cp-l">{% translate "Sold" %} </span><span class="cp-v">{{ r.sold }} / {{ r.offer_qty }}</span>{% if r.offer_qty %}<progress class="cp-bar" value="{{ r.sold }}" max="{{ r.offer_qty }}"></progress>{% endif %}{% if r.reserved %}<small class="of-pending">{% blocktranslate with n=r.reserved %}{{ n }} reserved{% endblocktranslate %}</small>{% endif %}</span>
+      <span class="cp-cell cp-given of-time"><span class="cp-l">{% translate "Time" %} </span><span class="cp-v">{% if r.status == "active" %}{% blocktranslate with t=r.ends_at|timeuntil %}Ends in {{ t }}{% endblocktranslate %}{% elif r.status == "scheduled" %}{% blocktranslate with t=r.starts_at|timeuntil %}Starts in {{ t }}{% endblocktranslate %}{% else %}{% translate "Ended" %}{% endif %}</span></span>
+    </span>
+  </a>
+  <details class="cp-menu">
+    <summary class="btn btn-line cp-more" aria-label="{% translate 'Actions' %}">{% include "portal/partials/icon.html" with name="dots" %}</summary>
+    <div class="cp-menu-body">
+      {% if r.can_edit %}<a class="btn btn-line" href="{{ r.edit_url }}">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></a>{% endif %}
+      <a class="btn btn-line" href="{{ r.duplicate_url }}">{% include "portal/partials/icon.html" with name="layers" %}<span>{% translate "Duplicate" %}</span></a>
+      {% if r.can_end %}<a class="btn btn-line cp-danger" href="{{ r.end_url }}">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "End now" %}</span></a>{% endif %}
+      {% if r.can_delete %}<a class="btn btn-line cp-danger" href="{{ r.delete_url }}">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Delete" %}</span></a>{% endif %}
+    </div>
+  </details>
+</li>
+{% endfor %}

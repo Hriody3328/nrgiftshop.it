@@ -240,7 +240,8 @@ def _ops_pages(day: dict, *, owner: bool) -> list[str]:
         "/portal/coupons/",  # plan-011
     ]
     if owner:
-        pages += ["/portal/coupons/new/"]  # password first, then the form
+        pages += ["/portal/offers/"]  # plan-010: owner only (staff get a 403, no menu item)
+        pages += ["/portal/coupons/new/", "/portal/offers/new/"]  # password first, then the form
         pages += [
             f"/portal/orders/{n['cancelling']}/",
             f"/portal/orders/{n['switch_c']}/",

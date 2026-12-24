@@ -16,6 +16,7 @@ __all__ = [
     "CouponRefused",
     "LimitReached",
     "Msg",
+    "OfferChanged",
     "OptionNotAllowed",
     "OrderError",
     "Overpaid",
@@ -69,6 +70,15 @@ class StaleOrder(TransitionRefused):
 
 class PriceChanged(OrderError):
     """The re-quote differs from the signed fingerprint of the page. Nothing was created. 409"""
+
+
+class OfferChanged(PriceChanged):
+    """An offer in the basket ended or changed since the page was rendered (or ran out under the
+    lock). Nothing was created. 409. `reason` is "ended" or "changed"."""
+
+    def __init__(self, message: str = "", *, reason: str = "changed") -> None:
+        super().__init__(message)
+        self.reason = reason
 
 
 class CouponRefused(OrderError):

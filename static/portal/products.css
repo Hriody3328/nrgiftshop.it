@@ -128,3 +128,29 @@
 @media (min-width: 768px) {
   .p-substate { display: none; }
 }
+
+/* plan-010: the "Offer price" column. portal.css gives category / price / variants / status fixed shares
+   from 1200 px, and the name gets what is left: with one more column it fell to 124 px at 1280 ("Anello
+   Solitari", SKU on two lines). So: the column shows from 1200 px; the name keeps a 260 px floor; from 1200
+   to 1365 px the variants count and the Demo tag step aside (as portal.css does below 1200) so the table
+   still fits beside the sidebar. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  table.p-dg .p-th-offer, table.p-dg td.p-col-offer { display: none; }
+}
+@media (min-width: 1024px) {
+  table.p-dg .p-sku { white-space: nowrap; }
+}
+@media (min-width: 1200px) {
+  table.p-dg .p-col-offer { white-space: nowrap; }
+  table.p-dg .p-col-offer .p-offer-name { display: block; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+  table.p-dg .p-th-name { min-width: 260px; }
+  /* smaller fixed shares than portal.css (17 / 15 / 10 / 17 %), so a wide screen gives the room to the name */
+  table.p-dg .p-th-category { width: 12%; }
+  table.p-dg .p-th-price, table.p-dg .p-col-price { width: 12%; }
+  table.p-dg .p-th-variants, table.p-dg .p-col-variants { width: 8%; }
+  table.p-dg .p-th-status { width: 12%; }
+}
+@media (min-width: 1200px) and (max-width: 1365px) {
+  table.p-dg .p-th-variants, table.p-dg .p-col-variants { display: none; }
+  table.p-dg .p-col-status .p-demo { display: none; }
+}

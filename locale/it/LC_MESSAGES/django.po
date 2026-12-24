@@ -8129,3 +8129,47 @@ msgid "Selling price updated: %(n)d product."
 msgid_plural "Selling prices updated: %(n)d products."
 msgstr[0] "Prezzo di vendita aggiornato: %(n)d prodotto."
 msgstr[1] "Prezzi di vendita aggiornati: %(n)d prodotti."
+
+msgid "All offers"
+msgstr "Tutte le offerte"
+
+msgid "active offers"
+msgstr "offerte attive"
+
+msgid "Shop now"
+msgstr "Scopri"
+
+msgid "See the whole offer"
+msgstr "Vedi tutta l'offerta"
+
+#, python-format
+msgid "up to −%(pct)s%%"
+msgstr "fino a −%(pct)s%%"
+
+#, python-format
+msgid "Ends on %(day)s at %(time)s"
+msgstr "Termina il %(day)s alle %(time)s"
+
+msgid "The offer has ended, price updated."
+msgstr "L'offerta è terminata, prezzo aggiornato."
+
+msgid "The offer has changed, prices updated."
+msgstr "L'offerta è cambiata, prezzi aggiornati."
+
+#, python-format
+msgid "Only %(n)d at this price"
+msgid_plural "Only %(n)d at this price"
+msgstr[0] "Solo %(n)d a questo prezzo"
+msgstr[1] "Solo %(n)d a questo prezzo"
+
+#, python-format
+msgid "Offer price applies to %(n)d unit (all that are left)."
+msgid_plural "Offer price applies to %(n)d units (all that are left)."
+msgstr[0] "Il prezzo in offerta vale per %(n)d pezzo (tutti quelli rimasti)."
+msgstr[1] "Il prezzo in offerta vale per %(n)d pezzi (tutti quelli rimasti)."
+
+#, python-format
+msgid "Offer price applies to the first %(n)d unit per order."
+msgid_plural "Offer price applies to the first %(n)d units per order."
+msgstr[0] "Il prezzo in offerta vale per %(n)d pezzo per ordine."
+msgstr[1] "Il prezzo in offerta vale per i primi %(n)d pezzi per ordine."

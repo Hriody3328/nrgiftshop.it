@@ -1,11 +1,18 @@
 {% extends "portal/base.html" %}
 {% load i18n static shop_format %}
 {% block title %}{% blocktranslate with n=order.number %}Collect {{ n }}{% endblocktranslate %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/payments.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/payments.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
-<div class="pm-page pm-collect">
-  <div class="p-head"><h1 class="p-h1">{% blocktranslate with n=order.number %}Collect {{ n }}{% endblocktranslate %}</h1></div>
-  {% if state != "closed" and state != "paid" or issued %}<p class="pm-amount">{{ amount|money }}</p>{% endif %}
+{% comment %}Collect by QR, laid out as the purchase pay page (owner 2026-12-24): ← back to the order, "Collect
+NR-…", the amount to take, then the QR and its live status (or the Show QR button).{% endcomment %}
+<div class="p-confirm s-paypage pm-collect">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{% url 'portal:order_detail' number=order.number %}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1 s-ptitle"><span class="s-ptitle-k">{% translate "Collect" %}</span> <span class="s-pno">{{ order.number }}</span></h1></div>
+  </header>
+  {% if state != "closed" and state != "paid" or issued %}
+  <dl class="s-paysum pm-due"><div class="s-paysum-key is-due"><dt>{% translate "To collect" %}</dt><dd class="pm-amount">{{ amount|money }}</dd></div></dl>
+  {% endif %}
   {% if issued %}
     <div id="pay-qr" class="pm-qr" role="img" aria-label="{% translate 'QR code to pay' %}">{{ qr|safe }}</div>
     <p class="pm-link">{{ link }}</p>

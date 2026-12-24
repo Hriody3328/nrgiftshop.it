@@ -1,0 +1,4 @@
+{% load i18n shop_format %}{% comment %}
+Thin strip under the header for the first active offer (plan-010 F7, OF27): text only, one tap
+target. Context: `offer` (title_it/en, max_pct) and `href` (where the strip leads).
+{% endcomment %}<a class="ostrip" href="{{ href }}"><span class="ostrip-txt"><b>{{ offer|tr:"title" }}</b> · {% blocktranslate with pct=offer.max_pct %}up to −{{ pct }}%{% endblocktranslate %}</span><span class="ostrip-go">{% translate "Shop now" %} →</span></a>

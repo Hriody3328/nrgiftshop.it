@@ -260,6 +260,7 @@ def detail_context(
         "verified": page.customer_verified,
         "lines": [_line(r) for r in view.lines],
         "has_gift": any(r["gift_wrap"] or r["gift_note"] for r in view.lines),
+        "pcs": sum(r["qty"] for r in view.lines),  # the Products card chip
         "ledger": ledger,
         "payments": [_payment(page, r) for r in view.payments],
         "credits": [

@@ -38,3 +38,9 @@
 .pc-link:focus-visible::after { outline: 2px solid var(--red); outline-offset: 2px; border-radius: var(--r); }
 .pc-ribbon { position: absolute; left: 0; bottom: 12px; z-index: 1; background: var(--ink); color: #fff; font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 0 999px 999px 0; }
 .pc-sold .pc-media img { opacity: .55; }
+
+
+/* Offers (plan-010): the badge, the offer price and the small "Offer" tag used by cards and the cart. */
+.pc-flag.offer { background: var(--red); color: #fff; }
+.price.offer { color: var(--red); }
+.otag { display: inline-block; font-style: normal; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; background: var(--red); color: #fff; border-radius: 999px; padding: 2px 8px; vertical-align: middle; }

@@ -1,0 +1,58 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{{ o.title_en }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><link rel="stylesheet" href="{% static 'portal/offers.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="cp-page of-detail">
+  <header class="p-edithead">
+    <a class="btn btn-line p-back" href="{{ list_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{{ o.title_en }}</h1> <span class="p-pill {{ status_class }}">{{ status_label }}</span></div>
+  </header>
+  <p class="of-dates">{{ o.starts_at|date:"j M Y, H:i" }} → {{ o.ends_at|date:"j M Y, H:i" }}{% if o.title_it != o.title_en %} · {{ o.title_it }}{% endif %}</p>
+  <div class="of-actions">
+    {% if status != "ended" %}<a class="btn btn-primary" href="{{ edit_url }}">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></a>{% endif %}
+    <a class="btn btn-line" href="{{ duplicate_url }}">{% include "portal/partials/icon.html" with name="layers" %}<span>{% translate "Duplicate" %}</span></a>
+    {% if shop_url %}<a class="btn btn-line" href="{{ shop_url }}" hx-boost="false" target="_blank" rel="noopener">{% include "portal/partials/icon.html" with name="external" %}<span>{% translate "View in shop" %}</span></a>{% endif %}
+    {% if status == "active" %}<a class="btn btn-line of-danger" href="{{ end_url }}">{% translate "End now" %}</a>{% endif %}
+    {% if status == "scheduled" %}<a class="btn btn-line of-danger" href="{{ delete_url }}">{% translate "Delete" %}</a>{% endif %}
+  </div>
+
+  <section class="p-section of-summary">
+    <h2 class="p-h2">{% translate "Totals" %}</h2>
+    <dl class="of-totals">
+      <div><dt>{% translate "Offer qty" %}</dt><dd>{{ d.offer_qty }}</dd></div>
+      <div><dt>{% translate "Reserved" %}</dt><dd>{{ d.reserved }}</dd></div>
+      <div><dt>{% translate "Sold" %}</dt><dd>{{ d.sold }}</dd></div>
+      <div><dt>{% translate "Left" %}</dt><dd>{{ d.left }}</dd></div>
+      {% if d.margin is not None %}<div><dt>{% translate "Margin" %}</dt><dd>{{ d.margin|money }}</dd></div>{% endif %}
+    </dl>
+    <dl class="cp-dl">
+      <dt>{% translate "Slug" %}</dt><dd>{{ o.slug }}</dd>
+      <dt>{% translate "Priority" %}</dt><dd>{{ o.priority }}</dd>
+      <dt>{% translate "Most units per order" %}</dt><dd>{% if o.max_qty_per_order %}{{ o.max_qty_per_order }}{% else %}{% translate "No limit" %}{% endif %}</dd>
+      <dt>{% translate "Hide when sold out" %}</dt><dd>{% if o.hide_when_sold_out %}{% translate "Yes" %}{% else %}{% translate "No" %}{% endif %}</dd>
+    </dl>
+  </section>
+
+  {% for g in groups %}
+  <section class="p-section of-prod">
+    <h2 class="p-h2">{{ g.name }}</h2>
+    <div class="of-tbl" role="table" aria-label="{{ g.name }}">
+      <div class="of-tr of-th" role="row"><span role="columnheader">{% translate "Variant" %}</span><span role="columnheader">{% translate "Normal → Offer" %}</span><span role="columnheader" class="of-n">{% translate "Offer qty" %}</span><span role="columnheader" class="of-n">{% translate "Reserved" %}</span><span role="columnheader" class="of-n">{% translate "Sold" %}</span><span role="columnheader" class="of-n">{% translate "Left" %}</span>{% if d.margin is not None %}<span role="columnheader" class="of-n">{% translate "Margin" %}</span>{% endif %}</div>
+      {% for ln in g.lines %}
+      <div class="of-tr" role="row">
+        <span class="of-cell of-vcell" role="cell"><strong>{{ ln.variant_label|default:g.name }}</strong><small>{{ ln.sku }}</small></span>
+        <span class="of-cell of-price" role="cell"><span class="of-l">{% translate "Price" %}</span>{% if ln.offer_price %}<s>{{ ln.price|money }}</s> → <strong>{{ ln.offer_price|money }}</strong> <span class="p-off">−{{ ln.pct }}%</span>{% else %}<span class="of-muted">{{ ln.price|money }} · {% translate "offer not applied (price changed)" %}</span>{% endif %}</span>
+        <span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Offer qty" %}</span>{{ ln.offer_qty }}</span>
+        <span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Reserved" %}</span>{{ ln.reserved }}</span>
+        <span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Sold" %}</span>{{ ln.sold }}</span>
+        <span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Left" %}</span>{{ ln.left }}</span>
+        {% if d.margin is not None %}<span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Margin" %}</span>{{ ln.margin|money }}</span>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="of-tr of-total" role="row"><span class="of-cell" role="cell">{% translate "Total" %}</span><span class="of-cell of-hide-phone" role="cell"></span><span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Offer qty" %}</span>{{ g.offer_qty }}</span><span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Reserved" %}</span>{{ g.reserved }}</span><span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Sold" %}</span>{{ g.sold }}</span><span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Left" %}</span>{{ g.left }}</span>{% if d.margin is not None %}<span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Margin" %}</span>{{ g.margin|money }}</span>{% endif %}</div>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,38 +1,58 @@
 {% extends "portal/base.html" %}
-{% load i18n static %}
+{% load i18n static shop_format %}
 {% block title %}{% translate "Orders" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
-<div class="o-page o-list">
+{% comment %}Laid out like the other list pages (stock, purchases, suppliers, coupons; owner 2026-12-23: "one
+pattern, no list with its own design"): stock.css's header with the count pill; the "To collect" card (built like
+stock's Value card: the money still owed on the listed orders; a tap turns the "Payment due" filter on, a second
+tap off); one card per status tab with how many orders it holds and their value, for the current search and
+filters (a tap filters the list; the All value leaves out cancelled / rejected / expired orders); the search toolbar,
+then the table / phone cards of _rows.html. The toolbar's second control is the Filters button: its panel
+opens over the list (data-popover: portal.js closes it on a click outside or Escape). Filters in use show only as
+the button's dot and the checked chips in its panel, which has "Clear filters" (owner 2026-12-24: no tag row,
+the cards already filter).{% endcomment %}
+<div class="s-page s-listpage o-list">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Orders" %} <span class="p-count">{{ pager.total }}</span></h1>
     <div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:counter_sale' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Counter sale" %}</span></a></div>
   </div>
-  <form id="o-form" class="o-search" method="get" action="{{ list_url }}" role="search">
+  <nav class="s-stats o-stats{% if collect %} has-value{% endif %}" aria-label="{% translate 'Order status' %}">
+    {% if collect %}{% with v=collect.amount|money %}<a class="s-stat is-value o-collect{% if collect.on %} on{% endif %}{% if not collect.count %} is-zero{% endif %}" href="{{ collect.url }}"{% if collect.on %} aria-current="true"{% endif %}>
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name="cash" %}</span>
+      <strong class="s-stat-n{% if v|length > 10 %} is-long is-xlong{% elif v|length > 8 %} is-long{% endif %}">{{ v }}</strong>
+      <span class="s-stat-label">{% translate "To collect" %}<span class="s-stat-units"> · {% blocktranslate count n=collect.count %}{{ n }} order{% plural %}{{ n }} orders{% endblocktranslate %}</span></span>
+    </a>{% endwith %}{% endif %}
+    {% for t in tabs %}<a class="s-stat is-{{ t.key }}{% if t.on %} on{% endif %}{% if not t.count %} is-zero{% endif %}" href="{{ t.url }}"{% if t.on %} aria-current="true"{% endif %}>
+      <span class="s-stat-label">{{ t.label }}{% if t.amount %}<span class="s-stat-sub">{{ t.amount|money }}</span>{% endif %}</span>
+      <span class="s-stat-ico">{% if t.key == "new" %}{% include "portal/partials/icon.html" with name="clock" %}{% elif t.key == "confirmed" %}{% include "portal/partials/icon.html" with name="check" %}{% elif t.key == "shipped" %}{% include "portal/partials/icon.html" with name="truck" %}{% else %}{% include "portal/partials/icon.html" with name="layers" %}{% endif %}</span>
+      <strong class="s-stat-n">{{ t.count|default:"0" }}</strong>
+    </a>{% endfor %}
+  </nav>
+  <form id="o-form" class="s-toolbar o-toolbar" method="get" action="{{ list_url }}" role="search">
     {% if query.tab != "all" %}<input type="hidden" name="tab" value="{{ query.tab }}">{% endif %}
     <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ query.q }}" maxlength="100" placeholder="{% translate 'Number, name, email or phone' %}" aria-label="{% translate 'Search orders' %}" enterkeyhint="search" autocomplete="off"
       hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="#o-form" hx-sync="this:replace"
       hx-target="#p-list" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
-  </form>
-  <nav class="p-chips o-tabs" aria-label="{% translate 'Order status' %}">
-    {% for t in tabs %}<a href="{{ t.url }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}
-  </nav>
-  <details class="o-filters"{% if filters_on %} open{% endif %}>
-    <summary class="btn btn-line">{% include "portal/partials/icon.html" with name="filter" %}<span>{% translate "Filters" %}</span></summary>
-    <div class="o-filter-body">
-      <fieldset class="o-fieldset"><legend>{% translate "Show only" %}</legend>
-        {% for key, label, on in filter_options %}<label class="o-check"><input type="checkbox" form="o-form" name="f" value="{{ key }}"{% if on %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
-      </fieldset>
-      <div class="fld"><label for="o-m">{% translate "Delivery" %}</label>
-        <select id="o-m" form="o-form" name="m"><option value="">{% translate "Any" %}</option>{% for key, label, on in method_options %}<option value="{{ key }}"{% if on %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-      <div class="fld"><label for="o-ch">{% translate "Channel" %}</label>
-        <select id="o-ch" form="o-form" name="ch"><option value="">{% translate "Any" %}</option>{% for key, label, on in channel_options %}<option value="{{ key }}"{% if on %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-      <div class="p-filter-actions">
-        <button class="btn btn-primary" type="submit" form="o-form">{% translate "Apply" %}</button>
-        <a class="btn btn-line" href="{{ list_url }}">{% translate "Clear filters" %}</a>
+    <details class="or-filters" data-popover>
+      <summary class="btn btn-line or-fbtn{% if filters_on %} is-on{% endif %}">{% include "portal/partials/icon.html" with name="sliders" %}<span>{% translate "Filters" %}{% if filters_on %}<span class="sr-only"> ({% translate "in use" %})</span>{% endif %}</span>{% if filters_on %}<i class="or-dot" aria-hidden="true"></i>{% endif %}</summary>
+      <div class="or-pop">
+        <fieldset class="or-fset"><legend>{% translate "Show only" %}</legend>
+          <div class="or-chips">{% for key, label, on in filter_options %}<label class="or-chk"><input type="checkbox" name="f" value="{{ key }}"{% if on %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
+        </fieldset>
+        <div class="or-sels">
+          <div class="fld"><label for="o-m">{% translate "Delivery" %}</label>
+            <select id="o-m" name="m"><option value="">{% translate "Any" %}</option>{% for key, label, on in method_options %}<option value="{{ key }}"{% if on %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+          <div class="fld"><label for="o-ch">{% translate "Channel" %}</label>
+            <select id="o-ch" name="ch"><option value="">{% translate "Any" %}</option>{% for key, label, on in channel_options %}<option value="{{ key }}"{% if on %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="or-pop-acts">
+          <a class="btn btn-line" href="{{ list_url }}">{% translate "Clear filters" %}</a>
+          <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Apply" %}</span></button>
+        </div>
       </div>
-    </div>
-  </details>
+    </details>
+  </form>
   <div id="p-list" class="p-list" aria-live="polite">
     {% include "portal/orders/_rows.html" %}
   </div>

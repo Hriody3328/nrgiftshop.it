@@ -7748,3 +7748,47 @@ msgid "Selling price updated: %(n)d product."
 msgid_plural "Selling prices updated: %(n)d products."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "All offers"
+msgstr ""
+
+msgid "active offers"
+msgstr ""
+
+msgid "Shop now"
+msgstr ""
+
+msgid "See the whole offer"
+msgstr ""
+
+#, python-format
+msgid "up to −%(pct)s%%"
+msgstr ""
+
+#, python-format
+msgid "Ends on %(day)s at %(time)s"
+msgstr ""
+
+msgid "The offer has ended, price updated."
+msgstr ""
+
+msgid "The offer has changed, prices updated."
+msgstr ""
+
+#, python-format
+msgid "Only %(n)d at this price"
+msgid_plural "Only %(n)d at this price"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "Offer price applies to %(n)d unit (all that are left)."
+msgid_plural "Offer price applies to %(n)d units (all that are left)."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "Offer price applies to the first %(n)d unit per order."
+msgid_plural "Offer price applies to the first %(n)d units per order."
+msgstr[0] ""
+msgstr[1] ""

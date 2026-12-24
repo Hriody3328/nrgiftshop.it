@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from apps.catalogue.models import Variant
 
-from .models import CouponTarget
+from .models import CouponTarget, OfferLine
 
 
 def variants_on_live_coupons(variant_ids: Sequence[int]) -> list[str]:
@@ -29,3 +29,18 @@ def variants_on_live_coupons(variant_ids: Sequence[int]) -> list[str]:
         if not remaining.exists():
             return ["A coupon that has not ended targets this product; end the coupon first."]
     return []
+
+
+def variants_in_offers(variant_ids: Sequence[int]) -> list[str]:
+    """OF33: a variant in an offer that has not ended cannot be deleted (end the offer first).
+    An ended offer keeps its lines for the reports (`OfferLine.variant` is PROTECT), so those
+    variants are blocked too, with a different hint: deactivate instead."""
+    ids = list(variant_ids)
+    if not ids:
+        return []
+    ends = list(OfferLine.objects.filter(variant_id__in=ids).values_list("ends_at", flat=True))
+    if not ends:
+        return []
+    if any(end > timezone.now() for end in ends):
+        return ["An offer that has not ended includes this variant; end the offer first."]
+    return ["This variant was in an offer, which is kept for the reports: deactivate it instead."]

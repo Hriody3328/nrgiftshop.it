@@ -242,7 +242,7 @@ def test_query_count_does_not_depend_on_product_count(make_live, occs):
     for i in range(35):
         make_live(f"B{i}", occasions=[occs["nozze"]])
     assert count() == small
-    assert small <= 11
+    assert small <= 12  # 11 before plan-010; + hidden-by-offer ids and one offer_prices call (A9)
 
 
 def test_facets_no_distinct_in_count_queries(make_live, occs):

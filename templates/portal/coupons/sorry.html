@@ -1,25 +1,32 @@
 {% extends "portal/base.html" %}
 {% load i18n static %}
 {% block title %}{% translate "Send a sorry coupon" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
-<div class="o-page o-confirm">
-  <div class="o-confirm-card">
-    <h1 class="p-h1">{% translate "Send a sorry coupon" %}</h1>
-    <p class="o-strong">{{ number }}</p>
-    <p>{% translate "The customer gets a personal one-use code by email. It is valid for the days you choose." %}</p>
-    {% if errors %}<ul class="cp-pv-errors" role="alert">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-    <form class="o-form cp-sorry" method="post" action="{{ action }}" novalidate>{% csrf_token %}
-      <input type="hidden" name="issued" value="{{ issued }}">
-      <fieldset class="cp-radios" aria-label="{% translate 'Type' %}">
-        <legend class="lbl">{% translate "Type" %}</legend>
-        {% for value, label in kinds %}<label class="cp-card"><input type="radio" name="kind" value="{{ value }}"{% if form.kind.value == value %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
-      </fieldset>
+{% comment %}The sorry coupon of one order, laid out as the purchase pay page (owner 2026-12-24): ← back to the
+order, the order number, what the customer gets, the form, then Send and the way back side by side.{% endcomment %}
+<div class="p-confirm s-paypage o-actpage">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% translate "Send a sorry coupon" %}</h1></div>
+  </header>
+  <p class="s-paywho">{% translate "Order" %} <span class="s-pno">{{ number }}</span></p>
+  <p class="o-actq">{% translate "The customer gets a personal one-use code by email. It is valid for the days you choose." %}</p>
+  {% if errors %}<ul class="cp-pv-errors" role="alert">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <form class="o-form cp-sorry" method="post" action="{{ action }}" novalidate>{% csrf_token %}
+    <input type="hidden" name="issued" value="{{ issued }}">
+    <fieldset class="s-seg" aria-label="{% translate 'Type' %}">
+      <legend class="s-seg-legend lbl">{% translate "Type" %}</legend>
+      <div class="s-seg-opts">{% for value, label in kinds %}<label class="s-seg-opt"><input type="radio" name="kind" value="{{ value }}"{% if form.kind.value == value %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
+    </fieldset>
+    <div class="s-pay-row">
       <div class="cp-sorry-value">{% include "portal/products/_field.html" with field=form.value %}</div>
       {% include "portal/products/_field.html" with field=form.valid_days %}
-      <button class="btn btn-primary o-confirm-btn" type="submit">{% translate "Send the coupon" %}</button>
-      <a class="btn btn-line o-confirm-btn" href="{{ back_url }}">{% translate "Back to the order" %}</a>
-    </form>
-  </div>
+    </div>
+    <div class="p-actions">
+      <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="send" %}<span>{% translate "Send the coupon" %}</span></button>
+      <a class="btn btn-line" href="{{ back_url }}">{% translate "Back to the order" %}</a>
+    </div>
+  </form>
 </div>
 {% endblock %}

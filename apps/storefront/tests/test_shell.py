@@ -1,4 +1,5 @@
 import json
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -91,7 +92,10 @@ def test_context_processor_is_lazy(django_assert_num_queries):
         sf = storefront(RequestFactory().get("/it/"))["sf"]
         assert sf.cart_enabled is False
         assert sf.account_enabled is True  # test settings switch customer accounts on
-        assert sf.offers_active is False
+    # plan-010 A8: the offers read is lazy too, ONE query, cached for the rest of the request
+    with django_assert_num_queries(1):
+        assert sf.offers_active is False and sf.active_offers == () and sf.first_offer is None
+        assert sf.offers_link == "all"
 
 
 @pytest.mark.django_db
@@ -195,6 +199,16 @@ def test_shell_loads_htmx_deferred_without_inline_hooks(client):
     assert '"allowEval":false' in html
     assert "vendor/htmx.min.js" in html
     assert "hx-on" not in html
+
+
+@pytest.mark.django_db
+def test_js_flag_is_set_in_head_before_first_paint(client):
+    # html.js must be on before the first paint, or the phone filter sheet flips after it (CLS).
+    html = client.get("/it/negozio/").content.decode()
+    head = html.split("</head>")[0]
+    tag = re.search(r"<script[^>]*storefront/js/js-flag\.js[^>]*>", head)
+    assert tag, "js-flag.js must be loaded in <head>"
+    assert "defer" not in tag.group(0) and "async" not in tag.group(0)
 
 
 @pytest.mark.django_db

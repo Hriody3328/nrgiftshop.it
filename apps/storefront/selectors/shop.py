@@ -6,7 +6,8 @@ Query count does not depend on the number of products: one query for all term na
 queries, one query for the rows (the total comes from a window count) and the card prefetches.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
@@ -14,6 +15,7 @@ from django.db.models import (
     Case,
     Count,
     Exists,
+    F,
     IntegerField,
     OuterRef,
     Q,
@@ -23,9 +25,12 @@ from django.db.models import (
     Window,
 )
 from django.db.models.functions import Coalesce, NullIf
+from django.utils import timezone
 
 from apps.catalogue.models import Category, Occasion, Product, Recipient
 from apps.catalogue.public_selectors import new_q, price_from_subquery, public_products
+from apps.marketing.models import OfferLine
+from apps.marketing.offer_selectors import ActiveOffer, hidden_product_ids
 from apps.orders.public_selectors import units_sold_subquery
 from apps.stock.selectors.stock import annotate_product_stock
 
@@ -58,6 +63,7 @@ class ShopQuery:
     q: str = ""
     sort: str = "featured"
     page: int = 1
+    offer: str = ""  # "all", the slug of an active offer, or "" (OF26)
 
     @property
     def custom_price(self) -> bool:
@@ -72,6 +78,7 @@ class ShopQuery:
             + len(self.pers)
             + (1 if self.price or self.custom_price else 0)
             + (1 if self.new else 0)
+            + (1 if self.offer else 0)
         )
 
 
@@ -90,6 +97,8 @@ class Facets:
     pers: list[FacetOption]
     prices: list[FacetOption]
     new_count: int
+    offers: list[FacetOption] = field(default_factory=list)  # one per active offer, else empty
+    offers_count: int = 0  # products on any active offer ("All offers")
 
 
 @dataclass(frozen=True)
@@ -100,6 +109,41 @@ class ShopResult:
     has_next: bool
     facets: Facets | None
     active_filters: int
+
+
+@dataclass(frozen=True)
+class Scope:
+    """Per-request facts every count query shares: the products the offers hide (OF24) and the
+    clock of the offer filter. Read once per page, never per query."""
+
+    hidden: frozenset[int] = frozenset()
+    now: datetime | None = None
+    offer_ids: tuple[int, ...] = ()  # the offers `active_offers()` shows: the filter's universe
+
+
+def current_scope(offers: tuple[ActiveOffer, ...] = ()) -> Scope:
+    now = timezone.now()
+    return Scope(hidden_product_ids(now), now, tuple(o.id for o in offers))
+
+
+def _offer_lines(scope: Scope) -> QuerySet[OfferLine]:
+    """Lines that make a product "on offer" for the filter and the facets: the same notion as the
+    cards, banner and menu (`active_offers`): an offer the shop shows, a running line with qty
+    left, an active priced variant / product / category and free stock (on hand - reserved) > 0.
+    The OF3 price guard (price changed under the offer) is not checked in SQL: the rare product
+    whose only line fails it is still listed, just without an offer price on its card."""
+    now = scope.now or timezone.now()
+    return OfferLine.objects.filter(
+        offer_id__in=scope.offer_ids,
+        starts_at__lte=now,
+        ends_at__gt=now,
+        offer_qty__gt=F("reserved_qty") + F("sold_qty"),
+        variant__active=True,
+        variant__price__isnull=False,
+        variant__product__active=True,
+        variant__product__category__active=True,
+        variant__stock__on_hand__gt=F("variant__stock__reserved"),
+    )
 
 
 def _lang(lang: str) -> str:
@@ -129,10 +173,23 @@ def _with_price(qs: QuerySet[Product]) -> QuerySet[Product]:
     return qs.annotate(price_from=price_from_subquery())
 
 
-def _filtered(query: ShopQuery, skip: frozenset[str] = frozenset()) -> QuerySet[Product]:
-    """Public products with the search and every filter except the groups named in `skip`
-    (`cat`, `occ`, `per`, `price`, `new`)."""
+def listed_products(scope: Scope) -> QuerySet[Product]:
+    """Public products minus the ones a sold-out offer hides (OF24)."""
     qs = public_products()
+    return qs.exclude(pk__in=scope.hidden) if scope.hidden else qs
+
+
+def _filtered(
+    query: ShopQuery, skip: frozenset[str] = frozenset(), scope: Scope = Scope()
+) -> QuerySet[Product]:
+    """Public products with the search and every filter except the groups named in `skip`
+    (`cat`, `occ`, `per`, `price`, `new`, `offer`)."""
+    qs = listed_products(scope)
+    if query.offer and "offer" not in skip:
+        lines = _offer_lines(scope).filter(product_id=OuterRef("pk"))
+        if query.offer != "all":
+            lines = lines.filter(offer__slug=query.offer)
+        qs = qs.filter(Exists(lines))
     if query.q:
         qs = qs.filter(_search_q(query.q))
     if query.cats and "cat" not in skip:
@@ -224,26 +281,50 @@ def _term_names(
     return ordered["cat"], ordered["occ"], ordered["per"]
 
 
-def _facets(query: ShopQuery, lang: str) -> Facets:
-    """Faceted counts: 5 queries (+1 for the term names), each ignoring its own group's filter."""
+def _offer_options(
+    query: ShopQuery, lang: str, scope: Scope, offers: tuple[ActiveOffer, ...]
+) -> tuple[list[FacetOption], int]:
+    """One option per active offer with its product count (the other filters applied), plus the
+    "All offers" count. One query, and none while no offer is active."""
+    if not offers:
+        return [], 0
+    rows = (
+        _offer_lines(scope)
+        .filter(product_id__in=_filtered(query, frozenset({"offer"}), scope).values("pk"))
+        .values_list("offer__slug")
+        .annotate(n=Count("product_id", distinct=True))
+    )
+    counts = dict(rows)
+    options = [
+        FacetOption(o.slug, o.title(lang), counts.get(o.slug, 0), query.offer == o.slug)
+        for o in offers
+    ]
+    return options, sum(o.count for o in options)
+
+
+def _facets(query: ShopQuery, lang: str, scope: Scope, offers: tuple[ActiveOffer, ...]) -> Facets:
+    """Faceted counts: 5 queries (+1 for the term names, +1 while an offer is active), each
+    ignoring its own group's filter."""
     cat_counts = dict(
-        _filtered(query, frozenset({"cat"})).values_list("category__slug").annotate(n=Count("pk"))
+        _filtered(query, frozenset({"cat"}), scope)
+        .values_list("category__slug")
+        .annotate(n=Count("pk"))
     )
     occ_counts = dict(
         _OCCASION_THROUGH.objects.filter(
-            product_id__in=_filtered(query, frozenset({"occ"})).values("pk")
+            product_id__in=_filtered(query, frozenset({"occ"}), scope).values("pk")
         )
         .values_list("occasion__slug")
         .annotate(n=Count("product_id"))
     )
     per_counts = dict(
         _RECIPIENT_THROUGH.objects.filter(
-            product_id__in=_filtered(query, frozenset({"per"})).values("pk")
+            product_id__in=_filtered(query, frozenset({"per"}), scope).values("pk")
         )
         .values_list("recipient__slug")
         .annotate(n=Count("product_id"))
     )
-    priced = _with_price(_filtered(query, frozenset({"price"})))
+    priced = _with_price(_filtered(query, frozenset({"price"}), scope))
     bucket_counts = priced.aggregate(
         **{
             f"b{i}": Count(
@@ -253,7 +334,8 @@ def _facets(query: ShopQuery, lang: str) -> Facets:
             for i, (low, high) in enumerate(PRICE_BUCKETS.values())
         }
     )
-    new_count = _filtered(query, frozenset({"new"})).filter(new_q()).count()
+    new_count = _filtered(query, frozenset({"new"}), scope).filter(new_q()).count()
+    offer_options, offers_count = _offer_options(query, lang, scope, offers)
 
     cats, occs, pers = _term_names(lang)
 
@@ -277,10 +359,18 @@ def _facets(query: ShopQuery, lang: str) -> Facets:
         pers=options(pers, per_counts, query.pers),
         prices=prices,
         new_count=new_count,
+        offers=offer_options,
+        offers_count=offers_count,
     )
 
 
-def shop_page(query: ShopQuery, *, lang: str, only_page: bool = False) -> ShopResult:
+def shop_page(
+    query: ShopQuery,
+    *,
+    lang: str,
+    only_page: bool = False,
+    offers: tuple[ActiveOffer, ...] = (),
+) -> ShopResult:
     """Cards for `query`. A full render holds the first `page * PER_PAGE` cards, so a reload or
     the back button keeps the position; `only_page=True` holds just the cards of `page` and skips
     the facets (the "Show more" request)."""
@@ -288,7 +378,8 @@ def shop_page(query: ShopQuery, *, lang: str, only_page: bool = False) -> ShopRe
     page = min(max(query.page, 1), MAX_PAGE)
     start = (page - 1) * PER_PAGE if only_page else 0
     stop = page * PER_PAGE
-    qs = annotate_product_stock(_filtered(query))
+    scope = current_scope(offers)
+    qs = annotate_product_stock(_filtered(query, scope=scope))
     qs = _ordered(qs, query, lang).annotate(total_rows=Window(Count("pk")))
     window = qs[start:stop]
     products = list(window)  # evaluates once; `shop_cards` reuses the cached rows
@@ -299,7 +390,7 @@ def shop_page(query: ShopQuery, *, lang: str, only_page: bool = False) -> ShopRe
         total=total,
         page=page,
         has_next=bool(total) and page < MAX_PAGE and total > stop,
-        facets=None if only_page else _facets(query, lang),
+        facets=None if only_page else _facets(query, lang, scope, offers),
         active_filters=query.active_filters,
     )
 
@@ -316,7 +407,7 @@ def suggest(q: str, *, lang: str, limit: int = 5) -> list[ShopCard]:
         output_field=IntegerField(),
     )
     qs = (
-        annotate_product_stock(public_products().filter(_search_q(q)))
+        annotate_product_stock(listed_products(current_scope()).filter(_search_q(q)))
         .annotate(rank_start=starts, sort_name=_sort_name(lang))
         .order_by("rank_start", "sort_name", "id")[:limit]
     )

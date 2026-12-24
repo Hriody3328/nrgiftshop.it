@@ -6,7 +6,7 @@ that see it, an optional sort key and an optional queryset annotation.
 """
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from django.db.models import QuerySet
@@ -32,6 +32,9 @@ class Column:
     main: bool = False  # the first cell: thumbnail and name; also the whole phone row
     phone: bool = False  # shown on phone as its own line (the others are folded into `main`)
     annotate: Callable[[QuerySet[Product]], QuerySet[Product]] | None = None
+    # one call per page for ALL its products (never per row): returns product id -> cell data,
+    # which the cell template reads as `row.extra.<key>`
+    prefetch: Callable[[Sequence[Product]], dict[int, Any]] | None = None
 
     def visible_to(self, role: str) -> bool:
         return role in self.roles
@@ -72,14 +75,21 @@ class Row:
     product: Product
     card: ProductCard
     default: Variant | None
+    extra: dict[str, Any] = field(default_factory=dict)  # column key -> prefetched cell data
 
 
-def build_rows(products: Sequence[Product], cards: Sequence[ProductCard]) -> list[Row]:
+def build_rows(
+    products: Sequence[Product],
+    cards: Sequence[ProductCard],
+    columns: Sequence[Column] = (),
+) -> list[Row]:
+    fetched = {c.key: c.prefetch(products) for c in columns if c.prefetch is not None}
     rows = []
     for product, card in zip(products, cards, strict=True):
         variants = list(product.variants.all())  # prefetched by selectors.product_list
         default = next((v for v in variants if v.is_default), variants[0] if variants else None)
-        rows.append(Row(product, card, default))
+        extra = {key: data.get(product.pk) for key, data in fetched.items()}
+        rows.append(Row(product, card, default, extra))
     return rows
 
 

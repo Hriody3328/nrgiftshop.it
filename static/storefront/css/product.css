@@ -78,3 +78,7 @@ html:not(.js) .pdp-qty button { display: none; }
 .pdp-ship { list-style: none; margin: 0 0 8px; padding: 0; font-size: 14px; }
 .pdp-ship li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
 .pdp-related { padding-top: 24px; }
+
+/* Offer on the product page (plan-010): accent badge and the "Only N at this price" note. */
+.pdp-price .off.offer { background: var(--red); color: #fff; }
+.pdp-offer-note { margin: -6px 0 14px; font-size: 14px; font-weight: 600; color: var(--red); }

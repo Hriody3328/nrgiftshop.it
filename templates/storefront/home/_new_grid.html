@@ -4,7 +4,7 @@
     {% for t in new.tabs %}<a id="new-tab-{{ t.slug }}" class="chip{% if new.active == t.slug %} on{% endif %}" href="{% url 'storefront:home_new' %}?cat={{ t.slug|urlencode }}" hx-get="{% url 'storefront:home_new' %}?cat={{ t.slug|urlencode }}" hx-target="#new-block" hx-swap="outerHTML"{% if new.active == t.slug %} aria-current="true"{% endif %}>{{ t|tr:"name" }}</a>{% endfor %}
   </div>
   <div class="grid g6 rows2">
-    {% for sc in new.cards %}{% include "catalogue/partials/product_card.html" with card=sc.card mode="shop" slug=sc.slug sold_out=sc.sold_out add_variant=sc.single_variant_id %}{% endfor %}
+    {% for sc in new.cards %}{% include "catalogue/partials/product_card.html" with card=sc.card mode="shop" slug=sc.slug sold_out=sc.sold_out add_variant=sc.single_variant_id card_offer=sc.offer %}{% endfor %}
   </div>
   <div class="more"><a class="btn btn-line" href="{% url 'storefront:shop' %}?new=1{% if new.active %}&amp;cat={{ new.active|urlencode }}{% endif %}">{% translate "See all the new arrivals" %}</a></div>
 </div>

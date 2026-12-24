@@ -1,4 +1,4 @@
-{% load i18n shop_format %}{% comment %}
+{% load i18n shop_format storefront_tags %}{% comment %}
 Notices and the cart lines. Context: `view`, `notices`, `in_drawer` (htmx attributes only in the
 drawer; on the page the forms post normally and the server answers 303).
 {% endcomment %}
@@ -17,7 +17,7 @@ drawer; on the page the forms post normally and the server answers 303).
     <div class="cl-main">
       <h4 class="cl-name">{% if ln.slug %}<a href="{% url 'storefront:product' ln.slug %}">{{ ln.name }}</a>{% else %}{{ ln.name }}{% endif %}</h4>
       {% if ln.label %}<p class="cl-label">{{ ln.label }}</p>{% endif %}
-      <p class="cl-price">{% if ln.list_price > ln.unit_price %}<s>{{ ln.list_price|money }}</s> {% endif %}<b>{{ ln.unit_price|money }}</b></p>
+      {% include "storefront/cart/_parts.html" %}
       {% if ln.error %}
       <p class="cl-err" role="alert">{% if ln.available is not None and ln.available < ln.qty %}{% blocktranslate with n=ln.available %}Only {{ n }} available.{% endblocktranslate %}{% else %}{% translate "This item cannot be ordered." %}{% endif %}</p>
       {% elif ln.qty >= ln.max_qty %}

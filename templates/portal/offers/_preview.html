@@ -1,0 +1,19 @@
+{% load i18n shop_format %}{% comment %}
+The live preview (OF31): the storefront's own strip, shop banner and product card, rendered by the shop's
+partials (marketing/_offer_strip, marketing/_offer_banner, catalogue/partials/product_card) in Italian and
+English, so it cannot drift from the shop. The links are made inert. Context: `pv` (None before the first
+look): `langs` (code, tag, card, card_offer), `offer` (shaped like the shop's ActiveOffer), `count`, `max_pct`.
+Swapped as innerHTML; writes nothing.
+{% endcomment %}{% if not pv %}
+<p class="help">{% translate "Add a title and a discount to see what customers will see." %}</p>
+{% else %}
+<p class="cp-pv-sample">{% blocktranslate count n=pv.count %}{{ n }} variant on offer{% plural %}{{ n }} variants on offer{% endblocktranslate %}{% if pv.max_pct %} · {% blocktranslate with p=pv.max_pct %}best discount −{{ p }}%{% endblocktranslate %}{% endif %}</p>
+{% for l in pv.langs %}{% language l.code %}
+<div class="cp-pv-lang" inert>
+  <h3 class="cp-pv-h">{{ l.tag }}</h3>
+  <div class="of-pv-strip">{% include "marketing/_offer_strip.html" with offer=pv.offer href="#" %}</div>
+  {% include "marketing/_offer_banner.html" with offer=pv.offer %}
+  {% if l.card %}<div class="of-pv-card">{% include "catalogue/partials/product_card.html" with card=l.card mode="shop" slug="preview" sold_out=False card_offer=l.card_offer %}</div>{% endif %}
+</div>
+{% endlanguage %}{% endfor %}
+{% endif %}

@@ -23,6 +23,7 @@ from apps.catalogue.errors import CatalogueError, StaleEditError, ValidationFail
 from apps.catalogue.models import Product
 from apps.catalogue.services import products as product_services
 from apps.core import csv_export
+from apps.marketing import offer_selectors
 from apps.portal import services as portal_services
 from apps.portal.selectors import PER_PAGE_CHOICES
 from apps.portal.services import InvalidPreferenceError
@@ -100,7 +101,7 @@ def product_list(request: HttpRequest, **kwargs: int | str) -> HttpResponse:
     paginator = Paginator(tables.annotate(queryset, columns), per_page)
     page = paginator.get_page(request.GET.get("page"))  # junk or past the end -> a valid page
     products = list(page.object_list)
-    rows = tables.build_rows(products, selectors.product_cards(products))
+    rows = tables.build_rows(products, selectors.product_cards(products), columns)
     list_url = reverse(LIST_URL_NAME)
     context: dict[str, Any] = {
         "rows": rows,
@@ -256,6 +257,7 @@ def _form_page(
         context["current_price"] = only.price if only else None
         context["problems"] = [_(p) for p in product_services.activation_problems(product)]
         context["max_images"] = int(settings.PRODUCT_IMAGES_MAX)
+        context["on_offer"] = offer_selectors.offer_for_product(product.pk)
     return render(request, "portal/products/edit.html", context, status=status)
 
 

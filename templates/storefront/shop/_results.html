@@ -1,7 +1,7 @@
 {% load i18n %}{% comment %}
 Count + grid + "Show more": the content of #shop-results. For an htmx filter request (`oob`) the
 counts, badge and button label follow as out-of-band elements.
-{% endcomment %}<p class="count" id="shop-count" role="status" aria-live="polite">{% blocktranslate count n=result.total %}{{ n }} product{% plural %}{{ n }} products{% endblocktranslate %}{% if query.q %} · {% blocktranslate with q=query.q %}for “{{ q }}”{% endblocktranslate %}{% endif %}</p>
+{% endcomment %}{% if banner %}{% include "marketing/_offer_banner.html" with offer=banner %}{% endif %}<p class="count" id="shop-count" role="status" aria-live="polite">{% blocktranslate count n=result.total %}{{ n }} product{% plural %}{{ n }} products{% endblocktranslate %}{% if query.q %} · {% blocktranslate with q=query.q %}for “{{ q }}”{% endblocktranslate %}{% endif %}</p>
 {% if result.cards %}
 <div class="grid" id="shop-grid">{% include "storefront/shop/_grid_page.html" %}</div>
 {% else %}

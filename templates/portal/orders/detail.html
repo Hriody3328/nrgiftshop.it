@@ -1,25 +1,57 @@
 {% extends "portal/base.html" %}
 {% load i18n static shop_format %}
 {% block title %}{{ number }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
-<div class="o-page o-detail{% if primary %} has-sticky{% endif %}">
+{% comment %}An order, laid out in the purchase page's pattern (owner 2026-12-24: "the purchase entry / update / view
+pages show the design pattern"; stock.css `s-purchase s-pview`): the sticky header with the status, the total,
+Packing slip / Receipt and (from 1024 px) the main action; the banners (cancel request, review…); Details; then
+from 1024 px two columns: the products, the owner's cost and profit and the folded timeline on the left, the
+next step, the payment, the shipment and more actions on the right. Phones: one card under the other, the work
+first (next step, products, payment), the main action in the bar above the portal's bottom bar.{% endcomment %}
+<div class="s-page s-purchase s-pview o-detail{% if primary %} has-sticky{% endif %}">
   {% include "portal/orders/_head.html" %}
   {% include "portal/orders/_request.html" %}
-  <div class="o-grid">
-    <div class="o-col o-col-side">
+  {% include "portal/orders/_customer.html" %}
+  <div class="o-cols">
+    <div class="o-main">
+      <section class="p-section s-card s-products o-sec o-s-items" id="items" aria-labelledby="o-items-h">
+        <div class="s-card-head">
+          <h2 class="p-h2" id="o-items-h">{% translate "Products" %}</h2>
+          <span class="s-chip">{% blocktranslate with q=pcs count n=lines|length %}{{ n }} line · {{ q }} pcs{% plural %}{{ n }} lines · {{ q }} pcs{% endblocktranslate %}</span>
+        </div>
+        {% include "portal/orders/_lines.html" %}
+      </section>
+      {% include "portal/orders/_owner.html" %}
+      <section class="p-section s-card s-hist o-sec o-s-timeline" id="timeline">
+        <details class="s-histbox">
+          <summary><span class="p-h2">{% translate "Timeline" %}</span> <span class="p-count">{{ timeline|length }}</span></summary>
+          {% include "portal/orders/_timeline.html" %}
+        </details>
+      </section>
+    </div>
+    <div class="o-side">
       {% include "portal/orders/_actions.html" %}
-      {% include "portal/orders/_customer.html" %}
-    </div>
-    <div class="o-col o-col-main">
-      <details class="o-sec o-s-items" id="items" open><summary>{% translate "Items" %}</summary>{% include "portal/orders/_lines.html" %}</details>
-      <details class="o-sec o-s-money" id="money"><summary>{% translate "Money" %} <span class="p-pill {{ badge.kind }}">{% if badge.due %}{% blocktranslate with a=badge.amount|money %}Due {{ a }}{% endblocktranslate %}{% else %}{{ badge.label }}{% endif %}</span></summary>{% include "portal/orders/_money.html" %}</details>
-      <details class="o-sec o-s-timeline" id="timeline"><summary>{% translate "Timeline" %}</summary>{% include "portal/orders/_timeline.html" %}</details>
-    </div>
-    <div class="o-col o-col-side2">
+      <section class="p-section s-card s-paybox o-sec o-s-money{% if overpaid %} is-over{% elif badge.due %} is-due{% endif %}" id="money" aria-labelledby="o-pay-h">
+        <h2 class="p-h2" id="o-pay-h">{% translate "Payment" %}</h2>
+        {% include "portal/orders/_money.html" %}
+        {% if "pay" in actions %}
+        <details class="o-act o-payact" id="pay"><summary class="btn btn-primary">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Record payment" %}</span></summary>
+          <form class="o-form" method="post" action="{{ act_url }}">{% csrf_token %}
+            <input type="hidden" name="action" value="pay">
+            <input type="hidden" name="expected_balance" value="{{ balance|floatformat:'-2u' }}">
+            <p class="o-small">{% blocktranslate with a=balance|money %}Still to pay: {{ a }}{% endblocktranslate %}</p>
+            <label>{% translate "Amount (EUR)" %}<input type="number" name="amount" step="0.01" min="0.01" max="{{ balance|floatformat:'-2u' }}" value="{{ balance|floatformat:'-2u' }}" inputmode="decimal" required></label>
+            <label>{% translate "How was it paid?" %}
+              <select name="method" required>{% for value, label in collect_methods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+            <label>{% translate "Reference (card or transfer)" %}<input type="text" name="reference" maxlength="60" autocomplete="off"></label>
+            <button class="btn btn-primary" type="submit">{% translate "Record payment" %}</button>
+          </form>
+        </details>
+        {% endif %}
+      </section>
       {% include "portal/orders/_shipment.html" %}
       {% include "portal/orders/_more.html" %}
-      {% include "portal/orders/_owner.html" %}
     </div>
   </div>
   {% if primary %}

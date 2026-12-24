@@ -8,6 +8,8 @@ from django.utils.html import format_html
 from django.utils.safestring import SafeString
 from django.utils.translation import gettext
 
+from apps.marketing.offer_messages import split_note
+
 register = template.Library()
 
 HEART_PATH = (
@@ -72,3 +74,14 @@ def qs_with(context: template.Context, **changes: Any) -> str:
         else:
             params[key] = str(value)
     return f"?{params.urlencode()}"
+
+
+@register.filter
+def offer_note(line: Any) -> str:
+    """The note under a split cart line ("Offer price applies to 2 units ..."); "" when the line
+    is not split. `line` is an `orders.cart.selectors.CartLine`."""
+    split = getattr(line, "offer_split", "")
+    if not split:
+        return ""
+    part = next((p for p in getattr(line, "parts", ()) if p.on_offer), None)
+    return split_note(split, part.qty) if part is not None else ""

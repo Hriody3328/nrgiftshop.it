@@ -48,12 +48,13 @@
 .ho-items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ho-items a { display: grid; gap: 4px; min-height: 44px; font-size: 13px; }
 .ho-items img { width: 100%; aspect-ratio: 1; height: auto; object-fit: cover; border-radius: 10px; background: var(--soft); }
+.ho-items .ho-ph { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; background: var(--soft); }
 .ho-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ho-price { font-weight: 600; color: var(--red); }
 .ho-price s { color: var(--muted); font-weight: 400; font-size: 12px; }
 .ho-items a:hover .ho-name { color: var(--red); }
 .ho-cd-label { white-space: nowrap; }
-.ho-items img { aspect-ratio: auto; height: 84px; }
+.ho-items img, .ho-items .ho-ph { aspect-ratio: auto; height: 84px; }
 @media (min-width: 641px) { .ho-items img { height: 96px; } }
 @media (max-width: 640px) {
   .hero-brand .hero-txt { padding: 20px 16px 16px; }
@@ -114,3 +115,11 @@
 
 /* draft notice on legal pages (terms of sale) until the owner / legal approves the text */
 .draft-note { border: 1px solid var(--red); border-radius: 8px; padding: 12px 16px; margin: 0 0 16px; }
+
+/* Thin offer strip under the header: one line, one 44 px tap target (plan-010 OF27). */
+.ostrip { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 16px; background: var(--red); color: #fff; font-size: 14px; }
+.ostrip-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ostrip-go { flex: none; font-weight: 600; white-space: nowrap; }
+.ostrip:hover { background: var(--red-d); }
+.ostrip:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.ho-all { display: flex; align-items: center; min-height: 44px; margin-top: 8px; font-weight: 600; color: var(--red); }

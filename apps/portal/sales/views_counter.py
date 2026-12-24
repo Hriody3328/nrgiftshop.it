@@ -46,7 +46,7 @@ from apps.orders.errors import (
 )
 from apps.orders.models import Order, PaymentKind
 from apps.orders.portal_selectors import counter_variants
-from apps.orders.pricing import Quote, QuoteItem
+from apps.orders.pricing import Quote, QuoteItem, QuoteLine
 from apps.orders.services.counter import (
     CounterPayment,
     counter_quote,
@@ -81,6 +81,16 @@ ORDER_ERRORS = {
 
 
 @dataclass(frozen=True)
+class TicketPart:
+    """One priced part of a ticket line: an offer part and/or a normal part (plan-010 A3)."""
+
+    qty: int
+    unit_price: Decimal
+    line_total: Decimal
+    on_offer: bool
+
+
+@dataclass(frozen=True)
 class TicketLine:
     variant_id: int
     qty: int
@@ -91,6 +101,8 @@ class TicketLine:
     unit_price: Decimal | None
     line_total: Decimal | None
     error: str
+    parts: tuple[TicketPart, ...] = ()  # more than one only for a split (offer part first)
+    on_offer: bool = False
 
 
 def _is_owner(request: HttpRequest) -> bool:
@@ -125,11 +137,14 @@ def _variant_text(ids: list[int]) -> dict[int, tuple[str, str, str, int]]:
 
 def _ticket(items: list[QuoteItem], q: Quote) -> list[TicketLine]:
     texts = _variant_text([i.variant_id for i in items])
-    by_variant = {ln.variant_id: ln for ln in q.lines}
+    by_variant: dict[int, list[QuoteLine]] = {}
+    for qline in q.lines:  # a split gives two quote lines of one variant, offer part first
+        by_variant.setdefault(qline.variant_id, []).append(qline)
     lines: list[TicketLine] = []
     for item in items:
         name, label, sku, free = texts.get(item.variant_id, (_("Unknown item"), "", "", 0))
-        ln = by_variant.get(item.variant_id)
+        parts = by_variant.get(item.variant_id, [])
+        ln = parts[0] if parts else None
         error = ""
         if ln is not None and ln.error:
             error = str(LINE_ERRORS.get(ln.error, _("This item cannot be sold.")))
@@ -142,8 +157,18 @@ def _ticket(items: list[QuoteItem], q: Quote) -> list[TicketLine]:
                 sku=sku,
                 available=free,
                 unit_price=ln.unit_price if ln is not None and not ln.error else None,
-                line_total=ln.line_total if ln is not None and not ln.error else None,
+                line_total=(
+                    sum((p.line_total for p in parts), Decimal("0.00"))
+                    if ln is not None and not ln.error
+                    else None
+                ),
                 error=error,
+                parts=(
+                    tuple(TicketPart(p.qty, p.unit_price, p.line_total, p.on_offer) for p in parts)
+                    if ln is not None and not ln.error
+                    else ()
+                ),
+                on_offer=any(p.on_offer for p in parts) and not error,
             )
         )
     return lines

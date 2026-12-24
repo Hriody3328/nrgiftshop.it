@@ -5,6 +5,7 @@
 {% block page_key %}home{% endblock %}
 {% block content %}{% get_current_language as LANGUAGE_CODE %}
 {% url 'storefront:shop' as shop_url %}
+{% include "storefront/partials/offer_strip.html" %}
 <section class="hero">
   <div class="wrap">
     <div class="hero-in hero-brand{% if s.offer %} has-offer{% endif %}">
@@ -69,7 +70,7 @@
       <a class="link" href="{{ shop_url }}?sort=best">{% translate "View all" %} →</a>
     </div>
     <div class="grid g6 rows2">
-      {% for sc in s.best_cards %}{% include "catalogue/partials/product_card.html" with card=sc.card mode="shop" slug=sc.slug sold_out=sc.sold_out add_variant=sc.single_variant_id %}{% endfor %}
+      {% for sc in s.best_cards %}{% include "catalogue/partials/product_card.html" with card=sc.card mode="shop" slug=sc.slug sold_out=sc.sold_out add_variant=sc.single_variant_id card_offer=sc.offer %}{% endfor %}
     </div>
     <div class="more"><a class="btn btn-line" href="{{ shop_url }}?sort=best">{% translate "See all the most loved" %}</a></div>
   </div>

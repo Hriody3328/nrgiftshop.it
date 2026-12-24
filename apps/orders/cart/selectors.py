@@ -49,6 +49,18 @@ def cap_reason(available: int, line_limit: int) -> str:
 
 
 @dataclass(frozen=True)
+class CartPart:
+    """One priced part of a cart line: an offer part and/or a normal part (plan-010 OF8)."""
+
+    qty: int
+    unit_price: Decimal
+    list_price: Decimal
+    line_total: Decimal
+    on_offer: bool = False
+    offer_split: str = ""
+
+
+@dataclass(frozen=True)
 class CartLine:
     variant_id: int
     name: str
@@ -65,6 +77,9 @@ class CartLine:
     error: str | None = None
     available: int | None = None
     cap_reason: str = "stock"
+    parts: tuple[CartPart, ...] = ()  # offer part first, then the normal part
+    on_offer: bool = False  # any part is on offer
+    offer_split: str = ""  # why the offer part is smaller than the line ("left" / "max")
 
 
 @dataclass(frozen=True)
@@ -135,12 +150,15 @@ def cart_view(
         customer=customer,
     )
     q = pricing.quote(quote_items, ctx)
-    by_variant = {ln.variant_id: ln for ln in q.lines}
+    by_variant: dict[int, list[pricing.QuoteLine]] = {}
+    for qline in q.lines:  # a split gives two quote lines of one variant, offer part first
+        by_variant.setdefault(qline.variant_id, []).append(qline)
     cap_line = ctx.settings.max_line_qty
     lines: list[CartLine] = []
     notices: list[str] = []
     for item in items:
-        ql = by_variant.get(item.variant_id)
+        parts = by_variant.get(item.variant_id, [])
+        ql = parts[0] if parts else None
         info = ctx.variants.get(item.variant_id)
         free = info.available if info is not None else 0
         product = item.variant.product
@@ -160,10 +178,18 @@ def cart_view(
                 gift_wrap=item.gift_wrap,
                 list_price=ql.list_price if ql else Decimal("0.00"),
                 unit_price=ql.unit_price if ql else Decimal("0.00"),
-                line_total=ql.line_total if ql else Decimal("0.00"),
+                line_total=sum((p.line_total for p in parts), Decimal("0.00")),
                 error=ql.error if ql else pricing.UNBUYABLE,
                 available=ql.available if ql else None,
                 cap_reason=cap_reason(free, cap_line),
+                parts=tuple(
+                    CartPart(
+                        p.qty, p.unit_price, p.list_price, p.line_total, p.on_offer, p.offer_split
+                    )
+                    for p in parts
+                ),
+                on_offer=any(p.on_offer for p in parts),
+                offer_split=next((p.offer_split for p in parts if p.on_offer), ""),
             )
         )
     threshold = ctx.settings.free_shipping_threshold

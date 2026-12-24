@@ -1,12 +1,18 @@
 {% extends "portal/base.html" %}
 {% load i18n static %}
 {% block title %}{% translate "Label" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/orders.css' %}">{% endblock %}
 {% block content %}
-<div class="o-page">
-  <div class="p-empty">
-    <h1 class="p-h2">{% translate "The label is not available right now" %}</h1>
-    <p class="p-text">{% translate "Sendcloud did not answer. Nothing was changed. Try again in a moment." %}</p>
+{% comment %}Sendcloud did not answer: a small card as the purchase pages' (owner 2026-12-24), ← back to the order.{% endcomment %}
+<div class="p-confirm s-paypage o-actpage">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% translate "The label is not available right now" %}</h1></div>
+  </header>
+  <p class="s-paywho">{% translate "Order" %} <span class="s-pno">{{ number }}</span></p>
+  <div class="p-confirm-ico is-warn">{% include "portal/partials/icon.html" with name="alert" %}</div>
+  <p class="o-actq">{% translate "Sendcloud did not answer. Nothing was changed. Try again in a moment." %}</p>
+  <div class="p-actions">
     <a class="btn btn-primary" href="{{ back_url }}">{% blocktranslate %}Back to order {{ number }}{% endblocktranslate %}</a>
   </div>
 </div>

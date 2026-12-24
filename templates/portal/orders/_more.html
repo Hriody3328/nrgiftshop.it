@@ -1,26 +1,15 @@
 {% load i18n shop_format %}{% comment %}
-"More actions": the forms that need a reason or a payment. Each is shown only when its action is in
-`actions` (available_actions). The owner cancelling a paid order is sent to the password page.
+"More actions", as the purchase page's card: each action is a button that opens its small form (a reason, a
+tracking number); the ones that end the order are red. Each is shown only when its action is in `actions`
+(available_actions). The owner cancelling a paid order is sent to the password page. Record payment is in
+the Payment card.
 {% endcomment %}
-{% if "pay" in actions or "reject" in actions or "cancel" in actions or "refuse" in actions or "retrack" in actions %}
-<section class="o-sec o-box o-s-more" id="more" aria-label="{% translate 'More actions' %}">
-  <h2>{% translate "More actions" %}</h2>
-  {% if "pay" in actions %}
-  <details class="o-act" id="pay"><summary>{% translate "Record payment" %}</summary>
-    <form class="o-form" method="post" action="{{ act_url }}">{% csrf_token %}
-      <input type="hidden" name="action" value="pay">
-      <input type="hidden" name="expected_balance" value="{{ balance|floatformat:'-2u' }}">
-      <p class="o-small">{% blocktranslate with a=balance|money %}Still to pay: {{ a }}{% endblocktranslate %}</p>
-      <label>{% translate "Amount (EUR)" %}<input type="number" name="amount" step="0.01" min="0.01" max="{{ balance|floatformat:'-2u' }}" value="{{ balance|floatformat:'-2u' }}" inputmode="decimal" required></label>
-      <label>{% translate "How was it paid?" %}
-        <select name="method" required>{% for value, label in collect_methods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
-      <label>{% translate "Reference (card or transfer)" %}<input type="text" name="reference" maxlength="60" autocomplete="off"></label>
-      <button class="btn btn-primary" type="submit">{% translate "Record payment" %}</button>
-    </form>
-  </details>
-  {% endif %}
+{% if "reject" in actions or "cancel" in actions or "refuse" in actions or "retrack" in actions %}
+<section class="p-section s-card s-actcard o-sec o-s-more" id="more" aria-labelledby="o-more-h">
+  <h2 class="p-h2" id="o-more-h">{% translate "More actions" %}</h2>
+  <div class="o-acts">
   {% if "retrack" in actions %}
-  <details class="o-act" id="retrack"><summary>{% if shipment_id %}{% translate "Change tracking number" %}{% else %}{% translate "Add tracking number" %}{% endif %}</summary>
+  <details class="o-act" id="retrack"><summary class="btn btn-line">{% include "portal/partials/icon.html" with name="truck" %}<span>{% if shipment_id %}{% translate "Change tracking number" %}{% else %}{% translate "Add tracking number" %}{% endif %}</span></summary>
     <form class="o-form" method="post" action="{{ act_url }}">{% csrf_token %}
       <input type="hidden" name="action" value="retrack">
       <input type="hidden" name="expected_shipment_id" value="{{ shipment_id }}">
@@ -33,7 +22,7 @@
   </details>
   {% endif %}
   {% if "reject" in actions %}
-  <details class="o-act" id="reject"><summary>{% translate "Reject" %}</summary>
+  <details class="o-act is-danger" id="reject"><summary class="btn btn-line s-danger">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Reject" %}</span></summary>
     <form class="o-form" method="post" action="{{ act_url }}">{% csrf_token %}
       <input type="hidden" name="action" value="reject">
       <label>{% translate "Reason" %}<input type="text" name="reason" maxlength="300" required autocomplete="off"></label>
@@ -42,7 +31,7 @@
   </details>
   {% endif %}
   {% if "refuse" in actions %}
-  <details class="o-act" id="refuse"><summary>{% translate "Delivery refused" %}</summary>
+  <details class="o-act is-danger" id="refuse"><summary class="btn btn-line s-danger">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Delivery refused" %}</span></summary>
     <form class="o-form" method="post" action="{{ act_url }}">{% csrf_token %}
       <input type="hidden" name="action" value="refuse">
       <label>{% translate "Reason" %}<input type="text" name="reason" maxlength="300" required autocomplete="off"></label>
@@ -51,14 +40,15 @@
   </details>
   {% endif %}
   {% if "cancel" in actions %}
-  <details class="o-act" id="cancel"><summary>{% translate "Cancel order" %}</summary>
+  <details class="o-act is-danger" id="cancel"><summary class="btn btn-line s-danger">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Cancel order" %}</span></summary>
     <form class="o-form" method="post" action="{{ act_url }}">{% csrf_token %}
       <input type="hidden" name="action" value="cancel">
       <label>{% translate "Reason" %}<input type="text" name="reason" maxlength="300" required autocomplete="off"></label>
-      {% if owner_paid_actions %}<p class="o-small">{% translate "Money was paid. You will be asked for your password." %}</p>{% endif %}
+      {% if owner_paid_actions %}<p class="help">{% translate "Money was paid. You will be asked for your password." %}</p>{% endif %}
       <button class="btn btn-danger" type="submit">{% translate "Cancel order" %}</button>
     </form>
   </details>
   {% endif %}
+  </div>
 </section>
 {% endif %}

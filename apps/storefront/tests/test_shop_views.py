@@ -155,6 +155,8 @@ def test_query_counts_are_fixed(client, make_live, occs):
         make_live(f"B{i}", occasions=[occs["nozze"]])
     assert _queries(client, "/it/negozio/?occ=natale&sort=price") == full5
     assert _queries(client, "/it/negozio/?occ=natale", headers=HX) == hx5
-    assert full5 <= 14 and hx5 <= 11
-    assert _queries(client, "/it/negozio/?page=2&more=1", headers=HX) <= 5
+    # plan-010 A9: 14 / 11 before offers; + active offers, hidden ids, one offer_prices call
+    assert full5 <= 16 and hx5 <= 14
+    # "Show more": 5 before plan-010; + hidden ids and one offer_prices call
+    assert _queries(client, "/it/negozio/?page=2&more=1", headers=HX) <= 6
     print("queries", full5, hx5)

@@ -1,23 +1,31 @@
-{% load i18n shop_format %}
-<section class="o-card-head" aria-label="{% translate 'Order' %}">
-  <div class="o-head-top">
-    <a class="p-back btn btn-line" href="{{ list_url }}">‹ {% translate "Orders" %}</a>
-    <div class="o-head-links">
-      <a class="btn btn-line" href="{{ slip_url }}">{% translate "Packing slip" %}</a>
-      <a class="btn btn-line" href="{{ receipt_url }}">{% translate "Receipt" %}</a>
-    </div>
+{% load i18n shop_format %}{% comment %}
+The order header, as the purchase page's (stock.css `p-edithead s-head`, sticky): ← back, "Order NR-…" with
+the status / payment pills and the total, then Packing slip and Receipt (icons on phones) and, from 1024 px,
+the main action. Phones and tablets have the main action in the bar at the bottom (`.o-sticky`, detail.html),
+in thumb reach above the portal bar; from 1024 px that bar is hidden and this button takes its place.
+{% endcomment %}
+<header class="p-edithead s-head o-head">
+  <a class="btn btn-line p-back" href="{{ list_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+  <div class="p-edithead-title s-head-title">
+    <h1 class="p-h1 s-ptitle"><span class="s-ptitle-k">{% translate "Order" %}</span> <span class="s-pno">{{ number }}</span></h1>
+    <p class="s-head-total o-head-pills">
+      <span class="p-pill {{ status_class }}">{{ status_label }}</span>
+      <span class="p-pill {{ badge.kind }}">{% if badge.due %}{% blocktranslate with a=badge.amount|money %}Due {{ a }}{% endblocktranslate %}{% else %}{{ badge.label }}{% endif %}</span>
+      {% if store %}<span class="p-pill off">{% translate "Counter sale" %}</span>{% endif %}
+      {% if verified %}<span class="p-pill">{% translate "Verified" %}</span>{% endif %}
+      <span class="o-head-total">{% translate "Total" %} <strong>{{ order.total|money }}</strong></span>
+    </p>
   </div>
-  <h1 class="p-h1 o-title">{{ number }}</h1>
-  <p class="o-pills">
-    <span class="p-pill {{ status_class }}">{{ status_label }}</span>
-    <span class="p-pill {{ badge.kind }}">{% if badge.due %}{% blocktranslate with a=badge.amount|money %}Due {{ a }}{% endblocktranslate %}{% else %}{{ badge.label }}{% endif %}</span>
-    {% if store %}<span class="p-pill off">{% translate "Counter sale" %}</span>{% endif %}
-    {% if verified %}<span class="p-pill">{% translate "Verified" %}</span>{% endif %}
-  </p>
-  <p class="o-meta">
-    {% if delivery_label %}<span>{{ delivery_label }}</span>{% endif %}
-    {% if option_label %}<span>{{ option_label }}</span>{% endif %}
-    <span>{{ created_at|date:"j M Y, H:i" }}</span>
-    <span class="o-total-big">{{ order.total|money }}</span>
-  </p>
-</section>
+  <div class="p-edithead-acts o-head-acts">
+    <a class="btn btn-line o-iconbtn" href="{{ slip_url }}" aria-label="{% translate 'Packing slip' %}" title="{% translate 'Packing slip' %}">{% include "portal/partials/icon.html" with name="file" %}<span>{% translate "Packing slip" %}</span></a>
+    <a class="btn btn-line o-iconbtn" href="{{ receipt_url }}" aria-label="{% translate 'Receipt' %}" title="{% translate 'Receipt' %}">{% include "portal/partials/icon.html" with name="receipt" %}<span>{% translate "Receipt" %}</span></a>
+    {% if primary %}{% if primary_needs_form %}
+    <a class="btn btn-primary o-headact" href="#act-{{ primary }}">{{ primary_label }}</a>
+    {% else %}
+    <form class="o-headact" method="post" action="{{ act_url }}">{% csrf_token %}
+      <input type="hidden" name="action" value="{{ primary }}">
+      <button class="btn btn-primary" type="submit">{{ primary_label }}</button>
+    </form>
+    {% endif %}{% endif %}
+  </div>
+</header>

@@ -8,7 +8,7 @@ rows under `select_for_update`, in id order (lock-order step 5). Every user read
 """
 
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
 from typing import Any, Protocol
@@ -199,6 +199,8 @@ FactsLoader = Callable[..., Any]
 
 _registered: dict[str, PricingProvider] = {}
 _loaders: dict[str, FactsLoader] = {}
+_always: set[str] = set()  # slots whose loader runs on every quote (plan-010 A5)
+Registry = tuple[dict[str, PricingProvider], dict[str, FactsLoader], frozenset[str]]
 
 
 def register_provider(slot: str, provider: PricingProvider) -> None:
@@ -211,14 +213,21 @@ def register_provider(slot: str, provider: PricingProvider) -> None:
     _registered[slot] = provider
 
 
-def register_facts_loader(slot: str, loader: FactsLoader) -> None:
-    """`loader(*, coupon_code: str, customer: CustomerRef | None, now: datetime) -> Any` reads the
-    database ONCE per quote and returns frozen facts for the slot's provider (or None). It is
-    called by `load_facts` only for a non-blank code and must do no query for a code it can refuse
-    by format alone."""
+def register_facts_loader(slot: str, loader: FactsLoader, *, always: bool = False) -> None:
+    """A facts loader reads the database ONCE per quote and returns frozen facts for the slot's
+    provider (or None).
+
+    Code loader (default): `loader(*, coupon_code, customer, now)`, called by `load_facts` only
+    for a non-blank code; it must do no query for a code it can refuse by format alone.
+    `always=True`: `loader(*, variant_ids: tuple[int, ...], now)`, called on every quote that has
+    at least one variant (an empty basket costs no query)."""
     if slot not in REGISTRABLE:
         raise ValueError(f"slot {slot!r} cannot have a facts loader; allowed: {REGISTRABLE}")
     _loaders[slot] = loader
+    if always:
+        _always.add(slot)
+    else:
+        _always.discard(slot)
 
 
 def get_providers() -> tuple[PricingProvider, ...]:
@@ -228,28 +237,40 @@ def get_providers() -> tuple[PricingProvider, ...]:
     return tuple(_registered.get(slot, defaults[slot]) for slot in SLOTS)
 
 
-def load_facts(*, coupon_code: str, customer: CustomerRef | None, now: datetime) -> dict[str, Any]:
-    """Run the registered facts loaders. A blank code loads nothing (0 queries, R6)."""
+def load_facts(
+    *,
+    coupon_code: str,
+    customer: CustomerRef | None,
+    now: datetime,
+    variant_ids: Sequence[int] = (),
+) -> dict[str, Any]:
+    """Run the registered facts loaders. A blank code skips the code loaders (0 queries, R6);
+    `always` loaders run when `variant_ids` is not empty."""
     code = (coupon_code or "").strip()
-    if not code:
-        return {}
-    return {
-        slot: loader(coupon_code=code, customer=customer, now=now)
-        for slot, loader in _loaders.items()
-    }
+    ids = tuple(int(i) for i in variant_ids)
+    facts: dict[str, Any] = {}
+    for slot, loader in _loaders.items():
+        if slot in _always:
+            if ids:
+                facts[slot] = loader(variant_ids=ids, now=now)
+        elif code:
+            facts[slot] = loader(coupon_code=code, customer=customer, now=now)
+    return facts
 
 
-def registry_snapshot() -> tuple[dict[str, PricingProvider], dict[str, FactsLoader]]:
+def registry_snapshot() -> Registry:
     """For tests: capture the registry so it can be put back with `registry_restore`."""
-    return dict(_registered), dict(_loaders)
+    return dict(_registered), dict(_loaders), frozenset(_always)
 
 
-def registry_restore(snapshot: tuple[dict[str, PricingProvider], dict[str, FactsLoader]]) -> None:
-    providers, loaders = snapshot
+def registry_restore(snapshot: Registry) -> None:
+    providers, loaders, always = snapshot
     _registered.clear()
     _registered.update(providers)
     _loaders.clear()
     _loaders.update(loaders)
+    _always.clear()
+    _always.update(always)
 
 
 @contextmanager
@@ -260,6 +281,7 @@ def isolated_registry(*, empty: bool = False) -> Iterator[None]:
     if empty:
         _registered.clear()
         _loaders.clear()
+        _always.clear()
     try:
         yield
     finally:

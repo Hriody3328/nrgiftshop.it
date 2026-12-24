@@ -3,6 +3,7 @@ query, call the selectors, shape the data with `present`, render. Every button o
 comes from `apps.orders.actions.available_actions`; the writes live in `views_actions` and
 `views_owner`, and the services decide whether they are allowed."""
 
+from dataclasses import replace
 from typing import Any
 
 from django.contrib import messages
@@ -46,13 +47,15 @@ from apps.portal.stock.texts import translate
 from apps.portal.views import PORTAL_ROLES
 
 from . import present, texts
+from . import selectors as list_selectors
 from .forms import CARRIER_DELIVERED, ListQuery
 
+DUE = "due"  # the "Payment due" filter, which the "To collect" card turns on
 FILTER_LABELS = (
     ("to_confirm", gettext_lazy("To confirm")),
     ("waiting_payment", gettext_lazy("Waiting for payment")),
     ("ready_pickup", gettext_lazy("Ready for pickup")),
-    ("due", gettext_lazy("Payment due")),
+    (DUE, gettext_lazy("Payment due")),
     ("needs_review", gettext_lazy("Needs review")),
     ("cancel_requested", gettext_lazy("Cancel requested")),
     (CARRIER_DELIVERED, gettext_lazy("Carrier delivered")),
@@ -137,15 +140,25 @@ def fail(request: HttpRequest, exc: OrderError) -> None:
 def orders_list(request: HttpRequest) -> HttpResponse:
     user = present.current_user(request)
     query = ListQuery.from_get(request.GET)
-    qs = ps.order_list(
-        tab=query.tab,
-        filters=query.core_filters,
-        method=query.method,
-        channel=query.channel,
-        q=query.q,
-    )
-    if query.carrier_delivered:
-        qs = qs.filter(pk__in=carrier_delivered_ids())
+    delivered = carrier_delivered_ids() if query.carrier_delivered else None
+
+    def listed(tab: str) -> Any:
+        qs = ps.order_list(
+            tab=tab,
+            filters=query.core_filters,
+            method=query.method,
+            channel=query.channel,
+            q=query.q,
+        )
+        return qs if delivered is None else qs.filter(pk__in=delivered)
+
+    # a back / forward restore asks for the whole page: the rows alone would be cached as it
+    restoring = request.headers.get("HX-History-Restore-Request") == "true"
+    partial = bool(request.headers.get("HX-Request")) and not restoring
+    qs = listed(query.tab)
+    # the cards' numbers (status counts and values, money to collect) for the same search and
+    # filters, in one query; the search's partial answer has only the rows, so it skips them
+    summary = None if partial else list_selectors.list_summary(listed("all"))
     page, per_page = paginate(user, qs, "orders", query.page)
     rows = [present.list_row(o) for o in page.object_list]
     list_url = reverse("portal:orders")
@@ -156,6 +169,10 @@ def orders_list(request: HttpRequest) -> HttpResponse:
     pager = numbered_pager(
         page, link, key="orders", per_page=per_page, next_url=query.url(list_url)
     )
+    # the phones' scroll window (stock/_more.html, catalogue.js) appends "&page=N", so its base
+    # URL always carries a "?"
+    if "?" not in pager["page_url"]:
+        pager["page_url"] += "?"
     context: dict[str, Any] = {
         "rows": rows,
         "pager": pager,
@@ -169,23 +186,44 @@ def orders_list(request: HttpRequest) -> HttpResponse:
                 "label": label,
                 "url": query.url(list_url, tab=key),
                 "on": query.tab == key,
+                "count": summary.counts[key] if summary else None,
+                "amount": summary.amounts[key] if summary else None,
             }
             for key, label in TAB_LABELS
         ],
+        "collect": _collect_card(query, summary, list_url),
         "filter_options": [(k, label, k in query.filters) for k, label in FILTER_LABELS],
         "method_options": [(m, texts.delivery_label(m), m == query.method) for m in ps.METHODS],
         "channel_options": [(k, label, k == query.channel) for k, label in CHANNEL_LABELS],
         "filters_on": bool(query.filters or query.method or query.channel),
         "per_page_url": reverse("portal:orders_per_page_pref"),
     }
-    # a back / forward restore asks for the whole page: the rows alone would be cached as it
-    restoring = request.headers.get("HX-History-Restore-Request") == "true"
-    partial = bool(request.headers.get("HX-Request")) and not restoring
     response = render(
         request, "portal/orders/_rows.html" if partial else "portal/orders/list.html", context
     )
     patch_vary_headers(response, ("HX-Request",))
     return protect(response)
+
+
+def _collect_card(
+    query: ListQuery, summary: list_selectors.ListSummary | None, list_url: str
+) -> dict[str, Any] | None:
+    """The "To collect" card: the money still owed on the listed orders. A tap turns the list's
+    "Payment due" filter on (on the All tab: due orders are Confirmed, Shipped or Ready), a second
+    tap turns it off again. None on the search's partial answer (no cards there)."""
+    if summary is None:
+        return None
+    on = DUE in query.filters
+    if on:
+        url = replace(query, filters=tuple(f for f in query.filters if f != DUE)).url(list_url)
+    else:
+        url = replace(query, filters=(*query.filters, DUE)).url(list_url, tab=None)
+    return {
+        "count": summary.collect_count,
+        "amount": summary.collect_amount,
+        "url": url,
+        "on": on,
+    }
 
 
 @require_role(*PORTAL_ROLES)

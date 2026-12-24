@@ -1,7 +1,7 @@
 {% load i18n %}
 {% if shipment or order.delivery_method == "express" and status_raw == "shipped" %}
-<section class="o-sec o-box o-s-shipment" id="shipment" aria-label="{% translate 'Shipment' %}">
-  <h2>{% translate "Shipment" %}</h2>
+<section class="p-section s-card o-sec o-s-shipment" id="shipment" aria-labelledby="o-ship-h">
+  <h2 class="p-h2" id="o-ship-h">{% translate "Shipment" %}</h2>
   {% if label %}
   {% if label.pending %}
   <p class="o-strong">{% translate "Waiting for Sendcloud" %}</p>
@@ -13,14 +13,14 @@
   </form>
   {% endif %}
   {% else %}
-  <p class="o-strong">{{ label.carrier_name }}</p>
-  <p class="o-small">{% if label.tracking_number %}{{ label.tracking_number }}{% else %}{% translate "Tracking number pending" %}{% endif %}</p>
+  <dl class="s-facts o-shipfacts"><div><dt>{% translate "Carrier" %}</dt><dd>{{ label.carrier_name|default:"—" }}</dd></div>
+    <div><dt>{% translate "Tracking number" %}</dt><dd class="s-pno">{% if label.tracking_number %}{{ label.tracking_number }}{% else %}{% translate "Tracking number pending" %}{% endif %}</dd></div></dl>
   {% if label.status_text %}<p class="o-small"><span class="p-pill{% if label.problem %} warn{% endif %}">{{ label.status_text }}</span>{% if label.status_at %} {{ label.status_at|date:"j M, H:i" }}{% endif %}</p>
   {% elif label.problem %}<p class="o-small"><span class="p-pill warn">{% translate "Carrier reports a problem" %}</span></p>{% endif %}
-  {% if label.tracking_url %}<a class="btn btn-line" href="{{ label.tracking_url }}" target="_blank" rel="noopener noreferrer">{% translate "Open tracking" %}</a>{% endif %}
-  {% if label.printable %}<a class="btn btn-line" href="{{ label_pdf_url }}" target="_blank" rel="noopener">{% translate "Print label" %}</a>{% endif %}
+  {% if label.tracking_url or label.printable %}<div class="o-shipacts">{% if label.tracking_url %}<a class="btn btn-line" href="{{ label.tracking_url }}" target="_blank" rel="noopener noreferrer">{% include "portal/partials/icon.html" with name="external" %}<span>{% translate "Open tracking" %}</span></a>{% endif %}
+  {% if label.printable %}<a class="btn btn-line" href="{{ label_pdf_url }}" target="_blank" rel="noopener">{% include "portal/partials/icon.html" with name="file" %}<span>{% translate "Print label" %}</span></a>{% endif %}</div>{% endif %}
   {% if label.created or label.problem %}{% if status_raw == "confirmed" and not own_order %}
-  <details class="o-act" id="label-void"><summary>{% translate "Void label" %}</summary>
+  <details class="o-act is-danger" id="label-void"><summary class="btn btn-line s-danger">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Void label" %}</span></summary>
     <form class="o-form" method="post" action="{{ label_void_url }}">{% csrf_token %}
       <input type="hidden" name="shipment_id" value="{{ label.id }}">
       <label>{% translate "Reason" %}<input type="text" name="reason" maxlength="200" required autocomplete="off"></label>
@@ -30,9 +30,9 @@
   {% endif %}{% endif %}
   {% endif %}
   {% elif shipment %}
-  <p class="o-strong">{{ shipment.carrier_name }}</p>
-  <p class="o-small">{{ shipment.tracking_number }}</p>
-  {% if shipment.tracking_url %}<a class="btn btn-line" href="{{ shipment.tracking_url }}" target="_blank" rel="noopener noreferrer">{% translate "Open tracking" %}</a>{% endif %}
-  {% else %}<p class="o-small">{% translate "Out for delivery with our own staff." %}</p>{% endif %}
+  <dl class="s-facts o-shipfacts"><div><dt>{% translate "Carrier" %}</dt><dd>{{ shipment.carrier_name|default:"—" }}</dd></div>
+    <div><dt>{% translate "Tracking number" %}</dt><dd class="s-pno">{{ shipment.tracking_number }}</dd></div></dl>
+  {% if shipment.tracking_url %}<div class="o-shipacts"><a class="btn btn-line" href="{{ shipment.tracking_url }}" target="_blank" rel="noopener noreferrer">{% include "portal/partials/icon.html" with name="external" %}<span>{% translate "Open tracking" %}</span></a></div>{% endif %}
+  {% else %}<p class="help">{% translate "Out for delivery with our own staff." %}</p>{% endif %}
 </section>
 {% endif %}

@@ -31,101 +31,192 @@ a.o-card:hover { border-color: var(--ink); }
 .o-search .p-search { display: block; position: relative; }
 .o-search input[type=search] { width: 100%; min-height: 48px; padding: 0 14px 0 40px; font: inherit; font-size: 16px; border: 1px solid var(--bd, var(--line)); border-radius: 12px; background: var(--card); color: var(--ink); }
 .o-tabs { margin: 0; }
-.o-filters summary { list-style: none; cursor: pointer; justify-content: flex-start; }
-.o-filters summary::-webkit-details-marker { display: none; }
-.o-filters .pi { width: 17px; height: 17px; }
-.o-filter-body { display: grid; gap: 10px; margin-top: 8px; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-.o-fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 2px; }
-.o-fieldset legend { font-weight: 600; margin-bottom: 4px; padding: 0; }
-.o-check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
-.o-check input { width: 24px; height: 24px; accent-color: var(--red-t); flex-shrink: 0; }
-.o-filter-body .fld { margin: 0; }
-.o-filter-body .fld select { width: 100%; min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px; border: 1px solid var(--bd, var(--line)); border-radius: 12px; background: var(--card); color: var(--ink); }
 .p-filter-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.o-rows { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
-.o-head { display: none; }
-.o-row { margin: 0; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-.o-link { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "num num st" "name total pay" "when flags flags"; gap: 4px 10px; align-items: center; padding: 10px 14px; min-height: 72px; color: inherit; text-decoration: none; }
-.o-num { grid-area: num; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.o-when { grid-area: when; color: var(--muted); font-size: 13px; white-space: nowrap; }
-.o-st { grid-area: st; justify-self: end; }
-.o-name { grid-area: name; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.o-total { grid-area: total; font-weight: 600; font-variant-numeric: tabular-nums; }
-.o-pay { grid-area: pay; justify-self: end; }
-.o-flags { grid-area: flags; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; }
 .o-flag { font-size: 12.5px; color: var(--muted); }
 .o-flag.bad { color: var(--danger); font-weight: 600; }
 .o-flag.warn { color: #7a5b17; font-weight: 600; }
 
-/* ---- detail ---- */
-.o-card-head, .o-box, .o-sec { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
-.o-card-head { display: grid; gap: 8px; }
-.o-head-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.o-head-links { display: flex; flex-wrap: wrap; gap: 8px; }
-.o-head-top .btn { min-height: 44px; padding: 0 14px; font-size: 14px; }
-.o-title { margin: 0; overflow-wrap: anywhere; }
-.o-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
-.o-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0; color: var(--muted); font-size: 14px; }
-.o-total-big { margin-left: auto; color: var(--ink); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.o-banner { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
-.o-banner h2, .o-box h2 { margin: 0; font-size: 16px; }
-.o-banner p { margin: 0; }
-.o-banner.warn { background: #fdf3dc; border-color: #ecd9a3; color: #5d450f; }
-.o-banner.bad { background: #fdeceb; border-color: #f2c1be; color: var(--danger); }
-.o-quote { padding: 8px 12px; border-left: 3px solid #ecd9a3; background: rgba(255, 255, 255, .6); border-radius: 8px; overflow-wrap: anywhere; }
-.o-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
-.o-col { display: contents; }
-.o-col > * { min-width: 0; }
-.o-s-customer { order: 2; }
-.o-s-items { order: 3; }
-.o-s-money { order: 4; }
-.o-s-timeline { order: 5; }
-.o-s-shipment { order: 6; }
-.o-s-more { order: 7; }
-.o-s-owner { order: 8; }
-#act { order: 1; }
-.o-box { display: grid; gap: 10px; align-content: start; }
-.o-sec > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 44px; cursor: pointer; font-family: var(--serif); font-size: 18px; font-weight: 600; list-style: none; }
-.o-sec > summary::-webkit-details-marker { display: none; }
-.o-sec > summary::after { content: "▾"; margin-left: auto; color: var(--muted); font-size: 14px; }
-.o-sec[open] > summary::after { content: "▴"; }
+/* ---- the order page (owner 2026-12-24: in the purchase page's pattern) ----------------------------------
+   stock.css gives the page (`s-purchase s-pview`: the sticky header, `s-card` cards, `s-facts` details, `s-dbox`
+   product rows, `s-paysum` / `s-paylist` money, `s-actcard`, the folded `s-histbox`); this block adds what an
+   order has and a purchase does not. Phones: one card under the other, the work first (next step, products,
+   payment); from 1024 px two columns (products, owner, timeline | next step, payment, shipment, more actions). */
+.o-box { display: grid; gap: 10px; align-content: start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.o-box h2 { margin: 0; font-size: 16px; }
+.o-owner-actions { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.o-owner-actions .btn, .o-box > .btn { min-height: 48px; }
 .o-form { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); margin: 0; }
 .o-form label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 .o-form input[type=text], .o-form input[type=number], .o-form select { width: 100%; min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px; border: 1px solid var(--bd, var(--line)); border-radius: 12px; background: var(--card); color: var(--ink); }
 .o-form .btn { min-height: 48px; }
-.o-amount { margin: 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.o-contact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.o-contact .btn { min-height: 48px; padding: 0 8px; font-size: 14px; }
-.o-address { display: grid; gap: 2px; font-style: normal; }
-.o-lines { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; }
-.o-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-.o-line:last-child { border-bottom: 0; }
-.o-line-main { display: grid; min-width: 0; }
-.o-line-sum { display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
-.o-sku { font-size: 12.5px; }
-.o-gift, .o-gift-note { grid-column: 1 / -1; margin: 0; }
-.o-gift-note { padding: 8px 12px; border: 1px dashed var(--gold); border-radius: 10px; background: #fffaf0; overflow-wrap: anywhere; }
+
+/* header: the pills wrap under the number; Packing slip / Receipt are icons until 1280 px; the main action
+   shows here from 1024 px (below it is the bar at the bottom) */
+.o-head .o-head-pills { flex-wrap: wrap; row-gap: 4px; white-space: normal; }
+.o-head-total { white-space: nowrap; }
+.o-iconbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; padding: 0 11px; }
+.o-head .p-edithead-acts .o-iconbtn { min-width: 44px; }
+@media (max-width: 1279.98px) { .o-head .p-edithead-acts .o-iconbtn { width: 44px; padding: 0; } }
+.o-iconbtn .pi { width: 18px; height: 18px; flex: none; }
+.o-iconbtn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.o-headact { display: none; }
+.o-headact .btn, a.o-headact { white-space: nowrap; }
+
+/* banners above the cards: a card with a coloured edge */
+.o-banner { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); border-left-width: 4px; background: var(--card); box-shadow: var(--shadow-sm); }
+.o-banner h2 { margin: 0; font-size: 15px; }
+.o-banner p { margin: 0; }
+.o-banner.warn { background: #fdf3dc; border-color: #ecd9a3; border-left-color: #b07a12; color: #5d450f; }
+.o-banner.bad { background: #fdeceb; border-color: #f2c1be; border-left-color: var(--danger); color: var(--danger); }
+.o-banner .btn { justify-self: start; }
+.o-quote { padding: 8px 12px; border-left: 3px solid #ecd9a3; background: rgba(255, 255, 255, .6); border-radius: 8px; overflow-wrap: anywhere; }
+
+/* the two columns (phones: one, the cards reordered so the work comes first) */
+.o-cols, .o-main, .o-side { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.o-main > *, .o-side > * { min-width: 0; }
+@media (max-width: 1023.98px) {
+  .o-main, .o-side { display: contents; }
+  .o-next { order: 1; }
+  .o-s-items { order: 2; }
+  .o-s-money { order: 3; }
+  .o-s-shipment { order: 4; }
+  .o-s-more { order: 5; }
+  .o-s-owner { order: 6; }
+  .o-s-timeline { order: 7; }
+}
+
+/* details: the customer cell holds name, phone and email; the address under the cells; contact buttons last */
+.o-facts .s-fact-sup dd { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+/* two cells a row under the customer: a cell left alone on the last row takes the whole row */
+@media (max-width: 767.98px) { .o-facts > div:nth-child(even):last-child { grid-column: 1 / -1; } }
+.o-facts .s-fact-sup .s-tel { margin-left: 0; color: var(--muted); text-decoration: none; font-variant-numeric: tabular-nums; }
+.o-mail { flex-basis: 100%; min-width: 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.o-address { display: grid; gap: 1px; margin: 2px 0 0; font-style: normal; font-size: 14.5px; }
+.o-addr-note { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere; }
+.o-det-help { margin: 8px 0 0; }
+.o-contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.o-contact .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; font-size: 14px; }
+.o-contact .btn .pi { width: 16px; height: 16px; flex: none; }
+.o-contact:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* products: the gift note under its product; the sums under the rows, at the right from 640 px */
+.o-detail .o-gift-note { grid-column: 1 / -1; margin: 6px 0 0; padding: 8px 12px; border: 1px dashed var(--gold); border-radius: 10px; background: #fffaf0; font-size: 14px; overflow-wrap: anywhere; }
+.o-gift-k { margin-right: 4px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.o-detail .o-sum { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.o-detail .o-sum > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14.5px; }
+.o-detail .o-sum dt { color: var(--muted); }
+.o-detail .o-sum dd { margin: 0; font-weight: 600; text-align: right; }
+.o-detail .o-sum .is-minus dd { color: #1d5b36; }
+.o-detail .o-sum .o-sum-total { margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.o-detail .o-sum .o-sum-total dt { color: var(--ink); font-size: 16px; }
+.o-detail .o-sum .o-sum-total dd { font-size: 22px; font-weight: 700; }
+
+/* next step: the work to do, with a red top line like a purchase with money due */
+.o-next { box-shadow: inset 0 3px 0 var(--red, var(--red-t)), var(--shadow-sm); }
+.o-next .o-form + .o-form { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.o-amount { margin: 0; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.o-warn { margin: 0; padding: 8px 10px; border-radius: 10px; background: #fdf3dc; color: #7a5b17; font-size: 13.5px; font-weight: 600; }
+.o-form-acts { display: grid; gap: 8px; }
+.o-detail .o-form .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.o-detail .o-form .btn .pi { width: 17px; height: 17px; flex: none; }
+
+/* money rows */
+.o-detail .s-payitem .p-pill { min-height: 20px; padding: 0 8px; font-size: 11.5px; vertical-align: 2px; }
+.o-detail .s-payitem.is-minus .s-money { color: var(--danger); }
+.o-sub-k { margin: 0 0 8px; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+
+/* the actions that open a small form (record payment, tracking number, reject, cancel…): a button, the form
+   under it in a tinted box */
+.o-acts { display: grid; gap: 10px; }
+.o-act > summary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; cursor: pointer; list-style: none; user-select: none; }
+.o-act > summary::-webkit-details-marker { display: none; }
+.o-act > summary .pi { width: 17px; height: 17px; flex: none; }
+.o-act[open] > summary { margin-bottom: 10px; }
+.o-act > .o-form { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--hover); }
+.o-act.is-danger > .o-form { border-color: #f2c1be; background: #fff7f6; }
+
+/* shipment */
+.o-detail .o-shipfacts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0; }
+.o-s-shipment > .o-small { margin-top: 8px; }
+.o-shipacts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.o-shipacts .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 auto; min-height: 44px; }
+.o-shipacts .btn .pi { width: 16px; height: 16px; flex: none; }
+.o-s-shipment > .o-act, .o-s-shipment > .o-form { margin-top: 10px; }
+
+/* owner: cost and profit per product, then the profit cells, the owner's buttons and the folded activity */
+.o-s-owner .s-card-head > .pi { width: 16px; height: 16px; color: var(--muted); }
+.o-detail .o-costs { gap: 0; }
+.o-detail .o-costs .s-dline { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "main main" "cost profit"; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.o-detail .o-costs .s-dline:first-child { padding-top: 0; }
+.o-cost { grid-area: cost; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.o-profit { grid-area: profit; justify-self: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.o-cost small, .o-profit small { margin-right: 2px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.o-profitsum { margin: 12px 0; }
+.o-detail .o-owner-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; }
+.o-detail .o-owner-actions .btn .pi { width: 16px; height: 16px; flex: none; }
+.o-subbox { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--line); }
+
+/* timeline and activity: newest first, a line down the left */
+.o-detail .o-timeline { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.o-detail .o-timeline li { display: grid; gap: 1px; padding-left: 12px; border-left: 3px solid var(--line); }
+.o-tl-what { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.o-tl-why { color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
+.o-tl-meta { color: var(--muted); font-size: 13px; }
+
+/* the main action on phones and tablets: in the page flow, so it ends above the portal bottom bar and never
+   hides the last content or the bar itself (bottom = the bar's height + the iPhone safe area) */
+.o-sticky { position: sticky; bottom: calc(var(--bottom-h) + var(--safe-b)); z-index: 24; display: grid; gap: 6px; margin: 0 -16px; padding: 10px 16px; background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(28, 27, 26, .08); }
+.o-sticky form { margin: 0; }
+.o-sticky-btn { width: 100%; min-height: 52px; }
+.o-sticky-warn { margin: 0; font-size: 13px; color: #7a5b17; font-weight: 600; text-align: center; }
+.o-detail.has-sticky { padding-bottom: 16px; }
+
+@media (min-width: 640px) {
+  .o-detail .o-sum { width: min(100%, 340px); margin-left: auto; }
+  .o-form-acts { grid-template-columns: minmax(0, 1fr) auto; }
+  .o-contact { display: flex; flex-wrap: wrap; }
+  .o-contact .btn { padding: 0 16px; }
+  .o-banner .o-form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .o-detail .o-costs .s-dline { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "main cost profit"; column-gap: 18px; align-items: center; }
+  .o-detail .o-owner-actions { display: flex; flex-wrap: wrap; }
+  .o-detail .o-owner-actions .btn { width: auto; padding: 0 16px; }
+}
+@media (min-width: 1024px) {
+  /* stock.css names grid areas for the purchase page's own grid (det, prod, pay, act, hist) and keeps its
+     payment card in view; this page has its own columns */
+  .o-detail .s-details, .o-detail .s-products, .o-detail .s-paybox, .o-detail .s-actcard, .o-detail .s-hist { grid-area: auto; }
+  .o-detail .s-paybox { position: static; }
+  .o-cols { grid-template-columns: minmax(0, 1fr) minmax(300px, 340px); align-items: start; }
+  .o-main, .o-side { align-content: start; }
+  .o-detail .s-paysum > .s-paysum-key { grid-column: 1 / -1; }
+  .o-detail .o-profitsum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .o-detail .o-profitsum > .s-paysum-key { grid-column: auto; }
+  .o-headact { display: block; }
+  a.o-headact { display: inline-flex; align-items: center; }
+  .o-sticky { display: none; }
+}
+@media (min-width: 1280px) {
+  .o-iconbtn { padding: 0 14px; }
+  .o-iconbtn > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .o-act > summary { min-height: 40px; }
+  .o-contact .btn, .o-shipacts .btn, .o-detail .o-owner-actions .btn { min-height: 38px; }
+  .o-detail .o-form input[type=text], .o-detail .o-form input[type=number], .o-detail .o-form select { min-height: 40px; font-size: 14px; border-radius: 10px; }
+  .o-detail .o-form .btn { min-height: 40px; }
+}
+html[data-theme=dark] .o-act > .o-form { background: var(--hover); }
+html[data-theme=dark] .o-act.is-danger > .o-form { background: #3a2624; border-color: #6a3531; }
+html[data-theme=dark] .o-detail .o-gift-note { background: #2d2820; }
+html[data-theme=dark] .o-warn { background: #3b3320; color: #f0d58f; }
+html[data-theme=dark] .o-detail .o-sum .is-minus dd { color: #9bd8b3; }
+
+/* sums and plain rows: the receipt (the order page has its own, under .o-detail) */
 .o-sum { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 8px 0 0; font-variant-numeric: tabular-nums; }
 .o-sum dt { color: var(--muted); }
 .o-sum dd { margin: 0; text-align: right; font-weight: 600; }
 .o-rows-plain { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
 .o-rows-plain li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.o-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.o-timeline li { display: grid; gap: 2px; padding-left: 12px; border-left: 3px solid var(--line); }
-.o-act { border-top: 1px solid var(--line); padding-top: 4px; }
-.o-act > summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; font-weight: 600; color: var(--red-t); list-style: none; }
-.o-act > summary::-webkit-details-marker { display: none; }
-.o-act[open] > summary { margin-bottom: 8px; }
-.o-owner-actions { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.o-owner-actions .btn, .o-box > .btn { min-height: 48px; }
-
-/* sticky primary action: in the page flow, so it ends above the portal bottom bar and never hides
-   the last content or the bar itself (bottom = the bar's height + the iPhone safe area) */
-.o-sticky { position: sticky; bottom: calc(var(--bottom-h) + var(--safe-b)); z-index: 24; display: grid; gap: 6px; margin: 4px -16px 0; padding: 10px 16px; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(28, 27, 26, .06); }
-.o-sticky form { margin: 0; }
-.o-sticky-btn { width: 100%; min-height: 52px; }
-.o-sticky-warn { margin: 0; font-size: 13px; color: #7a5b17; font-weight: 600; text-align: center; }
-.o-detail.has-sticky { padding-bottom: 16px; }
 
 /* ---- owner confirm ---- */
 .o-confirm-card { max-width: 560px; width: 100%; margin: 0 auto; display: grid; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
@@ -134,8 +225,27 @@ a.o-card:hover { border-color: var(--ink); }
 .o-confirm-btn { width: 100%; min-height: 52px; }
 .o-confirm-card textarea { width: 100%; min-height: 96px; padding: 12px 14px; font: inherit; font-size: 16px; border: 1px solid var(--bd, var(--line)); border-radius: 12px; background: var(--card); color: var(--ink); }
 
+/* ---- owner action, sorry coupon and label pages: the purchase pay page (owner 2026-12-24) ----
+   stock.css `p-confirm s-paypage`: ← back and the title, "number · customer" with the status, the money
+   cells, what happens, the form, then the action and the way back side by side (stacked under 480 px). */
+.o-actpage .s-paywho { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.o-actpage .s-paywho .p-pill { min-height: 22px; padding: 0 8px; font-size: 12px; }
+.o-actpage .o-actq { margin: 0 0 14px; color: var(--ink); line-height: 1.45; }
+.o-actpage .o-form { gap: 12px; }
+.o-actpage .fld { margin: 0; }
+.o-actpage .fld textarea { min-height: 96px; }
+.o-actpage .p-actions { margin-top: 4px; }
+.o-actpage .p-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 20px; }
+.o-actpage .p-actions .pi { width: 18px; height: 18px; }
+.o-actpage .s-seg { margin: 0; }
+.o-actpage .o-form .s-seg-opt { display: grid; gap: 0; }  /* not `.o-form label` */
+.o-actpage .p-confirm-ico { margin: 2px 0 10px; }
+
 /* ---- packing slip and receipt ---- */
 .o-print-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.o-print > .o-print-bar { flex-wrap: nowrap; }
+.o-printbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.o-printbtn .pi { width: 18px; height: 18px; }
 .o-paper { background: #fff; color: #000; border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
 .o-paper-h { font-family: var(--serif); font-size: 22px; margin: 0; }
 .o-paper-to, .o-paper-shop { display: grid; gap: 2px; }
@@ -152,38 +262,14 @@ a.o-card:hover { border-color: var(--ink); }
   .o-card-wide { grid-column: auto; }
 }
 @media (min-width: 768px) {
-  .o-rows { gap: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--card); overflow: hidden; }
-  .o-head, .o-link { grid-template-columns: 1.3fr 1.6fr .8fr 1fr 1fr 1.2fr; grid-template-areas: none; }
-  .o-head { display: grid; gap: 12px; padding: 8px 14px; color: var(--muted); font-size: 13px; background: #f3f1ed; }
-  .o-row { border: 0; border-radius: 0; border-bottom: 1px solid var(--line); }
-  .o-row:last-child { border-bottom: 0; }
-  .o-link { gap: 12px; min-height: 56px; }
-  .o-num, .o-name, .o-total, .o-pay, .o-st, .o-when, .o-flags { grid-area: auto; justify-self: start; }
-  .o-link { grid-template-columns: 1.3fr 1.6fr .8fr 1fr 1fr 1.2fr; }
-  .o-link > .o-num { order: 1; }
-  .o-link > .o-name { order: 2; }
-  .o-link > .o-total { order: 3; }
-  .o-link > .o-pay { order: 4; }
-  .o-link > .o-st { order: 5; }
-  .o-link > .o-when { order: 6; }
-  .o-link > .o-flags { order: 7; grid-column: 1 / -1; }
   .o-search { position: static; }
 }
 @media (min-width: 1024px) {
-  .o-grid { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
-  .o-col { display: grid; gap: 14px; align-content: start; }
-  .o-col-main { grid-column: 1; grid-row: 1 / span 2; }
-  .o-col-side { grid-column: 2; grid-row: 1; }
-  .o-col-side2 { grid-column: 2; grid-row: 2; }
-  .o-col > * { order: 0 !important; }
-  .o-sticky { bottom: 16px; margin: 4px 0 0; border: 1px solid var(--line); border-radius: 14px; }
   .o-search { position: static; }
 }
 html[data-theme=dark] .o-banner.warn { background: #3b3320; border-color: #6b5a2c; color: #f0d58f; }
 html[data-theme=dark] .o-banner.bad { background: #4a2724; border-color: #7a3a36; color: #ffb4ab; }
-html[data-theme=dark] .o-head { background: #2a2724; }
 html[data-theme=dark] .o-quote { background: rgba(0, 0, 0, .25); }
-html[data-theme=dark] .o-gift-note { background: #2d2820; }
 html[data-theme=dark] .o-card.has { background: var(--tint); }
 
 @media print {
@@ -195,10 +281,138 @@ html[data-theme=dark] .o-card.has { background: var(--tint); }
   @page { margin: 14mm; }
 }
 
-/* Sendcloud label (plan-008 B5) and the carrier-delivered row action */
+/* Sendcloud label (plan-008 B5) and the carrier-delivered row action (the row action: see also the list block below) */
 .o-s-shipment .btn, .o-s-shipment .o-form .btn { min-height: 48px; justify-content: center; }
 .o-s-shipment > .btn { margin: 6px 6px 0 0; }
 .o-s-shipment .p-pill.warn { white-space: normal; }
 .o-row-act { padding: 0 14px 10px; }
 .o-row-act .btn { width: 100%; min-height: 48px; justify-content: center; }
 @media (min-width: 768px) { .o-row-act { padding: 0 14px 10px; display: flex; justify-content: flex-end; } .o-row-act .btn { width: auto; } }
+
+/* ==== Orders list in the stock / purchases list pattern (owner 2026-12-23: "one pattern, no list with its own
+   design"). Page head, status cards, toolbar, table and phone cards all come from stock.css (s-listpage,
+   s-stats, s-toolbar, s-ptable); this block only adds what orders have and purchases do not: the status-card
+   tones, the Filters button and its panel in the toolbar, the filter tags, the Review / Cancel-request marks
+   and row tints, and the column widths (four value columns, not the purchases' five). The rows (_rows.html)
+   also show on Home ("Latest orders") and on a customer page; both load stock.css. ==== */
+
+/* status cards: All keeps stock.css's neutral tone; New amber, Confirmed blue, Shipped green */
+.s-stat.is-new { --tone: #9a5700; --tone-bg: #fdf0d9; --tone-soft: #fffaf0; }
+.s-stat.is-confirmed { --tone: #1d5fa8; --tone-bg: #e3eefb; --tone-soft: #f5f9ff; }
+.s-stat.is-shipped { --tone: #1f7a4d; --tone-bg: #e1f3e8; --tone-soft: #f4fbf7; }
+html[data-theme=dark] .s-stat.is-new { --tone: #e6b35c; --tone-bg: #48391a; --tone-soft: #36302a; }
+html[data-theme=dark] .s-stat.is-confirmed { --tone: #9cc5f5; --tone-bg: #24364d; --tone-soft: #2a3038; }
+html[data-theme=dark] .s-stat.is-shipped { --tone: #8fd6ad; --tone-bg: #213d2e; --tone-soft: #29322c; }
+/* the "To collect" card: stock.css's Value card (gold, cash icon), here a link that turns the "Payment due"
+   filter on, so it also gets the soft tint of a card that is on */
+.s-stat.o-collect { --tone-soft: #fdf7ea; }
+html[data-theme=dark] .s-stat.o-collect { --tone-soft: #36302a; }
+/* phones: the money card takes the whole first row (icon and amount side by side, the order count next to its
+   label: stock.css shows the units only from 640 px), the four status cards share the next one; from 640 px
+   stock.css puts them all in one row, the money card two columns wide */
+@media (max-width: 639.98px) {
+  .s-stats.o-stats.has-value { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .o-stats .s-stat.o-collect { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ico n" "label label"; align-items: center; column-gap: 10px; }
+  .o-stats .o-collect .s-stat-n { justify-self: end; margin-top: 0; }
+  .o-stats .o-collect .s-stat-label { margin-top: 6px; }
+  .o-collect .s-stat-units { display: inline; }
+}
+/* phones under 410 px: four cards in a row leave about 54 px for a label, too little for "Confirmed" /
+   "Confermato"; so two by two, icon and number side by side with the label under them (as from 1280 px) */
+@media (max-width: 409px) {
+  .s-stats.o-stats, .s-stats.o-stats.has-value { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .o-stats .s-stat { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ico n" "label label"; align-items: center; column-gap: 10px; }
+  .o-stats .s-stat-n { justify-self: end; margin-top: 0; }
+  .o-stats .s-stat-label { margin-top: 6px; }
+}
+
+/* toolbar: search, then the Filters button (an icon on phones, icon + word from 640 px); its panel opens
+   over the list (data-popover: portal.js closes it on a click outside or Escape) */
+.o-toolbar { position: relative; }
+.or-filters { flex: 0 0 auto; }
+.or-fbtn { position: relative; list-style: none; cursor: pointer; min-width: 48px; min-height: 48px; height: 100%; padding: 0 14px; gap: 8px; border-radius: 12px; font-size: 14px; user-select: none; }
+.or-fbtn::-webkit-details-marker { display: none; }
+.or-fbtn .pi { width: 18px; height: 18px; flex: none; }
+.or-fbtn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.or-filters[open] > .or-fbtn, .or-fbtn.is-on { background: var(--tint); border-color: var(--red-t); color: var(--red-t); }
+.or-dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--red-t); box-shadow: 0 0 0 2px var(--tint); }
+.or-pop { position: absolute; z-index: 26; left: 0; right: 0; top: calc(100% + 6px); display: grid; gap: 14px; max-height: min(72vh, 560px); overflow: auto; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-md), 0 2px 6px rgba(28, 27, 26, .06); }
+.or-fset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.or-fset legend { margin: 0 0 8px; padding: 0; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.or-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.or-chk { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--bd); border-radius: 999px; background: var(--field); font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.or-chk input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.or-chk:hover { border-color: var(--bd-h); }
+.or-chk:has(input:checked) { background: var(--tint); border-color: var(--red-t); color: var(--red-t); font-weight: 600; }
+.or-chk:has(input:checked)::before { content: ""; width: 6px; height: 10px; margin: -3px 2px 0 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.or-chk:has(input:focus-visible) { outline: 2px solid var(--red-t); outline-offset: 2px; }
+.or-sels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.or-sels .fld { margin: 0; }
+.or-sels select { appearance: none; -webkit-appearance: none; width: 100%; min-height: 48px; padding: 0 40px 0 14px; font: inherit; font-size: 16px; color: var(--ink); background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a847d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 18px; border: 1px solid var(--bd); border-radius: 12px; cursor: pointer; }
+.or-sels select:focus { outline: 0; border-color: var(--red-t); box-shadow: var(--ring); }
+.or-pop-acts { display: flex; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.or-pop-acts .btn { flex: 1 1 0; min-height: 48px; font-size: 15px; }
+.or-pop-acts .btn .pi { width: 17px; height: 17px; }
+@media (min-width: 400px) { .or-sels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* phones: the panel is a sheet fixed above the bottom bar, so Apply / Clear filters are always in reach (under
+   the toolbar a short list could not scroll far enough and they stayed under the bottom bar) */
+@media (max-width: 639.98px) {
+  .or-pop { position: fixed; top: auto; left: 12px; right: 12px; bottom: calc(var(--bottom-h) + var(--safe-b) + 10px); max-height: calc(100dvh - var(--top-h) - var(--safe-t) - var(--bottom-h) - var(--safe-b) - 24px); box-shadow: 0 12px 40px rgba(28, 27, 26, .28); }
+}
+@media (min-width: 640px) {
+  .or-filters { position: relative; }
+  .or-pop { left: auto; right: 0; width: 460px; }
+  .or-fbtn > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .or-dot { position: static; flex: none; box-shadow: none; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .or-fbtn { min-height: 40px; font-size: 14px; border-radius: 10px; }
+  .or-chk { min-height: 36px; font-size: 13.5px; }
+  .or-sels select { min-height: 40px; font-size: 14px; border-radius: 10px; }
+  .or-pop-acts .btn { min-height: 40px; font-size: 14px; }
+}
+
+/* rows: a review is tinted red and an open cancel request amber, like the purchases' due / over rows; the
+   mark next to the number is an icon, its word shows from 1280 px (as the purchases' confirmed lock) */
+.s-row.is-review { background: #fff7f6; box-shadow: inset 3px 0 0 var(--danger); }
+.s-row.is-review .s-pdate { background: #fbdedb; color: var(--danger); }
+.s-row.is-request { background: #fffaf0; box-shadow: inset 3px 0 0 #b07a12; }
+.s-row.is-request .s-pdate { background: #f8ebcf; color: #7a5b17; }
+html[data-theme=dark] .s-row.is-review { background: #33211f; }
+html[data-theme=dark] .s-row.is-review .s-pdate { background: #4a2724; color: #ffb4ab; }
+html[data-theme=dark] .s-row.is-request { background: #322a1b; }
+html[data-theme=dark] .s-row.is-request .s-pdate { background: #48391a; color: #e6c26b; }
+.o-pflag { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 22px; height: 22px; padding: 0 4px; border: 1px solid #f2c5c1; border-radius: 999px; background: #fdeceb; color: var(--danger); font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.o-pflag.is-request { border-color: #ecd9a8; background: #fdf3dc; color: #7a5b17; }
+.o-pflag .pi { width: 13px; height: 13px; stroke-width: 2.4; }
+.o-pflag-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-theme=dark] .o-pflag { background: #4a2724; color: #ffb4ab; border-color: #6a3531; }
+html[data-theme=dark] .o-pflag.is-request { background: #48391a; color: #e6c26b; border-color: #5e4b23; }
+.o-srow .s-pnoline .s-pno { flex: 0 1 auto; }
+.o-srow .o-row-act .btn .pi { width: 17px; height: 17px; }
+
+/* columns. Phones: total top right, then payment | status in the strip under the card. 768 px: date | order
+   and customer (time, pieces, delivery under it) | payment | total | status. 1280 px: time, pieces and
+   delivery get their own column. */
+.s-table.s-ptable.o-table .s-pfs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* the payment pill reads as loud as the status pill next to it (stock.css sizes the status one, .s-pdue) */
+.s-table.s-ptable.o-table .s-ptype .p-pill { min-height: 26px; padding-left: 10px; padding-right: 10px; font-size: 13px; font-weight: 700; letter-spacing: 0; }
+@media (min-width: 768px) {
+  .s-table.s-ptable.o-table .s-thead, .s-table.s-ptable.o-table .s-plink { grid-template-columns: 48px minmax(0, 1fr) 132px 104px 128px; }
+  .s-table.s-ptable.o-table .s-ptype { grid-column: 3; }
+  .s-table.s-ptable.o-table .s-ptotal { grid-column: 4; }
+  .s-table.s-ptable.o-table .s-pdue { grid-column: 5; }
+}
+@media (min-width: 1280px) {
+  .s-table.s-ptable.o-table .s-thead, .s-table.s-ptable.o-table .s-plink { grid-template-columns: 48px minmax(0, 1.3fr) minmax(0, 1fr) 140px 112px 136px; }
+  .s-table.s-ptable.o-table .s-ptype { grid-column: 4; }
+  .s-table.s-ptable.o-table .s-ptotal { grid-column: 5; }
+  .s-table.s-ptable.o-table .s-pdue { grid-column: 6; }
+  .o-pflag { padding: 0 7px 0 6px; }
+  .o-pflag-t { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .o-srow .o-row-act { margin-top: -4px; }
+  .o-srow .o-row-act .btn { min-height: 36px; padding: 0 16px; font-size: 13.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .or-chk { transition: none; } }

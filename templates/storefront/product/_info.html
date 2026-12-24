@@ -7,10 +7,11 @@
     {% if page.show_from %}<small data-from>{% translate "from" %}</small>{% endif %}
     <span data-price>{% if page.show_from %}{{ page.price_from_text }}{% else %}{{ sel.price_text }}{% endif %}</span>
     <s data-compare{% if page.show_from or not sel.compare_text %} hidden{% endif %}>{{ sel.compare_text }}</s>
-    <span class="off" data-badge{% if page.show_from or not sel.sale_pct %} hidden{% endif %}>{% if sel.sale_pct %}&minus;{{ sel.sale_pct }}%{% endif %}</span>
+    <span class="off{% if sel.on_offer %} offer{% endif %}" data-badge{% if page.show_from or not sel.sale_pct %} hidden{% endif %}>{% if sel.sale_pct %}&minus;{{ sel.sale_pct }}%{% endif %}</span>
     <small>{% translate "VAT included" %}</small>
   </div>
   <p class="pdp-state" data-state="{{ sel.state }}" aria-live="polite">{{ sel.state_label }}</p>
+  <p class="pdp-offer-note" data-offer-note{% if not sel.offer_note %} hidden{% endif %}>{{ sel.offer_note }}</p>
   {% endwith %}
   {% if page.short %}<p class="pdp-desc">{{ page.short }}</p>{% endif %}
 

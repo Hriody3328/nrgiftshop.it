@@ -7,6 +7,8 @@ class PortalConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
+        from .marketing import columns as offer_columns
         from .stock import columns
 
         columns.register()
+        offer_columns.register()

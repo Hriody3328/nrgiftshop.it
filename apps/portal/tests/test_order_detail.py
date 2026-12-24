@@ -77,7 +77,14 @@ def test_sections_and_customer_buttons(staff_client, stocked):
     )
     Order.objects.filter(pk=order.pk).update(phone="+39 333 1234567", addr_phone="+39 333 1234567")
     html = staff_client.get(detail(order)).content.decode()
-    for text in ("Items", "Money", "Timeline", "tel:+393331234567", "wa.me/393331234567", "maps"):
+    for text in (
+        "Products",
+        "Payment",
+        "Timeline",
+        "tel:+393331234567",
+        "wa.me/393331234567",
+        "maps",
+    ):
         assert text in html
     assert "Via Roma 1" in html
 
@@ -155,15 +162,14 @@ def test_the_order_shows_its_coupon_code_and_free_shipping(staff_client):
         subtotal=D("50.00"),
         shipping_fee=D("5.90"),
     )
-    html = staff_client.get(detail(discounted)).content.decode()
-    assert "Coupon NATALE10" in html and "-€5.00" in html
+    sums = staff_client.get(detail(discounted)).content.decode().split('class="o-sum"')[1]
+    assert 'Coupon <span class="s-pno">NATALE10</span>' in sums and "-€5.00" in sums
     free = make_order(coupon_code="SPEDIZIONE", coupon_discount=D("0.00"), shipping_fee=D("0.00"))
-    html = staff_client.get(detail(free)).content.decode()
-    assert "SPEDIZIONE · Free shipping" in html
+    sums = staff_client.get(detail(free)).content.decode().split('class="o-sum"')[1]
+    assert 'Coupon <span class="s-pno">SPEDIZIONE</span></dt><dd>Free shipping</dd>' in sums
     plain = make_order()
-    assert (
-        "Coupon" not in staff_client.get(detail(plain)).content.decode().split('class="o-sum"')[1]
-    )
+    sums = staff_client.get(detail(plain)).content.decode().split('class="o-sum"')[1]
+    assert "Coupon" not in sums.split("</dl>")[0]
 
 
 def test_sorry_coupon_link_is_owner_only_and_needs_a_customer(owner_client, staff_client):

@@ -1,13 +1,15 @@
 {% extends "portal/base.html" %}
 {% load i18n static %}
 {% block title %}{% blocktranslate with n=order.number %}Packing slip {{ n }}{% endblocktranslate %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/orders.css' %}">{% endblock %}
 {% block content %}
-<div class="o-page o-print">
-  <div class="o-print-bar no-print">
-    <a class="btn btn-line" href="{{ back_url }}">‹ {% translate "Back to the order" %}</a>
-    <button class="btn btn-primary" type="button" data-print>{% translate "Print" %}</button>
-  </div>
+<div class="o-page o-print s-purchase">
+  {# the bar as the purchase page header (owner 2026-12-24): ← back to the order, what this is, Print #}
+  <header class="p-edithead s-head o-print-bar no-print">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back to the order' %}">&larr;</a>
+    <div class="p-edithead-title"><p class="p-h1 s-ptitle"><span class="s-ptitle-k">{% translate "Packing slip" %}</span> <span class="s-pno">{{ order.number }}</span></p></div>
+    <div class="p-edithead-acts"><button class="btn btn-primary o-printbtn" type="button" data-print>{% include "portal/partials/icon.html" with name="file" %}<span>{% translate "Print" %}</span></button></div>
+  </header>
   <article class="o-paper">
     <h1 class="o-paper-h">{% translate "Packing slip" %} {{ order.number }}</h1>
     <p class="o-small">{{ order.created_at|date:"j M Y, H:i" }} · {{ delivery_label }}</p>

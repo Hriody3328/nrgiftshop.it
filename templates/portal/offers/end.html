@@ -1,0 +1,28 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "End offer" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><link rel="stylesheet" href="{% static 'portal/offers.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="o-page o-confirm">
+  <div class="o-confirm-card">
+    <h1 class="p-h1">{% translate "End offer now" %}</h1>
+    <p class="o-strong">{{ o.title_en }} <span class="p-pill {{ status_class }}">{{ status_label }}</span></p>
+    <p class="o-small">{{ o.starts_at|date:"j M Y, H:i" }} → {{ o.ends_at|date:"j M Y, H:i" }}</p>
+    {% if status == "active" %}
+    <ul class="of-effects">
+      <li>{% translate "The offer stops at once. Customers pay the normal price again." %}</li>
+      <li>{% translate "Carts and open checkout pages are priced again; the customer sees a notice." %}</li>
+      <li>{% blocktranslate with n=d.reserved %}{{ n }} unit(s) are reserved in orders waiting to be paid or delivered: they keep the offer price.{% endblocktranslate %}</li>
+      <li>{% translate "Orders already placed and the sold counts do not change." %}</li>
+    </ul>
+    <form class="o-form" method="post" action="{{ action }}">{% csrf_token %}
+      <button class="btn btn-primary o-confirm-btn" type="submit">{% translate "End offer now" %}</button>
+      <a class="btn btn-line o-confirm-btn" href="{{ back_url }}">{% translate "Keep the offer" %}</a>
+    </form>
+    {% else %}
+    <p role="alert">{% if status == "scheduled" %}{% translate "This offer has not started yet: edit or delete it instead." %}{% else %}{% translate "This offer has already ended." %}{% endif %}</p>
+    <a class="btn btn-line o-confirm-btn" href="{{ back_url }}">{% translate "Back to the offer" %}</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

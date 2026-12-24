@@ -1,0 +1,102 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% if is_new %}{% translate "New offer" %}{% else %}{{ o.title_en }}{% endif %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/pages.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/shop.css' %}"><link rel="stylesheet" href="{% static 'portal/offers.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="cp-page cp-edit of-edit">
+  <header class="p-edithead">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% if is_new %}{% translate "New offer" %}{% else %}{{ o.title_en }}{% endif %}</h1></div>
+    <div class="p-edithead-acts"><button type="submit" class="btn btn-primary" form="offer-form">{% translate "Save" %}</button></div>
+  </header>
+  {% if banner %}<div class="p-alert" role="alert"><p>{{ banner }}{% if stale %} <a href="{{ action }}">{% translate "Reload the latest version" %}</a>{% endif %}</p></div>
+  {% elif form.errors or line_errors %}<div class="p-alert" role="alert"><p>{% translate "Please check the fields marked in red." %}</p>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  <div class="cp-cols of-cols">
+    <aside class="cp-side" aria-label="{% translate 'Preview' %}">
+      <details class="cp-preview" open>
+        <summary class="p-h2">{% translate "Preview" %}</summary>
+        <div id="of-preview" class="cp-pv of-pv" hx-disinherit="*" aria-live="polite" hx-post="{% url 'portal:offer_preview' %}" hx-trigger="input from:.of-cols delay:400ms, change from:.of-cols delay:400ms" hx-include="#offer-form" hx-params="not banner_desktop,banner_mobile" hx-swap="innerHTML" hx-sync="this:replace">
+          {% include "portal/offers/_preview.html" %}
+        </div>
+      </details>
+    </aside>
+    <form id="offer-form" class="p-form cp-form of-form" method="post" action="{{ action }}" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="issued" value="{{ issued }}">
+      {{ form.loaded_at }}
+      {% if o %}<input type="hidden" name="offer" value="{{ o.pk }}">{% endif %}
+      {% for name, value in locked_values %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      {% if locked %}<p class="help cp-locknote" role="note">{% translate "The offer has started: its start and slug are locked. Lines with orders cannot be removed." %}</p>{% endif %}
+
+      <section class="p-section">
+        <h2 class="p-h2">{% translate "Basics" %}</h2>
+        {% include "portal/products/_field.html" with field=form.title_it %}
+        {% include "portal/products/_field.html" with field=form.title_en %}
+        {% include "portal/products/_field.html" with field=form.subtitle_it %}
+        {% include "portal/products/_field.html" with field=form.subtitle_en %}
+        {% include "portal/products/_field.html" with field=form.slug %}
+      </section>
+
+      <section class="p-section">
+        <h2 class="p-h2">{% translate "When" %}</h2>
+        {% include "portal/products/_field.html" with field=form.starts_at %}
+        {% include "portal/products/_field.html" with field=form.ends_at %}
+      </section>
+
+      <section class="p-section">
+        <h2 class="p-h2">{% translate "Rules" %}</h2>
+        {% include "portal/products/_field.html" with field=form.priority %}
+        {% include "portal/products/_field.html" with field=form.max_qty_per_order %}
+        {% include "portal/products/_field.html" with field=form.hide_when_sold_out %}
+      </section>
+
+      <section class="p-section">
+        <h2 class="p-h2">{% translate "Shop banner" %}</h2>
+        <p class="help">{% translate "Optional. Without an image the shop shows a styled card with the title, subtitle and the best discount." %}</p>
+        <div class="fld of-up{% if form.banner_desktop.errors %} has-error{% endif %}">
+          <label for="{{ form.banner_desktop.id_for_label }}">{{ form.banner_desktop.label }}</label>
+          {% if banner_desktop %}<div class="of-thumb"><img src="{{ banner_desktop }}" alt="" loading="lazy" width="160" height="60"><label class="chk" for="{{ form.remove_banner_desktop.id_for_label }}">{{ form.remove_banner_desktop }}<span>{% translate "Remove" %}</span></label></div>{% endif %}
+          {{ form.banner_desktop }}
+          <p class="help">{{ form.banner_desktop.help_text }}</p>
+          {% for e in form.banner_desktop.errors %}<p class="err">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="fld of-up{% if form.banner_mobile.errors %} has-error{% endif %}">
+          <label for="{{ form.banner_mobile.id_for_label }}">{{ form.banner_mobile.label }}</label>
+          {% if banner_mobile %}<div class="of-thumb"><img src="{{ banner_mobile }}" alt="" loading="lazy" width="80" height="60"><label class="chk" for="{{ form.remove_banner_mobile.id_for_label }}">{{ form.remove_banner_mobile }}<span>{% translate "Remove" %}</span></label></div>{% endif %}
+          {{ form.banner_mobile }}
+          <p class="help">{{ form.banner_mobile.help_text }}</p>
+          {% for e in form.banner_mobile.errors %}<p class="err">{{ e }}</p>{% endfor %}
+        </div>
+      </section>
+
+      <section class="p-section of-products">
+        <h2 class="p-h2">{% translate "Products" %}</h2>
+        {% for e in line_errors %}<p class="err" role="alert">{{ e }}</p>{% endfor %}
+        <p class="help">{% blocktranslate with p=max_products v=max_variants %}Up to {{ p }} products and about {{ v }} variants per offer. The offer qty of a variant cannot be more than its free stock.{% endblocktranslate %}</p>
+        <input type="hidden" id="of-keep-none" name="products" value="">
+        <p id="of-limit" class="err" role="alert" aria-live="polite"></p>
+        <div class="of-adder">
+          <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" form="of-nobody" maxlength="100" placeholder="{% translate 'Search products to add (2+ letters)' %}" aria-label="{% translate 'Search products' %}" autocomplete="off" enterkeyhint="search"
+            hx-get="{% url 'portal:offer_products' %}" hx-trigger="input changed delay:350ms, search" hx-include="#of-keep-none, #of-blocks input[name='present']" hx-sync="this:replace"
+            hx-target="#of-picks" hx-swap="innerHTML"></label>
+          <div id="of-picks" class="of-picks" aria-live="polite"></div>
+          <div class="of-cat">
+            <label class="lbl" for="of-cat-sel">{% translate "Add a whole category" %}</label>
+            <div class="of-cat-row">
+              <select id="of-cat-sel" name="category" form="of-nobody">{% for c in categories %}<option value="{{ c.id }}">{{ c.label }}</option>{% endfor %}</select>
+              <button type="button" class="btn btn-line" hx-get="{% url 'portal:offer_category_pick' %}" hx-include="#of-cat-sel, #of-keep-none, #of-blocks input[name='present']" hx-target="#of-blocks" hx-swap="beforeend" hx-disinherit="*">{% translate "Add" %}</button>
+            </div>
+          </div>
+        </div>
+        <div id="of-blocks" class="of-blocks">{% include "portal/offers/_blocks.html" %}</div>
+        <p class="help of-noblocks">{% translate "No products yet. Search above, or add a whole category." %}</p>
+      </section>
+
+      <div class="p-savebar">
+        <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>
+        <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

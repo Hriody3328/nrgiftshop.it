@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="{% static 'storefront/css/utilities.css' %}">
   {% if sf.cart_enabled %}<link rel="stylesheet" href="{% static 'storefront/css/cart.css' %}">{% endif %}
   {% block extra_head %}{% endblock %}
+  <script src="{% static 'storefront/js/js-flag.js' %}"></script>{# not deferred: sets html.js before the first paint #}
 </head>
 {% wish_owner as wish_owner_id %}{% if wish_owner_id %}{% url 'storefront:wishlist_sync' as wish_sync_url %}{% url 'storefront:wishlist_items' as wish_items_url %}{% endif %}
 <body data-page="{% block page_key %}home{% endblock %}"{% if wish_owner_id %} data-wish-sync="{{ wish_sync_url }}" data-wish-items="{{ wish_items_url }}" data-wish-owner="{{ wish_owner_id }}" data-csrf="{{ csrf_token }}"{% endif %}>

@@ -1,56 +1,79 @@
 {% extends "portal/base.html" %}
 {% load i18n static shop_format %}
 {% block title %}{% translate "Counter sale" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/sales.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/sales.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
-<div class="sa-page sa-counter">
-  <div class="p-head"><h1 class="p-h1">{% translate "Counter sale" %}</h1></div>
+{% comment %}Counter sale, laid out like the purchase pages (owner 2026-12-24): a sticky header; the Products
+card (search, results, then the ticket); a card for the customer (owner) and the discount code; the Payment
+card (method, reference) with the total and Complete sale under it. Phones: one column, and the total with
+Complete sale stays at the bottom (.sa-bar). From 1024 px the products sit on the left and the customer,
+discount and payment cards stay in view on the right.
+The sale form holds only the payment fields: the ticket's inputs join it through form="sale-form"
+(_quote.html), and the discount code keeps a form of its own, so Enter there prices the ticket and never
+completes the sale.{% endcomment %}
+<div class="s-page s-purchase sa-counter">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{% url 'portal:orders' %}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title s-head-title"><h1 class="p-h1">{% translate "Counter sale" %}</h1></div>
+  </header>
 
-  <section class="sa-box" aria-label="{% translate 'Add items' %}">
-    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" maxlength="100" placeholder="{% translate 'Product name or SKU' %}" aria-label="{% translate 'Search products' %}" enterkeyhint="search" autocomplete="off"
-      hx-get="{% url 'portal:counter_find' %}" hx-trigger="input changed delay:350ms, search" hx-sync="this:replace" hx-target="#find-results" hx-swap="innerHTML" aria-controls="find-results"></label>
-    <div id="find-results" class="sa-results" aria-live="polite"></div>
-  </section>
-
-  {% if is_owner and not can_link %}
-  <section class="sa-box" aria-label="{% translate 'Customer (optional)' %}">
-    <a class="btn btn-line" href="{{ reauth_url }}">{% translate "Link a customer (asks your password)" %}</a>
-  </section>
-  {% elif can_link %}
-  <section class="sa-box" aria-label="{% translate 'Customer (optional)' %}">
-    <label class="sa-lab">{% translate "Customer (optional)" %}
-      <input type="search" name="q" maxlength="100" placeholder="{% translate 'Email, phone or name' %}" enterkeyhint="search" autocomplete="off"
-        hx-get="{% url 'portal:counter_customers' %}" hx-trigger="input changed delay:350ms, search" hx-sync="this:replace" hx-target="#cust-results" hx-swap="innerHTML" aria-controls="cust-results"></label>
-    <div id="cust-results" class="sa-results" aria-live="polite"></div>
-  </section>
-  {% endif %}
-
-  <section class="sa-box" aria-label="{% translate 'Discount code (optional)' %}">
-    {# a form of its own: Enter here prices the ticket and never completes the sale #}
-    <form id="coupon-box" class="cp-counter" method="post" action="{% url 'portal:counter_quote' %}" hx-post="{% url 'portal:counter_quote' %}" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML">
-      {% csrf_token %}
-      <label class="sa-lab">{% translate "Discount code (optional)" %}
-        <input type="text" name="coupon" value="{{ coupon_value }}" maxlength="40" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
-      <button class="btn btn-line" type="submit">{% translate "Apply code" %}</button>
-    </form>
-  </section>
-
-  <form id="sale-form" class="sa-sale" method="post" action="{% url 'portal:counter_sale' %}">
-    {% csrf_token %}
-    <input type="hidden" name="sale_key" value="{{ sale_key }}">
-    {% include "portal/counter/_quote.html" %}
-    <div class="sa-bar">
-      <p class="sa-total"><span>{% translate "Total" %}</span> <strong id="sale-total">{{ total|money }}</strong></p>
-      <div class="sa-bar-row">
-        <label class="sa-lab">{% translate "Payment method" %}
-          <select name="method" required>
-            {% for value, label in methods %}<option value="{{ value }}"{% if value == method %} selected{% endif %}>{{ label }}</option>{% endfor %}
-          </select></label>
-        <label class="sa-lab">{% translate "Reference (card / bank)" %}
-          <input type="text" name="reference" maxlength="100" value="{{ reference }}" autocomplete="off"></label>
-      </div>
-      <button class="btn btn-primary sa-complete" type="submit">{% translate "Complete sale" %}</button>
+  <div class="sa-cols">
+    <div class="sa-main">
+      <section class="p-section s-card sa-prodcard" aria-labelledby="sa-prod-h">
+        <h2 class="p-h2" id="sa-prod-h">{% translate "Products" %}</h2>
+        <label class="p-search sa-find">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" maxlength="100" placeholder="{% translate 'Product name or SKU' %}" aria-label="{% translate 'Search products' %}" enterkeyhint="search" autocomplete="off"
+          hx-get="{% url 'portal:counter_find' %}" hx-trigger="input changed delay:350ms, search" hx-sync="this:replace" hx-target="#find-results" hx-swap="innerHTML" aria-controls="find-results"></label>
+        <div id="find-results" class="sa-results" aria-live="polite"></div>
+        {% include "portal/counter/_quote.html" %}
+      </section>
     </div>
-  </form>
+
+    <div class="sa-side">
+      <section class="p-section s-card sa-extra" aria-labelledby="sa-extra-h">
+        <h2 class="p-h2" id="sa-extra-h">{% if is_owner %}{% translate "Customer and discount" %}{% else %}{% translate "Discount" %}{% endif %}</h2>
+        {% if is_owner and not can_link %}
+        <div class="sa-linkcust">
+          <a class="btn btn-line" href="{{ reauth_url }}">{% include "portal/partials/icon.html" with name="users" %}<span>{% translate "Link a customer (asks your password)" %}</span></a>
+        </div>
+        {% elif can_link %}
+        <div class="sa-custfind">
+          <label class="lbl" for="sa-cust-q">{% translate "Customer (optional)" %}</label>
+          <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input id="sa-cust-q" type="search" name="q" maxlength="100" placeholder="{% translate 'Email, phone or name' %}" enterkeyhint="search" autocomplete="off"
+            hx-get="{% url 'portal:counter_customers' %}" hx-trigger="input changed delay:350ms, search" hx-sync="this:replace" hx-target="#cust-results" hx-swap="innerHTML" aria-controls="cust-results"></label>
+          <div id="cust-results" class="sa-results" aria-live="polite"></div>
+        </div>
+        {% endif %}
+        {# a form of its own: Enter here prices the ticket and never completes the sale #}
+        <form id="coupon-box" class="cp-counter" method="post" action="{% url 'portal:counter_quote' %}" hx-post="{% url 'portal:counter_quote' %}" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML">
+          {% csrf_token %}
+          <label class="lbl" for="sa-coupon">{% translate "Discount code (optional)" %}</label>
+          <div class="sa-coupon-row">
+            <input id="sa-coupon" type="text" name="coupon" value="{{ coupon_value }}" maxlength="40" autocapitalize="characters" autocomplete="off" spellcheck="false">
+            <button class="btn btn-line" type="submit">{% translate "Apply code" %}</button>
+          </div>
+        </form>
+      </section>
+
+      <form id="sale-form" class="sa-payform" method="post" action="{% url 'portal:counter_sale' %}">
+        {% csrf_token %}
+        <input type="hidden" name="sale_key" value="{{ sale_key }}">
+        <section class="p-section s-card sa-paycard" aria-labelledby="sa-pay-h">
+          <h2 class="p-h2" id="sa-pay-h">{% translate "Payment" %}</h2>
+          <fieldset class="s-seg sa-method">
+            <legend class="s-seg-legend lbl">{% translate "Payment method" %}</legend>
+            <div class="s-seg-opts">{% for value, label in methods %}<label class="s-seg-opt"><input type="radio" name="method" value="{{ value }}" required{% if value == method %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
+          </fieldset>
+          <div class="fld sa-ref">
+            <label for="sa-ref">{% translate "Reference (card / bank)" %}</label>
+            <input id="sa-ref" type="text" name="reference" maxlength="100" value="{{ reference }}" autocomplete="off">
+          </div>
+        </section>
+        <div class="sa-bar">
+          <p class="sa-total"><span>{% translate "Total" %}</span> <strong id="sale-total">{{ total|money }}</strong></p>
+          <button class="btn btn-primary sa-complete" type="submit">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Complete sale" %}</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
 </div>
 {% endblock %}

@@ -43,6 +43,7 @@ from apps.orders.errors import (
     CheckoutKeyUsed,
     CouponRefused,
     LimitReached,
+    OfferChanged,
     OptionNotAllowed,
     PriceChanged,
     QuoteRefused,
@@ -478,6 +479,13 @@ def _place(request: HttpRequest, cart: Cart) -> HttpResponse:
         if coupon_messages.is_hard(key_name):  # K24: a dead code leaves the session
             coupon_session.clear_code(request)
         text = coupon_messages.message_for(key_name)
+        return _render_page(request, cart, form, key=key, outcome=_Outcome(409, [text]))
+    except OfferChanged as exc:  # before PriceChanged: it is the more specific refusal (OF14)
+        text = (
+            gettext("The offer has ended, price updated.")
+            if exc.reason == "ended"
+            else gettext("The offer has changed, prices updated.")
+        )
         return _render_page(request, cart, form, key=key, outcome=_Outcome(409, [text]))
     except PriceChanged as exc:
         return _render_page(request, cart, form, key=key, outcome=_Outcome(409, [_msg(exc)]))

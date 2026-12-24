@@ -14,8 +14,12 @@ __all__ = [
     "LockedField",
     "MarketingError",
     "Msg",
+    "OfferLockedField",
+    "OfferNotFound",
+    "OfferStateError",
     "PermissionDeniedError",
     "StaleCoupon",
+    "StaleOffer",
     "ValidationFailed",
 ]
 
@@ -67,6 +71,20 @@ class LockedField(MarketingError):
         self.fields = fields
 
 
+class OfferLockedField(LockedField):
+    """The start or the slug of an offer that has started was changed (OF22). 409"""
+
+    def __init__(self, fields: tuple[str, ...]) -> None:
+        MarketingError.__init__(
+            self,
+            Msg(
+                gettext_noop("The offer has started: its start time and slug can no longer change.")
+            ),
+            fields=fields,
+        )
+        self.fields = fields
+
+
 class CouponStateError(MarketingError):
     """The action does not fit the coupon's state (e.g. End now before the start). 409"""
 
@@ -83,3 +101,29 @@ class ValidationFailed(MarketingError):
     def __init__(self, message: str = "", *, errors: dict[str, list[str]] | None = None) -> None:
         super().__init__(message)
         self.errors: dict[str, list[str]] = errors or {}
+
+
+class OfferNotFound(MarketingError):
+    status = 404
+    code = "not_found"
+
+
+class StaleOffer(MarketingError):
+    """The form was loaded before the offer last changed. Nothing was written. 409"""
+
+    status = 409
+    code = "stale"
+
+    def __init__(self, message: str = "", **extra: Any) -> None:
+        super().__init__(
+            message or Msg(gettext_noop("This offer changed since you opened it. Reload it.")),
+            **extra,
+        )
+
+
+class OfferStateError(MarketingError):
+    """The action does not fit the offer's state (End now before the start, delete after the
+    start or with orders, edit of an ended offer). 409"""
+
+    status = 409
+    code = "state"

@@ -247,3 +247,14 @@ class CouponUse(models.Model):
 
     def __str__(self) -> str:
         return f"use of coupon {self.coupon_id} by order {self.order_id}"
+
+
+# Offers live in `offer_models.py` (plan-010); re-exported so `apps.marketing.models` stays the one
+# place Django collects models from.
+from .offer_models import (  # noqa: E402,F401
+    DiscountType,
+    Offer,
+    OfferLine,
+    OfferUse,
+    OfferUseState,
+)

@@ -1,34 +1,39 @@
 {% load i18n shop_format %}{% comment %}
-Owner block: cost, profit, the money panel and the owner-only actions. `owner` is None for staff,
-so nothing of this reaches a staff page (S02).
+Owner card: cost and profit per product (one row each, the purchase page's product rows), the profit and the
+shop's shipping cost (`s-paysum` cells), the money panel and the owner-only actions, then the activity, folded
+like the purchase page's history. `owner` is None for staff, so nothing of this reaches a staff page (S02).
 {% endcomment %}
 {% if owner %}
-<section class="o-sec o-box o-s-owner" id="owner" aria-label="{% translate 'Owner' %}">
-  <h2>{% translate "Owner" %}</h2>
+<section class="p-section s-card o-sec o-s-owner" id="owner" aria-labelledby="o-own-h">
+  <div class="s-card-head"><h2 class="p-h2" id="o-own-h">{% translate "Owner" %}</h2>{% include "portal/partials/icon.html" with name="lock" %}</div>
   {% if owner.has_costs %}
-  <ul class="o-rows-plain">
+  <ul class="s-lots s-dlines o-costs">
     {% for r in owner.rows %}
-    <li><span class="o-strong">{{ r.name }}</span>{% if r.variant %} <span class="o-small">{{ r.variant }}</span>{% endif %}
-      {% if r.cost is not None %}<span class="o-small">{% translate "Cost" %} {{ r.cost|money }} · {% translate "Profit" %} {{ r.profit|money }}{% if r.mixed_vat %} · {% translate "mixed IVA" %}{% endif %}</span>{% endif %}</li>
+    <li class="s-lot s-dline">
+      <span class="s-dmain"><strong class="s-line-name">{{ r.name }}</strong>{% if r.variant %} <span class="s-label">{{ r.variant }}</span>{% endif %}{% if r.mixed_vat %} <small class="s-dmeta"><span class="p-pill warn">{% translate "mixed IVA" %}</span></small>{% endif %}</span>
+      {% if r.cost is not None %}<span class="o-cost"><small>{% translate "Cost" %}</small> {{ r.cost|money }}</span><span class="o-profit"><small>{% translate "Profit" %}</small> <strong>{{ r.profit|money }}</strong></span>{% endif %}
+    </li>
     {% endfor %}
   </ul>
-  <dl class="o-sum"><dt class="o-strong">{% translate "Profit" %}</dt><dd class="o-strong">{{ owner.profit_total|money }}</dd>
-    {% if owner.shipping_cost is not None %}<dt>{% translate "Shipping cost to the shop" %}</dt><dd>{{ owner.shipping_cost|money }}</dd>{% endif %}</dl>
-  {% else %}<p class="o-small">{% translate "Cost and profit are fixed when the order is delivered." %}</p>{% endif %}
-  <a class="btn btn-line" href="{{ money_url }}" hx-boost="false">{% translate "Open the money panel" %}</a>
-  {% if owner_actions or sorry_ok %}
+  <dl class="s-paysum o-profitsum">
+    <div class="s-paysum-key{% if owner.profit_total < 0 %} is-due{% else %} is-paid{% endif %}"><dt>{% translate "Profit" %}</dt><dd>{{ owner.profit_total|money }}</dd></div>
+    {% if owner.shipping_cost is not None %}<div><dt>{% translate "Shipping cost to the shop" %}</dt><dd>{{ owner.shipping_cost|money }}</dd></div>{% endif %}
+  </dl>
+  {% else %}<p class="help">{% translate "Cost and profit are fixed when the order is delivered." %}</p>{% endif %}
   <ul class="o-owner-actions">
-    {% for a in owner_actions %}<li><a class="btn btn-line" href="{{ a.url }}" hx-boost="false">{{ a.label }}</a></li>{% endfor %}
-    {% if sorry_ok %}<li><a class="btn btn-line" href="{% url 'portal:coupon_sorry' number=order.number %}">{% translate "Send a sorry coupon" %}</a></li>{% endif %}
+    <li><a class="btn btn-line" href="{{ money_url }}" hx-boost="false">{% include "portal/partials/icon.html" with name="cash" %}<span>{% translate "Open the money panel" %}</span></a></li>
+    {% for a in owner_actions %}<li><a class="btn btn-line" href="{{ a.url }}" hx-boost="false">{% include "portal/partials/icon.html" with name="shield" %}<span>{{ a.label }}</span></a></li>{% endfor %}
+    {% if sorry_ok %}<li><a class="btn btn-line" href="{% url 'portal:coupon_sorry' number=order.number %}">{% include "portal/partials/icon.html" with name="ticket" %}<span>{% translate "Send a sorry coupon" %}</span></a></li>{% endif %}
   </ul>
-  {% endif %}
   {% if activity %}
-  <h3 class="o-h3">{% translate "Activity" %}</h3>
-  <ul class="o-rows-plain o-activity" id="activity">
-    {% for a in activity %}
-    <li><span class="o-strong">{{ a.label }}</span> <span class="o-small">{% if a.actor %}{{ a.actor }} · {% endif %}{{ a.at|date:"j M, H:i" }}</span>{% if a.note %}<span class="o-small">{{ a.note }}</span>{% endif %}</li>
-    {% endfor %}
-  </ul>
+  <details class="s-histbox o-subbox">
+    <summary><span class="p-h2">{% translate "Activity" %}</span> <span class="p-count">{{ activity|length }}</span></summary>
+    <ul class="o-timeline o-activity" id="activity">
+      {% for a in activity %}
+      <li><span class="o-tl-what">{{ a.label }}</span><span class="o-tl-meta">{{ a.at|date:"d/m/Y H:i" }}{% if a.actor %} · {{ a.actor }}{% endif %}</span>{% if a.note %}<span class="o-tl-why">{{ a.note }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </details>
   {% endif %}
 </section>
 {% endif %}

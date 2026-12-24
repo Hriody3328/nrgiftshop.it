@@ -474,3 +474,59 @@ def test_a_refused_pickup_option_rerenders_with_no_cap(client, stocked):
     )
     assert r.status_code == 400
     assert r.context["delivery"] == "pickup" and r.context["cap"] == ""
+
+
+@pytest.mark.parametrize(
+    ("mutate", "text"),
+    [
+        (lambda fake, v: fake.plan.clear(), "The offer has ended, price updated."),
+        (
+            lambda fake, v: fake.plan.update({v: (11, 1, "20.00", "s1", "left")}),
+            "The offer has changed, prices updated.",
+        ),
+    ],
+)
+def test_offer_ended_or_changed_gives_409_with_its_own_message(client, stocked, mutate, text):
+    from apps.orders.pricing_providers import (
+        isolated_registry,
+        register_facts_loader,
+        register_provider,
+    )
+    from apps.orders.tests.pricing_helpers import FakeOffer
+
+    fake = FakeOffer({stocked.pk: (11, 2, "20.00", "s1", "left")})
+    with isolated_registry():
+        register_provider("offer", fake)
+        register_facts_loader("offer", fake.loader, always=True)
+        cart_for(client, stocked)
+        data = form_data(client, stocked)  # the page showed the offer price
+        mutate(fake, stocked.pk)
+        r = client.post(u("checkout"), data)
+    assert r.status_code == 409 and text in r.text
+    assert Order.objects.count() == 0
+
+
+def test_after_an_offer_409_the_fresh_fingerprint_places_the_order(client, stocked):
+    from apps.orders.pricing_providers import (
+        isolated_registry,
+        register_facts_loader,
+        register_provider,
+    )
+    from apps.orders.tests.pricing_helpers import FakeOffer
+
+    fake = FakeOffer({stocked.pk: (11, 2, "20.00", "s1", "left")})
+    with isolated_registry():
+        register_provider("offer", fake)
+        register_facts_loader("offer", fake.loader, always=True)
+        cart_for(client, stocked)
+        data = form_data(client, stocked)
+        fake.plan.update({stocked.pk: (11, 1, "20.00", "s1", "left")})
+        r = client.post(u("checkout"), data)
+        assert r.status_code == 409 and Order.objects.count() == 0
+        fresh = r.context["fingerprint"]
+        assert fresh and fresh != data["quote_fingerprint"]
+        again = client.post(
+            u("checkout"),
+            {**data, "quote_fingerprint": fresh, "checkout_key": r.context["checkout_key"]},
+        )
+    assert again.status_code == 303 and Order.objects.count() == 1

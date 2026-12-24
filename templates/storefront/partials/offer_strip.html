@@ -1,0 +1,1 @@
+{% load i18n %}{% comment %}The offer strip of the home page: only while an offer is active (sf.active_offers, A8).{% endcomment %}{% with offer=sf.first_offer %}{% if offer %}<div class="ostrip-wrap">{% url 'storefront:shop' as shop_url %}{% include "marketing/_offer_strip.html" with offer=offer href=shop_url|add:"?offer="|add:offer.slug %}</div>{% endif %}{% endwith %}

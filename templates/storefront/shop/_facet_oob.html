@@ -5,6 +5,8 @@ the box the user ticked. Rendered only when `oob` is true (the response of an ht
 {% for o in facets.occs %}<small class="fc" id="fc-occ-{{ o.slug }}" hx-swap-oob="true"{% if o.count == 0 %} data-zero{% endif %}>{{ o.count }}</small>{% endfor %}
 {% for o in facets.pers %}<small class="fc" id="fc-per-{{ o.slug }}" hx-swap-oob="true"{% if o.count == 0 %} data-zero{% endif %}>{{ o.count }}</small>{% endfor %}
 {% for o in facets.prices %}<small class="fc" id="fc-price-{{ o.slug }}" hx-swap-oob="true"{% if o.count == 0 %} data-zero{% endif %}>{{ o.count }}</small>{% endfor %}
+{% if facets.offers|length > 1 %}<small class="fc" id="fc-offer-all" hx-swap-oob="true"{% if facets.offers_count == 0 %} data-zero{% endif %}>{{ facets.offers_count }}</small>{% endif %}
+{% for o in facets.offers %}<small class="fc" id="fc-offer-{{ o.slug }}" hx-swap-oob="true"{% if o.count == 0 %} data-zero{% endif %}>{{ o.count }}</small>{% endfor %}
 <small class="fc" id="fc-new" hx-swap-oob="true"{% if facets.new_count == 0 %} data-zero{% endif %}>{{ facets.new_count }}</small>
 <span id="filter-badge" class="fbadge" hx-swap-oob="true">{% if query.active_filters %}({{ query.active_filters }}){% endif %}</span>
 <a class="clear" id="clear-link" href="{% url 'storefront:shop' %}" hx-swap-oob="true"{% if not query.active_filters and not query.q %} hidden{% endif %}>{% translate "Clear filters" %}</a>

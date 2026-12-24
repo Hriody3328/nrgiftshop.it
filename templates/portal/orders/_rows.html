@@ -1,41 +1,50 @@
 {% load i18n shop_format %}{% comment %}
-Order rows (phone: cards of three lines; from 768 px: grid rows) and, when `pager` is set, the
-numbered pager. Context: `rows` (see present.list_row), optional `pager`, `query`. This is also
-the HTMX partial of the list search and the "Latest orders" block of Home.
+The orders table, built like the purchases list (stock.css: `s-table s-ptable`, `s-row`, `s-pdate`, `s-pf`;
+owner 2026-12-23: every list in one pattern). One card per order on phones, a table row from 768 px.
+Columns: date | order number and customer | time, pieces and delivery (its own column from 1280 px, under the
+number before) | payment | total | status. On phones the total sits top right and payment / status in a
+strip under the card, each with its own label; from 768 px the header row names them. A row that needs review
+is tinted red, one with an open cancel request amber; their mark sits next to the number (the word shows from
+1280 px). The hidden input is the phone scroll window's dedupe key.
+Context: `rows` (see present.list_row), optional `pager`, `query`, `deliver_in_rows`, `return_url`. This is
+also the HTMX partial of the list search, the "Latest orders" block of Home and the orders of a customer page
+(those two load stock.css too and pass no pager).
 {% endcomment %}{% if rows %}
-<ul class="o-rows">
-  <li class="o-head" aria-hidden="true"><span>{% translate "Order" %}</span><span>{% translate "Customer" %}</span><span>{% translate "Total" %}</span><span>{% translate "Payment" %}</span><span>{% translate "Status" %}</span><span>{% translate "When" %}</span></li>
-  {% for r in rows %}
-  <li class="o-row">
-    <a class="o-link" href="{{ r.url }}">
-      <span class="o-num">{{ r.number }}</span>
-      <span class="o-when">{{ r.created_at|date:"j M, H:i" }}</span>
-      <span class="o-st"><span class="p-pill {{ r.status_class }}">{{ r.status_label }}</span></span>
-      <span class="o-name">{{ r.name }}</span>
-      <span class="o-total">{{ r.total|money }}</span>
-      <span class="o-pay"><span class="p-pill {{ r.badge.kind }}">{% if r.badge.due %}{% blocktranslate with a=r.badge.amount|money %}Due {{ a }}{% endblocktranslate %}{% else %}{{ r.badge.label }}{% endif %}</span></span>
-      <span class="o-flags">
-        {% if r.store %}<span class="o-flag">{% translate "Counter" %}</span>{% elif r.method %}<span class="o-flag">{{ r.method }}</span>{% endif %}
-        {% if r.items %}<span class="o-flag">{% blocktranslate with n=r.items %}{{ n }} pcs{% endblocktranslate %}</span>{% endif %}
-        {% if r.needs_review %}<span class="o-flag bad">⚠ {% translate "Review" %}</span>{% endif %}
-        {% if r.request_open %}<span class="o-flag warn">✋ {% translate "Cancel request" %}</span>{% endif %}
-      </span>
-    </a>
-    {% if deliver_in_rows %}
-    <div class="o-row-act">
-      {% if r.can_deliver %}
-      <form method="post" action="{{ r.act_url }}">{% csrf_token %}
-        <input type="hidden" name="action" value="deliver">
-        <input type="hidden" name="next" value="{{ return_url }}">
-        <button class="btn btn-primary" type="submit">{% translate "Deliver" %}</button>
-      </form>
-      {% else %}<a class="btn btn-line" href="{{ r.url }}">{% translate "Open order" %}</a>{% endif %}
-    </div>
-    {% endif %}
-  </li>
-  {% endfor %}
-</ul>
-{% if pager %}{% include "portal/orders/_pager.html" %}{% endif %}
+<div id="p-results" class="p-results">
+  <div class="s-table s-ptable o-table">
+    <div class="s-thead" aria-hidden="true"><span>{% translate "Date" %}</span><span>{% translate "Order" %} · {% translate "Customer" %}</span><span class="s-th-items">{% translate "Items" %} · {% translate "Delivery" %}</span><span>{% translate "Payment" %}</span><span class="s-th-num">{% translate "Total" %}</span><span class="s-th-num">{% translate "Status" %}</span></div>
+    <ul id="s-rows" class="s-rows">{% now "Y" as this_year %}{% for r in rows %}
+      <li class="s-row s-prow o-srow{% if r.needs_review %} is-review{% elif r.request_open %} is-request{% endif %}">
+        <input type="hidden" data-select-item value="{{ r.number }}">
+        <a class="s-link s-plink" href="{{ r.url }}">
+          <time class="s-pdate" datetime="{{ r.created_at|date:'c' }}" title="{{ r.created_at|date:'d/m/Y H:i' }}"><b>{{ r.created_at|date:"j" }}</b><small>{{ r.created_at|date:"M" }}{% if r.created_at|date:"Y" != this_year %} {{ r.created_at|date:"y" }}{% endif %}</small></time>
+          <span class="s-text">
+            <span class="s-pnoline"><strong class="s-pno">{{ r.number }}</strong>{% if r.needs_review %}<span class="o-pflag is-review" title="{% translate 'Needs review' %}">{% include "portal/partials/icon.html" with name="alert" %}<span class="o-pflag-t">{% translate "Review" %}</span></span>{% endif %}{% if r.request_open %}<span class="o-pflag is-request" title="{% translate 'Cancel request' %}">{% include "portal/partials/icon.html" with name="undo" %}<span class="o-pflag-t">{% translate "Cancel request" %}</span></span>{% endif %}</span>
+            <span class="s-psup">{% if r.name %}{{ r.name }}{% elif r.store %}<span class="is-none">{% translate "Counter sale" %}</span>{% else %}<span class="is-none">—</span>{% endif %}</span>
+          </span>
+          <span class="s-meta"><span class="s-pitems">{{ r.created_at|date:"H:i" }}{% if r.items %} · {% blocktranslate with n=r.items %}{{ n }} pcs{% endblocktranslate %}{% endif %}</span>{% if r.store %}<span class="s-pby">{% translate "Counter" %}</span>{% elif r.method %}<span class="s-pby">{{ r.method }}</span>{% endif %}</span>
+          <span class="s-pf s-ptotal"><small class="s-pf-l">{% translate "Total" %}</small><span class="s-pf-v">{{ r.total|money }}</span></span>
+          <span class="s-pfs">
+            <span class="s-pf s-ptype"><small class="s-pf-l">{% translate "Payment" %}</small><span class="s-pf-v"><span class="p-pill {{ r.badge.kind }}">{% if r.badge.due %}{% blocktranslate with a=r.badge.amount|money %}Due {{ a }}{% endblocktranslate %}{% else %}{{ r.badge.label }}{% endif %}</span></span></span>
+            <span class="s-pf s-pdue"><small class="s-pf-l">{% translate "Status" %}</small><span class="s-pf-v"><span class="p-pill {{ r.status_class }}">{{ r.status_label }}</span></span></span>
+          </span>
+        </a>
+        {% if deliver_in_rows %}
+        <div class="o-row-act">
+          {% if r.can_deliver %}
+          <form method="post" action="{{ r.act_url }}">{% csrf_token %}
+            <input type="hidden" name="action" value="deliver">
+            <input type="hidden" name="next" value="{{ return_url }}">
+            <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Deliver" %}</span></button>
+          </form>
+          {% else %}<a class="btn btn-line" href="{{ r.url }}">{% translate "Open order" %}</a>{% endif %}
+        </div>
+        {% endif %}
+      </li>{% endfor %}
+    </ul>
+  </div>
+  {% if pager %}{% include "portal/stock/_more.html" %}{% include "portal/orders/_pager.html" %}{% endif %}
+</div>
 {% elif query.has_filters %}
 <div class="p-empty">
   <h2 class="p-h2">{% translate "Nothing matches" %}</h2>

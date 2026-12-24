@@ -56,3 +56,21 @@ html.js .lbl-apply { display: none; }
 }
 html:not(.js) .side-foot { display: block; padding: 14px 0 18px; }
 html:not(.js) .density { display: none; }
+
+/* Shop offer banner above the grid (plan-010 OF30). Phone: image on top (4:3), text below. */
+.obanner { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--r, 14px); overflow: hidden; background: var(--soft); border: 1px solid var(--line); margin: 0 0 16px; }
+.obanner-img { display: block; aspect-ratio: 4 / 3; background: var(--soft); }
+.obanner-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.obanner-txt { padding: 16px; display: grid; gap: 6px; align-content: center; }
+.obanner:not(.has-img) .obanner-txt { background: linear-gradient(135deg, var(--red-d, #5c0a0f), var(--red)); color: #fff; }
+.obanner-tag { justify-self: start; background: var(--red); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; border-radius: 999px; padding: 3px 10px; }
+.obanner:not(.has-img) .obanner-tag { background: #fff; color: var(--red); }
+.obanner-txt h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+.obanner-sub, .obanner-meta { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.obanner-meta b { font-weight: 600; }
+@media (min-width: 768px) {
+  .obanner.has-img { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .obanner-img { aspect-ratio: 16 / 7; }
+  .obanner-txt { padding: 24px; }
+  .obanner-txt h2 { font-size: 26px; }
+}

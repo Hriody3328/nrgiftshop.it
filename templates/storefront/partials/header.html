@@ -19,7 +19,7 @@
     </div>
     <a href="{% url 'storefront:about' %}"{% if current == 'about' %} class="on" aria-current="page"{% endif %}>{% translate "About us" %}</a>
     <a href="{% url 'storefront:contact' %}"{% if current == 'contact' %} class="on" aria-current="page"{% endif %}>{% translate "Contact" %}</a>
-    {% if sf.offers_active %}<a href="{% url 'storefront:shop' %}?offer=1">{% translate "Offers" %}</a>{% endif %}
+    {% if sf.offers_active %}<a class="nav-offers" href="{% url 'storefront:shop' %}?offer={{ sf.offers_link }}">{% translate "Offers" %}<span class="odot" role="img" aria-label="{% translate 'active offers' %}"></span></a>{% endif %}
   </nav>
   {% include "storefront/partials/search_box.html" with box_id="d" suggest=True %}
   <div class="hicons">

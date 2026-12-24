@@ -1,7 +1,7 @@
 {% extends "portal/base.html" %}
 {% load i18n static %}
 {% block title %}{% if product %}{{ product.name_it }}{% else %}{% translate "New product" %}{% endif %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% if on_offer %}<link rel="stylesheet" href="{% static 'portal/offers.css' %}">{% endif %}{% endblock %}
 {% block content %}
 <header class="p-edithead p-prodhead">
   <a class="btn btn-line p-back" href="{% url 'portal:product_list' %}" aria-label="{% translate 'Back to products' %}">&larr;</a>
@@ -34,6 +34,7 @@
 
 {% if stale %}<div class="p-alert" role="alert"><p>{% translate "This product was changed by someone else after you opened it. Nothing was saved." %}{% if product %} <a href="{% url 'portal:product_edit' product.pk %}">{% translate "Reload the latest version" %}</a>{% endif %}</p></div>{% endif %}
 {% include "portal/products/_banner.html" %}
+{% if on_offer %}<p class="of-onoffer" role="note">{% include "portal/partials/icon.html" with name="percent" %}<span>{% blocktranslate with title=on_offer.title_en pct=on_offer.max_pct until=on_offer.ends_at|date:"d/m" %}On offer: {{ title }} −{{ pct }} % until {{ until }}{% endblocktranslate %}</span>{% if is_owner %} <a href="{% url 'portal:offer_detail' on_offer.offer_id %}">{% translate "Open the offer" %}</a>{% endif %}</p>{% endif %}
 {% if form.errors %}<div class="p-alert" role="alert"><p>{% translate "Please check the fields marked in red." %}</p>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for e in form.loaded_at.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
 
 <div class="p-edit-cols{% if layout != "page" %} is-form{% endif %}">

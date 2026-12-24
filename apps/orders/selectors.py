@@ -98,11 +98,14 @@ def build_context(
     customer: CustomerRef | None = None,
 ) -> QuoteContext:
     """Read settings, shipping methods, CAP lists, variants and availability for one quote. With
-    a coupon code the registered facts loaders run once (blank code: no loader, no query)."""
+    a coupon code the registered code loaders run once; the always-loaders (offers) run once for
+    any non-empty cart, with its variant ids. An empty cart with no code runs no loader."""
     now = now or timezone.now()
     code = (coupon_code or "").strip()
+    items = tuple(items)  # read twice below (variants, facts): an iterator would be spent
+    variant_ids = tuple(i.variant_id for i in items)
     return QuoteContext(
-        variants=variant_infos(i.variant_id for i in items),
+        variants=variant_infos(variant_ids),
         settings=settings_snapshot(),
         methods={
             m.code: ShippingInfo(m.code, m.fee, m.active, m.cutoff_time)
@@ -115,7 +118,9 @@ def build_context(
         level=level,
         coupon_code=code,
         customer=customer,
-        facts=pricing_providers.load_facts(coupon_code=code, customer=customer, now=now),
+        facts=pricing_providers.load_facts(
+            coupon_code=code, customer=customer, now=now, variant_ids=variant_ids
+        ),
     )
 
 

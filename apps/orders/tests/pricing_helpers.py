@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Any
 
 from apps.orders.pricing import (
+    ZERO,
     QuoteContext,
     QuoteItem,
     QuoteState,
@@ -141,6 +142,89 @@ class FakeCoupon(NoopProvider):
             from apps.orders.errors import CouponRefused
 
             raise CouponRefused(code=self.fail_reserve)
+
+    def release(self, order: Any) -> None:
+        self.calls.append(("release", order.pk))
+
+    def consume(self, order: Any) -> None:
+        self.calls.append(("consume", order.pk))
+
+
+class FakeOffer(NoopProvider):
+    """A registry-ready stand-in for the marketing offer provider (plan-010 OF-B tests).
+
+    `plan` maps a variant id to `(offer_line_id, n, offer_price, stamp, split)`. For such a
+    variant the (error-free, single) line becomes an offer part of `min(n, qty)` units at the
+    offer price, followed by a normal part with the rest (OF8). Subtotal and savings are
+    recomputed (OF10) and `state.offers` is filled. The facts come from `always` loader
+    `FakeOffer.loader_for(plan)`, or straight from `plan` when the context has none.
+    `calls` records reserve / release / consume."""
+
+    name = "offer"
+
+    def __init__(self, plan: dict[int, tuple[int, int, str, str, str]] | None = None) -> None:
+        self.plan = dict(plan or {})
+        self.calls: list[tuple[str, Any]] = []
+        self.fail_reserve = ""
+
+    def loader(self, *, variant_ids: tuple[int, ...], now: Any) -> dict[int, Any]:
+        self.calls.append(("loader", variant_ids))
+        return {v: self.plan[v] for v in variant_ids if v in self.plan}
+
+    def quote(self, state: QuoteState) -> None:
+        facts = state.ctx.facts.get("offer")
+        plan = facts if facts is not None else self.plan
+        lines: list[Any] = []
+        offers: list[tuple[int, int, str, str]] = []
+        for ln in state.lines:
+            entry = plan.get(ln.variant_id)
+            if ln.error is not None or entry is None:
+                lines.append(ln)
+                continue
+            line_id, n, price, stamp, split = entry
+            n = min(n, ln.qty)
+            if n <= 0:
+                lines.append(ln)
+                continue
+            unit = D(price)
+            lines.append(
+                replace(
+                    ln,
+                    qty=n,
+                    unit_price=unit,
+                    line_total=unit * n,
+                    on_offer=True,
+                    offer_line_id=line_id,
+                    offer_split=split if n < ln.qty else "",
+                )
+            )
+            offers.append((line_id, n, str(unit), stamp))
+            if n < ln.qty:
+                rest = ln.qty - n
+                lines.append(replace(ln, qty=rest, line_total=ln.unit_price * rest))
+        state.lines[:] = lines
+        ok = [ln for ln in lines if ln.error is None]
+        state.subtotal = sum((ln.line_total for ln in ok), ZERO)
+        state.savings = sum(((ln.list_price - ln.unit_price) * ln.qty for ln in ok), ZERO)
+        state.offers = tuple(sorted(offers))
+
+    def reserve(self, order: Any, quote: Any) -> None:
+        rows = list(order.lines.order_by("position"))
+        pairs = list(zip(rows, quote.lines, strict=True))  # OF16 / A14
+        for row, ql in pairs:
+            assert (row.variant_id, row.qty, row.unit_price) == (
+                ql.variant_id,
+                ql.qty,
+                ql.unit_price,
+            )
+            assert ql.on_offer == (ql.offer_line_id is not None)
+        self.calls.append(
+            ("reserve", [(row.pk, ql.offer_line_id) for row, ql in pairs if ql.on_offer])
+        )
+        if self.fail_reserve:
+            from apps.orders.errors import OfferChanged
+
+            raise OfferChanged(reason=self.fail_reserve)
 
     def release(self, order: Any) -> None:
         self.calls.append(("release", order.pk))

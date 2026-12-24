@@ -490,3 +490,8 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .flash-msg { border-radius: var(--r-s); padding: 12px 16px; background: var(--gold-l); font-size: 15px; overflow-wrap: anywhere; }
 .flash-msg.success { background: #e6f3ea; color: var(--green); }
 .flash-msg.error, .flash-msg.warning { background: #fff7f7; border: 1px solid var(--red); color: var(--red); }
+
+/* Offers menu link with a small red dot, only while an offer runs (plan-010 OF26). */
+.nav-offers { display: inline-flex; align-items: center; gap: 6px; }
+.odot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--red); flex: none; }
+.hnav a.nav-offers { color: var(--red); }

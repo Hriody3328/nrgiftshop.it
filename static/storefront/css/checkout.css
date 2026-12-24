@@ -71,3 +71,8 @@
 .co-coupon-box { margin: 4px 0 8px; }
 .co-coupon-box .coupon-form input { height: 48px; }
 .co-totals .save dt { overflow-wrap: anywhere; }
+
+/* Split lines in the checkout summary: one small row per part (plan-010 F4). */
+.co-lines .cl-part s { margin-right: 2px; }
+.co-lines .cl-part.on-offer b { color: var(--red); font-weight: 600; }
+.co-lines .cl-note { color: var(--muted); }

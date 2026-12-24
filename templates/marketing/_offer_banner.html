@@ -1,0 +1,14 @@
+{% load i18n shop_format %}{% comment %}
+Shop banner of one offer (plan-010 F7, OF30). Context: `offer` (an object with title_it/en,
+subtitle_it/en, ends_at, max_pct, banner_desktop_url, banner_mobile_url; the shop passes an
+ActiveOffer, the portal preview a stand-in). The mobile image shows below 768 px, the desktop one
+from 768 px, with no image the card is plain text. Everything is escaped; the image alt is the title.
+{% endcomment %}{% with title=offer|tr:"title" subtitle=offer|tr:"subtitle" %}<section class="obanner{% if offer.banner_desktop_url or offer.banner_mobile_url %} has-img{% endif %}" aria-labelledby="obanner-title">
+  {% if offer.banner_desktop_url or offer.banner_mobile_url %}<picture class="obanner-img">{% if offer.banner_desktop_url and offer.banner_mobile_url %}<source media="(min-width: 768px)" srcset="{{ offer.banner_desktop_url }}">{% endif %}<img src="{% if offer.banner_mobile_url %}{{ offer.banner_mobile_url }}{% else %}{{ offer.banner_desktop_url }}{% endif %}" alt="{{ title }}" width="800" height="600" loading="eager" fetchpriority="high" decoding="async"></picture>{% endif %}
+  <div class="obanner-txt">
+    <span class="obanner-tag">{% translate "Offer" %}</span>
+    <h2 id="obanner-title">{{ title }}</h2>
+    {% if subtitle %}<p class="obanner-sub">{{ subtitle }}</p>{% endif %}
+    <p class="obanner-meta"><b>{% blocktranslate with pct=offer.max_pct %}up to −{{ pct }}%{% endblocktranslate %}</b>{% if offer.ends_at %} · {% blocktranslate with day=offer.ends_at|date:"d/m" time=offer.ends_at|date:"H:i" %}Ends on {{ day }} at {{ time }}{% endblocktranslate %}{% endif %}</p>
+  </div>
+</section>{% endwith %}

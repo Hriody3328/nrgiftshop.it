@@ -15,6 +15,7 @@
   var compareEl = document.querySelector("[data-compare]");
   var badgeEl = document.querySelector("[data-badge]");
   var stateEl = document.querySelector("[data-state]");
+  var noteEl = document.querySelector("[data-offer-note]");
   var fromEl = document.querySelector("[data-from]");
   var addBtn = document.querySelector("[data-add-btn]");
   var chips = Array.prototype.slice.call(document.querySelectorAll("[data-chip]"));
@@ -54,7 +55,11 @@
     if (priceEl) priceEl.textContent = v.price;
     if (fromEl) { fromEl.hidden = true; }
     if (compareEl) { compareEl.textContent = v.compare; compareEl.hidden = !v.compare; }
-    if (badgeEl) { badgeEl.textContent = "\u2212" + v.pct + "%"; badgeEl.hidden = !v.pct; }
+    if (badgeEl) {
+      badgeEl.textContent = "\u2212" + v.pct + "%"; badgeEl.hidden = !v.pct;
+      badgeEl.classList.toggle("offer", !!v.offer);
+    }
+    if (noteEl) { noteEl.textContent = v.note || ""; noteEl.hidden = !v.note; }
     if (stateEl) { stateEl.textContent = v.label; stateEl.setAttribute("data-state", v.state); }
     if (addBtn) addBtn.disabled = !cartOn || v.out;
     chips.forEach(function (c) {

@@ -1,21 +1,30 @@
-{% load i18n shop_format %}
-<dl class="o-sum">
-  <dt>{% translate "Order total" %}</dt><dd>{{ ledger.total|money }}</dd>
-  {% if ledger.credits %}<dt>{% translate "Credits" %}</dt><dd>{{ ledger.credits|money }}</dd>{% endif %}
-  <dt>{% translate "Paid (net of refunds)" %}</dt><dd>{{ ledger.paid|money }}</dd>
-  <dt class="o-strong">{% translate "Balance" %}</dt><dd class="o-strong">{{ ledger.balance|money }}</dd>
+{% load i18n shop_format %}{% comment %}
+The money of the order, as the purchase page's Payment card (stock.css `s-paysum`, `s-paylist`): total, credits,
+paid (net of refunds) and the key cell (due red, paid green, overpaid amber), then every money row.
+{% endcomment %}
+<dl class="s-paysum">
+  <div><dt>{% translate "Total" %}</dt><dd>{{ ledger.total|money }}</dd></div>
+  {% if ledger.credits %}<div><dt>{% translate "Credits" %}</dt><dd>{{ ledger.credits|money }}</dd></div>{% endif %}
+  <div><dt>{% translate "Paid" %}</dt><dd>{{ ledger.paid|money }}</dd></div>
+  {% if ledger.balance < 0 %}
+  <div class="s-paysum-key is-over"><dt>{% translate "Overpaid" %}</dt><dd>{{ ledger.balance|money }}</dd></div>
+  {% else %}
+  <div class="s-paysum-key{% if ledger.balance > 0 %} is-due{% else %} is-paid{% endif %}"><dt>{% translate "Due" %}</dt><dd>{{ ledger.balance|money }}</dd></div>
+  {% endif %}
 </dl>
-{% if payments %}
-<ul class="o-rows-plain">
+<ul class="s-paylist">
   {% for p in payments %}
-  <li><span class="p-pill {{ p.kind_class }}">{{ p.kind }}</span> <strong{% if p.negative %} class="o-neg"{% endif %}>{% if p.negative %}-{% endif %}{{ p.amount|money }}</strong> <span class="o-small">{{ p.method }}{% if p.reference %} · {{ p.reference }}{% endif %}</span>
-    <span class="o-small">{{ p.at|date:"j M, H:i" }}{% if p.who %} · {{ p.who }}{% endif %}</span></li>
+  <li class="s-payitem{% if p.negative %} is-minus{% endif %}">
+    <span class="s-payitem-main"><strong class="s-money">{% if p.negative %}-{% endif %}{{ p.amount|money }}</strong> <span class="p-pill {{ p.kind_class }}">{{ p.kind }}</span> <span class="s-paymethod">{{ p.method }}</span>{% if p.reference %} <span class="s-pno">{{ p.reference }}</span>{% endif %}</span>
+    <small class="s-payitem-meta">{{ p.at|date:"d/m/Y H:i" }}{% if p.who %} · {{ p.who }}{% endif %}</small>
+  </li>
+  {% empty %}
+  <li class="s-payitem is-empty">{% translate "No money rows yet." %}</li>
   {% endfor %}
 </ul>
-{% else %}<p class="o-small">{% translate "No money rows yet." %}</p>{% endif %}
 {% if credits %}
-<h3 class="o-h3">{% translate "Credits" %}</h3>
-<ul class="o-rows-plain">
-  {% for c in credits %}<li><strong>{{ c.amount|money }}</strong> <span class="o-small">{{ c.reason }} · {{ c.at|date:"j M, H:i" }}</span></li>{% endfor %}
+<p class="o-sub-k">{% translate "Credits" %}</p>
+<ul class="s-paylist">
+  {% for c in credits %}<li class="s-payitem"><span class="s-payitem-main"><strong class="s-money">{{ c.amount|money }}</strong> <span class="s-paymethod">{{ c.reason }}</span></span><small class="s-payitem-meta">{{ c.at|date:"d/m/Y H:i" }}</small></li>{% endfor %}
 </ul>
 {% endif %}

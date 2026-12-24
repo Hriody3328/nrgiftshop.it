@@ -136,6 +136,8 @@ class QuoteLine:
     error: str | None = None
     available: int | None = None  # set with SHORT_STOCK ("only N left")
     on_offer: bool = False  # filled by the offer provider (plan-010); coupons skip such lines
+    offer_line_id: int | None = None  # opaque id of the offer line pricing this part (plan-010)
+    offer_split: str = ""  # on the offer part: "left" (offer qty left) / "max" (per-order max)
     coupon_share: Decimal = ZERO  # this line's part of `coupon_discount` (K7)
 
 
@@ -163,6 +165,8 @@ class Quote:
     coupon_error: str | None = None  # why a typed code did not apply (message key)
     notes: tuple[str, ...] = ()  # soft notes, e.g. "pending", "shipping_no_longer_free"
     coupon_shipping_waived: Decimal = ZERO  # shipping a free-shipping coupon waived (R3)
+    # sorted (offer_line_id, qty, unit_price, stamp) of the offer parts; set by the offer provider
+    offers: tuple[tuple[int, int, str, str], ...] = ()
 
     @property
     def total_savings(self) -> Decimal:
@@ -202,6 +206,7 @@ class QuoteState:
     coupon_error: str | None = None
     notes: list[str] = field(default_factory=list)
     coupon_shipping_waived: Decimal = ZERO
+    offers: tuple[tuple[int, int, str, str], ...] = ()
 
     @property
     def total(self) -> Decimal:
@@ -292,6 +297,7 @@ def quote(
         coupon_error=state.coupon_error,
         notes=tuple(state.notes),
         coupon_shipping_waived=state.coupon_shipping_waived,
+        offers=tuple(sorted(state.offers)),
     )
 
 

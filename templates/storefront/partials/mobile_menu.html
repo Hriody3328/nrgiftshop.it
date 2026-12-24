@@ -14,7 +14,7 @@
         {% for c in sf.categories %}<a href="{% url 'storefront:shop' %}?cat={{ c.slug }}">{{ c|tr:"name" }}</a>{% endfor %}
       </div>
     </details>
-    {% if sf.offers_active %}<a href="{% url 'storefront:shop' %}?offer=1">{% translate "Offers" %}</a>{% endif %}
+    {% if sf.offers_active %}<a class="nav-offers" href="{% url 'storefront:shop' %}?offer={{ sf.offers_link }}">{% translate "Offers" %}<span class="odot" role="img" aria-label="{% translate 'active offers' %}"></span></a>{% endif %}
     <a href="{% url 'storefront:about' %}">{% translate "About us" %}</a>
     <a href="{% url 'storefront:contact' %}">{% translate "Contact" %}</a>
     <a href="{% url 'storefront:wishlist' %}">{% translate "Wishlist" %}</a>

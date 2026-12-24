@@ -3,36 +3,50 @@
 {% block title %}{{ spec.title }}{% endblock %}
 {# Money step (plan-008 R2: no HTMX on gated forms): its own shell, not boosted, so it always loads and posts normally (D0011). #}
 {% block shell %} data-shell="portal-plain"{% endblock shell %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
-<div class="o-page o-confirm">
-  <div class="o-confirm-card">
-    <h1 class="p-h1">{{ spec.title }}</h1>
-    <p class="o-strong">{{ order.number }} · {{ order.name }}</p>
-    <p class="o-small">{{ status_label }} · {% blocktranslate with t=order.total|money p=bal.paid|money %}Total {{ t }} · paid {{ p }}{% endblocktranslate %}</p>
-    <p>{{ spec.question }}</p>
-    {% if errors.form %}<p class="p-alert" role="alert">{{ errors.form }}</p>{% endif %}
-    <form class="o-form" method="post" action="{{ action_url }}">{% csrf_token %}
-      <input type="hidden" name="form_key" value="{{ form_key }}">
-      <input type="hidden" name="expected_status" value="{{ order.status }}">
-      <input type="hidden" name="expected_paid" value="{{ bal.paid|floatformat:'-2u' }}">
-      {% if spec.pin %}<input type="hidden" name="expected_pin_version" value="{{ order.pin_version }}">{% endif %}
-      {% if spec.reason %}
-      <div class="fld{% if errors.reason %} has-error{% endif %}"><label for="o-reason">{% translate "Reason" %}</label>
-        <textarea id="o-reason" name="reason" maxlength="300" rows="3" required aria-describedby="o-reason-err">{{ posted.reason }}</textarea>
-        {% if errors.reason %}<p id="o-reason-err" class="o-error" role="alert">{{ errors.reason }}</p>{% endif %}</div>
-      {% endif %}
-      {% if spec.note %}
-      <div class="fld"><label for="o-note">{% translate "Note (optional, only you see it)" %}</label>
-        <input id="o-note" type="text" name="note" maxlength="300" value="{{ posted.note }}" autocomplete="off"></div>
-      {% endif %}
-      {% if spec.deposit %}
-      <div class="fld"><label for="o-deposit">{% translate "What happens to the money paid?" %}</label>
-        <select id="o-deposit" name="deposit">{% for value, label in deposits %}<option value="{{ value }}"{% if value == deposit_default %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-      {% endif %}
-      <button class="btn btn-danger o-confirm-btn" type="submit">{{ spec.button }}</button>
-      <a class="btn btn-line o-confirm-btn" href="{{ back_url }}">{% translate "Back to the order" %}</a>
-    </form>
-  </div>
+{% comment %}An owner action on one order, laid out as the purchase pay page (owner 2026-12-24): ← back, the
+action as the title, "number · customer · status", the money as three cells, what happens, then the form
+with the action and the way back side by side (stacked on phones).{% endcomment %}
+<div class="p-confirm s-paypage o-actpage">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{{ spec.title }}</h1></div>
+  </header>
+  <p class="s-paywho"><span class="s-pno">{{ order.number }}</span> · {{ order.name }} <span class="p-pill">{{ status_label }}</span></p>
+  <dl class="s-paysum">
+    <div><dt>{% translate "Total" %}</dt><dd>{{ order.total|money }}</dd></div>
+    <div><dt>{% translate "Paid" %}</dt><dd>{{ bal.paid|money }}</dd></div>
+    {% if bal.balance < 0 %}
+    <div class="s-paysum-key is-over"><dt>{% translate "Overpaid" %}</dt><dd>{{ bal.balance|money }}</dd></div>
+    {% else %}
+    <div class="s-paysum-key{% if bal.balance > 0 %} is-due{% else %} is-paid{% endif %}"><dt>{% translate "Due" %}</dt><dd>{{ bal.balance|money }}</dd></div>
+    {% endif %}
+  </dl>
+  <p class="o-actq">{{ spec.question }}</p>
+  {% if errors.form %}<p class="p-alert" role="alert">{{ errors.form }}</p>{% endif %}
+  <form class="o-form" method="post" action="{{ action_url }}">{% csrf_token %}
+    <input type="hidden" name="form_key" value="{{ form_key }}">
+    <input type="hidden" name="expected_status" value="{{ order.status }}">
+    <input type="hidden" name="expected_paid" value="{{ bal.paid|floatformat:'-2u' }}">
+    {% if spec.pin %}<input type="hidden" name="expected_pin_version" value="{{ order.pin_version }}">{% endif %}
+    {% if spec.reason %}
+    <div class="fld{% if errors.reason %} has-error{% endif %}"><label for="o-reason">{% translate "Reason" %}</label>
+      <textarea id="o-reason" name="reason" maxlength="300" rows="3" required aria-describedby="o-reason-err">{{ posted.reason }}</textarea>
+      {% if errors.reason %}<p id="o-reason-err" class="o-error" role="alert">{{ errors.reason }}</p>{% endif %}</div>
+    {% endif %}
+    {% if spec.note %}
+    <div class="fld"><label for="o-note">{% translate "Note (optional, only you see it)" %}</label>
+      <input id="o-note" type="text" name="note" maxlength="300" value="{{ posted.note }}" autocomplete="off"></div>
+    {% endif %}
+    {% if spec.deposit %}
+    <div class="fld"><label for="o-deposit">{% translate "What happens to the money paid?" %}</label>
+      <select id="o-deposit" name="deposit">{% for value, label in deposits %}<option value="{{ value }}"{% if value == deposit_default %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    {% endif %}
+    <div class="p-actions">
+      <button class="btn btn-danger" type="submit">{{ spec.button }}</button>
+      <a class="btn btn-line" href="{{ back_url }}">{% translate "Back to the order" %}</a>
+    </div>
+  </form>
 </div>
 {% endblock %}

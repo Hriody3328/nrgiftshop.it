@@ -3,7 +3,8 @@
 One transaction: price, the Order row, then ONE `lock_stock` and `sell_unreserved` (units held by
 other orders are never touched), the cost rows, exactly one non-PayPal payment equal to the
 total, `on_delivered`. An optional coupon code is priced by the registered coupon provider and
-reserved + consumed in the same transaction (plan-011 K20); offers are a no-op seam.
+reserved + consumed in the same transaction (plan-011 K20); offers apply through the
+registered offer provider, reserved + consumed in the same transaction.
 """
 
 from collections.abc import Sequence

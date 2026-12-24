@@ -7,12 +7,14 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from django.core import signing
 from django.template.loader import render_to_string
 from django.test import Client, override_settings
 from django.utils import timezone
 
 from apps.marketing.models import Coupon
 from apps.orders import emails
+from apps.orders.fingerprint import SALT as FINGERPRINT_SALT
 from apps.orders.models import Order
 from apps.orders.tests.conftest import category, make_product, owner, shop_ready
 from apps.orders.tests.svc import make_customer, place
@@ -171,6 +173,11 @@ def test_the_coupon_form_sits_outside_the_checkout_form(client, cart):
     assert not INLINE_SCRIPT.search(html) and not STYLE_ATTR.search(html)
 
 
+def payload(token: str) -> object:
+    """The signed content: two tokens of one quote differ in their timestamp."""
+    return signing.loads(token, salt=FINGERPRINT_SALT)
+
+
 def test_checkout_apply_and_remove_refresh_the_summary_and_fingerprint(client, cart):
     make_coupon("NATALE10")
     before = fingerprint_of(client.get(u("checkout")).text)
@@ -183,11 +190,11 @@ def test_checkout_apply_and_remove_refresh_the_summary_and_fingerprint(client, c
     r = client.post(u("checkout_coupon"), posted, **HTMX)
     assert r.status_code == 200 and DISCOUNT in r.text and "NATALE10" in r.text
     after = fingerprint_of(r.text)
-    assert after != before and 'hx-swap-oob="true"' in r.text
+    assert payload(after) != payload(before) and 'hx-swap-oob="true"' in r.text
     assert r["Cache-Control"] == "no-store" and r["Referrer-Policy"] == "same-origin"
     gone = client.post(u("checkout_coupon_remove"), posted, **HTMX)
     assert gone.status_code == 200 and DISCOUNT not in gone.text
-    assert fingerprint_of(gone.text) == before and stored(client) is None
+    assert payload(fingerprint_of(gone.text)) == payload(before) and stored(client) is None
 
 
 def test_checkout_apply_without_js_goes_back_to_the_page(client, cart):

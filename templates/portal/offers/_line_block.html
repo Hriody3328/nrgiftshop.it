@@ -1,0 +1,38 @@
+{% load i18n shop_format %}{% comment %}
+One product of the offer. Context: `b` (forms_offers.Block). All state is in the posted fields, no script:
+the `products` id keeps the block's place, `p<id>_type` / `p<id>_value` is the discount, each
+variant row is `v<id>_on` + `v<id>_qty`, and the `products` id is a ticked "keep" box: "Remove product" un-ticks it (CSS hides the block, "Undo" ticks
+it again) and an un-ticked id is not posted, so the block is dropped on save and the product can be added again. A row with orders is locked: it posts `on` through a hidden input.
+`present` is always posted (kept or removed), so the adders never add a second block for a product
+that is already here: a removed product comes back with "Undo".
+{% endcomment %}<details class="of-block{% if b.errors %} has-error{% endif %}" open>
+  <summary class="of-bhead"><span class="of-bname">{{ b.name }}</span><span class="of-bmeta">{% if b.category %}{{ b.category }} · {% endif %}{% blocktranslate count n=b.selected %}{{ n }} variant on offer{% plural %}{{ n }} variants on offer{% endblocktranslate %}</span></summary>
+  {% if b.can_remove %}<input type="checkbox" class="of-keep" id="keep{{ b.product_id }}" name="products" value="{{ b.product_id }}" checked aria-label="{% translate 'Keep this product on the offer' %}">{% else %}<input type="hidden" name="products" value="{{ b.product_id }}">{% endif %}<input type="hidden" name="present" value="{{ b.product_id }}">
+  <div class="of-bbody">
+    <fieldset class="cp-radios of-types">
+      <legend class="lbl">{% translate "Discount" %}</legend>
+      <label class="cp-card"><input type="radio" name="p{{ b.product_id }}_type" value="pct"{% if b.type == "pct" %} checked{% endif %}><span>{% translate "% off" %}</span></label>
+      <label class="cp-card"><input type="radio" name="p{{ b.product_id }}_type" value="amount"{% if b.type == "amount" %} checked{% endif %}><span>{% translate "€ off" %}</span></label>
+      <label class="cp-card"><input type="radio" name="p{{ b.product_id }}_type" value="fixed"{% if b.type == "fixed" %} checked{% endif %}><span>{% translate "Fixed price" %}</span></label>
+    </fieldset>
+    <div class="fld of-value{% if b.errors %} has-error{% endif %}">
+      <label for="p{{ b.product_id }}_value">{% translate "Value" %}</label>
+      <input type="text" id="p{{ b.product_id }}_value" name="p{{ b.product_id }}_value" value="{{ b.value }}" inputmode="decimal" autocomplete="off" maxlength="20">
+      {% for e in b.errors %}<p class="err">{{ e }}</p>{% endfor %}
+    </div>
+    <ul class="of-vars">
+      {% for r in b.rows %}
+      <li class="of-var{% if r.errors %} has-error{% endif %}">
+        <label class="of-on" for="v{{ r.variant_id }}_on"><input type="checkbox" id="v{{ r.variant_id }}_on" name="v{{ r.variant_id }}_on" value="on"{% if r.on %} checked{% endif %}{% if r.locked %} disabled{% endif %}><span class="of-vname">{{ r.label|default:b.name }}<small>{{ r.sku }}{% if r.inactive %} · {% translate "inactive" %}{% endif %}</small></span></label>
+        {% if r.locked %}<input type="hidden" name="v{{ r.variant_id }}_on" value="on">{% endif %}
+        <span class="of-prices">{% if r.offer_price %}<s>{{ r.price|money }}</s> → <strong>{{ r.offer_price|money }}</strong>{% else %}{{ r.price|money }}{% endif %}</span>
+        <span class="of-qty"><label class="of-l" for="v{{ r.variant_id }}_qty">{% translate "Offer qty" %}</label><input type="text" id="v{{ r.variant_id }}_qty" name="v{{ r.variant_id }}_qty" value="{{ r.qty }}" inputmode="numeric" autocomplete="off" maxlength="9"><small>{% blocktranslate with n=r.available %}available {{ n }}{% endblocktranslate %}{% if r.used %} · {% blocktranslate with n=r.used %}{{ n }} used{% endblocktranslate %}{% endif %}</small></span>
+        {% for e in r.errors %}<p class="err of-rowerr">{{ e }}</p>{% endfor %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if b.can_remove %}<label class="btn btn-line of-remove" for="keep{{ b.product_id }}"><span>{% translate "Remove product" %}</span></label>
+    {% else %}<p class="help">{% translate "This product has orders: it cannot be removed. Lower the qty instead." %}</p>{% endif %}
+  </div>
+  {% if b.can_remove %}<p class="of-gone"><span>{% blocktranslate with name=b.name %}{{ name }} will be removed when you save.{% endblocktranslate %}</span><label class="btn btn-line" for="keep{{ b.product_id }}">{% translate "Undo" %}</label></p>{% endif %}
+</details>

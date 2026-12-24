@@ -26,6 +26,7 @@ from apps.catalogue.models import Product, ProductImage, Variant
 from apps.catalogue.public_selectors import price_from_subquery, public_products
 from apps.catalogue.selectors import card_from_values
 from apps.core.templatetags.shop_format import money
+from apps.marketing.offer_selectors import hidden_product_ids, offer_prices
 from apps.shop.models import ShippingMethod
 from apps.shop.selectors import shipping_methods
 from apps.stock.selectors.stock import (
@@ -33,7 +34,7 @@ from apps.stock.selectors.stock import (
     annotate_product_stock,
     public_variant_stock,
 )
-from apps.storefront.selectors.cards import ShopCard
+from apps.storefront.selectors.cards import ShopCard, card_offers
 
 __all__ = [
     "ChipView",
@@ -59,6 +60,8 @@ class VariantView:
     state_label: str
     image_index: int | None
     sold_out: bool
+    on_offer: bool = False  # price_text / compare_text / sale_pct then carry the offer
+    offer_note: str = ""  # "Only 3 at this price" when 5 or fewer are left
 
 
 @dataclass(frozen=True)
@@ -136,6 +139,15 @@ def _state_label(stock: PublicStock) -> str:
             "n": stock.available_hint
         }
     return gettext("In stock")
+
+
+OFFER_NOTE_AT = 5  # "Only N at this price" from this many units left down
+
+
+def _offer_note(left: int) -> str:
+    if left > OFFER_NOTE_AT:
+        return ""
+    return ngettext("Only %(n)d at this price", "Only %(n)d at this price", left) % {"n": left}
 
 
 def _sale_pct(price: Decimal, compare: Decimal | None) -> int | None:
@@ -261,7 +273,9 @@ def related_products(product: Product, *, lang: str, limit: int = 6) -> list[Sho
     live = Variant.objects.filter(product=OuterRef("pk"), active=True, price__isnull=False)
     price = DecimalField(max_digits=10, decimal_places=2)
     rows = (
-        annotate_product_stock(public_products().exclude(pk=product.pk))
+        annotate_product_stock(
+            public_products().exclude(pk=product.pk).exclude(pk__in=hidden_product_ids())
+        )
         .select_related("category")
         .annotate(
             rel_score=score,
@@ -281,7 +295,13 @@ def related_products(product: Product, *, lang: str, limit: int = 6) -> list[Sho
     image_storage = ProductImage._meta.get_field("image").storage
     thumb_storage = ProductImage._meta.get_field("thumb").storage
     cards = []
-    for p in rows:
+    shown = list(rows)
+    offers = card_offers(  # ONE offer_prices call for the whole row of cards (A10)
+        Variant.objects.filter(
+            product_id__in=[p.pk for p in shown], active=True, price__isnull=False
+        ).values_list("pk", "product_id", "price")
+    )
+    for p in shown:
         prices = [x for x in (p.price_low, p.price_high) if x is not None]
         card = card_from_values(
             name_it=p.name_it,
@@ -306,6 +326,7 @@ def related_products(product: Product, *, lang: str, limit: int = 6) -> list[Sho
                 product_id=p.pk,
                 slug=card.slug,
                 sold_out=int(getattr(p, "stock_available", 0) or 0) <= 0,
+                offer=offers.get(p.pk),
             )
         )
     return cards
@@ -327,27 +348,44 @@ def product_page(product: Product, *, lang: str, variant_id: int | None) -> Prod
     image_pos = {img.pk: i for i, img in enumerate(product.images.all())}
     name = _pick(product, "name", lang)
 
+    on_offer = offer_prices(v.pk for v in variants)  # one query; a sold-out variant is absent
     views: list[VariantView] = []
+    effective: list[Decimal] = []
     with override(lang):
         for v in variants:
             st = stock.get(v.pk, PublicStock("out", None))
             price = v.price or Decimal(0)
+            offer = on_offer.get(v.pk) if st.state != "out" else None
+            if offer is not None:
+                effective.append(offer.price)
+                price_text = money(offer.price, lang)
+                compare_text = money(offer.list_price, lang)
+                sale_pct: int | None = offer.pct
+                note = _offer_note(offer.left)
+            else:
+                effective.append(price)
+                price_text = money(price, lang)
+                compare_text = (
+                    money(v.compare_at_price, lang)
+                    if v.compare_at_price is not None and v.compare_at_price > price
+                    else ""
+                )
+                sale_pct = _sale_pct(price, v.compare_at_price)
+                note = ""
             views.append(
                 VariantView(
                     id=v.pk,
                     v1_id=v.value1_id,
                     v2_id=v.value2_id,
-                    price_text=money(price, lang),
-                    compare_text=(
-                        money(v.compare_at_price, lang)
-                        if v.compare_at_price is not None and v.compare_at_price > price
-                        else ""
-                    ),
-                    sale_pct=_sale_pct(price, v.compare_at_price),
+                    price_text=price_text,
+                    compare_text=compare_text,
+                    sale_pct=sale_pct,
                     state=st.state,
                     state_label=_state_label(st),
                     image_index=image_pos.get(v.image_id) if v.image_id else None,
                     sold_out=st.state == "out",
+                    on_offer=offer is not None,
+                    offer_note=note,
                 )
             )
     by_id = {v.id: v for v in views}
@@ -358,8 +396,7 @@ def product_page(product: Product, *, lang: str, variant_id: int | None) -> Prod
     selected = by_id[chosen_id]
     options, targets = _option_views(product, views, selected, lang)
 
-    prices = [v.price for v in variants if v.price is not None]
-    prices_differ = len(set(prices)) > 1
+    prices_differ = len(set(effective)) > 1
     contents_text = _pick(product, "contents", lang)
     return ProductPage(
         product=product,
@@ -378,7 +415,7 @@ def product_page(product: Product, *, lang: str, variant_id: int | None) -> Prod
         main_index=selected.image_index if selected.image_index is not None else 0,
         explicit=explicit,
         show_from=prices_differ and not explicit,
-        price_from_text=money(min(prices), lang) if prices else "",
+        price_from_text=money(min(effective), lang) if effective else "",
         chip_targets=targets,
         related=related_products(product, lang=lang),
         sold_out=all(v.sold_out for v in views),
@@ -396,6 +433,8 @@ def product_page(product: Product, *, lang: str, variant_id: int | None) -> Prod
                 "label": v.state_label,
                 "image": v.image_index,
                 "out": v.sold_out,
+                "offer": v.on_offer,
+                "note": v.offer_note,
             }
             for v in views
         ],

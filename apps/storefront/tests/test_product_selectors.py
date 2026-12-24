@@ -251,7 +251,21 @@ def test_json_has_no_sku_cost_or_threshold_and_no_stock_number_unless_low(cat):
     assert (m.state, m.state_label) == ("low", "Only 2 left")
     assert (ll.state, ll.state_label, ll.sold_out) == ("out", "Sold out", True)
     assert all(
-        set(d) == {"id", "v1", "v2", "price", "compare", "pct", "state", "label", "image", "out"}
+        set(d)
+        == {
+            "id",
+            "v1",
+            "v2",
+            "price",
+            "compare",
+            "pct",
+            "state",
+            "label",
+            "image",
+            "out",
+            "offer",
+            "note",
+        }
         for d in page.variants_json
     )
 

@@ -1,0 +1,9 @@
+{% load i18n shop_format storefront_tags %}{% comment %}
+The price rows of one cart line (plan-010 F4, F5). Context: `ln` (CartLine), `checkout` (compact
+checkout list, inline elements only). A split line shows BOTH parts ("2 × € 24.00 Offer" with the
+struck normal price, "1 × € 32.00") and the note; never `qty × unit_price` of the first part for the
+whole qty.
+{% endcomment %}{% with note=ln|offer_note %}{% if ln.parts|length > 1 %}{% if checkout %}{% for part in ln.parts %}<small class="cl-part{% if part.on_offer %} on-offer{% endif %}">{{ part.qty }} × {% if part.on_offer %}<s>{{ part.list_price|money }}</s> {% endif %}<b>{{ part.unit_price|money }}</b>{% if part.on_offer %} <em class="otag">{% translate "Offer" %}</em>{% endif %}</small>{% endfor %}{% if note %}<small class="cl-note">{{ note }}</small>{% endif %}{% else %}<ul class="cl-parts">
+  {% for part in ln.parts %}<li class="cl-part{% if part.on_offer %} on-offer{% endif %}">{{ part.qty }} × {% if part.on_offer %}<s>{{ part.list_price|money }}</s> {% endif %}<b>{{ part.unit_price|money }}</b>{% if part.on_offer %} <em class="otag">{% translate "Offer" %}</em>{% endif %}</li>
+  {% endfor %}
+</ul>{% if note %}<p class="cl-note">{{ note }}</p>{% endif %}{% endif %}{% elif checkout %}<small>{{ ln.qty }} × {% if ln.on_offer %}<s>{{ ln.list_price|money }}</s> {% endif %}{{ ln.unit_price|money }}{% if ln.on_offer %} <em class="otag">{% translate "Offer" %}</em>{% endif %}</small>{% else %}<p class="cl-price">{% if ln.list_price > ln.unit_price %}<s>{{ ln.list_price|money }}</s> {% endif %}<b>{{ ln.unit_price|money }}</b>{% if ln.on_offer %} <em class="otag">{% translate "Offer" %}</em>{% endif %}</p>{% if note %}<p class="cl-note">{{ note }}</p>{% endif %}{% endif %}{% endwith %}

@@ -12,10 +12,6 @@
 .pm-form label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
 .pm-form input[type=text], .pm-form select { width: 100%; min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px; border: 1px solid var(--bd, var(--line)); border-radius: 12px; background: var(--card); color: var(--ink); }
 .pm-form .btn, .pm-btn { min-height: 48px; min-width: 48px; }
-.pm-sum { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; font-variant-numeric: tabular-nums; }
-.pm-sum dt { color: var(--muted); }
-.pm-sum dd { margin: 0; text-align: right; font-weight: 600; }
-.pm-sum .pm-strong { font-size: 18px; }
 .pm-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
 .pm-row { margin: 0; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 6px; }
 .pm-row .pm-cell { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: center; min-width: 0; overflow-wrap: anywhere; }
@@ -35,7 +31,66 @@
 .pm-state { font-size: 18px; font-weight: 600; margin: 0; }
 .pm-paid { color: #1d5b36; }
 .pm-collect form { margin: 0; }
-.pm-collect .btn { min-height: 52px; min-width: 200px; }
+.pm-collect form .btn, .pm-collect .pm-box .btn { min-height: 52px; min-width: 200px; }
+
+/* ---- the money panel and the collect page, as the purchase pages (owner 2026-12-24) -------------
+   stock.css gives the sticky header (`s-purchase > .s-head`), the money cells (`s-paysum`) and the rows
+   (`s-paylist`). Phones: one column, balance first, then the ledger, the corrections and refunds, then
+   credits and attempts. From 1024 px the balance, credits and attempts make a column on the right. */
+.pm-page .pm-box { gap: 10px; }  /* `.s-purchase .s-card` sets 0 */
+.pm-page .s-card-head { margin: 0 0 2px; }
+.pm-page .s-card-head .p-h2 { font-size: 16px; }
+.pm-page .s-paylist { margin: 0; }
+.pm-page .s-payitem { padding: 9px 12px; }
+.pm-page .s-payitem-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.pm-page .s-payitem-main .p-pill { min-height: 22px; padding: 0 8px; font-size: 12px; }
+.pm-page .s-payitem.is-minus .s-money { color: var(--danger); }
+.pm-page .s-payitem-meta .pm-mono { font-size: 12.5px; }
+.pm-headbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.pm-headbtn .pi { width: 18px; height: 18px; }
+.pm-balbox .s-paysum { margin: 0; }
+.pm-balbox.is-due { box-shadow: inset 0 3px 0 var(--danger), var(--shadow-sm); }
+.pm-balbox.is-over { box-shadow: inset 0 3px 0 #b07a12, var(--shadow-sm); }
+.pm-fees { margin: 0; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere; }
+.pm-fees strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pm-banner { border-left-width: 4px; }
+/* the folded correction forms: a summary button each, the form in a tinted box under it (`.pm-page`: over sales.css) */
+.pm-page .pm-more { padding: 0; border: 0; border-radius: 0; background: none; }
+.pm-page .pm-more > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--bd, var(--line)); border-radius: 11px; background: var(--card); color: var(--ink); font-weight: 600; cursor: pointer; list-style: none; }
+.pm-page .pm-more > summary::-webkit-details-marker { display: none; }
+.pm-page .pm-more > summary .pi { width: 18px; height: 18px; }
+.pm-page .pm-more > summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s; }
+.pm-page .pm-more[open] > summary { margin: 0; background: var(--hover); }
+.pm-page .pm-more[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.pm-page .pm-more.is-danger > summary { color: var(--danger); }
+.pm-page .pm-more > .pm-form { margin-top: 8px; padding: 12px; background: var(--hover); border: 1px solid var(--line); border-radius: 12px; }
+.pm-pair { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.pm-capture { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+@media (max-width: 639.98px) {
+  .pm-page .p-edithead-acts .pm-headbtn { width: 44px; min-width: 44px; padding: 0; }  /* stock.css: 88 px */
+  .pm-headbtn span { display: none; }
+}
+@media (min-width: 480px) { .pm-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .pm-page .pm-form > .btn { justify-self: start; padding: 0 22px; } }
+@media (max-width: 1023.98px) {
+  .pm-cols, .pm-main, .pm-side { display: contents; }
+  .pm-s-bal { order: 1; } .pm-s-ledger { order: 2; } .pm-s-fix { order: 3; } .pm-s-dash { order: 4; }
+  .pm-s-refund { order: 5; } .pm-s-credits { order: 6; } .pm-s-att { order: 7; } .pm-s-ratt { order: 8; }
+}
+@media (min-width: 1024px) {
+  .pm-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 14px; align-items: start; }
+  .pm-main, .pm-side { display: grid; gap: 14px; min-width: 0; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .pm-page .pm-form input[type=text], .pm-page .pm-form select { min-height: 40px; border-radius: 10px; font-size: 14px; }
+  .pm-page .pm-form .btn, .pm-page .pm-more > summary { min-height: 40px; }
+}
+/* collect: the card of the pay page, the QR and its status centred under the amount */
+.p-confirm.pm-collect { display: grid; gap: 12px; justify-items: center; text-align: center; }
+.p-confirm.pm-collect > .p-edithead, .p-confirm.pm-collect > .pm-due { justify-self: stretch; margin: 0; text-align: left; }
+.pm-due { grid-template-columns: minmax(0, 1fr); }  /* stock.css: 3 cells on phones */
+.pm-due .pm-amount { font-size: 30px; }
+.p-confirm .pm-box { padding: 0; border: 0; background: none; box-shadow: none; }
 
 @media (min-width: 768px) {
   .pm-rows { gap: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--card); overflow: hidden; }
@@ -44,7 +99,6 @@
   .pm-row .pm-cell { display: block; }
   .pm-row .pm-cell[data-label]::before { content: none; }
   .pm-row:last-child { border-bottom: 0; }
-  .pm-ledger { --pm-cols: 1fr 1fr 1fr 1.6fr 1fr 1fr; }
   .pm-form.pm-inline { grid-template-columns: 1fr 1.4fr auto; align-items: end; }
   .pm-form.pm-inline-2 { grid-template-columns: 1fr auto; align-items: end; }
 }

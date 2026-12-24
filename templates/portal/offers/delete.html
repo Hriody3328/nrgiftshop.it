@@ -1,0 +1,23 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Delete offer" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><link rel="stylesheet" href="{% static 'portal/offers.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="o-page o-confirm">
+  <div class="o-confirm-card">
+    <h1 class="p-h1">{% translate "Delete offer" %}</h1>
+    <p class="o-strong">{{ o.title_en }} <span class="p-pill {{ status_class }}">{{ status_label }}</span></p>
+    <p class="o-small">{{ o.starts_at|date:"j M Y, H:i" }} → {{ o.ends_at|date:"j M Y, H:i" }}</p>
+    {% if status == "scheduled" and not d.has_uses %}
+    <p>{% blocktranslate count n=d.lines|length %}This removes the offer and its {{ n }} line. It cannot be undone.{% plural %}This removes the offer and its {{ n }} lines. It cannot be undone.{% endblocktranslate %}</p>
+    <form class="o-form" method="post" action="{{ action }}">{% csrf_token %}
+      <button class="btn btn-primary o-confirm-btn of-danger" type="submit">{% translate "Delete offer" %}</button>
+      <a class="btn btn-line o-confirm-btn" href="{{ back_url }}">{% translate "Keep the offer" %}</a>
+    </form>
+    {% else %}
+    <p role="alert">{% translate "Only an offer that has not started and has no orders can be deleted. An ended offer stays for the reports: duplicate it to run it again." %}</p>
+    <a class="btn btn-line o-confirm-btn" href="{{ back_url }}">{% translate "Back to the offer" %}</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

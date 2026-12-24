@@ -10,6 +10,20 @@ Each count is `<small class="fc" id="fc-<group>-<slug>">`; _facet_oob.html refre
   </div>
   <div class="side-body">
     {% if query.q %}<input type="hidden" name="q" value="{{ query.q }}">{% endif %}
+    {% if facets.offers %}
+    <details class="fgroup fgroup-offers" open>
+      <summary>{% translate "Offers" %}</summary>
+      <div class="opts">
+        {% if facets.offers|length > 1 %}
+        <label class="fo"><input type="radio" name="offer" value=""{% if not query.offer %} checked{% endif %}><span>{% translate "All products" %}</span></label>
+        <label class="fo"><input type="radio" name="offer" value="all"{% if query.offer == "all" %} checked{% endif %}><span>{% translate "All offers" %}</span><small class="fc" id="fc-offer-all"{% if facets.offers_count == 0 %} data-zero{% endif %}>{{ facets.offers_count }}</small></label>
+        {% for o in facets.offers %}<label class="fo"><input type="radio" name="offer" value="{{ o.slug }}"{% if o.selected %} checked{% endif %}><span>{{ o.name }}</span><small class="fc" id="fc-offer-{{ o.slug }}"{% if o.count == 0 %} data-zero{% endif %}>{{ o.count }}</small></label>{% endfor %}
+        {% else %}
+        {% with o=facets.offers.0 %}<label class="fo"><input type="checkbox" name="offer" value="{{ o.slug }}"{% if query.offer %} checked{% endif %}><span>{{ o.name }}</span><small class="fc" id="fc-offer-{{ o.slug }}"{% if o.count == 0 %} data-zero{% endif %}>{{ o.count }}</small></label>{% endwith %}
+        {% endif %}
+      </div>
+    </details>
+    {% endif %}
     <details class="fgroup" open>
       <summary>{% translate "Category" %}</summary>
       <div class="opts">{% for o in facets.cats %}<label class="fo"><input type="checkbox" name="cat" value="{{ o.slug }}"{% if o.selected %} checked{% endif %}><span>{{ o.name }}</span><small class="fc" id="fc-cat-{{ o.slug }}"{% if o.count == 0 %} data-zero{% endif %}>{{ o.count }}</small></label>{% endfor %}</div>

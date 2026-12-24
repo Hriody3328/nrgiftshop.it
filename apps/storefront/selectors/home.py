@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from django.db.models import Case, IntegerField, QuerySet, Value, When
 from django.db.models.functions import Coalesce
+from django.utils import timezone
 
 from apps.catalogue.models import Product
 from apps.catalogue.public_selectors import (
@@ -17,11 +18,12 @@ from apps.catalogue.public_selectors import (
     public_terms,
     with_card_related,
 )
+from apps.marketing.offer_selectors import ActiveOffer, active_offers, hidden_product_ids
 from apps.orders.public_selectors import units_sold_subquery
 from apps.stock.selectors.stock import annotate_product_stock
 
-from .cards import ShopCard, shop_cards
-from .offer import HeroOffer, hero_offer
+from .cards import ShopCard, build_cards, load_products, shop_cards
+from .offer import HeroOffer, hero_finish, hero_offer, hero_plan
 
 NEW_COUNT = 12
 BEST_COUNT = 12
@@ -60,42 +62,74 @@ class HomeSections:
         )
 
 
-def _new_qs(cat_slug: str) -> QuerySet[Product]:
-    qs = public_products().filter(new_q())
+def _listed(hidden: frozenset[int]) -> QuerySet[Product]:
+    """Public products minus the ones a sold-out offer hides (OF24)."""
+    qs = public_products()
+    return qs.exclude(pk__in=hidden) if hidden else qs
+
+
+def _new_qs(cat_slug: str, hidden: frozenset[int]) -> QuerySet[Product]:
+    qs = _listed(hidden).filter(new_q())
     if cat_slug:
         qs = qs.filter(category__slug=cat_slug)
     return annotate_product_stock(with_card_related(qs)).order_by("-is_new", "-created_at", "-id")
 
 
-def new_block(lang: str, cat_slug: str = "", categories: list[Term] | None = None) -> NewBlock:
-    """Tabs = "all" plus the first NEW_TABS categories (by sort) that have new products. A slug that
-    is not one of the tabs falls back to "all"."""
-    categories = public_terms("category") if categories is None else categories
-    with_new = set(public_products().filter(new_q()).values_list("category_id", flat=True))
+def _new_parts(
+    cat_slug: str, categories: list[Term], hidden: frozenset[int]
+) -> tuple[list[Term], str, QuerySet[Product]]:
+    """Tabs = "all" plus the first NEW_TABS categories (by sort) that have new products; the
+    active tab ("" = all; an unknown slug falls back to it) and the query of its products."""
+    with_new = set(_listed(hidden).filter(new_q()).values_list("category_id", flat=True))
     tabs = [c for c in categories if c.id in with_new][:NEW_TABS]
     active = cat_slug if any(t.slug == cat_slug for t in tabs) else ""
-    cards = shop_cards(_new_qs(active)[:NEW_COUNT], lang=lang)
-    return NewBlock(tabs=tabs, active=active, cards=cards)
+    return tabs, active, _new_qs(active, hidden)[:NEW_COUNT]
 
 
-def _best_cards(lang: str) -> list[ShopCard]:
+def new_block(
+    lang: str,
+    cat_slug: str = "",
+    categories: list[Term] | None = None,
+    hidden: frozenset[int] | None = None,
+) -> NewBlock:
+    categories = public_terms("category") if categories is None else categories
+    hidden = hidden_product_ids() if hidden is None else hidden
+    tabs, active, qs = _new_parts(cat_slug, categories, hidden)
+    return NewBlock(tabs=tabs, active=active, cards=shop_cards(qs, lang=lang))
+
+
+def _best_qs(hidden: frozenset[int]) -> QuerySet[Product]:
     sold = Coalesce(units_sold_subquery(90), Value(0), output_field=IntegerField())
     out_last = Case(When(stock_available__lte=0, then=1), default=0, output_field=IntegerField())
     qs = (
-        annotate_product_stock(with_card_related(public_products()))
+        annotate_product_stock(with_card_related(_listed(hidden)))
         .annotate(sold_90d=sold, out_last=out_last)
         .order_by("out_last", "-is_bestseller_pin", "-sold_90d", "-created_at", "-id")
     )
-    return shop_cards(qs[:BEST_COUNT], lang=lang)
+    return qs[:BEST_COUNT]
 
 
-def home_sections(lang: str) -> HomeSections:
+def home_sections(lang: str, offers: tuple[ActiveOffer, ...] | None = None) -> HomeSections:
+    """`offers` = the request's active offers (the shell's cached property); None reads them.
+    The hero, "Novità" and "I più amati" grids share ONE `offer_prices` call."""
+    hidden = hidden_product_ids()
     categories = public_terms("category")
     occasions = [o for o in public_terms("occasion") if o.count][:OCCASION_TILES]
+    now = timezone.now()
+    found = active_offers(now) if offers is None else offers
+    plan = hero_plan(found[0], now) if found else None
+    tabs, active, new_qs = _new_parts("", categories, hidden)
+    grids = [load_products(new_qs), load_products(_best_qs(hidden))]
+    if plan is not None:
+        grids.append(load_products(plan.qs))
+    built = build_cards(grids, lang=lang)
+    hero = hero_finish(plan, built[2], lang) if plan is not None else None
+    if hero is None:
+        hero = hero_offer(lang, now, found) if not found else None  # the dev demo only
     return HomeSections(
         categories=categories,
-        new=new_block(lang, "", categories),
-        best_cards=_best_cards(lang),
+        new=NewBlock(tabs=tabs, active=active, cards=built[0]),
+        best_cards=built[1],
         occasions=occasions,
-        offer=hero_offer(lang),
+        offer=hero,
     )

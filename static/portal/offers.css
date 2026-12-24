@@ -1,0 +1,134 @@
+/* Offers screens (plan-010 OF-D). Mobile first: 360 px, one column, taps >= 44 px, inputs 16 px.
+   The list reuses the coupon list's classes (stock.css + marketing.css: stat cards, table, "..." menu);
+   this file adds the "ended" tone, the detail table and the form's product blocks. No inline style. */
+
+/* list: status "ended" is grey (active green and scheduled blue come from marketing.css) */
+.cp-row.is-ended { --tone: #545b66; --tone-bg: #eceef1; }
+.cp-stats .s-stat.is-ended { --tone: #545b66; --tone-bg: #eceef1; --tone-soft: #f8f9fa; }
+.cp-stats .s-stat.is-all { --tone: #8a6516; --tone-bg: #f6ecd6; --tone-soft: #fffaf0; }
+html[data-theme=dark] .cp-row.is-ended { --tone: #bcc2cc; --tone-bg: #3a3d42; }
+html[data-theme=dark] .cp-stats .s-stat.is-ended { --tone: #bcc2cc; --tone-bg: #3a3d42; --tone-soft: #31302e; }
+html[data-theme=dark] .cp-stats .s-stat.is-all { --tone: #e0bd6c; --tone-bg: #44391d; --tone-soft: #36322a; }
+.of-title { min-width: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.cp-row.is-ended .of-title { color: var(--muted); }
+.of-pending { color: var(--muted); font-size: 11.5px; }
+@media (max-width: 639px) {
+  /* four filter cards in one row, no value card */
+  .s-stats.of-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.of-time .cp-v { font-weight: 500; }
+@media (min-width: 768px) {
+  /* the "Time" cell is the right-aligned `given` column; the sold bar sits in `uses` */
+  .of-table .cp-given { align-items: flex-end; }
+}
+
+/* the "End now" / "Delete" confirm pages */
+.of-effects { margin: 0 0 14px; padding-left: 20px; display: grid; gap: 6px; }
+.of-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+/* product edit: the running-offer note */
+.of-onoffer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid #f2c1be; border-radius: 12px; background: #fdeceb; color: var(--danger); font-size: 14px; }
+.of-onoffer .pi { width: 18px; height: 18px; flex: none; }
+.of-onoffer a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; text-decoration: underline; }
+html[data-theme=dark] .of-onoffer { background: #3f2523; border-color: #6b3a37; color: #f0a8a3; }
+.p-offer-name { color: var(--muted); }
+
+/* detail (R18) */
+.of-dates { margin: 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.of-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.of-actions .btn { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+.of-actions .btn .pi { width: 17px; height: 17px; }
+.of-actions .of-danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+.of-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 0 0 8px; }
+.of-totals > div { padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; }
+.of-totals dt { color: var(--muted); font-size: 12px; }
+.of-totals dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.of-tbl { display: grid; gap: 8px; }
+.of-th { display: none; }
+.of-tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.of-tr > * { min-width: 0; }
+.of-vcell, .of-price { grid-column: 1 / -1; }
+.of-vcell { display: flex; flex-direction: column; }
+.of-vcell small { color: var(--muted); font-size: 12px; }
+.of-price { font-variant-numeric: tabular-nums; }
+.of-price s { color: var(--muted); }
+.of-muted { color: var(--muted); font-size: 13px; }
+.of-cell.of-n { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; font-weight: 600; overflow-wrap: anywhere; }
+.of-l { color: var(--muted); font-size: 11.5px; font-weight: 500; }
+.of-total { background: var(--hover); font-weight: 700; }
+.of-total .of-hide-phone { display: none; }
+.of-price .p-off, .of-pv-price .p-off { display: inline-block; padding: 0 6px; border-radius: 6px; background: #fdeceb; color: var(--danger); font-size: 12px; font-weight: 700; }
+html[data-theme=dark] .of-price .p-off, html[data-theme=dark] .of-pv-price .p-off { background: #3f2523; color: #f0a8a3; }
+@media (min-width: 768px) {
+  .of-th, .of-tr { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.5fr) repeat(5, 76px); align-items: center; gap: 8px 12px; }
+  .of-th { display: grid; padding: 0 12px; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .of-tbl { gap: 0; }
+  .of-tr:not(.of-th) { border-radius: 0; border-width: 0 0 1px; background: transparent; }
+  .of-tr.of-total { background: var(--hover); border-radius: 0 0 12px 12px; }
+  .of-vcell, .of-price { grid-column: auto; }
+  .of-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .of-cell.of-n { text-align: right; }
+  .of-th .of-n { text-align: right; }
+  .of-total .of-hide-phone { display: block; }
+}
+
+/* form: product blocks */
+.of-form .of-up input[type=file] { width: 100%; min-height: 48px; padding: 10px 0; font-size: 16px; }
+.of-thumb { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.of-thumb img { max-width: 160px; height: auto; border-radius: 8px; border: 1px solid var(--line); object-fit: cover; }
+.of-adder { display: grid; gap: 10px; margin-bottom: 8px; }
+.of-adder .p-search { display: block; position: relative; min-width: 0; }
+.of-adder input[type=search] { width: 100%; min-height: 48px; padding: 0 14px 0 40px; font: inherit; font-size: 16px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); color: var(--ink); }
+.of-found { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.of-fr { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 4px 8px 4px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.of-fname { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.of-fname small { color: var(--muted); font-size: 12.5px; }
+.of-fr .btn { min-height: 44px; min-width: 64px; flex: none; }
+.of-cat .lbl { display: block; margin-bottom: 6px; font-weight: 600; }
+.of-cat-row { display: flex; gap: 8px; }
+.of-cat-row select { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); color: var(--ink); }
+.of-cat-row .btn { min-height: 48px; flex: none; }
+.of-blocks { display: grid; gap: 12px; }
+.of-products:has(.of-block) .of-noblocks { display: none; }
+.of-block { border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.of-block.has-error { border-color: var(--danger); }
+.of-keep { position: absolute; width: 1px; height: 1px; opacity: 0; margin: 0; pointer-events: none; }
+.of-gone { display: none; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 8px 14px; color: var(--muted); overflow-wrap: anywhere; }
+.of-gone .btn { min-height: 44px; flex: none; }
+/* "Remove product": the product is un-kept (its id is not posted, so it is dropped on save); Undo keeps it again */
+.of-keep:not(:checked) ~ .of-bbody { display: none; }
+.of-keep:not(:checked) ~ .of-gone { display: flex; }
+.of-block:has(.of-keep:not(:checked)) .of-bname { text-decoration: line-through; color: var(--muted); }
+.of-keep:focus-visible ~ .of-bbody .of-remove { outline: 2px solid var(--red-t); outline-offset: 2px; }
+.of-bhead { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-height: 52px; padding: 8px 14px; cursor: pointer; }
+.of-bname { font-weight: 700; overflow-wrap: anywhere; }
+.of-bmeta { color: var(--muted); font-size: 13px; }
+.of-bbody { padding: 4px 14px 14px; display: grid; gap: 4px; }
+.of-value input { max-width: 180px; }
+.of-vars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.of-var { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; }
+.of-var.has-error { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 5%, transparent); }
+.of-on { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 500; margin: 0; }
+.of-on input { width: 24px; height: 24px; accent-color: var(--red-t); flex: none; }
+.of-vname { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.of-vname small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.of-prices { font-variant-numeric: tabular-nums; font-size: 14px; }
+.of-prices s { color: var(--muted); }
+.of-qty { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.of-qty .of-l { position: static; width: auto; height: auto; clip-path: none; overflow: visible; }
+.of-qty input { width: 96px; min-height: 48px; padding: 0 10px; font: inherit; font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--card); border: 1px solid var(--bd); border-radius: 11px; }
+.of-qty small { color: var(--muted); font-size: 12px; }
+.of-rowerr { grid-column: 1 / -1; margin: 0; }
+.of-remove { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; justify-self: start; color: var(--danger); }
+
+/* the live preview: the shop's own markup (strip, banner, card), styled by the storefront css files
+   the form page loads; these are the shop's colour tokens, which the portal does not define */
+.of-pv { --red: #861016; --red-d: #6a0b10; --soft: #f7f5f2; --r: 14px; }
+.of-pv .cp-pv-lang { display: grid; gap: 10px; margin-bottom: 14px; }
+.of-pv-strip { border-radius: 10px; overflow: hidden; }
+.of-pv .obanner { margin: 0; }
+.of-pv-card { max-width: 220px; }
+@media (min-width: 640px) {
+  .of-var { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; }
+  .of-on { grid-column: auto; }
+}

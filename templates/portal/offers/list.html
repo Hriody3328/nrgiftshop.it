@@ -1,0 +1,52 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Offers" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><link rel="stylesheet" href="{% static 'portal/offers.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<div class="s-page s-listpage cp-list of-list">
+  <div class="p-head">
+    <h1 class="p-h1">{% translate "Offers" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
+    <div class="p-head-acts"><a class="btn btn-primary" href="{{ new_url }}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New offer" %}</span></a></div>
+  </div>
+  {% comment %}One card per status filter with how many offers it holds for the current search (the counts come from
+  ONE query that mirrors the filters); a tap filters the list and keeps the search.{% endcomment %}
+  <nav class="s-stats cp-stats of-stats" aria-label="{% translate 'Status' %}">
+    {% for c in cards %}<a class="s-stat is-{{ c.key }}{% if c.on %} on{% endif %}{% if not c.count %} is-zero{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>
+      <span class="s-stat-label">{{ c.label }}</span>
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name=c.icon %}</span>
+      <strong class="s-stat-n">{{ c.count }}</strong>
+    </a>{% endfor %}
+  </nav>
+  <form class="s-toolbar" method="get" action="{{ list_url }}" role="search">
+    {% if query.status %}<input type="hidden" name="status" value="{{ query.status }}">{% endif %}
+    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ query.q }}" maxlength="100" placeholder="{% translate 'Title or slug' %}" aria-label="{% translate 'Search offers' %}" enterkeyhint="search" autocomplete="off"
+      hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="closest form" hx-sync="this:replace"
+      hx-target="#p-list" hx-select="#p-list" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
+    <button class="btn btn-line s-search-btn" type="submit">{% translate "Search" %}</button>
+  </form>
+  <div id="p-list" class="p-list" aria-live="polite">
+  {% if rows %}
+    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results" hx-disinherit="hx-target hx-select hx-swap hx-indicator">
+      <div class="s-table cp-table of-table has-menu">
+        <div class="s-thead" aria-hidden="true"><span></span><span>{% translate "Offer" %}</span><span>{% translate "Lines" %}</span><span class="cp-th-valid">{% translate "Valid" %}</span><span>{% translate "Sold" %}</span><span class="s-th-num">{% translate "Time" %}</span><span class="cp-th-state">{% translate "Status" %}</span></div>
+        <ul id="cp-rows" class="s-rows cp-rows">{% include "portal/offers/_rows.html" %}</ul>
+      </div>
+      {% include "portal/stock/_more.html" with rows_id="cp-rows" %}
+      {% include "portal/coupons/_pager.html" %}
+    </div>
+  {% elif query.has_filters %}
+    <div class="p-empty">
+      <h2 class="p-h2">{% translate "Nothing matches" %}</h2>
+      <p class="p-text">{% translate "Try other words or remove a filter." %}</p>
+      <a class="btn btn-primary" href="{{ list_url }}">{% translate "Clear filters" %}</a>
+    </div>
+  {% else %}
+    <div class="p-empty">
+      <h2 class="p-h2">{% translate "No offers yet" %}</h2>
+      <p class="p-text">{% translate "Put products on sale for a limited time and quantity." %}</p>
+      <a class="btn btn-primary" href="{{ new_url }}">{% translate "New offer" %}</a>
+    </div>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

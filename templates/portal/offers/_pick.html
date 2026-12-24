@@ -1,0 +1,10 @@
+{% load i18n shop_format %}{% comment %}
+Search results of the product picker (up to 20), swapped into #of-picks. Each row is a 44 px tap target with
+"Add", which loads the product's block (with the free stock of each variant) into #of-blocks. The
+checked block ids go along, so a product already in the form is not added twice.
+Context: `found` (PickProduct list), `q`, `short` (the search is too short).
+{% endcomment %}{% if short %}<p class="help">{% translate "Type at least 2 letters." %}</p>
+{% elif found %}<ul class="of-found">{% for p in found %}
+  <li class="of-fr"><span class="of-fname">{{ p.name }}<small>{{ p.category_name }}{% if p.variants %} · {% blocktranslate count n=p.variants|length %}{{ n }} variant{% plural %}{{ n }} variants{% endblocktranslate %}{% endif %}</small></span>
+    {% if p.variants %}<button type="button" class="btn btn-line" hx-get="{% url 'portal:offer_product_lines' p.product_id %}" hx-include="#of-keep-none, #of-blocks input[name='present']" hx-target="#of-blocks" hx-swap="beforeend" hx-disinherit="*">{% translate "Add" %}</button>{% else %}<span class="help">{% translate "No priced variant" %}</span>{% endif %}</li>{% endfor %}
+</ul>{% elif q %}<p class="help">{% translate "No product found." %}</p>{% endif %}

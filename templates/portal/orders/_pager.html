@@ -7,7 +7,7 @@ Numbered pager of the orders list. Context: `pager` (stock/pager.py `numbered_pa
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ pager.next_url }}">
       <label for="o-perpage">{% translate "Rows per page" %}</label>
-      <select id="o-perpage" name="per_page">
+      <select id="o-perpage" name="per_page" data-combo data-autosubmit>
         {% for n in pager.choices %}<option value="{{ n }}"{% if n == pager.per_page %} selected{% endif %}>{{ n }}</option>{% endfor %}
       </select>
       <button class="btn btn-line p-perpage-go" type="submit">{% translate "OK" %}</button>

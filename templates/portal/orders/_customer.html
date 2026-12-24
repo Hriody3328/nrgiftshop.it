@@ -1,18 +1,31 @@
-{% load i18n %}
-<section class="o-sec o-box o-s-customer" id="customer" aria-label="{% translate 'Customer' %}">
-  <h2>{% translate "Customer" %}</h2>
-  <p class="o-strong">{{ customer.name }}</p>
-  {% if customer.email %}<p class="o-small"><a class="o-link-tap" href="mailto:{{ customer.email }}">{{ customer.email }}</a></p>{% endif %}
-  {% if customer.phone %}<p class="o-small">{{ customer.phone }}</p>{% endif %}
-  {% if customer.tel or customer.whatsapp or customer.map %}
+{% load i18n %}{% comment %}
+Details, as the purchase page's (stock.css `s-facts`): the customer (name, phone, email) in the wide cell, then
+date, delivery and payment option; the delivery address and its note below; Call / WhatsApp / Map / Email
+last (the phone and the email above are text: the buttons are the 44 px taps).
+{% endcomment %}
+<section class="p-section s-card s-details o-sec o-s-customer" id="customer" aria-labelledby="o-det-h">
+  <h2 class="p-h2" id="o-det-h">{% translate "Details" %}</h2>
+  <dl class="s-facts o-facts o-meta">
+    <div class="s-fact-sup"><dt>{% translate "Customer" %}</dt><dd>
+      <strong>{% if customer.name %}{{ customer.name }}{% elif store %}{% translate "Counter sale" %}{% else %}—{% endif %}</strong>
+      {% if customer.phone %}<span class="s-tel">{{ customer.phone }}</span>{% endif %}
+      {% if customer.email %}<span class="o-mail">{{ customer.email }}</span>{% endif %}
+    </dd></div>
+    <div><dt>{% translate "Date" %}</dt><dd>{{ created_at|date:"d/m/Y H:i" }}</dd></div>
+    {% if delivery_label %}<div><dt>{% translate "Delivery" %}</dt><dd>{{ delivery_label }}</dd></div>{% endif %}
+    {% if option_label %}<div><dt>{% translate "Payment" %}</dt><dd>{{ option_label }}</dd></div>{% endif %}
+  </dl>
+  {% if customer.address %}
+  <div class="s-fact-note"><p class="s-fact-k">{% translate "Delivery address" %}</p>
+    <address class="o-address">{% for line in customer.address %}<span>{{ line }}</span>{% endfor %}</address>
+    {% if customer.notes %}<p class="o-addr-note">{{ customer.notes }}</p>{% endif %}</div>
+  {% elif order.delivery_method == "pickup" %}<p class="help o-det-help">{% translate "Store pickup: no address." %}</p>{% endif %}
+  {% if customer.tel or customer.whatsapp or customer.map or customer.email %}
   <div class="o-contact">
-    {% if customer.tel %}<a class="btn btn-line" href="{{ customer.tel }}">{% translate "Call" %}</a>{% endif %}
-    {% if customer.whatsapp %}<a class="btn btn-line" href="{{ customer.whatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>{% endif %}
-    {% if customer.map %}<a class="btn btn-line" href="{{ customer.map }}" target="_blank" rel="noopener noreferrer">{% translate "Map" %}</a>{% endif %}
+    {% if customer.tel %}<a class="btn btn-line" href="{{ customer.tel }}">{% include "portal/partials/icon.html" with name="phone" %}<span>{% translate "Call" %}</span></a>{% endif %}
+    {% if customer.whatsapp %}<a class="btn btn-line" href="{{ customer.whatsapp }}" target="_blank" rel="noopener noreferrer">{% include "portal/partials/icon.html" with name="chat" %}<span>WhatsApp</span></a>{% endif %}
+    {% if customer.map %}<a class="btn btn-line" href="{{ customer.map }}" target="_blank" rel="noopener noreferrer">{% include "portal/partials/icon.html" with name="pin" %}<span>{% translate "Map" %}</span></a>{% endif %}
+    {% if customer.email %}<a class="btn btn-line" href="mailto:{{ customer.email }}">{% include "portal/partials/icon.html" with name="mail" %}<span>{% translate "Email" %}</span></a>{% endif %}
   </div>
   {% endif %}
-  {% if customer.address %}
-  <address class="o-address">{% for line in customer.address %}<span>{{ line }}</span>{% endfor %}</address>
-  {% if customer.notes %}<p class="o-small">{{ customer.notes }}</p>{% endif %}
-  {% elif order.delivery_method == "pickup" %}<p class="o-small">{% translate "Store pickup: no address." %}</p>{% endif %}
 </section>

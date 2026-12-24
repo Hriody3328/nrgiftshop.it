@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.orders.errors import CouponRefused, PriceChanged, QuoteRefused, ValidationFailed
-from apps.orders.models import Order, OrderLine, Payment
+from apps.orders.models import Order, OrderLine, OrderLineCost, Payment
 from apps.orders.pricing import QuoteItem
 from apps.orders.pricing_providers import (
     isolated_registry,
@@ -20,8 +20,8 @@ from apps.orders.services.counter import (
     create_counter_sale,
     refusal_codes,
 )
-from apps.orders.tests.pricing_helpers import FakeCoupon
-from apps.orders.tests.svc import make_customer, stock_up
+from apps.orders.tests.pricing_helpers import FakeCoupon, FakeOffer
+from apps.orders.tests.svc import assert_stock_ok, make_customer, stock_up
 from apps.stock.models import VariantStock
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("shop_ready")]
@@ -163,3 +163,26 @@ def test_counter_passes_the_linked_customer_to_the_facts_loader(stocked, owner, 
         coupon_code="TEN",
     )
     assert seen[-1].user_id == buyer.pk and buyer.email.lower() in seen[-1].emails
+
+
+def test_counter_sale_with_a_split_line_over_two_fifo_lots(owner, staff, variant):
+    stock_up(owner, variant, 3, cost="5.00")
+    stock_up(owner, variant, 3, cost="7.00")
+    fake = FakeOffer({variant.pk: (11, 2, "20.00", "s1", "left")})
+    with isolated_registry():
+        register_provider("offer", fake)
+        register_facts_loader("offer", fake.loader, always=True)
+        o = create_counter_sale(
+            [QuoteItem(variant.pk, 5)],
+            CounterPayment("cash"),
+            actor=staff,
+            expected_total=D("115.00"),
+        )
+    lines = list(OrderLine.objects.filter(order=o).order_by("position"))
+    assert [(ln.qty, ln.unit_price) for ln in lines] == [(2, D("20.00")), (3, D("25.00"))]
+    assert Payment.objects.get(order=o).amount == o.total == D("115.00")
+    cost_total = sum(c.cost_total for c in OrderLineCost.objects.filter(order_line__order=o))
+    assert cost_total == D("29.00")  # 3 * 5 + 2 * 7
+    assert VariantStock.objects.get(variant=variant).on_hand == 1
+    assert [c[0] for c in fake.calls if c[0] != "loader"] == ["reserve", "consume"]
+    assert_stock_ok()

@@ -4,6 +4,7 @@ Each line goes through `services.add_item`, so the live price, stock and per-lin
 Items that cannot be sold now are skipped; gift notes are never copied (gift wrap is).
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from django.utils.translation import get_language
@@ -33,6 +34,19 @@ def _name(line: OrderLine) -> str:
     return f"{name} ({label})" if label else name
 
 
+def _grouped(rows: Iterable[OrderLine]) -> list[OrderLine]:
+    """One entry per variant with the summed qty: a split order (offer part + normal part) must
+    re-add ONE cart item. The first row of the variant carries the name and the gift wrap."""
+    merged: dict[int, OrderLine] = {}
+    for row in rows:
+        first = merged.get(row.variant_id)
+        if first is None:
+            merged[row.variant_id] = row
+        else:
+            first.qty += row.qty  # in-memory only: never saved
+    return list(merged.values())
+
+
 def reorder_into_cart(*, order: Order, user: object) -> ReorderResult:
     """Owner only (`OrderNotFound` otherwise); needs the cart switch (`TransitionRefused`)."""
     user_id = getattr(user, "pk", None)
@@ -45,10 +59,10 @@ def reorder_into_cart(*, order: Order, user: object) -> ReorderResult:
     skipped: list[str] = []
     capped: list[str] = []
     full = False
-    lines = list(OrderLine.objects.filter(order_id=order.pk).order_by("position", "id"))
+    lines = _grouped(OrderLine.objects.filter(order_id=order.pk).order_by("position", "id"))
     for i, line in enumerate(lines):
         name = _name(line)
-        qty = min(line.qty, MAX_CART_QTY)
+        qty = min(line.qty, MAX_CART_QTY)  # `line.qty` is the variant's summed qty (A17)
         try:
             result = services.add_item(cart, line.variant_id, qty, gift_wrap=line.gift_wrap)
         except (QuoteRefused, ShortStockError):

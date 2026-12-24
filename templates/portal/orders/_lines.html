@@ -1,22 +1,26 @@
-{% load i18n shop_format %}
-<ul class="o-lines">
+{% load i18n shop_format %}{% comment %}
+The products, as the purchase page's (stock.css `s-dbox`): phones show the name over "qty × price … total";
+a wide box puts each product on one row under a column header. Gift wrap is a pill next to the SKU, the gift
+note a dashed box under the product. Then the sums (subtotal, coupon, shipping, total).
+{% endcomment %}
+<div class="s-dbox has-money">
+  <div class="s-dhead" aria-hidden="true"><span>{% translate "Product" %}</span><span>{% translate "Qty" %}</span><span>{% translate "Price €" %}</span><span>{% translate "Total" %}</span></div>
+  <ul class="s-lots s-dlines o-lines">
   {% for l in lines %}
-  <li class="o-line">
-    <div class="o-line-main">
-      <span class="o-strong">{{ l.name }}</span>
-      {% if l.variant %}<span class="o-small">{{ l.variant }}</span>{% endif %}
-      <span class="o-small o-sku">{{ l.sku }}</span>
-    </div>
-    <div class="o-line-sum"><span>{{ l.qty }} × {{ l.unit|money }}</span><strong>{{ l.total|money }}</strong></div>
-    {% if l.gift_wrap %}<p class="o-gift"><span class="p-pill warn">{% translate "Gift wrap" %}</span></p>{% endif %}
-    {% if l.gift_note %}<p class="o-gift-note"><span class="o-small">{% translate "Gift note" %}</span> {{ l.gift_note }}</p>{% endif %}
-  </li>
+    <li class="s-lot s-dline o-line">
+      <span class="s-dmain"><strong class="s-line-name">{{ l.name }}</strong>{% if l.variant %} <span class="s-label">{{ l.variant }}</span>{% endif %}
+        <small class="s-dmeta"><span class="s-sku">{{ l.sku }}</span>{% if l.gift_wrap %} <span class="p-pill warn">{% translate "Gift wrap" %}</span>{% endif %}</small></span>
+      <span class="s-dq">{% blocktranslate with q=l.qty %}{{ q }} pcs{% endblocktranslate %}</span>
+      <span class="s-drate">{{ l.unit|money }}</span><strong class="s-dsum">{{ l.total|money }}</strong>
+      {% if l.gift_note %}<p class="o-gift-note"><span class="o-gift-k">{% translate "Gift note" %}</span> {{ l.gift_note }}</p>{% endif %}
+    </li>
   {% endfor %}
-</ul>
+  </ul>
+</div>
 <dl class="o-sum">
-  <dt>{% translate "Subtotal" %}</dt><dd>{{ order.subtotal|money }}</dd>
-  {% if order.coupon_discount %}<dt>{% translate "Coupon" %}{% if order.coupon_code %} {{ coupon_code_shown }}{% endif %}</dt><dd>-{{ order.coupon_discount|money }}</dd>
-  {% elif order.coupon_code %}<dt>{% translate "Coupon" %}</dt><dd>{{ coupon_code_shown }} · {% translate "Free shipping" %}</dd>{% endif %}
-  <dt>{% translate "Shipping" %}</dt><dd>{{ order.shipping_fee|money }}</dd>
-  <dt class="o-strong">{% translate "Total" %}</dt><dd class="o-strong">{{ order.total|money }}</dd>
+  <div><dt>{% translate "Subtotal" %}</dt><dd>{{ order.subtotal|money }}</dd></div>
+  {% if order.coupon_discount %}<div class="is-minus"><dt>{% translate "Coupon" %}{% if order.coupon_code %} <span class="s-pno">{{ coupon_code_shown }}</span>{% endif %}</dt><dd>-{{ order.coupon_discount|money }}</dd></div>
+  {% elif order.coupon_code %}<div><dt>{% translate "Coupon" %} <span class="s-pno">{{ coupon_code_shown }}</span></dt><dd>{% translate "Free shipping" %}</dd></div>{% endif %}
+  <div><dt>{% translate "Shipping" %}</dt><dd>{{ order.shipping_fee|money }}</dd></div>
+  <div class="o-sum-total"><dt>{% translate "Total" %}</dt><dd>{{ order.total|money }}</dd></div>
 </dl>

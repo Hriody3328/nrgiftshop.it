@@ -43,18 +43,20 @@
     }
   });
 
-  /* ---- theme buttons and the profile popover ---- */
+  /* ---- theme buttons and the popovers (profile menu, details[data-popover] such as the orders Filters):
+     a click outside or Escape closes them ---- */
+  const POPOVERS = "details.p-profile[open], details[data-popover][open]";
   document.addEventListener("click", (e) => {
     const set = e.target.closest("[data-theme-set]");
     if (set && window.nrTheme) window.nrTheme.set(set.dataset.themeSet);
     if (e.target.closest("[data-theme-toggle]") && window.nrTheme) window.nrTheme.toggle();
-    document.querySelectorAll("details.p-profile[open]").forEach((d) => {
+    document.querySelectorAll(POPOVERS).forEach((d) => {
       if (!d.contains(e.target)) d.removeAttribute("open");
     });
   });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    document.querySelectorAll("details.p-profile[open]").forEach((d) => {
+    document.querySelectorAll(POPOVERS).forEach((d) => {
       d.removeAttribute("open");
       const s = d.querySelector("summary");
       s && s.focus();

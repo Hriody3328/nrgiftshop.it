@@ -2,7 +2,7 @@
 <ul class="co-lines">
   {% for ln in lines %}
   <li{% if ln.error %} class="bad"{% endif %}>
-    <span class="nm">{{ ln.name }}{% if ln.label %} <small>{{ ln.label }}</small>{% endif %}<small>{{ ln.qty }} × {{ ln.unit_price|money }}</small></span>
+    <span class="nm">{{ ln.name }}{% if ln.label %} <small>{{ ln.label }}</small>{% endif %}{% include "storefront/cart/_parts.html" with checkout=True %}</span>
     <b>{{ ln.line_total|money }}</b>
   </li>
   {% endfor %}

@@ -354,3 +354,27 @@ def test_a_personal_coupon_needs_a_linked_customer(client, owner, staff, stocked
         ),
     )
     assert ok.status_code == 303 and Order.objects.get().user_id == buyer.pk
+
+
+# --- offers: the ticket groups the parts of a split line (plan-010 A3) -----------------
+def test_quote_shows_both_parts_of_a_split_with_an_offer_tag(client, staff, stocked):
+    from apps.orders.pricing_providers import (
+        isolated_registry,
+        register_facts_loader,
+        register_provider,
+    )
+    from apps.orders.tests.pricing_helpers import FakeOffer
+
+    fake = FakeOffer({stocked.pk: (11, 2, "20.00", "s1", "left")})
+    client.force_login(staff)
+    with isolated_registry():
+        register_provider("offer", fake)
+        register_facts_loader("offer", fake.loader, always=True)
+        r = client.post(QUOTE, quote_post(stocked, qty=5))
+    html = r.content.decode()
+    assert r.status_code == 200
+    assert html.count('name="variant[]"') == 1  # one ticket line, two priced parts
+    assert "2 × €20.00" in html and "3 × €25.00" in html  # noqa: RUF001
+    assert html.count('<span class="p-pill">Offer</span>') == 1
+    assert "€115.00" in html and "style=" not in html
+    assert [p.qty for p in r.context["ticket"][0].parts] == [2, 3]

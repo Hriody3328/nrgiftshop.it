@@ -5,6 +5,9 @@ from django.shortcuts import render
 from django.utils.cache import patch_vary_headers
 from django.utils.translation import get_language
 
+from apps.marketing.offer_selectors import ActiveOffer
+
+from ..context_processors import shell_for
 from ..forms import ShopFilterForm, SuggestForm
 from ..selectors.shop import SORTS, shop_page, suggest
 
@@ -18,15 +21,26 @@ def _vary(response: HttpResponse) -> HttpResponse:
     return response
 
 
+def _banner(selected: str, offers: tuple[ActiveOffer, ...]) -> ActiveOffer | None:
+    """The offer shown above the grid: the chosen one, or the first one for "all"."""
+    if not selected:
+        return None
+    return next((o for o in offers if selected in {"all", o.slug}), None)
+
+
 def shop(request: HttpRequest) -> HttpResponse:
-    query = ShopFilterForm(request.GET).to_query()
     # Back / forward with historyCacheSize 0 refetches with both headers: it needs the full page.
     fragment = (
         request.headers.get("HX-Request") == "true"
         and request.headers.get("HX-History-Restore-Request") != "true"
     )
-    more = fragment and query.page > 1 and request.GET.get("more") == "1"
-    result = shop_page(query, lang=_lang(), only_page=more)
+    more = fragment and request.GET.get("more") == "1"
+    # One query, shared with the header link; a "Show more" page without `offer=` never needs it.
+    needs_offers = not more or "offer" in request.GET
+    offers = shell_for(request).active_offers if needs_offers else ()
+    query = ShopFilterForm(request.GET, offers=[o.slug for o in offers]).to_query()
+    more = more and query.page > 1
+    result = shop_page(query, lang=_lang(), only_page=more, offers=offers)
     context = {
         "page_key": "shop",
         "query": query,
@@ -34,6 +48,7 @@ def shop(request: HttpRequest) -> HttpResponse:
         "facets": result.facets,
         "next_page": result.page + 1,
         "sorts": SORTS,
+        "banner": _banner(query.offer, offers),
         "oob": fragment,  # filter requests also refresh the counts, badge and button label
     }
     if more:

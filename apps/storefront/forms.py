@@ -5,6 +5,7 @@ and the default is used (never a 400 or a 500). Lists and lengths are capped.
 """
 
 import re
+from collections.abc import Collection
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -49,7 +50,7 @@ def _money(raw: str) -> Decimal | None:
 
 
 class ShopFilterForm(forms.Form):
-    """`?cat=&occ=&per=&price=&min=&max=&new=&q=&sort=&page=` -> `ShopQuery`. Always valid."""
+    """The shop query string (`?cat=&occ=&per=&price=&min=&max=&new=&q=&sort=&page=&offer=`)."""
 
     cat = forms.CharField(required=False)
     occ = forms.CharField(required=False)
@@ -61,6 +62,13 @@ class ShopFilterForm(forms.Form):
     q = forms.CharField(required=False)
     sort = forms.CharField(required=False)
     page = forms.CharField(required=False)
+    offer = forms.CharField(required=False)
+
+    def __init__(self, *args: Any, offers: Collection[str] = (), **kwargs: Any) -> None:
+        """`offers` = slugs of the active offers: the only values `?offer=` may take besides
+        `all` (and only while one is active)."""
+        super().__init__(*args, **kwargs)
+        self._offers = frozenset(offers)
 
     def _list(self, name: str) -> tuple[str, ...]:
         return _slugs(self.data.getlist(name))
@@ -100,6 +108,12 @@ class ShopFilterForm(forms.Form):
             return 1
         return min(max(int(raw), 1), MAX_PAGE)
 
+    def clean_offer(self) -> str:
+        value = str(self.cleaned_data.get("offer", "")).strip().lower()
+        if value == "all":
+            return value if self._offers else ""
+        return value if value in self._offers else ""
+
     def to_query(self) -> ShopQuery:
         self.is_valid()  # never fails; fills cleaned_data
         data: dict[str, Any] = self.cleaned_data
@@ -118,6 +132,7 @@ class ShopFilterForm(forms.Form):
             q=data.get("q", ""),
             sort=data.get("sort", "featured"),
             page=data.get("page", 1),
+            offer=data.get("offer", ""),
         )
 
 

@@ -1,5 +1,6 @@
 """plan-003 C1-C10: the contact page."""
 
+import re
 import time
 
 import pytest
@@ -198,7 +199,11 @@ def test_product_prefill_only_for_public_products(make_user):
 def test_english_page_and_no_inline_script_or_style():
     html = Client().get(url("en")).content.decode()
     assert "/en/contact/" in url("en")
-    assert "<script" not in html.split("</main>")[0]
+    before_main_end = html.split("</main>")[0]
+    assert not re.search(r"<script(?![^>]*\bsrc=)", before_main_end)  # no inline script
+    # the only script before </main> is the head flag that sets html.js before the first paint
+    srcs = re.findall(r"<script[^>]*\bsrc=\"([^\"?]+)", before_main_end)
+    assert srcs == ["/static/storefront/js/js-flag.js"]
     assert "style=" not in html.split("<main")[1].split("</main>")[0]
     assert "hx-on" not in html
 
