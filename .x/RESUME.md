@@ -11,6 +11,7 @@ _Last updated: 2026-12-24 (home PC). **Everything is committed and pushed to `or
   3. plan-024 "PayPal QR at the counter": write + adversarial review + build (counter sale held unpaid with stock reserved until a verified capture, D0006).
   4. Login page 768 px tap targets (`.x/.ai-suggest-me/2026-12-24-login-768-tap-targets.md`).
   - Later, owner only: PayPal sandbox keys in the VPS .env; VPS deploy of plan-022/023 (needs the owner's explicit OK).
+- **Also pushed (last commit):** /portal/deliveries/ design pass (owner request): cards no longer stretch to the row height, status + Due pills together in the card head, compact Map / Call / WhatsApp row (Call uses the phone icon), collect form fields + buttons side by side from 768 px, Show QR with an icon, full width, 3 columns from 1440 px (`static/portal/css/sales.css` `.sa-dlv` block, `templates/portal/deliveries/_card.html`, `list.html`). Checked: unit test_deliveries 12/12; 360/390/768/1280 no sideways scroll, no console errors, no tap target under 44 px. Not run: e2e files that open deliveries; at 360 px the order number sits on its own line under the name.
 - Small known look: at 360 px the search box in the orders row is narrow (placeholder cut to "Numbe..."); fine for now, maybe a shorter phone placeholder.
 
 ## Current goal

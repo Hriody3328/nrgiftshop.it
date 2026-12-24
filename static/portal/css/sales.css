@@ -191,6 +191,36 @@
   .sa-chip { min-height: 48px; padding: 6px 8px 6px 12px; }
   .sa-complete { min-height: 46px; }
 }
+/* deliveries design pass (2026-12-24): cards keep their own height (no stretched tool buttons), status + money
+   pills together in the card head, compact Map / Call / WhatsApp row, collect form fields and buttons side by
+   side from 768 px, full content width, 3 columns from 1440 px */
+.sa-dlv { max-width: none; }
+.sa-dlv .sa-cards { align-items: start; }
+.sa-dlv .sa-card { align-content: start; gap: 12px; }
+.sa-pills { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.sa-dlv .sa-addr { font-size: 16px; font-weight: 600; }
+.sa-dlv .sa-tools { gap: 6px; }
+.sa-dlv .sa-tool { flex: 1 1 auto; min-width: 0; min-height: 44px; gap: 5px; padding: 0 6px; font-size: 13px; }
+.sa-dlv .sa-who { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
+.sa-dlv .sa-num { min-height: 44px; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .sa-dlv .sa-num { min-height: 32px; } }
+.sa-dlv .sa-tool .pi { width: 18px; height: 18px; flex: none; }
+.sa-fields, .sa-btns { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.sa-dlv .sa-form { padding-top: 12px; border-top: 1px dashed var(--bd); }
+.sa-dlv .sa-form .btn, .sa-dlv .sa-qr { min-height: 48px; }
+.sa-dlv .sa-qr { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.sa-dlv .sa-more > summary { min-height: 44px; font-size: 14px; }
+@media (min-width: 768px) {
+  .sa-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .sa-btns { grid-template-columns: minmax(0, 1fr) auto; }
+  .sa-dlv .sa-qr { width: auto; padding: 0 16px; }
+  .sa-dlv .sa-tool { gap: 6px; padding: 0 12px; font-size: 14px; }
+}
+@media (min-width: 1440px) { .sa-dlv .sa-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .sa-dlv .sa-tool { min-height: 40px; }
+  .sa-dlv .sa-form .btn, .sa-dlv .sa-qr { min-height: 44px; }
+}
 html[data-theme=dark] .sa-note { background: #3b3320; color: #e8c779; }
 html[data-theme=dark] .sa-errors { background: #4a2724; border-color: #7a3a36; color: #ffb4ab; }
 html[data-theme=dark] .sa-check, html[data-theme=dark] .sa-saved { background: #1f3a2a; color: #9bd8b3; }

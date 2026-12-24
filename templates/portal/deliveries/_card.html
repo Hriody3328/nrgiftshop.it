@@ -6,37 +6,35 @@
       <p class="sa-addr"><strong>{{ o.addr_cap }}</strong> · {{ o.addr_street }}{% if o.addr_city %}, {{ o.addr_city }}{% endif %}</p>
       <p class="sa-who">{{ o.addr_recipient|default:o.name }} · <a class="sa-num" href="{% url 'portal:order_detail' number=o.number %}">{{ o.number }}</a></p>
     </div>
-    <span class="p-pill {% if card.out_for_delivery %}warn{% else %}off{% endif %}">{% if card.out_for_delivery %}{% translate "Out for delivery" %}{% else %}{% translate "To take out" %}{% endif %}</span>
+    <div class="sa-pills">
+      <span class="p-pill {% if card.out_for_delivery %}warn{% else %}off{% endif %}">{% if card.out_for_delivery %}{% translate "Out for delivery" %}{% else %}{% translate "To take out" %}{% endif %}</span>
+      {% if bal.balance > 0 %}<span class="p-pill bad">{% blocktranslate with a=bal.balance|money %}Due {{ a }}{% endblocktranslate %}</span>{% elif bal.balance < 0 %}<span class="p-pill warn">{% translate "Overpaid: ask the owner" %}</span>{% else %}<span class="p-pill">{% translate "Paid" %}</span>{% endif %}
+    </div>
   </div>
   {% if card.request_open %}<p class="sa-note sa-warn" role="status">{% translate "The customer asked to cancel this order. Ask the owner before taking it out." %}</p>{% endif %}
   {% if o.addr_notes %}<p class="sa-note">{{ o.addr_notes }}</p>{% endif %}
   <div class="sa-tools">
     {% if card.map_url %}<a class="sa-tool" href="{{ card.map_url }}" target="_blank" rel="noopener noreferrer">{% include "portal/partials/icon.html" with name="pin" %}<span>{% translate "Map" %}</span></a>{% endif %}
-    {% if card.tel %}<a class="sa-tool" href="tel:{{ card.tel }}">{% include "portal/partials/icon.html" with name="send" %}<span>{% translate "Call" %}</span></a>{% endif %}
+    {% if card.tel %}<a class="sa-tool" href="tel:{{ card.tel }}">{% include "portal/partials/icon.html" with name="phone" %}<span>{% translate "Call" %}</span></a>{% endif %}
     {% if card.whatsapp %}<a class="sa-tool" href="https://wa.me/{{ card.whatsapp }}" target="_blank" rel="noopener noreferrer">{% include "portal/partials/icon.html" with name="chat" %}<span>WhatsApp</span></a>{% endif %}
   </div>
-  <p class="sa-bal">
-    {% if bal.balance > 0 %}<span class="p-pill bad">{% blocktranslate with a=bal.balance|money %}Due {{ a }}{% endblocktranslate %}</span>
-    {% elif bal.balance < 0 %}<span class="p-pill warn">{% translate "Overpaid: ask the owner" %}</span>
-    {% else %}<span class="p-pill">{% translate "Paid" %}</span>{% endif %}
-  </p>
   {% if card.collect %}
   <form class="sa-form" method="post" action="{% url 'portal:order_act' number=o.number %}">
     {% csrf_token %}
     <input type="hidden" name="action" value="collect">
     <input type="hidden" name="next" value="{{ here }}">
     <input type="hidden" name="amount" value="{{ bal.balance|floatformat:'2u' }}">
-    <label>{% translate "Payment method" %}
+    <div class="sa-fields"><label>{% translate "Payment method" %}
       <select name="method" required>
         <option value="cash">{% translate "Cash" %}</option>
         <option value="card_terminal">{% translate "Card terminal" %}</option>
         <option value="bank_transfer">{% translate "Bank transfer" %}</option>
       </select></label>
     <label>{% translate "Reference (card / bank)" %}
-      <input type="text" name="reference" maxlength="100" autocomplete="off"></label>
-    <button class="btn btn-primary" type="submit">{% blocktranslate with a=bal.balance|money %}Collect {{ a }} & deliver{% endblocktranslate %}</button>
+      <input type="text" name="reference" maxlength="100" autocomplete="off"></label></div>
+    <div class="sa-btns"><button class="btn btn-primary" type="submit">{% blocktranslate with a=bal.balance|money %}Collect {{ a }} & deliver{% endblocktranslate %}</button>
+    <a class="btn btn-line sa-qr" href="{% url 'portal:payments_collect' number=o.number %}">{% include "portal/partials/icon.html" with name="grid" %}<span>{% translate "Show QR" %}</span></a></div>
   </form>
-  <a class="btn btn-line sa-qr" href="{% url 'portal:payments_collect' number=o.number %}">{% translate "Show QR" %}</a>
   {% elif card.deliver %}
   <form class="sa-form" method="post" action="{% url 'portal:order_act' number=o.number %}">
     {% csrf_token %}
