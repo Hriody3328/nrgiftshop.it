@@ -1,35 +1,41 @@
 """Tax Free on a counter sale (plan-023): add a record, move its state (staff and owner), and the
-owner's monthly CSV for the commercialista.
+owner's monthly list for the commercialista (plan-025: viewer, PDF, Excel).
 
 Thin: the forms parse, `apps.orders.services.tax_free` decides. Every write answers 303 back to the
 order's Tax Free card (a refusal, a stale page included, is a message on the fresh card; a role
 error is a 403)."""
 
-import io
-import re
-
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse
+from django.shortcuts import render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import require_role
-from apps.core import csv_export
-from apps.orders import portal_selectors as ps
+from apps.core.xlsx_export import workbook_bytes
 from apps.orders.errors import OrderError, StaleOrder, ValidationFailed
 from apps.orders.services import tax_free
+from apps.portal.reports.http import (
+    doc_response,
+    no_store,
+    pdf_response,
+    render_doc_html,
+    safe_filename,
+    viewer_context,
+    xlsx_response,
+)
 from apps.portal.stock.texts import translate
 from apps.portal.views import PORTAL_ROLES
 
-from . import present, texts
+from . import present, reports
 from .forms_tax_free import TaxFreeAddForm, TaxFreeStateForm
-from .views import detail_url, fail, order_id_of, protect, see_other
+from .views import detail_url, fail, order_id_of, see_other
 
 ANCHOR = "taxfree"
-_MONTH = re.compile(r"^([0-9]{4})-(0[1-9]|1[0-2])$")
-_YEARS = range(2000, 2101)
+DOC = "portal/reports/docs/tax_free.html"
 
 
 def _form_errors(
@@ -108,53 +114,61 @@ def order_tax_free_state(request: HttpRequest, number: str) -> HttpResponse:
     return back
 
 
-def _month_of(raw: str) -> tuple[int, int]:
-    match = _MONTH.match((raw or "").strip())
-    if match and int(match.group(1)) in _YEARS:
-        return int(match.group(1)), int(match.group(2))
-    today = timezone.localdate()
-    return today.year, today.month
+# --- the monthly list (owner) ------------------------------------------------------------------
+def _month(request: HttpRequest) -> tuple[int, int]:
+    """`?month=YYYY-MM`; missing, bad or impossible is this month."""
+    return reports.parse_month(request.GET.get("month", ""))
 
 
-def _slash(value: object) -> str:
-    return timezone.localtime(value).strftime("%d/%m/%Y") if value else ""  # type: ignore[arg-type]
+def _with_month(name: str, year: int, month: int) -> str:
+    return f"{reverse(f'portal:{name}')}?month={year}-{month:02d}"
 
 
 @require_role(Role.OWNER)
 @require_GET
-def tax_free_csv(request: HttpRequest) -> HttpResponse:
-    """`?month=YYYY-MM` (default: this month). One row per record; the "Now" column is the sale's
-    total after credits, so the commercialista sees a sale a credit has shrunk."""
-    year, month = _month_of(request.GET.get("month", ""))
-    buffer = io.StringIO(newline="")
-    out = csv_export.writer(buffer)
-    out.writerow(
-        [
-            _("Date"),
-            _("Order"),
-            _("Total"),
-            _("Total after credits"),
-            _("Operator"),
-            _("Form number"),
-            _("State"),
-            _("Validated on"),
-            _("Recorded on"),
-        ]
+def tax_free_report(request: HttpRequest) -> HttpResponse:
+    year, month = _month(request)
+    nav = reports.month_nav(year, month, timezone.localdate())
+    context = viewer_context(
+        kind=_("Tax Free list"),
+        ref=nav["label"],
+        doc_url=_with_month("tax_free_doc", year, month),
+        pdf_url=_with_month("tax_free_pdf", year, month),
+        xlsx_url=_with_month("tax_free_xlsx", year, month),
+        back_url=reverse("portal:orders") + "?ch=store",
+        back_label=_("Back to the orders"),
     )
-    for row in ps.tax_free_month(year, month):
-        out.writerow(
-            [
-                _slash(row.sale_date),
-                row.number,
-                row.total,
-                row.net_total,
-                row.operator,
-                row.form_number,
-                texts.tax_free_label(row.state),
-                _slash(row.validated_at),
-                _slash(row.recorded_at),
-            ]
-        )
-    response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="tax-free-{year}-{month:02d}.csv"'
-    return protect(response, form=False)
+    context["months"] = nav
+    return no_store(render(request, "portal/orders/tax_free_report.html", context))
+
+
+@require_role(Role.OWNER)
+@require_GET
+def tax_free_doc(request: HttpRequest) -> HttpResponse:
+    return doc_response(render_doc_html(DOC, reports.tax_free_data(*_month(request))))
+
+
+@require_role(Role.OWNER)
+@require_GET
+def tax_free_pdf(request: HttpRequest) -> HttpResponse:
+    year, month = _month(request)
+
+    def build() -> str:
+        return render_doc_html(DOC, reports.tax_free_data(year, month, limit=reports.PDF_MAX_ROWS))
+
+    return pdf_response(
+        request,
+        build,
+        filename=safe_filename("tax-free", f"{year}-{month:02d}", ext="pdf"),
+        back_url=_with_month("tax_free_report", year, month),
+    )
+
+
+@require_role(Role.OWNER)
+@require_GET
+def tax_free_xlsx(request: HttpRequest) -> HttpResponse:
+    data = reports.tax_free_data(*_month(request))
+    return xlsx_response(
+        workbook_bytes([reports.tax_free_sheet(data)], title=f"Tax Free {data['month']}"),
+        filename=safe_filename("tax-free", data["month"], ext="xlsx"),
+    )

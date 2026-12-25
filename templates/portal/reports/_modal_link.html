@@ -1,0 +1,4 @@
+{% comment %}A link that opens a report in the report modal (plan-025 change 1). `report` comes from
+portal.reports.http.report_link; `cls` the link's classes, `icon` its icon; `named` adds aria-label and
+title (for a link whose text is hidden on phones). Its href is the report's viewer page: a new tab, a
+modified click or no JS still shows the report.{% endcomment %}<a class="{{ cls }}" href="{{ report.url }}" data-report-modal data-doc="{{ report.doc_url }}" data-pdf="{{ report.pdf_url }}" data-xlsx="{{ report.xlsx_url }}" data-kind="{{ report.kind }}" data-ref="{{ report.ref }}" aria-haspopup="dialog"{% if named %} aria-label="{{ report.kind }}" title="{{ report.kind }}"{% endif %}>{% include "portal/partials/icon.html" with name=icon %}<span>{{ report.kind }}</span></a>

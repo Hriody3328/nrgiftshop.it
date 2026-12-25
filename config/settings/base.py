@@ -239,6 +239,8 @@ LOGGING = {
         }
     },
     "root": {"handlers": ["console"], "level": env.str("LOG_LEVEL", default="INFO")},
+    # The PDF engine is chatty at lower levels (CSS it skips, font subsetting).
+    "loggers": {"weasyprint": {"level": "ERROR"}, "fontTools": {"level": "ERROR"}},
 }
 
 # Email uniqueness is a UniqueConstraint(Lower("email")), not unique=True on the field.
@@ -256,6 +258,9 @@ PAYPAL_CLIENT_ID = env.str("PAYPAL_CLIENT_ID", default="")
 PAYPAL_CLIENT_SECRET = env.str("PAYPAL_CLIENT_SECRET", default="")
 PAYPAL_MERCHANT_ID = env.str("PAYPAL_MERCHANT_ID", default="")
 PAYPAL_WEBHOOK_ID = env.str("PAYPAL_WEBHOOK_ID", default="")
+# Report PDFs (plan-025); the fake is for the test settings only (check core.E001).
+PDF_RENDERER = "integrations.pdf.weasy.WeasyPdfRenderer"
+PDF_FAKE_ALLOWED = False
 # Sendcloud (plan-008 B2). All four of public key, secret key, shipping option code and sender
 # address id set = labels on; all empty = Sendcloud off (manual tracking only); partly set = error.
 SENDCLOUD_CLIENT = "integrations.sendcloud.client.HttpSendcloudClient"

@@ -48,7 +48,7 @@ user last opened it: .o-seg-new polls its own fragment every minute (the hx-* on
         {% if query.is_store %}<div class="or-sels"><div class="fld"><label for="o-pm">{% translate "Payment method" %}</label>
             <select id="o-pm" name="pm"><option value="">{% translate "Any" %}</option>{% for key, label, on in pay_options %}<option value="{{ key }}"{% if on %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
           <label class="or-chk"><input type="checkbox" name="tf" value="1"{% if query.tf %} checked{% endif %}><span>{% translate "Tax Free" %}</span></label></div>
-        {% if tf_csv %}<div class="or-csv"><p class="help">{% translate "Tax Free list for the accountant (CSV)" %}</p>{% for label, url in tf_csv %}<a class="btn btn-line" href="{{ url }}" hx-boost="false">{% include "portal/partials/icon.html" with name="download" %}<span>{{ label }}</span></a>{% endfor %}</div>{% endif %}
+        {% if tf_links %}<div class="or-tf"><p class="help">{% translate "Tax Free list for the accountant" %}</p>{% for label, url in tf_links %}<a class="btn btn-line" href="{{ url }}">{% include "portal/partials/icon.html" with name="file" %}<span>{{ label }}</span></a>{% endfor %}</div>{% endif %}
         {% else %}<fieldset class="or-fset"><legend>{% translate "Show only" %}</legend>
           <div class="or-chips">{% for key, label, on in filter_options %}<label class="or-chk"><input type="checkbox" name="f" value="{{ key }}"{% if on %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
         </fieldset>

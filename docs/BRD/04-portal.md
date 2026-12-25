@@ -25,7 +25,7 @@ The **+** button opens: New purchase · Counter sale · Record payment · New pr
 | **Products** | List and edit: IT/EN texts, images (upload from the phone camera), active. **Options and variants** (up to 2 options; per variant: SKU, price, weight, image, reorder level, active) | Duplicate product · Add variant |
 | **Offers** | Active, scheduled, ended | New offer: pick products/categories, % or €, dates, priority, upload the home strip banner + shop banner (desktop and mobile), live preview |
 | **Site content** | Hero, promo banners, shipping fees, free-shipping threshold, payment options on/off, deposit settings (%, minimum, small-order rule) | — |
-| **Reports** | See [05-reports.md](05-reports.md) | Date-range picker, CSV / PDF export |
+| **Reports** | See [05-reports.md](05-reports.md) | Date-range picker, Excel / PDF export (owner 2026-12-25, no CSV) |
 | **Customers** | List with level badge (Guest / Registered / Verified), orders, total spent, open balance | Open orders · Mark / remove Verified (owner, with reason) |
 | **Returns** | Requested · Approved · To check · Closed | Approve / reject · Receive: **back to stock (default)** or **damaged** · Refund. See [09](09-returns.md) |
 | **Pages** | Privacy, Cookie, Terms, Returns, Shipping, FAQ, About… | Edit IT/EN · Preview · Publish · History. See [10](10-content-pages.md) |
@@ -58,7 +58,7 @@ Staff must see **how an entry will look on the website while they type it**.
 ### 6.1 Two views for every list
 | View | For | Looks like |
 |---|---|---|
-| **Table** | Fast checking and bulk work: sort, filter, select many → change price / activate / add to an offer / export CSV | Data table: image, name, category, price, offer price, stock, status |
+| **Table** | Fast checking and bulk work: sort, filter, select many → change price / activate / add to an offer / export Excel (owner 2026-12-25) | Data table: image, name, category, price, offer price, stock, status |
 | **Site view** | Seeing the catalogue as customers do | The same product cards and grid as the shop page, with a small ✎ edit button on each card |
 
 The toggle `Table | Site view` is remembered per user. On mobile the table turns into compact rows.

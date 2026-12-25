@@ -12,7 +12,7 @@ Status: **draft v1 (2026-12-12)**. It needs the owner's approval and the **manda
 > - `StockReservation`, `OrderLineLot`, `StockMovement.order_line`, and `reserve / release / consume_fifo`. They need `orders.OrderLine`, so plan-005 WP6 builds them on top of this plan's primitives.
 > - Return receiving (plan-012).
 > - The dashboard cards (plan-008).
-> - Reports R6–R8, the sold-profit split and CSV export (plan-014).
+> - Reports R6–R8, the sold-profit split and Excel export (plan-014).
 > - Storefront stock state (plan-003, which uses `available_for`).
 >
 > **D0006 holds:** nothing here confirms an order or records customer money. `SupplierCredit` is a note of what a supplier owes back. It is not a ledger entry.

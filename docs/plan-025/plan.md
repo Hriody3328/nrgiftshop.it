@@ -1,5 +1,5 @@
 # Plan 025: Report viewer with PDF and Excel download (no CSV)
-Status: planned · Created: 2026-12-25
+Status: built 2026-12-25 · Created: 2026-12-25
 
 Requirement: owner 2026-12-25. "On the order detail page (/portal/orders/NR-2026-000021/) there are two reports, packing slip and receipt. These and ALL reports must show in an iframe, and from there it must be possible to download PDF and Excel. No CSV format anywhere; Excel instead."
 
@@ -141,7 +141,7 @@ Order: WP1, then WP2 and WP5a in parallel, then WP3 and WP4 in parallel, then WP
   - Properties: title and author "NR Gift Shop", never a user's name.
 - **`apps/core/checks.py`** (registered in `apps/core/apps.py` `ready()`):
   - `core.E001`: `PDF_RENDERER` is the fake outside the test settings;
-  - `core.W001` (tag `deploy`): WeasyPrint cannot load.
+  - `portal.W001` (tag `deploy`): WeasyPrint cannot load.
 - **`config/settings/base.py`:** `PDF_RENDERER = "integrations.pdf.weasy.WeasyPdfRenderer"`, `PDF_FAKE_ALLOWED = False`, and the `weasyprint` and `fontTools` loggers at ERROR.
 - **`config/settings/test.py`:** the fake renderer and `PDF_FAKE_ALLOWED = True`.
 - **`.importlinter`:**
@@ -547,3 +547,64 @@ No blockers. The security design is confirmed: per-response CSP (`response._csp_
 ### More owner questions (the build uses the default)
 - **Q10** Ledger viewer: keep 100-row pages (**default**), or show the newest N rows with a brought-forward balance?
 - **Q11** Receipt document language: English as the portal (D0012, **default**), or Italian for customers?
+
+## Build notes (2026-12-25)
+- **WeasyPrint 70** takes a `URLFetcher` instance, not a function: `integrations/pdf/weasy.py` subclasses `weasyprint.urls.URLFetcher` and replaces `fetch` completely.
+- **Pillow flag:** importing WeasyPrint sets `ImageFile.LOAD_TRUNCATED_IMAGES` for the whole process, which would weaken the upload check; the adapter puts the old value back.
+- **PDF row cap:** the ledger PDF holds the newest 500 rows (Tax Free PDF: the first 500 records). Measured render times: 100 rows 1.4 s, 500 rows 4.9 s, 1000 rows 11.5 s.
+- **mypy:** the presenters' imports reach 4 older modules with typing gaps (`apps.accounts.permissions`, `apps.portal.orders.present`, `apps.portal.stock.forms`, `apps.portal.stock.texts`); they have `ignore_errors` overrides.
+- **Receipt on phones:** the lines are labelled rows (Qty, Price, Total), not the "2 × €12.50" line in the UI section.
+
+## Review 2: code review and security audit (2026-12-25), fixed
+No blocker, no major, no medium or higher security finding. Fixed:
+- **PDF lock** (`apps/portal/reports/http.py`): the value is the holder's token and only the holder deletes it; the expiry is 35 s (gunicorn's 30 s timeout and a margin, so a killed worker frees it); a caller waits up to 4 s (every 250 ms) before the "busy" page. `pdf_response` takes a `build()` callable and builds the document under the lock, so a busy engine costs no queries. The log names the engine's exception class too.
+- **Ledger:** the PDF reads only the newest `PDF_MAX_ROWS` rows with an SQL LIMIT (`ledger_with_cost(newest=...)`, after the summary query gives the count). The viewer page reads only the row count for its pager (`ledger_row_count`); the rows are read once, by the framed document. In the Excel sheet the opening balance is an Info block above the table, so sorting never moves it.
+- **Tax Free PDF:** at most 500 records (the first of the month, SQL LIMIT); the document says so and the Excel file has them all.
+- **Excel writer:** the formula guard also checks the text after leading whitespace; text or "" in a money or int column no longer raises (blank or text).
+- **Checks:** the engine check is `portal.W001` and also warns when `PDF_RENDERER` cannot be imported.
+- **Small:** the orders list's Tax Free month links use `date_format` like the viewer; the ledger document has no arrow character (not in the Inter latin subset).
+- Kept: the mypy `ignore_errors` list stays at 4 modules (without it, `permissions` and `stock.forms` report unused `type: ignore` comments).
+- Left for later (`.x/.ai-suggest-me/2026-12-25-plan-025-followups.md`): a `report_order` selector for the presenters; a per-user rate limit on PDFs.
+
+## Change 1 (owner 2026-12-25): packing slip and receipt open in a modal
+Owner: "they run as a page; they must run in an iframe inside a modal that opens with a nice animation."
+
+**What changes**
+- On the order detail page (Packing slip, Receipt) and the counter done page (Receipt), a tap opens the report in a modal over the page. The URL and the page stay as they are, with no navigation and no history entry. Inside the modal:
+  - the head: kind and ref, PDF, Excel, Print, Close;
+  - the stage: the same sandboxed, scriptless `*_doc` frame as the viewer.
+- The links keep `href` = the viewer page. With Ctrl, Cmd, Shift, a middle click, or no JS, they open the viewer page as before. The viewer pages stay for direct loads and for the ledger and the Tax Free list, which keep their filters, pager and month nav on the page.
+- The modal is one `<dialog>` (`templates/portal/reports/_modal.html`), included once by the portal base. The frame is made on open and removed on close, so nothing loads in the background. It is opened with `showModal()`, which gives focus trap, Esc, the backdrop and inert page behind it.
+
+**Motion** (`prefers-reduced-motion`: none)
+- Phone (< 768 px): a sheet slides up from the bottom (92dvh, rounded top), 300 ms; it slides down on close.
+- From 768 px: a centred panel `min(960px, 100vw - 48px)` × `min(92dvh, 1100px)` fades in and scales from .96 with a 12 px rise, 260 ms, ease-out.
+- The backdrop fades to 50 % ink with a light blur.
+- While the frame loads, the stage shows a paper skeleton with a shimmer. When it is ready, the frame fades in over 200 ms.
+
+**Behaviour**
+- Close with ✕, Esc, or a tap on the backdrop. Each close animates first, then calls `dialog.close()`, and focus returns to the link.
+- A boosted page change or a history restore closes the modal at once.
+- States work as in the viewer: loading, ready (Print enabled) and error. The error state offers "Open as a page", which goes to the viewer URL. The timeout is 20 s.
+- `print.js` prints the frame of the box the button is in (the modal or the viewer).
+- No inline script or style (D0011): the frame's size comes from CSS (it fills the stage and scrolls inside).
+
+**Files**
+- `apps/portal/reports/http.py` gets `report_link(kind, ref, name, kwargs)`, which returns the URLs of one report for a link.
+- `apps/portal/orders/views.py` and `apps/portal/sales/views_counter.py` put it in the context.
+- Templates:
+  - `templates/portal/reports/_modal.html`;
+  - `templates/portal/reports/_modal_link.html`;
+  - `templates/portal/base.html` (includes the modal);
+  - `templates/portal/orders/_head.html` and `templates/portal/counter/done.html` (use the link partial).
+- Static files: `static/portal/js/report-modal.js` (new, loaded by the base), `static/portal/css/reports.css` (the `.rm-*` rules) and `static/portal/js/print.js`.
+
+**Tests**
+- Unit: the links carry `data-report-modal` and the doc, PDF and Excel URLs; the base has one dialog and no inline script or style; the viewer pages are unchanged.
+- e2e (`tests/e2e/test_reports_ui.py`, 360 and 1280 px), from the order detail page and the counter done page:
+  - the modal opens with no navigation (`window.__spa`, the same URL);
+  - the frame holds the number, with no horizontal scroll;
+  - Excel and PDF download and the page stays;
+  - Print prints the frame;
+  - Esc and ✕ close the modal, and focus returns to the link.
+- `test_orders_ui` reads the receipt from the modal's frame.

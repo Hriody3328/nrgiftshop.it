@@ -64,7 +64,7 @@ On a return, the refund is the **price actually paid** for that item after its s
 | Newsletter sign-up | Personal welcome coupon, one use | off |
 
 ## 6. Bulk codes (phase 2)
-Generate e.g. 200 unique one-use codes (`NR-7KQ2X…`) for a flyer or a partner company, then export them to CSV.
+Generate e.g. 200 unique one-use codes (`NR-7KQ2X…`) for a flyer or a partner company, then export them to Excel (owner 2026-12-25).
 
 ## 7. Portal and reports
 - **Portal → Marketing → Coupons:** list with code, type, value, dates, **uses / limit**, discount given, status. Actions: New · Pause · Duplicate · End now. The form shows a live preview of the cart line the customer will see ([04 §6](04-portal.md)).

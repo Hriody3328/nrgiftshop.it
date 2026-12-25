@@ -1,0 +1,27 @@
+{% extends "portal/reports/doc_base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate with n=number %}Packing slip {{ n }}{% endblocktranslate %}{% endblock %}
+{% block doc %}
+<h1>{% translate "Packing slip" %} {{ number }}</h1>
+<p class="r-meta">{{ created_at|date:"j M Y, H:i" }}{% if delivery_label %} · {{ delivery_label }}{% endif %}</p>
+<div class="r-box">
+  <strong>{{ customer.name }}</strong>
+  {% for line in customer.address %}<span>{{ line }}</span>{% endfor %}
+  {% if customer.phone %}<span>{{ customer.phone }}</span>{% endif %}
+  {% if customer.notes %}<span>{{ customer.notes }}</span>{% endif %}
+</div>
+<table class="r-table">
+  <thead><tr><th scope="col">{% translate "Item" %}</th><th scope="col">{% translate "SKU" %}</th><th scope="col" class="num">{% translate "Qty" %}</th></tr></thead>
+  <tbody>
+    {% for l in lines %}
+    <tr>
+      <td class="r-main">{{ l.name }}{% if l.variant %}<br><span class="r-muted r-small">{{ l.variant }}</span>{% endif %}
+        {% if l.gift_wrap %}<br><span class="r-small r-strong">{% translate "Gift wrap" %}</span>{% endif %}
+        {% if l.gift_note %}<div class="r-box"><span class="r-muted r-small">{% translate "Gift note" %}</span><p>{{ l.gift_note }}</p></div>{% endif %}</td>
+      <td class="r-small" data-label="{% translate 'SKU' %}">{{ l.sku }}</td>
+      <td class="num r-strong" data-label="{% translate 'Qty' %}">{{ l.qty }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

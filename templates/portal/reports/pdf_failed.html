@@ -1,0 +1,12 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "PDF not made" %}{% endblock %}
+{% block content %}
+<div class="rv-failed">
+  <section class="p-section">
+    <p class="p-alert" role="alert">{% if busy %}{% translate "Another PDF is being made, try again in a moment." %}{% else %}{% translate "The PDF could not be made. Try again, or use Print." %}{% endif %}</p>
+    {% if missing_tools %}<p class="p-text">PDF tools are not installed on this computer, see docs/ops/pdf-windows.md</p>{% endif %}
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr; {% translate "Back" %}</a>
+  </section>
+</div>
+{% endblock %}

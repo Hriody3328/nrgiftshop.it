@@ -5,6 +5,7 @@ from datetime import date
 from typing import Any
 
 from django.urls import reverse
+from django.utils.formats import date_format
 
 from apps.orders import portal_selectors as ps
 from apps.orders.models import TAX_FREE_OTHER, Order, TaxFreeState
@@ -72,6 +73,7 @@ def card(order: Order, bal: Balance, *, owner: bool) -> dict[str, Any]:
 
 
 def month_links(today: date) -> list[tuple[str, str]]:
-    """(label, "YYYY-MM") for this month and the one before: the CSV links on the list."""
+    """(label, "YYYY-MM") for this month and the one before: the orders list's Tax Free links."""
     prev = date(today.year - 1, 12, 1) if today.month == 1 else date(today.year, today.month - 1, 1)
-    return [(d.strftime("%B %Y"), d.strftime("%Y-%m")) for d in (today, prev)]
+    # date_format, like the viewer's title: the link and the page it opens name the month alike.
+    return [(date_format(d, "F Y"), d.strftime("%Y-%m")) for d in (today, prev)]

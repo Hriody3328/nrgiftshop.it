@@ -242,6 +242,37 @@ def _allocations(header_ids: list[int]) -> dict[int, list[LedgerAllocation]]:
     return out
 
 
+def _params(
+    supplier_id: int, date_from: date | None, date_to: date | None, show_voided: bool
+) -> dict[str, Any]:
+    return {
+        "sid": supplier_id,
+        "untracked": PayState.UNTRACKED.value,
+        "sv": show_voided,
+        "df": date_from,
+        "dt": date_to,
+    }
+
+
+def _summary(params: dict[str, Any]) -> tuple[Any, ...]:
+    """(opening, purchases, paid, returns, refunds, row count) of the range, rows unread."""
+    with connection.cursor() as cur:
+        cur.execute(_SUMMARY_SQL, params)
+        return tuple(cur.fetchone())
+
+
+def ledger_row_count(
+    supplier_id: int,
+    *,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    show_voided: bool = False,
+) -> int:
+    """The number of ledger rows in the range, in one query (the viewer's pager: its rows are in
+    the framed document)."""
+    return int(_summary(_params(supplier_id, date_from, date_to, show_voided))[5])
+
+
 def ledger_with_cost(
     supplier_id: int,
     *,
@@ -250,45 +281,52 @@ def ledger_with_cost(
     page: int = 1,
     show_voided: bool = False,
     per_page: int = PER_PAGE,
+    newest: int | None = None,
 ) -> Ledger:
     """The supplier's ledger (owner only). Queries per page: the rows with the footer totals (one
     statement, one snapshot), the purchase counts, and one for the allocations of the headers on
-    the page (skipped when there is none)."""
+    the page (skipped when there is none). `newest`: only the newest `newest` rows of the range,
+    as one page (the PDF), read after the summary gives the count; `page` and `per_page` are not
+    used then."""
     per_page = max(per_page, 1)
-    params: dict[str, Any] = {
-        "sid": supplier_id,
-        "untracked": PayState.UNTRACKED.value,
-        "sv": show_voided,
-        "df": date_from,
-        "dt": date_to,
-    }
+    params = _params(supplier_id, date_from, date_to, show_voided)
     page = max(page, 1)
 
-    def fetch(n: int) -> list[tuple[Any, ...]]:
+    def fetch_at(offset: int) -> list[tuple[Any, ...]]:
         with connection.cursor() as cur:
-            cur.execute(_PAGE_SQL, {**params, "limit": per_page, "offset": (n - 1) * per_page})
+            cur.execute(_PAGE_SQL, {**params, "limit": per_page, "offset": offset})
             return cur.fetchall()
 
-    fetched = fetch(page)
-    if fetched:
-        opening, total_purchases, total_paid, total_returns, total_refunds, count = fetched[0][
-            15:21
-        ]
-    else:  # an empty ledger, or a page past the end: the summary alone, then the last page
-        with connection.cursor() as cur:
-            cur.execute(_SUMMARY_SQL, params)
-            opening, total_purchases, total_paid, total_returns, total_refunds, count = (
-                cur.fetchone()
+    def fetch(n: int) -> list[tuple[Any, ...]]:
+        return fetch_at((n - 1) * per_page)
+
+    if newest is not None:
+        per_page = max(newest, 1)
+        totals = _summary(params)
+        fetched = fetch_at(max(totals[5] - per_page, 0)) if totals[5] else []
+        opening, total_purchases, total_paid, total_returns, total_refunds, count = (
+            fetched[0][15:21] if fetched else totals
+        )
+        page = pages = 1
+    else:
+        fetched = fetch(page)
+        if fetched:
+            opening, total_purchases, total_paid, total_returns, total_refunds, count = fetched[0][
+                15:21
+            ]
+        else:  # an empty ledger, or a page past the end: the summary alone, then the last page
+            opening, total_purchases, total_paid, total_returns, total_refunds, count = _summary(
+                params
             )
-        if count:
-            page = -(-count // per_page)
-            fetched = fetch(page)
-            if fetched:
-                opening, total_purchases, total_paid, total_returns, total_refunds, count = fetched[
-                    0
-                ][15:21]
-    pages = max(-(-count // per_page), 1)
-    page = min(page, pages)
+            if count:
+                page = -(-count // per_page)
+                fetched = fetch(page)
+                if fetched:
+                    opening, total_purchases, total_paid, total_returns, total_refunds, count = (
+                        fetched[0][15:21]
+                    )
+        pages = max(-(-count // per_page), 1)
+        page = min(page, pages)
     allocs = _allocations([r[13] for r in fetched if r[2] in (_SRC_HEADER, _SRC_RETURN) and r[13]])
     rows: list[LedgerRow] = []
     for r in fetched:
@@ -343,4 +381,11 @@ def ledger_with_cost(
     )
 
 
-__all__ = ["PER_PAGE", "Ledger", "LedgerAllocation", "LedgerRow", "ledger_with_cost"]
+__all__ = [
+    "PER_PAGE",
+    "Ledger",
+    "LedgerAllocation",
+    "LedgerRow",
+    "ledger_row_count",
+    "ledger_with_cost",
+]

@@ -16,7 +16,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
         "products/edit-layout/", products.product_edit_layout_pref, name="product_edit_layout_pref"
     ),
     path("products/per-page/", products.product_per_page_pref, name="product_per_page_pref"),
-    path("products/export.csv", products.product_export, name="product_export"),
+    path("products/export.xlsx", products.product_export, name="product_export"),
     path("products/bulk/", bulk.product_bulk, name="product_bulk"),
     path("products/bulk/price/", bulk.product_bulk_price, name="product_bulk_price"),
     path("products/new/", products.product_new, name="product_new"),

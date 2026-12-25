@@ -3,7 +3,7 @@ Status: **BUILT 2026-12-23 (home PC), reviewed, not committed; see "Build notes"
 
 > **What this plan owns:** the offer rules (price maths, split lines, offer qty), the offer pricing provider and its reservation (`OfferUse`), the storefront offer surfaces (shop filter + banner, home strip + hero card, menu dot, card / product / cart prices, checkout re-price message) and the owner portal screens **Offers** (+ product table "Offer price" column and the product-edit note).
 > **Payment bypass rule (D0006):** an offer only lowers `unit_price` of a quote line (never below € 0.01) inside `quote()`. It never writes a Payment or a credit and never confirms an order. `total > 0` stays enforced in the DB; PayPal amounts stay `order.total`.
-> **Out of scope:** the plan-009 `Banner` model and content editor (offers keep their own images; a later plan may add an optional Banner FK), automatic offers by rule, per-customer offer limits, offer qty restored on a return (D4), CSV export of R18 (plan-014).
+> **Out of scope:** the plan-009 `Banner` model and content editor (offers keep their own images; a later plan may add an optional Banner FK), automatic offers by rule, per-customer offer limits, offer qty restored on a return (D4), Excel export of R18 (plan-014).
 
 ## Goal and acceptance criteria
 

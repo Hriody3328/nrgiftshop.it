@@ -1,0 +1,88 @@
+/* The paper of the reports (plan-025). One stylesheet for the viewer's frame, browser Print and
+   WeasyPrint. The base rules are the A4 layout (WeasyPrint and Print use media "print"); the screen
+   rules add the sheet and turn tables into cards on a narrow frame. WeasyPrint supports less CSS
+   than a browser: blocks, tables and simple flex only (no grid, no color-mix). No vh or % heights:
+   the viewer sizes the frame to the content. */
+@page {
+  size: A4;
+  margin: 14mm 12mm 16mm;
+  @bottom-right { content: counter(page) " / " counter(pages); font-family: "Inter", sans-serif; font-size: 8pt; color: #6f6b66; }
+}
+@page landscape { size: A4 landscape; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: #1c1b1a; font-family: "Inter", "DejaVu Sans", sans-serif; font-size: 10pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.r-doc { display: flow-root; }
+.r-landscape { page: landscape; }
+
+/* head: brand, title, meta */
+.r-brand { display: flex; align-items: center; margin: 0 0 1em; padding: 0 0 .7em; border-bottom: 2px solid #861016; font-family: "Playfair Display", Georgia, serif; font-size: 1.5em; font-weight: 600; }
+.r-brand img { width: 40px; height: 40px; margin-right: 10px; border-radius: 8px; }
+h1, .r-title { margin: 0 0 .2em; font-family: "Playfair Display", Georgia, serif; font-size: 1.6em; font-weight: 600; line-height: 1.25; }
+h2 { margin: 1.2em 0 .4em; font-size: 1.1em; font-weight: 600; break-after: avoid; }
+p { margin: 0 0 .5em; }
+.r-meta, .r-muted { color: #6f6b66; }
+.r-small { font-size: .85em; }
+.r-strong { font-weight: 600; }
+.r-box { margin: .8em 0; padding: .6em .8em; border: 1px solid #ddd7ce; border-radius: 6px; overflow-wrap: anywhere; break-inside: avoid; }
+.r-box span, .r-box strong { display: block; }
+.r-empty { margin: 1.5em 0; text-align: center; color: #6f6b66; }
+.r-list { margin: .8em 0; padding: 0; list-style: none; }
+.r-list li { padding: .3em 0; border-bottom: 1px solid #e4dfd8; }
+
+/* the main table */
+.r-table { width: 100%; margin: .8em 0; border-collapse: collapse; }
+.r-table thead { display: table-header-group; }
+.r-table tr { break-inside: avoid; }
+.r-table th, .r-table td { padding: .45em .5em; text-align: left; vertical-align: top; border-bottom: 1px solid #e4dfd8; overflow-wrap: anywhere; }
+.r-table th { font-size: .8em; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #6f6b66; border-bottom-color: #1c1b1a; }
+.r-table .num, .r-sum .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.r-table .r-total td { font-weight: 600; border-top: 1px solid #1c1b1a; }
+.r-table .r-void td { color: #6f6b66; text-decoration: line-through; }
+
+/* totals under a table: label left, amount right */
+.r-sum { width: 55%; margin: .8em 0 .8em auto; border-collapse: collapse; break-inside: avoid; }
+.r-sum th, .r-sum td { padding: .2em .5em; text-align: left; font-weight: 400; }
+.r-sum .num { text-align: right; }
+.r-sum .r-total th, .r-sum .r-total td { font-weight: 600; border-top: 1px solid #1c1b1a; }
+
+@media screen {
+  body { font-size: 14px; }
+  .r-doc { padding: 16px; }
+  .r-sheet { width: 100%; max-width: 210mm; margin: 0 auto; padding: 14mm 12mm; background: #fff; box-shadow: 0 2px 14px rgba(28, 27, 26, .14); overflow-wrap: anywhere; }
+  .r-landscape .r-sheet { max-width: 297mm; }
+}
+/* phones and tablets: 16 px text */
+@media screen and (max-width: 899px) {
+  body { font-size: 16px; }
+  .r-sheet { padding: 24px; }
+}
+@media screen and (max-width: 639px) {
+  .r-doc { padding: 0; }
+  .r-sheet { padding: 14px; border: 1px solid #e4dfd8; border-radius: 12px; box-shadow: none; }
+  .r-sum { width: 100%; }
+
+  /* table rows as cards: the head is hidden and each cell names itself with data-label.
+     Keep these seven rules in step with the .r-wide block below (the same cards, another width). */
+  .r-doc:not(.r-wide) .r-table, .r-doc:not(.r-wide) .r-table tbody, .r-doc:not(.r-wide) .r-table tfoot, .r-doc:not(.r-wide) .r-table tr, .r-doc:not(.r-wide) .r-table td { display: block; }
+  .r-doc:not(.r-wide) .r-table thead { display: none; }
+  .r-doc:not(.r-wide) .r-table tr { margin: 0 0 8px; padding: 8px 10px; border: 1px solid #e4dfd8; border-radius: 10px; }
+  .r-doc:not(.r-wide) .r-table td { display: flow-root; padding: 2px 0; border: 0; text-align: right; }
+  .r-doc:not(.r-wide) .r-table td[data-label]::before { content: attr(data-label); float: left; margin-right: 12px; color: #6f6b66; font-size: .85em; }
+  .r-doc:not(.r-wide) .r-table td.r-main { text-align: left; font-weight: 600; }
+  .r-doc:not(.r-wide) .r-table td:empty { display: none; }
+}
+/* the same cards for a table with many columns (.r-wide), up to a wider frame (keep in step) */
+@media screen and (max-width: 899px) {
+  .r-wide .r-table, .r-wide .r-table tbody, .r-wide .r-table tfoot, .r-wide .r-table tr, .r-wide .r-table td { display: block; }
+  .r-wide .r-table thead { display: none; }
+  .r-wide .r-table tr { margin: 0 0 8px; padding: 8px 10px; border: 1px solid #e4dfd8; border-radius: 10px; }
+  .r-wide .r-table td { display: flow-root; padding: 2px 0; border: 0; text-align: right; }
+  .r-wide .r-table td[data-label]::before { content: attr(data-label); float: left; margin-right: 12px; color: #6f6b66; font-size: .85em; }
+  .r-wide .r-table td.r-main { text-align: left; font-weight: 600; }
+  .r-wide .r-table td:empty { display: none; }
+}
+@media screen and (max-width: 639px) {
+  .r-wide .r-sheet { padding: 14px; }
+}

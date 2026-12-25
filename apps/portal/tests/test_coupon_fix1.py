@@ -93,8 +93,8 @@ def test_staff_see_a_masked_personal_code_on_an_order(
     staff_html = staff_client.get(detail_url(order)).content.decode()
     assert MASKED in staff_html and PERSONAL not in staff_html
     assert PERSONAL in owner_client.get(detail_url(order)).content.decode()
-    receipt = staff_client.get(url("order_receipt", number=order.number)).content.decode()
-    assert PERSONAL not in receipt
+    receipt = staff_client.get(url("order_receipt_doc", number=order.number)).content.decode()
+    assert MASKED in receipt and PERSONAL not in receipt
 
 
 # --- 15 ------------------------------------------------------------------------------------------

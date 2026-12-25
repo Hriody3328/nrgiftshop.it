@@ -1,8 +1,6 @@
-"""Product screens: list (table / site), view toggle, CSV, new, edit, preview, status, copy, delete,
-history. Views parse input, call catalogue services / selectors and render (D0008)."""
+"""Product screens: list (table / site), view toggle, Excel export, new, edit, preview, status,
+copy, delete, history. Views parse input, call catalogue services / selectors and render (D0008)."""
 
-import io
-from datetime import date
 from typing import Any
 from urllib.parse import urlencode
 
@@ -12,6 +10,7 @@ from django.core.paginator import Page, Paginator
 from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
 from django.views.decorators.http import require_GET, require_POST
@@ -22,13 +21,15 @@ from apps.catalogue import selectors
 from apps.catalogue.errors import CatalogueError, StaleEditError, ValidationFailed
 from apps.catalogue.models import Product
 from apps.catalogue.services import products as product_services
-from apps.core import csv_export
+from apps.core.xlsx_export import workbook_bytes
 from apps.marketing import offer_selectors
 from apps.portal import services as portal_services
+from apps.portal.reports.http import safe_filename, xlsx_response
 from apps.portal.selectors import PER_PAGE_CHOICES
 from apps.portal.services import InvalidPreferenceError
 
 from .. import tables
+from ..export import SHEET_NAME, products_sheet
 from ..forms.products import (
     MAX_EXPORT_IDS,
     PreviewForm,
@@ -213,14 +214,11 @@ def product_export(request: HttpRequest, **kwargs: int | str) -> HttpResponse:
             ids = parse_ids(request.GET.getlist("ids"), limit=MAX_EXPORT_IDS)
         except (ValueError, OverflowError):
             return HttpResponseBadRequest("Invalid or too many ids.")
-    buffer = io.StringIO(newline="")
-    out = csv_export.writer(buffer)
-    out.writerow(selectors.EXPORT_HEADER)
-    for row in selectors.export_rows(ids=ids, **form.selector_kwargs()):
-        out.writerow(row)
-    response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="products-{date.today():%Y%m%d}.csv"'
-    return response
+    sheet = products_sheet(selectors.export_rows(ids=ids, **form.selector_kwargs()))
+    return xlsx_response(
+        workbook_bytes([sheet], title=SHEET_NAME),
+        filename=safe_filename("products", f"{timezone.localdate():%Y%m%d}", ext="xlsx"),
+    )
 
 
 # --- new / edit ---------------------------------------------------------

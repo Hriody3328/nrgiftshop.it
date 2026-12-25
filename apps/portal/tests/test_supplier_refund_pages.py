@@ -1,14 +1,15 @@
 """plan-021 R4b on the portal: the refund and refund-void pages, the supplier page (net credit,
 refunds, return credits, old notes), Pay supplier never offering "Return credit", the return
-credit header's void redirect, the purchase page (Returned, From return) and the ledger page / CSV
-with returns and refunds. All of it is money: owner only, except staff quantities."""
+credit header's void redirect, the purchase page (Returned, From return) and the ledger report
+and its Excel file with returns and refunds.
+All of it is money: owner only, except staff quantities."""
 
-import csv
 import io
 import uuid
 from datetime import timedelta
 from decimal import Decimal
 
+import openpyxl
 import pytest
 from django.utils import timezone
 
@@ -50,8 +51,12 @@ def ledger_url(supplier) -> str:
     return f"/portal/suppliers/{supplier.pk}/ledger/"
 
 
-def csv_url(supplier) -> str:
-    return f"/portal/suppliers/{supplier.pk}/ledger.csv"
+def doc_url(supplier) -> str:
+    return f"/portal/suppliers/{supplier.pk}/ledger/doc/"
+
+
+def xlsx_url(supplier) -> str:
+    return f"/portal/suppliers/{supplier.pk}/ledger.xlsx"
 
 
 def post_data(amount: str = "1.00", **over) -> dict:
@@ -358,65 +363,64 @@ def test_the_confirm_dialog_is_kept_on_the_purchase_page(owner, owner_client, su
     assert response["Referrer-Policy"] == "same-origin"
 
 
-# ---- the ledger page and CSV --------------------------------------------------------------------
+# ---- the ledger document and Excel --------------------------------------------------------------
 
 
-def rows_of(response) -> list[list[str]]:
-    text = response.content.decode("utf-8-sig")
-    return list(csv.reader(io.StringIO(text), delimiter=";"))
+def rows_of(response) -> list[list]:
+    assert response.status_code == 200
+    book = openpyxl.load_workbook(io.BytesIO(response.content))
+    return [[cell.value for cell in row] for row in book.active.iter_rows()]
 
 
 def test_the_ledger_page_shows_returns_and_refunds(owner, owner_client, supplier, credited):
     _, ret = credited
     refund(owner, supplier, "6.00", reference="BON-9")
-    html = owner_client.get(ledger_url(supplier)).content.decode()
+    html = owner_client.get(doc_url(supplier)).content.decode()
     assert "Purchase return" in html and "Refund received" in html
     assert ret.number in html and "NC-1" in html
-    assert f'href="/portal/purchase-returns/{ret.pk}/"' in html
     assert "&minus;€20.00" in html
     assert "+€6.00" in html
     assert "Returns" in html and "Refunds" in html
     # the return's credit header is never a Payment row
-    assert ">Payment</span>" not in html and ">Payment<" not in html
+    assert "· Payment" not in html
 
 
-def test_the_ledger_footer_has_owed_and_paid_returned_totals(
-    owner, owner_client, supplier, credited
-):
+def test_the_ledger_total_has_owed_and_paid_returned(owner, owner_client, supplier, credited):
     refund(owner, supplier, "6.00")
-    response = owner_client.get(csv_url(supplier))
-    rows = rows_of(response)
+    rows = rows_of(owner_client.get(xlsx_url(supplier)))
     assert rows[0][4:6] == ["Owed (+)", "Paid / returned (\u2212)"]
     types = [r[1] for r in rows[1:-1]]
     assert types == ["Purchase", "Purchase return", "Refund received (Cash)"]
     purchase, ret_row, refund_row = rows[1:-1]
-    assert (purchase[4], purchase[5]) == ("20,00", "")
-    assert (ret_row[4], ret_row[5], ret_row[2]) == ("", "20,00", credited[1].number)
-    assert (refund_row[4], refund_row[5]) == ("6,00", "")
+    assert (purchase[4], purchase[5]) == (20, None)
+    assert (ret_row[4], ret_row[5], ret_row[2]) == (None, 20, credited[1].number)
+    assert (refund_row[4], refund_row[5]) == (6, None)
     total = rows[-1]
-    assert total[1:] == ["Total", "", "", "26,00", "20,00", "6,00"]
+    assert total[1] == "Total" and total[4:] == [26, 20, 6]
 
 
-def test_the_csv_guards_the_credit_ref(owner, owner_client, supplier, variant):
+def test_the_credit_ref_is_text_in_excel(owner, owner_client, supplier, variant):
     _, lot = buy(owner, supplier, variant, qty=2, cost="4.00")
     make_return(owner, supplier, item(lot, 1), credit_ref="=HYPERLINK(1)")
-    rows = rows_of(owner_client.get(csv_url(supplier)))
-    ret_row = next(r for r in rows if r[1] == "Purchase return")
-    assert ret_row[3] == "'=HYPERLINK(1)"
+    response = owner_client.get(xlsx_url(supplier))
+    sheet = openpyxl.load_workbook(io.BytesIO(response.content)).active
+    ret_row = next(r for r in sheet.iter_rows() if r[1].value == "Purchase return")
+    assert ret_row[3].value == "=HYPERLINK(1)" and ret_row[3].data_type == "s"
 
 
 def test_voided_return_and_refund_rows_follow_the_toggle(owner, owner_client, supplier, credited):
     row = refund(owner, supplier, "6.00")
     owner_client.post(refund_void_url(supplier, row), {"reason": "typed twice"})
-    shown = owner_client.get(f"{ledger_url(supplier)}?voided=1").content.decode()
-    hidden = owner_client.get(ledger_url(supplier)).content.decode()
+    shown = owner_client.get(f"{doc_url(supplier)}?voided=1").content.decode()
+    hidden = owner_client.get(doc_url(supplier)).content.decode()
     assert "Refund received" in shown and "Voided" in shown
     assert "Refund received" not in hidden
 
 
 def test_staff_get_403_on_the_ledger(staff_client, supplier, credited):
     assert staff_client.get(ledger_url(supplier)).status_code == 403
-    assert staff_client.get(csv_url(supplier)).status_code == 403
+    assert staff_client.get(doc_url(supplier)).status_code == 403
+    assert staff_client.get(xlsx_url(supplier)).status_code == 403
 
 
 def test_the_ledger_query_count_does_not_grow(owner, owner_client, supplier, variant):
@@ -427,12 +431,12 @@ def test_the_ledger_query_count_does_not_grow(owner, owner_client, supplier, var
     make_return(owner, supplier, item(lot, 1))
     refund(owner, supplier, "1.00")
     with CaptureQueriesContext(connection) as few:
-        assert owner_client.get(ledger_url(supplier)).status_code == 200
+        assert owner_client.get(doc_url(supplier)).status_code == 200
     for _i in range(4):
         make_return(owner, supplier, item(lot, 1), date=timezone.localdate() - timedelta(days=0))
         refund(owner, supplier, "1.00")
     with CaptureQueriesContext(connection) as many:
-        assert owner_client.get(ledger_url(supplier)).status_code == 200
+        assert owner_client.get(doc_url(supplier)).status_code == 200
     assert len(many) == len(few)
 
 

@@ -87,9 +87,19 @@ urlpatterns: list[URLPattern | URLResolver] = [
         name="supplier_ledger",
     ),
     path(
-        "suppliers/<int:supplier_id>/ledger.csv",
-        views_supplier_ledger.supplier_ledger_csv,
-        name="supplier_ledger_csv",
+        "suppliers/<int:supplier_id>/ledger/doc/",
+        views_supplier_ledger.supplier_ledger_doc,
+        name="supplier_ledger_doc",
+    ),
+    path(
+        "suppliers/<int:supplier_id>/ledger.pdf",
+        views_supplier_ledger.supplier_ledger_pdf,
+        name="supplier_ledger_pdf",
+    ),
+    path(
+        "suppliers/<int:supplier_id>/ledger.xlsx",
+        views_supplier_ledger.supplier_ledger_xlsx,
+        name="supplier_ledger_xlsx",
     ),
     path(
         "reports/supplier-ledger/",

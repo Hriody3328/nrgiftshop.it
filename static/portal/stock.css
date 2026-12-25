@@ -993,8 +993,7 @@ html[data-theme=dark] .s-spay-line.is-credit { color: #e6c26b; }
 .s-payitem-part { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
 
 /* ---- plan-020 B: the supplier ledger ----
-   Phone first (360 px): filters, a summary card, one card per row. From 768 px a table with a sticky
-   header and the totals at the foot. Print: A4, only the summary and the table. */
+   The filters and pager of the ledger viewer (the report itself is report-doc.css). */
 .s-supbar-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
 .s-supbar-acts .s-supbar-btn { flex: 1 1 140px; }
 @media (min-width: 640px) { .s-supbar-acts { flex: 0 1 auto; min-width: 0; } .s-supbar-acts .s-supbar-btn { flex: 0 0 auto; } }
@@ -1004,65 +1003,11 @@ html[data-theme=dark] .s-spay-line.is-credit { color: #e6c26b; }
 .s-ledger-void input { width: 22px; height: 22px; accent-color: var(--red-t); }
 .s-ledger-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .s-ledger-acts .btn { flex: 1 1 auto; min-height: 44px; }
-.s-ledger-sum { padding: 12px 14px; }
-.s-ledger-sum dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
-.s-ledger-sum dt { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
-.s-ledger-sum dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.s-ledger-plus { color: var(--danger); }
-.s-ledger-minus { color: #1d7a45; }
-html[data-theme=dark] .s-ledger-minus { color: #9bd8b3; }
-.s-ledger-cr { color: #7a5b17; font-weight: 600; }
-html[data-theme=dark] .s-ledger-cr { color: #e6c26b; }
-.s-ledger-note { margin: 0; color: var(--muted); font-size: 13px; }
-.s-ledger-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.s-lrow { padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 4px; }
-.s-lrow.is-voided .s-lrow-main, .s-lrow.is-voided .s-lrow-bal { text-decoration: line-through; color: var(--muted); }
-.s-lrow-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.s-lrow-date { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; margin-right: auto; }
-.s-lrow-main { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.s-lrow-main strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.s-lrow-ref { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
-.s-lrow-ref small { color: var(--muted); font-weight: 400; margin-left: 4px; }
-.s-lrow-bal { margin: 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.s-lrow-credit { margin: 0; color: #7a5b17; font-size: 13px; }
-html[data-theme=dark] .s-lrow-credit { color: #e6c26b; }
-.s-ledger-tablewrap { display: none; }
 .s-ledger-pager { margin-top: 4px; }
 @media (min-width: 768px) {
   .s-ledger-filter { grid-template-columns: auto auto 1fr; align-items: end; }
   .s-ledger-dates { grid-template-columns: repeat(2, 170px); }
   .s-ledger-acts .btn { flex: 0 0 auto; }
-  .s-ledger-sum dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .s-ledger-cards { display: none; }
-  .s-ledger-tablewrap { display: block; overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-  .s-ledger-table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
-  .s-ledger-table th, .s-ledger-table td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-  .s-ledger-table thead th { position: sticky; top: 0; background: var(--hover); color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; z-index: 1; }
-  .s-ledger-table .num { text-align: right; white-space: nowrap; }
-  .s-ledger-table small { color: var(--muted); margin-left: 4px; }
-  .s-ledger-table tr.is-voided td { text-decoration: line-through; color: var(--muted); }
-  .s-ledger-table tr.is-voided .p-pill { text-decoration: none; }
-  .s-ledger-table .s-ledger-open td { background: var(--hover); font-weight: 600; }
-  .s-ledger-table tfoot th, .s-ledger-table tfoot td { font-weight: 700; border-top: 2px solid var(--line); border-bottom: 0; background: var(--hover); }
-  .s-ledger-table .s-sph-parts summary { min-height: 28px; font-size: 12.5px; }
-}
-@media print {
-  .p-side, .p-bottom, .p-toasts, .s-ledger-filter, .s-ledger-pager, .s-head .p-back, .p-pager { display: none !important; }
-  .p-main { margin: 0 !important; padding: 0 !important; }
-  .s-ledger { max-width: none; padding: 0; }
-  .s-ledger-cards { display: none; }
-  .s-ledger-tablewrap { display: block !important; overflow: visible; border: 0; }
-  .s-ledger-table { width: 100%; font-size: 11px; }
-  .s-ledger-table thead th { position: static; }
-  .s-ledger-table .s-sph-parts:not([open]) ul { display: block; }
-  .s-ledger-table .s-sph-parts summary { display: none; }
-  .s-ledger-table .s-sph-parts li > a { min-height: 0; }
-  /* a closed <details> hides its content in ::details-content; on paper the purchases paid must show.
-     Kept as its own rule: a browser that does not know the pseudo-element drops only this one. */
-  .s-ledger-table .s-sph-parts::details-content { content-visibility: visible; display: block; }
-  .s-ledger-table .s-lrow-credit { display: block; margin: 0; font-size: 10px; color: #000; }
-  .s-ledger-plus, .s-ledger-minus, .s-ledger-cr { color: #000; }
-  @page { size: A4; margin: 12mm; }
 }
 /* ---- plan-021 purchase returns ------------------------------------------------------------------
    List: a card per return on phones, a table from 768 px (date | return and supplier | items | credit).
@@ -1322,7 +1267,7 @@ html[data-theme=dark] .s-surow.is-due .s-pdate { background: #4a2724; color: #ff
   .s-supfields .s-supf-wide:first-child { grid-column: span 2; }
   .s-supfields .s-supf-wide:last-child { grid-column: span 3; }
 }
-.s-page.s-supview, .s-page.s-spay:not(.is-narrow), .s-page.s-ledger { max-width: none; }
+.s-page.s-supview, .s-page.s-spay:not(.is-narrow) { max-width: none; }
 @media (min-width: 1280px) {
   /* staff (no side column): Details | Recent purchases */
   .s-supgrid:not(:has(.s-supaside)):has(.s-suprecent) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }

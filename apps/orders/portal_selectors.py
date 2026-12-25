@@ -571,9 +571,10 @@ class TaxFreeRow:
     recorded_at: datetime
 
 
-def tax_free_month(year: int, month: int) -> list[TaxFreeRow]:
+def tax_free_month(year: int, month: int, *, limit: int | None = None) -> list[TaxFreeRow]:
     """Every Tax Free record (cancelled ones too, the state says so) of the sales made in the
-    calendar month, oldest first, in one query. Owner-only data (the CSV for the commercialista)."""
+    calendar month, oldest first, in one query; with `limit`, the first `limit` only. Owner-only:
+    for the commercialista."""
     first = date(year, month, 1)
     after = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
     start, _ = _day_window(first)
@@ -602,6 +603,8 @@ def tax_free_month(year: int, month: int) -> list[TaxFreeRow]:
         .annotate(credit_sum=Coalesce(Subquery(credits, output_field=_MONEY), Value(ZERO)))
         .order_by("order__created_at", "id")
     )
+    if limit is not None:
+        rows = rows[: max(limit, 0)]
     return [
         TaxFreeRow(
             sale_date=r.order.created_at,

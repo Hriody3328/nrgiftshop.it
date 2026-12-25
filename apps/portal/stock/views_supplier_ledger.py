@@ -1,14 +1,11 @@
 """The supplier ledger (plan-020 v3 B, plan-021): purchases, payments, purchase returns and refunds
-of one supplier with a running balance, its CSV download and the supplier picker under Reports.
-Owner only: it is all money (D3).
+of one supplier with a running balance, shown in the report viewer with PDF and Excel downloads
+(plan-025), and the supplier picker under Reports. Owner only: it is all money (D3).
 
-Thin: `selectors.supplier_ledger` owns the numbers; this module reads the filters, turns the rows
-into display data and picks the template. The CSV is the Italian Excel flavour of
-`apps.core.csv_export`: `;`, decimal comma, BOM; amounts are numbers in their own columns and
-only text cells are guarded against formulas.
+Thin: `selectors.supplier_ledger` owns the numbers, `ledger_report` turns them into the document
+and the sheet; this module reads the filters and answers.
 """
 
-import io
 from datetime import date
 from typing import Any
 
@@ -23,19 +20,27 @@ from django.views.decorators.http import require_GET
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import require_role
-from apps.core import csv_export
+from apps.core.xlsx_export import workbook_bytes
 from apps.portal.orders.views import protect
-from apps.stock.models import Supplier, SupplierPayMethod
+from apps.portal.reports.http import (
+    doc_response,
+    pdf_response,
+    render_doc_html,
+    safe_filename,
+    viewer_context,
+    xlsx_response,
+)
+from apps.stock.models import Supplier
 from apps.stock.selectors import supplier_ledger as selectors
 from apps.stock.selectors import suppliers as supplier_selectors
 
 from .forms import clean_q, int_or_none
+from .ledger_report import ledger_data, ledger_pdf_data, ledger_sheet, ledger_xlsx_data
 from .pager import numbered_pager, paginate, query_string
 from .present import current_user
 
 _DATE_FORMATS = ["%Y-%m-%d", "%d/%m/%Y"]
-_METHODS = dict(SupplierPayMethod.choices)
-_ALL_ROWS = 1_000_000  # the CSV is the whole range, never one page
+_DOC_TEMPLATE = "portal/reports/docs/supplier_ledger.html"
 
 
 class LedgerFilterForm(forms.Form):
@@ -80,30 +85,24 @@ def _filters(request: HttpRequest) -> tuple[LedgerFilterForm, date | None, date 
     return form, data["date_from"], data["date_to"], bool(data["voided"])
 
 
-def _type_label(row: selectors.LedgerRow) -> str:
-    """The row's type in words (page and CSV): a return or a refund is never a "Payment"."""
-    if row.kind == "purchase":
-        return _("Purchase")
-    if row.kind == "return":
-        return _("Purchase return")
-    if row.kind == "refund":
-        return _("Refund received")
-    if row.src == "header" and row.origin == "overpaid":
-        return _("Credit (overpaid purchase)")
-    return _("Payment")
-
-
-def _present(row: selectors.LedgerRow) -> dict[str, Any]:
-    method = _METHODS.get(row.method, row.method)
+def _query(date_from: date | None, date_to: date | None, voided: bool) -> dict[str, str]:
+    """The validated filters as query parameters (a dropped date is not carried on)."""
     return {
-        "r": row,
-        "method": str(method) if method else "",
-        "label": _("Credit") if row.origin == "overpaid" else _type_label(row),
-        "plus": row.adds,
-        "show_method": row.kind in ("payment", "refund") and bool(method),
-        "bal_abs": abs(row.balance),
-        "bal_credit": row.balance < 0,
+        "from": date_from.isoformat() if date_from else "",
+        "to": date_to.isoformat() if date_to else "",
+        "voided": "1" if voided else "",
     }
+
+
+def _url(name: str, supplier_id: int, params: dict[str, str], page: int | None = None) -> str:
+    url = reverse(f"portal:{name}", kwargs={"supplier_id": supplier_id})
+    query = query_string(params, page=page)
+    return f"{url}?{query}" if query else url
+
+
+def _filename(supplier_id: int, ext: str) -> str:
+    stamp = timezone.localdate().strftime("%Y%m%d")
+    return safe_filename("supplier-ledger", supplier_id, stamp, ext=ext)
 
 
 @require_role(Role.OWNER)
@@ -111,108 +110,84 @@ def _present(row: selectors.LedgerRow) -> dict[str, Any]:
 def supplier_ledger(request: HttpRequest, supplier_id: int) -> HttpResponse:
     supplier = _supplier_or_404(supplier_id)
     form, date_from, date_to, voided = _filters(request)
-    page_number = int_or_none(request.GET.get("page")) or 1
-    ledger = selectors.ledger_with_cost(
-        supplier_id,
-        date_from=date_from,
-        date_to=date_to,
-        page=page_number,
-        show_voided=voided,
-        per_page=selectors.PER_PAGE,
+    # The rows are in the framed document: the page needs only their count, for the pager.
+    count = selectors.ledger_row_count(
+        supplier_id, date_from=date_from, date_to=date_to, show_voided=voided
     )
+    asked = max(int_or_none(request.GET.get("page")) or 1, 1)
+    page = Paginator(range(count), selectors.PER_PAGE).get_page(asked)  # past the end: the last
     url = reverse("portal:supplier_ledger", kwargs={"supplier_id": supplier_id})
-    base = {
-        "from": date_from.isoformat() if date_from else "",
-        "to": date_to.isoformat() if date_to else "",
-        "voided": "1" if voided else "",
-    }
+    params = _query(date_from, date_to, voided)
 
     def link(number: int | None) -> str:
-        return f"{url}?{query_string(base, page=number)}"
+        return _url("supplier_ledger", supplier_id, params, number)
 
-    page = Paginator(range(ledger.row_count), selectors.PER_PAGE).get_page(ledger.page)
-    context = {
-        "supplier": supplier,
+    context = viewer_context(
+        kind=_("Ledger"),
+        ref=supplier["name"],
+        doc_url=_url(
+            "supplier_ledger_doc",
+            supplier_id,
+            params,
+            page.number if page.number > 1 else None,
+        ),
+        pdf_url=_url("supplier_ledger_pdf", supplier_id, params),
+        xlsx_url=_url("supplier_ledger_xlsx", supplier_id, params),
+        back_url=reverse("portal:supplier_edit", kwargs={"supplier_id": supplier_id}),
+    ) | {
         "form": form,
-        "ledger": ledger,
-        "rows": [_present(r) for r in ledger.rows],
+        "pages": page.paginator.num_pages,
         "pager": numbered_pager(page, link, key="", per_page=selectors.PER_PAGE, next_url=url),
         "date_from": date_from,
         "date_to": date_to,
         "voided": voided,
-        "opening_abs": abs(ledger.opening),
-        "closing_abs": abs(ledger.closing),
         "ledger_url": url,
-        "csv_url": f"{reverse('portal:supplier_ledger_csv', kwargs={'supplier_id': supplier_id})}"
-        f"?{query_string(base)}",
-        "back_url": reverse("portal:supplier_edit", kwargs={"supplier_id": supplier_id}),
         "has_filters": bool(date_from or date_to or voided),
     }
     return protect(render(request, "portal/suppliers/ledger.html", context))
 
 
-def _csv_type(row: selectors.LedgerRow, method: str) -> str:
-    label = _type_label(row)
-    if method and row.kind in ("payment", "refund"):
-        label = f"{label} ({method})"
-    return f"{label} ({_('voided')})" if row.voided else label
-
-
-def _csv_ref(row: selectors.LedgerRow) -> str:
-    if row.kind in ("purchase", "return"):
-        return row.number or ""
-    if row.src == "single":
-        return f"{row.number} · {row.reference}" if row.reference else (row.number or "")
-    return row.reference  # the method is already in the Type column
-
-
-def _slash(day: date) -> str:
-    return day.strftime("%d/%m/%Y")
+@require_role(Role.OWNER)
+@require_GET
+def supplier_ledger_doc(request: HttpRequest, supplier_id: int) -> HttpResponse:
+    supplier = _supplier_or_404(supplier_id)
+    _form, date_from, date_to, voided = _filters(request)
+    data = ledger_data(
+        supplier,
+        date_from=date_from,
+        date_to=date_to,
+        voided=voided,
+        page=int_or_none(request.GET.get("page")) or 1,
+    )
+    return doc_response(render_doc_html(_DOC_TEMPLATE, data))
 
 
 @require_role(Role.OWNER)
 @require_GET
-def supplier_ledger_csv(request: HttpRequest, supplier_id: int) -> HttpResponse:
-    _supplier_or_404(supplier_id)
+def supplier_ledger_pdf(request: HttpRequest, supplier_id: int) -> HttpResponse:
+    supplier = _supplier_or_404(supplier_id)
     _form, date_from, date_to, voided = _filters(request)
-    ledger = selectors.ledger_with_cost(
-        supplier_id, date_from=date_from, date_to=date_to, show_voided=voided, per_page=_ALL_ROWS
+
+    def build() -> str:
+        data = ledger_pdf_data(supplier, date_from=date_from, date_to=date_to, voided=voided)
+        return render_doc_html(_DOC_TEMPLATE, data)
+
+    return pdf_response(
+        request,
+        build,
+        filename=_filename(supplier_id, "pdf"),
+        back_url=_url("supplier_ledger", supplier_id, _query(date_from, date_to, voided)),
     )
-    buffer = io.StringIO(newline="")
-    out = csv_export.writer(buffer)
-    out.writerow(
-        [
-            _("Date"),
-            _("Type"),
-            _("No. / Ref"),
-            _("Invoice no."),
-            _("Owed (+)"),
-            _("Paid / returned (\u2212)"),
-            _("Balance"),
-        ]
-    )
-    if date_from:
-        out.writerow([_slash(date_from), _("Opening balance"), "", "", None, None, ledger.opening])
-    for row in ledger.rows:
-        method = str(_METHODS.get(row.method, row.method) or "")
-        out.writerow(
-            [
-                _slash(row.date),
-                _csv_type(row, method),
-                _csv_ref(row),
-                row.invoice_ref,
-                row.debit if row.adds else None,
-                None if row.adds else row.credit,
-                row.balance,
-            ]
-        )
-    out.writerow(["", _("Total"), "", "", ledger.total_debit, ledger.total_credit, ledger.closing])
-    response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")
-    stamp = timezone.localdate().strftime("%Y%m%d")
-    response["Content-Disposition"] = (
-        f'attachment; filename="supplier-ledger-{supplier_id}-{stamp}.csv"'
-    )
-    return protect(response, form=False)
+
+
+@require_role(Role.OWNER)
+@require_GET
+def supplier_ledger_xlsx(request: HttpRequest, supplier_id: int) -> HttpResponse:
+    supplier = _supplier_or_404(supplier_id)
+    _form, date_from, date_to, voided = _filters(request)
+    data = ledger_xlsx_data(supplier, date_from=date_from, date_to=date_to, voided=voided)
+    content = workbook_bytes([ledger_sheet(data)], title=_("Supplier ledger"))
+    return xlsx_response(content, filename=_filename(supplier_id, "xlsx"))
 
 
 @require_role(Role.OWNER)

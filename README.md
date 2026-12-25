@@ -15,7 +15,7 @@ Rules for Claude sessions: `CLAUDE.md`. Plans: `docs/`.
      As the `postgres` superuser, also run in **both** `nrgift_dev` and `template1` (so test databases get them):
      `CREATE EXTENSION IF NOT EXISTS btree_gist; CREATE EXTENSION IF NOT EXISTS pg_trgm;`
      `.env` also needs `SECRET_KEY`, `ALLOWED_HOSTS=localhost,127.0.0.1`, `SITE_URL=http://localhost:8000` and `IP_HASH_SALT` (see `.env.example`).
-4. **Set up:**
+4. **Set up** (on Windows, first install the PDF libraries once: [docs/ops/pdf-windows.md](docs/ops/pdf-windows.md)):
    ```bash
    uv sync
    uv run python manage.py migrate

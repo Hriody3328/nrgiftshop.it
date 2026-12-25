@@ -1,0 +1,10 @@
+{% extends "portal/reports/viewer.html" %}
+{% load i18n static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/orders.css' %}">{% endblock %}
+{% block report_tools %}
+<nav class="or-month" aria-label="{% translate 'Month' %}">
+  {% if months.prev %}<a class="btn btn-line" href="?month={{ months.prev }}" aria-label="{% translate 'Previous month' %}">&lsaquo;</a>{% else %}<span class="btn btn-line is-off" aria-disabled="true">&lsaquo;</span>{% endif %}
+  <p class="or-month-k">{{ months.label }}</p>
+  {% if months.next %}<a class="btn btn-line" href="?month={{ months.next }}" aria-label="{% translate 'Next month' %}">&rsaquo;</a>{% else %}<span class="btn btn-line is-off" aria-disabled="true">&rsaquo;</span>{% endif %}
+</nav>
+{% endblock %}

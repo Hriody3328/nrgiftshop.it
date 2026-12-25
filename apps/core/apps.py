@@ -9,7 +9,7 @@ class CoreConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
-        from . import ratelimit, services, tick_registry
+        from . import checks, ratelimit, services, tick_registry  # noqa: F401
 
         tick_registry.register(
             "prune_jobruns",

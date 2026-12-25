@@ -16,7 +16,7 @@ Audits on 2026-12-20 found what breaks if `hx-boost` is simply switched on:
 3. **Some views return a fragment when `HX-Request` is set.** A boosted request also sends `HX-Request: true`, so a boosted click on "Orders" or "Customers" would get only the rows.
 4. **`hx-target` / `hx-select` / `hx-swap` on list containers (`#p-results`) are inherited by every link inside.** A click on a row would swap the next page into the list box.
 5. **Some URLs must stay full loads:**
-   - downloads (CSV export, label PDF);
+   - downloads (Excel / PDF, label PDF);
    - logout;
    - the language switch (`<html lang>`);
    - login and other auth pages (a different page shell);
@@ -67,7 +67,7 @@ Audits on 2026-12-20 found what breaks if `hx-boost` is simply switched on:
 - **Containers that swap a part of the page** (`#p-results` and the like) carry `hx-disinherit="hx-target hx-select hx-swap hx-indicator"`. Their pager and sort links repeat those attributes on themselves.
 - **Preview boxes that post on input** (`#card-preview`, `#cp-preview`) carry `hx-disinherit="*"`.
 - **Opt-out with `hx-boost="false"`:**
-  - download links (CSV, PDF);
+  - download links (Excel, PDF);
   - logout;
   - the language form;
   - links into checkout and payment;

@@ -1,0 +1,44 @@
+{% extends "portal/reports/doc_base.html" %}
+{% load i18n shop_format %}
+{% block title %}{% blocktranslate with n=number %}Receipt {{ n }}{% endblocktranslate %}{% endblock %}
+{% block doc %}
+<p class="r-meta r-small">
+  {% if shop.legal_name %}{{ shop.legal_name }}<br>{% endif %}
+  {% if shop.vat_number %}{% translate "VAT" %} {{ shop.vat_number }}<br>{% endif %}
+  {{ shop.street }}{% if shop.cap or shop.city %}, {{ shop.cap }} {{ shop.city }}{% endif %}{% if shop.province %} ({{ shop.province }}){% endif %}
+  {% if shop.phone %}<br>{{ shop.phone }}{% endif %}
+  {% if shop.email %}<br>{{ shop.email }}{% endif %}
+</p>
+<h1>{% translate "Receipt" %} {{ number }}</h1>
+<p class="r-strong">{% translate "Non-fiscal document" %}</p>
+<p class="r-meta">{{ created_at|date:"j M Y, H:i" }}{% if name %} · {{ name }}{% endif %}</p>
+<table class="r-table">
+  <thead><tr><th scope="col">{% translate "Item" %}</th><th scope="col" class="num">{% translate "Qty" %}</th><th scope="col" class="num">{% translate "Price" %}</th><th scope="col" class="num">{% translate "Total" %}</th></tr></thead>
+  <tbody>
+    {% for l in lines %}
+    <tr>
+      <td class="r-main">{{ l.name }}{% if l.variant %}<br><span class="r-muted r-small">{{ l.variant }}</span>{% endif %}</td>
+      <td class="num" data-label="{% translate 'Qty' %}">{{ l.qty }}</td>
+      <td class="num" data-label="{% translate 'Price' %}">{{ l.unit_price|money }}</td>
+      <td class="num" data-label="{% translate 'Total' %}">{{ l.line_total|money }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<table class="r-sum">
+  <tbody>
+    <tr><th scope="row">{% translate "Subtotal" %}</th><td class="num">{{ subtotal|money }}</td></tr>
+    {% if coupon_discount %}<tr><th scope="row">{% translate "Coupon" %}{% if coupon_code %} {{ coupon_code }}{% endif %}</th><td class="num">-{{ coupon_discount|money }}</td></tr>
+    {% elif coupon_code %}<tr><th scope="row">{% translate "Coupon" %}</th><td class="num">{{ coupon_code }} · {% translate "Free shipping" %}</td></tr>{% endif %}
+    <tr><th scope="row">{% translate "Shipping" %}</th><td class="num">{{ shipping_fee|money }}</td></tr>
+    {% if credits %}<tr><th scope="row">{% translate "Credits" %}</th><td class="num">-{{ credits|money }}</td></tr>{% endif %}
+    <tr class="r-total"><th scope="row">{% translate "Total" %}</th><td class="num">{{ total|money }}</td></tr>
+    <tr><th scope="row">{% translate "Paid" %}</th><td class="num">{{ paid|money }}</td></tr>
+    <tr><th scope="row">{% translate "Balance" %}</th><td class="num">{{ balance|money }}</td></tr>
+  </tbody>
+</table>
+{% if payments %}
+<ul class="r-list">{% for p in payments %}<li>{{ p.kind_label }} · {{ p.method_label }} · {{ p.amount|money }} <span class="r-muted r-small">{{ p.created_at|date:"j M Y, H:i" }}</span></li>{% endfor %}</ul>
+{% endif %}
+<p class="r-muted r-small">{% translate "This document is not a fiscal receipt." %}</p>
+{% endblock %}

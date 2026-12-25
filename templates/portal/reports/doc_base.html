@@ -1,0 +1,27 @@
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+{% comment %}A report document (plan-025): the same markup for the viewer's frame, browser Print and the PDF.
+No portal shell, no script, no inline style. Rendered without a request: everything comes from the
+presenter (`shop_name` included). Blocks: title, doc_class ("r-wide" for many columns,
+"r-landscape r-wide" for A4 landscape) and doc. Classes: static/portal/css/report-doc.css.{% endcomment %}
+<html lang="{{ LANGUAGE_CODE }}" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="report-doc" content="1">
+  <title>{% block title %}{{ shop_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'storefront/css/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'portal/css/report-doc.css' %}">
+</head>
+<body>
+  <div class="r-doc {% block doc_class %}{% endblock %}">
+    <div class="r-sheet">
+      <header class="r-brand">
+        <img src="{% static 'storefront/img/logo-120.webp' %}" alt="" width="40" height="40">
+        <span>{{ shop_name }}</span>
+      </header>
+      {% block doc %}{% endblock %}
+    </div>
+  </div>
+</body>
+</html>

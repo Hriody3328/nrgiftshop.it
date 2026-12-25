@@ -329,8 +329,8 @@ def export_rows(
     tag: str = "",
     ids: Sequence[int] | None = None,
 ) -> Iterator[list[Any]]:
-    """One row per variant of the filtered (or selected) products. Raw values; the CSV writer
-    formats them (Decimal -> `49,90`) and neutralises formulas."""
+    """One row per variant of the filtered (or selected) products. Raw values; the
+    workbook writer types them (money stays a number) and keeps text from being a formula."""
     products = _filtered(q=q, category=category, status=status, tag=tag)
     if ids is not None:
         products = products.filter(pk__in=ids)

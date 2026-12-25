@@ -278,9 +278,14 @@ def test_t47_staff_day_on_a_phone(new_context, e2e_base_url: str, day: dict[str,
     _go(page, page.locator("button.sa-complete"))
     expect(page.locator(".sa-done")).to_contain_text(re.compile(r"37[.,]50"))
     number = page.locator(".sa-done-num").inner_text().strip()
-    _go(page, page.get_by_role("link", name=re.compile("Receipt")))
-    assert "/receipt/" in page.url
-    assert number in page.locator(".o-paper").inner_text()
+    done_url = page.url
+    _tap(page, page.get_by_role("link", name=re.compile("Receipt")))
+    # plan-025 change 1: the receipt opens in the report modal over the done page
+    expect(page.locator("#report-modal [data-state=ready]")).to_have_count(1, timeout=20000)
+    expect(page.frame_locator("#rm-frame").locator(".r-doc")).to_contain_text(number)
+    assert page.url == done_url
+    page.keyboard.press("Escape")
+    expect(page.locator("#report-modal[open]")).to_have_count(0)
     problems = page.evaluate(CHECK_JS, limits(WIDTH, portal=True))
     assert not problems, problems
 

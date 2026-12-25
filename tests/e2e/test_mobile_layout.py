@@ -126,6 +126,13 @@ CHECK_JS = """
 """
 
 
+# How far the report viewer's document is wider than its frame (plan-025).
+FRAME_OVERFLOW_JS = """() => {
+  const doc = document.getElementById('r-frame').contentDocument.documentElement;
+  return doc.scrollWidth - doc.clientWidth;
+}"""
+
+
 @pytest.fixture
 def make_context(browser: Browser) -> Iterator:
     contexts: list[BrowserContext] = []
@@ -240,6 +247,10 @@ def _ops_pages(day: dict, *, owner: bool) -> list[str]:
         "/portal/coupons/",  # plan-011
     ]
     if owner:
+        pages += [  # plan-025: the report viewers of the owner
+            "/portal/orders/tax-free/",
+            f"/portal/suppliers/{n['supplier_id']}/ledger/",
+        ]
         pages += ["/portal/offers/"]  # plan-010: owner only (staff get a 403, no menu item)
         pages += ["/portal/coupons/new/", "/portal/offers/new/"]  # password first, then the form
         pages += [
@@ -270,9 +281,15 @@ def _walk_ops_pages(
         if page.url.rstrip("/").endswith("/accounts/login"):
             problems.append(f"{path}: redirected to the login page")
             continue
+        frame_overflow = 0
+        if page.locator("[data-report]").count():  # a report viewer: wait for its document
+            page.wait_for_selector("[data-report][data-state=ready]", timeout=20000)
+            frame_overflow = page.evaluate(FRAME_OVERFLOW_JS)
         page.screenshot(path=str(shots / f"p8-{_slug(path)}-{width}.png"), full_page=True)
         found = page.evaluate(CHECK_JS, limits(width, portal=True))
         found += errors
+        if frame_overflow > 0:
+            found.append(f"horizontal scroll inside the report frame: {frame_overflow} px")
         found += sticky_problems(page) if width < 1024 else []
         problems += [f"{path} @ {width}px: {p}" for p in found]
     return problems

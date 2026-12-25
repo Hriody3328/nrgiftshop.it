@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="{% static 'portal/portal.css' %}">
   <link rel="stylesheet" href="{% static 'shared/nav.css' %}">
   <link rel="stylesheet" href="{% static 'portal/datepicker.css' %}">
+  <link rel="stylesheet" href="{% static 'portal/css/reports.css' %}">
   {% block extra_head %}{% endblock %}
   {# Pages change without a browser reload (D0011): every page script is loaded here, once, and sets itself up on htmx:load. Never put a script tag in a page block. #}
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
@@ -32,6 +33,8 @@
   <script src="{% static 'portal/stock.js' %}" defer></script>
   <script src="{% static 'portal/supplier-pay.js' %}" defer></script>
   <script src="{% static 'portal/js/print.js' %}" defer></script>
+  <script src="{% static 'portal/js/report-viewer.js' %}" defer></script>
+  <script src="{% static 'portal/js/report-modal.js' %}" defer></script>
 </head>
 {# hx-boost: links and forms inside the portal load the next page without a browser reload (D0011); data-shell tells nav.js which pages can be swapped in (another shell = a normal page load). #}
 <body class="portal{% if nav.show %} has-nav{% endif %}"{% if nav.show %}{% block shell %} hx-boost="true" data-shell="portal"{% endblock shell %}{% else %} data-shell="portal-auth"{% endif %} data-nav-error="{% translate 'The server answered with an error ({status}). The action may or may not have been saved: reload the page and check before you try again.' %}" data-nav-offline="{% translate 'Connection lost. The action may have been saved: reload the page and check before you try again.' %}" data-nav-reload="{% translate 'Reload page' %}" data-label-show="{% translate 'Show password' %}" data-label-hide="{% translate 'Hide password' %}" data-label-no-match="{% translate 'No match' %}" data-label-loading="{% translate 'Loading…' %}" data-label-load-failed="{% translate 'The list did not load. Tap here to try again.' %}" data-label-back="{% translate 'Back' %}">
@@ -74,6 +77,7 @@
     {% for message in messages %}<li class="p-toast {{ message.tags }}" data-toast><span class="p-toast-ico">{% if "error" in message.tags or "warning" in message.tags %}{% include "portal/partials/icon.html" with name="alert" %}{% else %}{% include "portal/partials/icon.html" with name="check" %}{% endif %}</span><span class="p-toast-text">{{ message }}</span><button type="button" class="p-toast-x" data-toast-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button></li>{% endfor %}
   </ul>
   {% endif %}
+  {% if nav.show %}{% include "portal/reports/_modal.html" %}{% endif %}
   {% block extra_body %}{% endblock %}
 </body>
 </html>

@@ -20,6 +20,8 @@ STORAGES = {
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 MAIL_CLIENT = "integrations.mail.fake.FakeMailClient"
+PDF_RENDERER = "integrations.pdf.fake.FakePdfRenderer"
+PDF_FAKE_ALLOWED = True
 TELEGRAM_CLIENT = "integrations.telegram.fake.FakeTelegramClient"
 OWNER_ALERT_EMAIL = "owner-alerts@example.test"
 TELEGRAM_BOT_USERNAME = "nr_test_bot"

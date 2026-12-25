@@ -21,6 +21,12 @@ WORKDIR /app
 FROM base-build AS dev
 ENV PYTHONUNBUFFERED=1 \
     PATH=/opt/venv/bin:$PATH
+# Native libraries of the report PDFs (WeasyPrint, plan-025).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fontconfig fonts-dejavu-core \
+    && fc-cache -f \
+    && rm -rf /var/lib/apt/lists/*
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
@@ -81,6 +87,12 @@ ENV PYTHONUNBUFFERED=1 \
     PATH=/opt/venv/bin:$PATH \
     DJANGO_SETTINGS_MODULE=config.settings.prod \
     MEDIA_ROOT=/data/media
+# Native libraries of the report PDFs (WeasyPrint, plan-025).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fontconfig fonts-dejavu-core \
+    && fc-cache -f \
+    && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system --gid 999 app \
     && useradd --system --uid 999 --gid app --home-dir /app --shell /usr/sbin/nologin app
 COPY --from=build /opt/venv /opt/venv
@@ -90,6 +102,8 @@ RUN mkdir -p /data/media/public /data/media/private \
     && chown -R app:app /data \
     && chmod 0755 /app/docker/loop.sh
 WORKDIR /app
+# Smoke test: the image must be able to make a PDF.
+RUN python -c "from weasyprint import HTML; assert HTML(string='<p>ok</p>').write_pdf().startswith(b'%PDF')"
 USER app
 EXPOSE 8000
 # %(U)s is the path without the query string (plan-001 S4); no client IP, no cookies.

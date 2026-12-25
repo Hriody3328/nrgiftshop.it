@@ -15,3 +15,4 @@ One file per decision: `NNNN-short-title.md` with Context, Decision, Consequence
 | [0009](0009-mobile-first.md) | Mobile first everywhere + checked definition of done |
 | [0011](0011-spa-navigation.md) | Page changes without a browser reload (htmx boost + top progress bar) |
 | [0012](0012-portal-english-only.md) | The staff portal is English only |
+| [0013](0013-report-viewer-pdf-excel.md) | Reports: framed viewer, PDF and Excel, no CSV |

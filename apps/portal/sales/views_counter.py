@@ -58,6 +58,7 @@ from apps.orders.services.ledger import StaffMethod
 from apps.portal.orders.present import customer_label
 from apps.portal.orders.texts import method_label
 from apps.portal.orders.views import see_other
+from apps.portal.reports.http import report_link
 from apps.portal.stock.texts import translate
 from apps.portal.views import PORTAL_ROLES
 from apps.stock.errors import StockError
@@ -469,7 +470,12 @@ def counter_done(request: HttpRequest, number: str) -> HttpResponse:
         "portal/counter/done.html",
         {
             "order": order,
-            "receipt_url": reverse("portal:order_receipt", kwargs={"number": order.number}),
+            "receipt_report": report_link(
+                kind=_("Receipt"),
+                ref=order.number,
+                name="order_receipt",
+                kwargs={"number": order.number},
+            ),
             "replay": request.GET.get("replay") == "1",
             "method_label": method_label(first_method) if first_method else "",
             "customer_name": customer_label(order),

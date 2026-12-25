@@ -8,7 +8,7 @@
     <h1 class="p-h1">{% translate "Products" %} <span class="p-count" id="p-count">{{ page.paginator.count }}</span></h1>
     <div class="p-head-acts">
       <button type="button" class="btn btn-line p-act" data-select-toggle aria-pressed="false">{% include "portal/partials/icon.html" with name="check-square" %}<span>{% translate "Select" %}</span></button>
-      <a class="btn btn-line p-act" id="p-export" hx-boost="false" href="{% url 'portal:product_export' %}{% if query_for_export %}?{{ query_for_export }}{% endif %}">{% include "portal/partials/icon.html" with name="download" %}<span>{% translate "Export CSV" %}</span></a>
+      <a class="btn btn-line p-act" id="p-export" hx-boost="false" href="{% url 'portal:product_export' %}{% if query_for_export %}?{{ query_for_export }}{% endif %}">{% include "portal/partials/icon.html" with name="download" %}<span>{% translate "Export Excel" %}</span></a>
       <a class="btn btn-primary p-new" href="{% url 'portal:product_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New" %}</span></a>
     </div>
   </div>
@@ -45,7 +45,7 @@
         {% comment %}Phones: Select and Export live here (the header keeps only New).{% endcomment %}
         <div class="p-filter-more">
           <button type="button" class="btn btn-line" data-select-toggle aria-pressed="false">{% include "portal/partials/icon.html" with name="check-square" %}<span>{% translate "Select" %}</span></button>
-          <a class="btn btn-line" id="p-export-m" hx-boost="false" href="{% url 'portal:product_export' %}{% if query_for_export %}?{{ query_for_export }}{% endif %}">{% include "portal/partials/icon.html" with name="download" %}<span>{% translate "Export CSV" %}</span></a>
+          <a class="btn btn-line" id="p-export-m" hx-boost="false" href="{% url 'portal:product_export' %}{% if query_for_export %}?{{ query_for_export }}{% endif %}">{% include "portal/partials/icon.html" with name="download" %}<span>{% translate "Export Excel" %}</span></a>
         </div>
         <div class="p-filter-actions">
           <button class="btn btn-primary p-apply" type="submit">{% translate "Apply" %}</button>
@@ -99,7 +99,7 @@
       <button class="btn btn-line" type="submit" name="action" value="activate">{% translate "Activate" %}</button>
       <button class="btn btn-line" type="submit" name="action" value="deactivate">{% translate "Deactivate" %}</button>
       {% if is_owner %}<a class="btn btn-line" href="{% url 'portal:product_bulk_price' %}" data-ids-href="{% url 'portal:product_bulk_price' %}">{% translate "Change price" %}</a>{% endif %}
-      <a class="btn btn-line" hx-boost="false" href="{% url 'portal:product_export' %}{% if query_for_export %}?{{ query_for_export }}{% endif %}" data-ids-href="{% url 'portal:product_export' %}{% if query_for_export %}?{{ query_for_export }}{% endif %}">{% translate "Export CSV" %}</a>
+      <a class="btn btn-line" hx-boost="false" href="{% url 'portal:product_export' %}{% if query_for_export %}?{{ query_for_export }}{% endif %}" data-ids-href="{% url 'portal:product_export' %}{% if query_for_export %}?{{ query_for_export }}{% endif %}">{% translate "Export Excel" %}</a>
     </form>
   {% elif has_filters %}
     <div class="p-empty">

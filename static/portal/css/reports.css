@@ -1,0 +1,110 @@
+/* The report viewer (plan-025): the chrome around the report's frame. The paper itself is
+   report-doc.css, inside the frame. Loaded by the portal base on every page, so it is there before
+   report-viewer.js measures after a boosted click. Phone first: the three tools stay above the
+   bottom nav; from 768 px they sit in the header. */
+.rv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.rv-head { margin-bottom: 0; }
+.rv-title { display: flex; flex-direction: column; max-width: 100%; line-height: 1.2; }
+.rv-kind, .rv-ref { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-kind { color: var(--muted); font-family: var(--sans); font-size: 13px; font-weight: 600; }
+.rv-tool { gap: 6px; min-height: 48px; min-width: 44px; padding: 0 14px; }
+.rv-tool .pi { width: 18px; height: 18px; }
+
+.rv-stage { position: relative; min-width: 0; }
+/* color-scheme as the document's, so the frame stays transparent in the dark theme too */
+.r-frame { display: block; width: 100%; height: 60vh; border: 0; background: transparent; color-scheme: light; }
+.rv[data-state=loading] .r-frame { position: absolute; top: 0; left: 0; visibility: hidden; }
+.rv-loading { display: grid; place-items: center; min-height: 60vh; margin: 0; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 14px; animation: rv-pulse 1.4s ease-in-out infinite; }
+.rv:not([data-state=loading]) .rv-loading, .rv-error { display: none; }
+.rv[data-state=error] .rv-error { display: block; }
+.rv[data-state=error] .r-frame { display: none; }
+.rv-printnote { display: none; }
+@keyframes rv-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .rv-loading { animation: none; } }
+
+.rv-failed { max-width: 520px; margin: 0 auto; }
+.rv-failed .p-section { gap: 12px; }
+.rv-failed .p-alert { margin: 0; }
+
+@media (max-width: 767.98px) {
+  .rv { padding-bottom: 72px; }
+  .rv-tools { position: fixed; left: 0; right: 0; bottom: calc(var(--bottom-h) + var(--safe-b)); z-index: 24; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px 16px; background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(28, 27, 26, .08); }
+}
+@media (min-width: 640px) {
+  /* the desk under the sheet */
+  .rv[data-state=ready] .rv-stage { background: var(--line); border-radius: 14px; overflow: hidden; }
+}
+@media (min-width: 768px) {
+  .rv-tools { display: flex; flex: 0 0 auto; gap: 8px; }
+  .rv-tool { min-height: 44px; }
+}
+
+/* Ctrl+P on the viewer (and iOS, which may print the page instead of the frame): say what to use. */
+@media print {
+  body:has(.rv) .p-top, body:has(.rv) .p-side, body:has(.rv) .p-bottom, body:has(.rv) .p-toasts, .rv > :not(.rv-printnote) { display: none !important; }
+  body:has(.rv) .p-main { margin: 0; padding: 0; }
+  .rv-printnote { display: block; }
+}
+
+/* ---- The report modal (plan-025 change 1): portal/reports/_modal.html, report-modal.js. Phone first:
+   a sheet from the bottom, the tools under the report in thumb reach; from 768 px a centred panel
+   that rises and scales in, the tools in its head. The dialog is in the top layer, over the bars.
+   A closed dialog keeps the browser's display: none (no display here). */
+html.rm-lock { overflow: hidden; }
+.rm { position: fixed; inset: auto 0 0 0; width: 100%; max-width: none; height: 92dvh; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 18px 18px 0 0; overflow: hidden; color: inherit; background: var(--card); box-shadow: 0 -12px 40px rgba(20, 18, 16, .28); }
+.rm[open] { display: block; animation: rm-up .3s cubic-bezier(.2, .8, .2, 1); }
+.rm::backdrop { background: rgba(20, 18, 16, .5); backdrop-filter: blur(3px); }
+.rm[open]::backdrop { animation: rm-fade .3s ease-out; }
+.rm.rm-closing { animation: rm-down .22s cubic-bezier(.4, 0, 1, 1) forwards; }
+.rm.rm-closing::backdrop { animation: rm-fade-out .22s ease-in forwards; }
+
+.rm-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "title close" "stage stage" "tools tools"; height: 100%; min-height: 0; }
+.rm-title { grid-area: title; display: flex; flex-direction: column; justify-content: center; min-width: 0; margin: 0; padding: 12px 0 10px 16px; font-family: var(--serif); font-size: 18px; font-weight: 600; line-height: 1.2; }
+.rm-close { grid-area: close; align-self: center; display: grid; place-items: center; width: 44px; height: 44px; margin: 6px 8px; border: 0; border-radius: 50%; color: inherit; background: transparent; cursor: pointer; transition: background-color .15s; }
+.rm-close:hover, .rm-close:focus-visible { background: var(--line); }
+.rm-close .pi { width: 20px; height: 20px; }
+.rm-tools { grid-area: tools; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px 16px calc(10px + var(--safe-b, 0px)); border-top: 1px solid var(--line); background: var(--card); }
+
+/* the desk under the sheet; the frame fills it and scrolls inside */
+.rm-stage { grid-area: stage; position: relative; min-height: 0; overflow: hidden; background: var(--line); border-top: 1px solid var(--line); }
+.rm-frame { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: light; opacity: 0; transition: opacity .2s ease-out; }
+.rm-box[data-state=ready] .rm-frame { opacity: 1; }
+.rm-box[data-state=error] .rm-frame { display: none; }
+
+/* loading: a sheet of paper whose lines shimmer */
+.rm-skel { position: absolute; inset: 16px 16px auto; max-width: 210mm; margin: 0 auto; display: grid; align-content: start; gap: 14px; padding: 28px 24px 40px; background: #fff; border-radius: 6px; box-shadow: 0 2px 14px rgba(28, 27, 26, .12); }
+.rm-skel span { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #ece8e2 0%, #f7f4f0 40%, #ece8e2 80%); background-size: 200% 100%; animation: rm-shimmer 1.2s linear infinite; }
+.rm-skel span:nth-child(1) { width: 38%; height: 18px; }
+.rm-skel span:nth-child(2) { width: 62%; }
+.rm-skel span:nth-child(3) { width: 100%; margin-top: 10px; }
+.rm-skel span:nth-child(4) { width: 92%; }
+.rm-skel span:nth-child(5) { width: 96%; }
+.rm-skel span:nth-child(6) { width: 54%; }
+.rm-box:not([data-state=loading]) .rm-skel { display: none; }
+
+.rm-error { display: none; position: absolute; inset: 16px; align-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: var(--card); border-radius: 14px; }
+.rm-error p { margin: 0; color: var(--muted); }
+.rm-box[data-state=error] .rm-error { display: grid; }
+
+@media (min-width: 768px) {
+  .rm { inset: 0; width: min(960px, calc(100vw - 48px)); height: min(92dvh, 1100px); margin: auto; border-radius: 16px; box-shadow: 0 24px 60px -12px rgba(20, 18, 16, .45); }
+  .rm[open] { animation: rm-pop .26s cubic-bezier(.2, .8, .2, 1); }
+  .rm.rm-closing { animation: rm-unpop .18s ease-in forwards; }
+  .rm-box { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "title tools close" "stage stage stage"; }
+  .rm-title { padding: 14px 8px 14px 20px; font-size: 20px; }
+  .rm-tools { display: flex; align-items: center; padding: 10px 0; border: 0; background: none; }
+  .rm-close { margin: 6px 10px 6px 6px; }
+  .rm-skel { inset: 24px 24px auto; }
+}
+
+@keyframes rm-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes rm-down { to { transform: translateY(100%); } }
+@keyframes rm-pop { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes rm-unpop { to { opacity: 0; transform: translateY(8px) scale(.97); } }
+@keyframes rm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rm-fade-out { to { opacity: 0; } }
+@keyframes rm-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .rm[open], .rm[open]::backdrop, .rm.rm-closing, .rm.rm-closing::backdrop, .rm-skel span { animation: none; }
+  .rm-frame, .rm-close { transition: none; }
+}

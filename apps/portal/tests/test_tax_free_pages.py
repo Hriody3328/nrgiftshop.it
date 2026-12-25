@@ -1,29 +1,37 @@
 """plan-023 WP3: the Tax Free card on a counter sale, the list filter and badge, the owner's
-monthly CSV and the two Payments settings fields."""
+monthly list (plan-025: viewer, document, PDF, Excel)
+and the two Payments settings fields."""
 
 # ruff: noqa: F403, F405
 
-import csv
 import io
+from datetime import date, datetime
 from decimal import Decimal
 
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
+from openpyxl import load_workbook
 
 from apps.orders import portal_selectors as ps
 from apps.orders.models import Order, OrderCredit, TaxFreeRecord
 from apps.orders.services import tax_free
 from apps.orders.tests.factories import make_order, make_payment
+from apps.portal.orders import reports
 from apps.shop.models import ShopSettings
+from integrations.pdf.fake import FakePdfRenderer
 
 from .orders_fixtures import *
 
 pytestmark = pytest.mark.django_db
 D = Decimal
 LIST = "/portal/orders/"
-CSV = "/portal/orders/tax-free.csv"
+VIEWER = "/portal/orders/tax-free/"
+DOC = "/portal/orders/tax-free/doc/"
+PDF = "/portal/orders/tax-free.pdf"
+XLSX = "/portal/orders/tax-free.xlsx"
+ENDPOINTS = (VIEWER, DOC, PDF, XLSX)
 _n = iter(range(1, 10_000))
 
 
@@ -145,7 +153,6 @@ def test_customers_and_anonymous_are_refused(customer_client, client):
     order = sale()
     assert customer_client.post(url(order, "tax-free/"), add_post()).status_code == 403
     assert client.post(url(order, "tax-free/"), add_post()).status_code == 302
-    assert client.get(CSV).status_code == 302
     assert not TaxFreeRecord.objects.exists()
 
 
@@ -235,29 +242,99 @@ def test_list_query_count_does_not_grow(staff_client, staff):
     assert count() == small
 
 
-# --- the owner's CSV ---------------------------------------------------------------------------
-def rows_of(response) -> list[list[str]]:
-    text = response.content.decode("utf-8-sig")
-    return list(csv.reader(io.StringIO(text), delimiter=";"))
+# --- the owner's monthly list --------------------------------------------------------------
+def book_of(response):
+    return load_workbook(io.BytesIO(response.content))
 
 
-def test_csv_is_owner_only_and_never_cached(owner_client, staff_client):
-    assert staff_client.get(CSV).status_code == 403
-    r = owner_client.get(CSV)
-    assert r.status_code == 200 and r["Content-Type"].startswith("text/csv")
-    assert "no-store" in r["Cache-Control"] and r["Content-Disposition"].startswith("attachment;")
-    assert owner_client.post(CSV).status_code == 405
+def sheet_of(response) -> list[list]:
+    return [list(row) for row in book_of(response).active.iter_rows(values_only=True)]
 
 
-def test_csv_rows_amount_after_credits_and_formula_guard(owner_client, owner, staff):
+@pytest.mark.parametrize("path", ENDPOINTS)
+def test_roles_on_every_endpoint(path, client, customer, staff, owner):
+    assert client.get(path).status_code == 302
+    for user, status in ((customer, 403), (staff, 403), (owner, 200)):
+        client.force_login(user)
+        response = client.get(path)
+        assert response.status_code == status
+    assert {"no-store", "private"} <= set(response["Cache-Control"].split(", "))
+    assert client.post(path).status_code == 405
+
+
+def test_the_old_csv_url_is_gone(owner_client):
+    assert owner_client.get("/portal/orders/tax-free.csv").status_code == 404
+
+
+def test_the_viewer_frames_the_month_and_downloads_are_not_boosted(owner_client):
+    html = owner_client.get(VIEWER, {"month": "2001-03"}).content.decode()
+    assert f'src="{DOC}?month=2001-03"' in html and "March 2001" in html
+    for target in (f"{PDF}?month=2001-03", f"{XLSX}?month=2001-03"):
+        tag = next(p for p in html.split("<a ") if f'href="{target}"' in p).split(">")[0]
+        assert 'hx-boost="false"' in tag and "download" not in tag.replace(target, "")
+    assert 'href="?month=2001-02"' in html and 'href="?month=2001-04"' in html
+
+
+def test_next_is_off_for_the_current_month(owner_client):
+    html = owner_client.get(VIEWER).content.decode()
+    nav = html.split('class="or-month"')[1].split("</nav>")[0]
+    assert nav.count("<a ") == 1 and 'aria-disabled="true"' in nav
+
+
+def test_doc_headers_and_empty_month(owner_client):
+    r = owner_client.get(DOC, {"month": "2001-01"})
+    assert r["X-Frame-Options"] == "SAMEORIGIN"
+    csp = r["Content-Security-Policy"]
+    assert "frame-ancestors 'self'" in csp and "script-src 'none'" in csp
+    html = r.content.decode()
+    assert "No Tax Free records in January 2001" in html and "r-landscape r-wide" in html
+
+
+def _record(owner, staff):
     order = sale("100.00")
     tax_free.add_tax_free(
         order, actor=staff, operator="Other", operator_other="=cmd|x", form_number="TF-8001"
     )
     tax_free.set_tax_free_state(order, actor=staff, to_state="validated", expected_state="issued")
     OrderCredit.objects.create(order=order, amount=D("25.50"), reason="x", created_by=owner)
-    month = timezone.localdate().strftime("%Y-%m")
-    rows = rows_of(owner_client.get(CSV, {"month": month}))
+    return order
+
+
+def test_doc_and_pdf_show_the_same_rows(owner_client, owner, staff):
+    order = _record(owner, staff)
+    html = owner_client.get(DOC).content.decode()
+    assert order.number in html and "TF-8001" in html and "\u20ac74.50" in html
+    FakePdfRenderer.reset()
+    r = owner_client.get(PDF)
+    assert r["Content-Type"] == "application/pdf"
+    assert f"tax-free-{timezone.localdate():%Y-%m}.pdf" in r["Content-Disposition"]
+    assert FakePdfRenderer.rendered == [html]
+
+
+def test_the_pdf_holds_at_most_the_cap_and_says_so(owner_client, staff, monkeypatch):
+    orders = [sale() for _ in range(3)]
+    for i, order in enumerate(orders):
+        tax_free.add_tax_free(order, actor=staff, operator="Planet", form_number=f"TF-860{i}")
+    monkeypatch.setattr(reports, "PDF_MAX_ROWS", 2)
+    FakePdfRenderer.reset()
+    assert owner_client.get(PDF).status_code == 200
+    (html,) = FakePdfRenderer.rendered
+    assert "Showing the first 2 records; download Excel for all." in html
+    assert [o.number in html for o in orders] == [True, True, False]
+    assert len(sheet_of(owner_client.get(XLSX))) == 1 + 3  # the Excel file has them all
+    assert "Showing the first" not in owner_client.get(DOC).content.decode()
+
+    monkeypatch.setattr(reports, "PDF_MAX_ROWS", 3)  # exactly the cap: all of them, no note
+    owner_client.get(PDF)
+    assert "Showing the first" not in FakePdfRenderer.rendered[-1]
+    assert all(o.number in FakePdfRenderer.rendered[-1] for o in orders)
+
+
+def test_xlsx_headers_money_dates_and_text_that_is_no_formula(owner_client, owner, staff):
+    order = _record(owner, staff)
+    r = owner_client.get(XLSX)
+    assert f"tax-free-{timezone.localdate():%Y-%m}.xlsx" in r["Content-Disposition"]
+    rows = sheet_of(r)
     assert rows[0] == [
         "Date",
         "Order",
@@ -269,26 +346,38 @@ def test_csv_rows_amount_after_credits_and_formula_guard(owner_client, owner, st
         "Validated on",
         "Recorded on",
     ]
-    assert rows[1][1:7] == [order.number, "100,00", "74,50", "'=cmd|x", "TF-8001", "Validated"]
-    today = timezone.localdate().strftime("%d/%m/%Y")
-    assert rows[1][7:] == [today, today]
+    assert rows[1][1:7] == [order.number, 100, 74.5, "=cmd|x", "TF-8001", "Validated"]
+    today = timezone.localdate()
+    assert all(isinstance(rows[1][i], datetime) and rows[1][i].date() == today for i in (0, 7, 8))
+    sheet = book_of(r).active
+    assert sheet.title == f"Tax Free {today:%Y-%m}"
+    assert "\u20ac" in sheet["C2"].number_format and sheet["E2"].data_type == "s"
 
 
-def test_csv_month_filter_and_a_bad_month_falls_back(owner_client, staff):
+def test_month_filter_and_a_bad_month_falls_back(owner_client, staff):
     order = sale()
     tax_free.add_tax_free(order, actor=staff, operator="Planet", form_number="TF-8002")
-    assert len(rows_of(owner_client.get(CSV, {"month": "2001-01"}))) == 1  # header only
-    assert len(rows_of(owner_client.get(CSV, {"month": "junk"}))) == 2  # this month
+    assert len(sheet_of(owner_client.get(XLSX, {"month": "2001-01"}))) == 1  # header only
+    assert len(sheet_of(owner_client.get(XLSX, {"month": "junk"}))) == 2  # this month
 
 
 @pytest.mark.parametrize("month", ["0000-01", "9999-12", "\u0662\u0660\u0662\u0666-\u0660\u0661"])
-def test_csv_an_impossible_month_is_this_month(owner_client, month):
-    r = owner_client.get(CSV, {"month": month})
-    name = f"tax-free-{timezone.localdate():%Y-%m}.csv"
-    assert r.status_code == 200 and name in r["Content-Disposition"]
+def test_an_impossible_month_is_this_month(owner_client, month):
+    today = timezone.localdate()
+    assert reports.parse_month(month) == (today.year, today.month)
+    r = owner_client.get(XLSX, {"month": month})
+    assert r.status_code == 200 and f"tax-free-{today:%Y-%m}.xlsx" in r["Content-Disposition"]
 
 
-def test_csv_is_one_query(staff, django_assert_num_queries):
+def test_month_nav_stays_inside_the_years():
+    today = date(2026, 12, 25)
+    assert reports.month_nav(2000, 1, today)["prev"] == ""
+    assert reports.month_nav(2026, 11, today)["next"] == "2026-12"
+    assert reports.month_nav(2026, 12, today)["next"] == ""
+    assert reports.month_nav(2030, 1, today)["next"] == ""
+
+
+def test_the_month_is_one_query(staff, django_assert_num_queries):
     for i in range(3):
         tax_free.add_tax_free(sale(), actor=staff, operator="Planet", form_number=f"TF-850{i}")
     today = timezone.localdate()
@@ -296,12 +385,12 @@ def test_csv_is_one_query(staff, django_assert_num_queries):
         assert len(ps.tax_free_month(today.year, today.month)) == 3
 
 
-def test_the_csv_links_are_owner_only_and_not_boosted(owner_client, staff_client):
+def test_the_list_links_are_owner_only_and_boosted(owner_client, staff_client):
     html = owner_client.get(LIST + "?ch=store").content.decode()
-    link = next(p for p in html.split("<a ") if "tax-free.csv" in p)
-    assert 'hx-boost="false"' in link.split(">")[0]
-    assert "tax-free.csv" not in staff_client.get(LIST + "?ch=store").content.decode()
-    assert "tax-free.csv" not in owner_client.get(LIST).content.decode()
+    block = html.split('class="or-tf"')[1].split("</div>")[0]
+    assert f'href="{VIEWER}?month=' in block and "hx-boost" not in block
+    assert 'class="or-tf"' not in staff_client.get(LIST + "?ch=store").content.decode()
+    assert 'class="or-tf"' not in owner_client.get(LIST).content.decode()
 
 
 # --- the Payments settings page ----------------------------------------------------------------

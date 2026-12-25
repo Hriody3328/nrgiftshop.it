@@ -15,6 +15,9 @@ States made:
   switch_c      express option A, New, unpaid (owner: Switch to pay-later)
   cancelling    pickup, paid 25.00 in cash, then cancelled by the owner: status Cancelling
   counter       a finished counter sale (receipt page)
+  tax_free      a finished counter sale with a Tax Free record (the monthly list)
+
+Also `supplier_id` / `supplier`: a supplier with one purchase (its ledger).
 """
 
 import json
@@ -52,8 +55,10 @@ from apps.core.models import RateBucket
 from apps.orders import tokens
 from apps.orders.models import Order
 from apps.orders.pin import pin_for
-from apps.orders.services import cancel_request, counter, ledger, lifecycle
+from apps.orders.services import cancel_request, counter, ledger, lifecycle, tax_free
 from apps.orders.tests.svc import place, stock_up
+from apps.shop import selectors as shop_selectors
+from apps.stock.services import purchases, suppliers
 from apps.shop.models import CapKind, CapZone, ShippingMethod, ShopSettings
 
 STAFF = ("{staff_email}", "{staff_password}")
@@ -155,6 +160,20 @@ out["cancelling_status"] = canc.status
 sale = counter.create_counter_sale(
     [counter.QuoteItem(v_rosa.pk, 1)], counter.CounterPayment("cash"), actor=staff)
 out["counter"] = sale.number
+
+tf_sale = counter.create_counter_sale(
+    [counter.QuoteItem(v_rosa.pk, 3)], counter.CounterPayment("cash"), actor=staff)
+tax_free.add_tax_free(
+    tf_sale, actor=staff, operator=shop_selectors.get_settings().tax_free_operators[0],
+    form_number=f"P8-{{tag}}")
+out["tax_free"] = tf_sale.number
+
+supplier = suppliers.create_supplier(actor=owner, name=f"P8 Fornitore {{tag}}")
+purchases.receive_purchase(
+    actor=owner, entry_key=uuid.uuid4(), supplier_id=supplier.pk, date=timezone.localdate(),
+    lines=[purchases.LineInput(v_vaso.pk, 2, Decimal("4.00"))])
+out["supplier_id"] = supplier.pk
+out["supplier"] = supplier.name
 
 RateBucket.objects.all().delete()
 print("SEED_JSON " + json.dumps(out))

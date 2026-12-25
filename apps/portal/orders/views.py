@@ -1,4 +1,4 @@
-"""Orders list, order detail, packing slip and receipt (plan-008 F02, F03, F13). Thin: parse the
+"""Orders list and order detail (plan-008 F02, F03). Thin: parse the
 query, call the selectors, shape the data with `present`, render. Every button on the detail page
 comes from `apps.orders.actions.available_actions`; the writes live in `views_actions` and
 `views_owner`, and the services decide whether they are allowed."""
@@ -38,12 +38,11 @@ from apps.fulfilment.selectors import (
 )
 from apps.fulfilment.services.labels import default_weight_g
 from apps.marketing import selectors as marketing_selectors
-from apps.orders import customer_selectors
 from apps.orders import portal_selectors as ps
 from apps.orders.errors import OrderError, PermissionDeniedError, ValidationFailed
 from apps.orders.models import Order
-from apps.orders.selectors import staff_order_view
 from apps.portal import services as portal_services
+from apps.portal.reports.http import report_link
 from apps.portal.services import InvalidPreferenceError
 from apps.portal.stock.pager import numbered_pager, paginate
 from apps.portal.stock.texts import translate
@@ -229,7 +228,7 @@ def orders_list(request: HttpRequest) -> HttpResponse:
         "pay_options": [(m, texts.method_label(m), m == query.pm) for m in ps.PAY_METHODS],
         "filters_on": bool(query.filters or query.method or query.pm or query.tf),
         "per_page_url": reverse("portal:orders_per_page_pref"),
-        "tf_csv": _tax_free_csv_links(user) if query.is_store else [],
+        "tf_links": _tax_free_links(user) if query.is_store else [],
     }
     response = render(
         request, "portal/orders/_rows.html" if partial else "portal/orders/list.html", context
@@ -261,11 +260,11 @@ def orders_online_badge(request: HttpRequest) -> HttpResponse:
     return protect(HttpResponse(body), form=False)
 
 
-def _tax_free_csv_links(user: Any) -> list[tuple[str, str]]:
-    """The owner's Tax Free CSV downloads (this and last month); staff get none."""
+def _tax_free_links(user: Any) -> list[tuple[str, str]]:
+    """The owner's Tax Free list pages (this and last month); staff get none."""
     if getattr(user, "role", "") != Role.OWNER:
         return []
-    url = reverse("portal:tax_free_csv")
+    url = reverse("portal:tax_free_report")
     return [
         (label, f"{url}?month={value}")
         for label, value in tax_free_present.month_links(timezone.localdate())
@@ -404,6 +403,13 @@ def order_detail(request: HttpRequest, number: str) -> HttpResponse:
             "list_url": reverse("portal:orders"),
             "slip_url": reverse("portal:order_slip", kwargs={"number": number}),
             "receipt_url": reverse("portal:order_receipt", kwargs={"number": number}),
+            # opened in the report modal (plan-025 change 1); the urls above are their pages
+            "slip_report": report_link(
+                kind=_("Packing slip"), ref=number, name="order_slip", kwargs={"number": number}
+            ),
+            "receipt_report": report_link(
+                kind=_("Receipt"), ref=number, name="order_receipt", kwargs={"number": number}
+            ),
             "collect_url": reverse("portal:payments_collect", kwargs={"number": number}),
             "carriers": [(code, info.name) for code, info in CARRIERS.items()],
             "collect_methods": [(m, texts.method_label(m)) for m in texts.COLLECT_METHODS],
@@ -437,54 +443,3 @@ def order_detail(request: HttpRequest, number: str) -> HttpResponse:
             for a in context["owner_actions"]
         ]
     return protect(render(request, "portal/orders/detail.html", context))
-
-
-# --- print pages -------------------------------------------------------------------------------
-@require_role(*PORTAL_ROLES)
-@require_GET
-def order_slip(request: HttpRequest, number: str) -> HttpResponse:
-    """Packing slip: what to put in the box. No prices; gift notes in their own box."""
-    view = staff_order_view(order_id_of(number))
-    if view is None:
-        raise Http404("No such order")
-    order = view.order
-    context = {
-        "order": order,
-        "lines": [
-            {
-                "name": present.pick(r["product_name_it"], r.get("product_name_en") or ""),
-                "variant": present.pick(
-                    r["variant_label_it"] or "", r.get("variant_label_en") or ""
-                ),
-                "sku": r["sku"],
-                "qty": r["qty"],
-                "gift_wrap": r["gift_wrap"],
-                "gift_note": r["gift_note"],
-            }
-            for r in view.lines
-        ],
-        "customer": present.customer_card(
-            order, Order.objects.select_related("user").get(pk=order["id"])
-        ),
-        "delivery_label": texts.delivery_label(order["delivery_method"] or ""),
-        "back_url": detail_url(number),
-    }
-    return protect(render(request, "portal/orders/slip.html", context), form=False)
-
-
-@require_role(*PORTAL_ROLES)
-@require_GET
-def order_receipt(request: HttpRequest, number: str) -> HttpResponse:
-    """A printable "documento non fiscale" for any order."""
-    order = Order.objects.filter(number=number).first()
-    if order is None:
-        raise Http404("No such order")
-    receipt = customer_selectors.receipt_view(order)
-    receipt["coupon_code"] = marketing_selectors.order_code_for_viewer(
-        receipt["coupon_code"], owner=present.is_owner(request)
-    )
-    for row in receipt["payments"]:
-        row["method_label"] = texts.method_label(row["method"])
-        row["kind_label"] = texts.kind_label(row["kind"])
-    context = {"r": receipt, "back_url": detail_url(number)}
-    return protect(render(request, "portal/orders/receipt.html", context), form=False)

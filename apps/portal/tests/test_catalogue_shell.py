@@ -52,7 +52,7 @@ def test_url_names_resolve_to_function_named_like_the_url(name):
 
 
 def test_specific_product_routes_win_over_id_route():
-    assert resolve("/portal/products/export.csv").url_name == "product_export"
+    assert resolve("/portal/products/export.xlsx").url_name == "product_export"
     assert resolve("/portal/products/bulk/").url_name == "product_bulk"
     assert resolve("/portal/products/view/").url_name == "product_view_pref"
     assert resolve("/portal/products/new/").url_name == "product_new"

@@ -12,7 +12,7 @@
   <dl class="s-paysum sa-done-sum"><div class="s-paysum-key is-paid"><dt>{% translate "Total" %}</dt><dd class="sa-done-total">{{ order.total|money }}</dd></div></dl>
   <div class="p-actions">
     <a class="btn btn-primary" href="{% url 'portal:counter_sale' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New sale" %}</span></a>
-    <a class="btn btn-line" href="{{ receipt_url }}">{% include "portal/partials/icon.html" with name="receipt" %}<span>{% translate "Receipt" %}</span></a>
+    {% include "portal/reports/_modal_link.html" with report=receipt_report cls="btn btn-line" icon="receipt" %}
   </div>
 </div>
 {% endblock %}

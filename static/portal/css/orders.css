@@ -215,8 +215,6 @@ html[data-theme=dark] .o-detail .o-sum .is-minus dd { color: #9bd8b3; }
 .o-sum { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 8px 0 0; font-variant-numeric: tabular-nums; }
 .o-sum dt { color: var(--muted); }
 .o-sum dd { margin: 0; text-align: right; font-weight: 600; }
-.o-rows-plain { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
-.o-rows-plain li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 
 /* ---- owner confirm ---- */
 .o-confirm-card { max-width: 560px; width: 100%; margin: 0 auto; display: grid; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
@@ -241,22 +239,6 @@ html[data-theme=dark] .o-detail .o-sum .is-minus dd { color: #9bd8b3; }
 .o-actpage .o-form .s-seg-opt { display: grid; gap: 0; }  /* not `.o-form label` */
 .o-actpage .p-confirm-ico { margin: 2px 0 10px; }
 
-/* ---- packing slip and receipt ---- */
-.o-print-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
-.o-print > .o-print-bar { flex-wrap: nowrap; }
-.o-printbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.o-printbtn .pi { width: 18px; height: 18px; }
-.o-paper { background: #fff; color: #000; border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
-.o-paper-h { font-family: var(--serif); font-size: 22px; margin: 0; }
-.o-paper-to, .o-paper-shop { display: grid; gap: 2px; }
-.o-paper-table { width: 100%; border-collapse: collapse; }
-.o-paper-table th, .o-paper-table td { text-align: left; vertical-align: top; padding: 8px 6px; border-bottom: 1px solid #ccc; overflow-wrap: anywhere; }
-.o-paper-table .num { text-align: right; white-space: nowrap; }
-.o-gift-box { margin-top: 6px; padding: 8px 10px; border: 2px solid #000; border-radius: 6px; }
-.o-gift-box p { margin: 2px 0 0; font-size: 16px; }
-.o-nofiscal { margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-.o-nofiscal-foot { text-align: center; }
-
 @media (min-width: 640px) {
   .o-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .o-card-wide { grid-column: auto; }
@@ -271,15 +253,6 @@ html[data-theme=dark] .o-banner.warn { background: #3b3320; border-color: #6b5a2
 html[data-theme=dark] .o-banner.bad { background: #4a2724; border-color: #7a3a36; color: #ffb4ab; }
 html[data-theme=dark] .o-quote { background: rgba(0, 0, 0, .25); }
 html[data-theme=dark] .o-card.has { background: var(--tint); }
-
-@media print {
-  .p-top, .p-side, .p-bottom, .p-sheet, .p-messages, .no-print { display: none !important; }
-  body.portal, .p-main, .p-page { background: #fff !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
-  .o-paper { border: 0; padding: 0; border-radius: 0; }
-  .o-print { gap: 0; padding: 0; }
-  .o-paper-table tr, .o-gift-box { break-inside: avoid; }
-  @page { margin: 14mm; }
-}
 
 /* Sendcloud label (plan-008 B5) and the carrier-delivered row action (the row action: see also the list block below) */
 .o-s-shipment .btn, .o-s-shipment .o-form .btn { min-height: 48px; justify-content: center; }
@@ -454,10 +427,15 @@ html[data-theme=dark] .o-chan.is-online { background: #24364d; color: #9cc5f5; }
 .o-chan-t { display: none; }
 @media (min-width: 640px) { .o-chan-t { display: inline; } }
 
-/* plan-023: the Tax Free badge on a counter row and the owner's CSV links in the filter panel */
+/* plan-023: the Tax Free badge on a counter row and the owner's list links in the filter panel */
 .o-tf { flex: none; text-decoration: none; }
-.or-csv { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.or-csv .btn { min-height: 44px; }
+.or-tf { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.or-tf .btn { min-height: 44px; }
+/* plan-025: the month switcher of the Tax Free list viewer */
+.or-month { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.or-month .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; font-size: 22px; }
+.or-month .is-off { opacity: .4; }
+.or-month-k { flex: 1 1 0; max-width: 240px; margin: 0; text-align: center; font-weight: 600; }
 .o-s-taxfree .o-acts { display: grid; gap: 10px; }
 .o-s-taxfree > .o-form, .o-s-taxfree > .o-act, .o-s-taxfree > .o-acts { margin-top: 12px; }
 /* two columns at every width; the form number takes a whole row and may wrap */

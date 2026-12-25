@@ -1,0 +1,58 @@
+{% extends "portal/reports/doc_base.html" %}
+{% load i18n shop_format %}
+{% comment %}The supplier ledger document (plan-025), owner only. One table: cards on a narrow frame, so
+every cell names itself with data-label and an unused cell stays empty (no spaces: td:empty hides it).
+The total is the last body row: a tfoot would repeat on every PDF page. Only characters of the Inter
+latin subset (no arrows): the PDF would fall back to another font.{% endcomment %}
+{% block title %}{% translate "Supplier ledger" %}{% endblock %}
+{% block doc %}
+<h1>{% translate "Supplier ledger" %}</h1>
+<p class="r-strong">{{ supplier.name }}{% if not supplier.active %} <span class="r-muted r-small">({% translate "Inactive" %})</span>{% endif %}</p>
+<p class="r-meta r-small">{% if date_from and date_to %}{% blocktranslate with a=date_from|date:"d/m/Y" b=date_to|date:"d/m/Y" %}From {{ a }} to {{ b }}{% endblocktranslate %}{% elif date_from %}{% blocktranslate with a=date_from|date:"d/m/Y" %}From {{ a }}{% endblocktranslate %}{% elif date_to %}{% blocktranslate with b=date_to|date:"d/m/Y" %}Up to {{ b }}{% endblocktranslate %}{% else %}{% translate "All dates" %}{% endif %}{% if voided %} · {% translate "voided rows shown" %}{% endif %}{% if not capped and ledger.pages > 1 %} · {% blocktranslate with p=ledger.page n=ledger.pages %}Page {{ p }} of {{ n }}{% endblocktranslate %}{% endif %}</p>
+
+<table class="r-sum">
+  <tr><th scope="row">{% translate "Opening" %}</th><td class="num">{% if ledger.opening < 0 %}{% translate "Credit" %} {{ opening_abs|money }}{% else %}{{ ledger.opening|money }}{% endif %}</td></tr>
+  <tr><th scope="row">{% translate "Purchases" %}</th><td class="num">{{ ledger.total_purchases|money }}</td></tr>
+  <tr><th scope="row">{% translate "Paid" %}</th><td class="num">{{ ledger.total_paid|money }}</td></tr>
+  {% if ledger.total_returns %}<tr><th scope="row">{% translate "Returns" %}</th><td class="num">{{ ledger.total_returns|money }}</td></tr>{% endif %}
+  {% if ledger.total_refunds %}<tr><th scope="row">{% translate "Refunds" %}</th><td class="num">{{ ledger.total_refunds|money }}</td></tr>{% endif %}
+  <tr class="r-total"><th scope="row">{% if ledger.closing < 0 %}{% translate "Credit" %}{% else %}{% translate "Due" %}{% endif %}</th><td class="num">{{ closing_abs|money }}</td></tr>
+</table>
+
+{% if capped %}<p class="r-box">{% blocktranslate with n=shown m=ledger.row_count %}Showing the newest {{ n }} of {{ m }} rows; download Excel for all.{% endblocktranslate %}</p>{% endif %}
+{% if ledger.untracked_count %}<p class="r-muted r-small">{% blocktranslate count n=ledger.untracked_count %}{{ n }} older purchase is not tracked.{% plural %}{{ n }} older purchases are not tracked.{% endblocktranslate %}</p>{% endif %}
+{% if ledger.overpaid_count %}<p class="r-muted r-small">{% blocktranslate count n=ledger.overpaid_count %}{{ n }} purchase is overpaid: the balance is off by the extra until it is moved to credit.{% plural %}{{ n }} purchases are overpaid: the balance is off by their extra until it is moved to credit.{% endblocktranslate %}</p>{% endif %}
+
+{% if rows %}
+<table class="r-table">
+  <thead><tr><th scope="col">{% translate "Date" %} · {% translate "Type" %}</th><th scope="col">{% translate "No. / Ref" %}</th><th scope="col" class="num">{% translate "Owed (+)" %}</th><th scope="col" class="num">{% translate "Paid / returned (−)" %}</th><th scope="col" class="num">{% translate "Balance" %}</th></tr></thead>
+  <tbody>
+  {% if start %}<tr class="r-start">
+    <td class="r-main">{{ start.date|date:"d/m/Y" }} · {{ start.label }}</td>
+    <td data-label="{% translate 'No. / Ref' %}"></td>
+    <td class="num" data-label="{% translate 'Owed (+)' %}"></td>
+    <td class="num" data-label="{% translate 'Paid / returned (−)' %}"></td>
+    <td class="num" data-label="{% translate 'Balance' %}">{% if start.balance < 0 %}{% translate "Credit" %} {{ start.abs|money }}{% else %}{{ start.balance|money }}{% endif %}</td>
+  </tr>{% endif %}
+  {% for x in rows %}{% with r=x.r %}
+  <tr{% if r.voided %} class="r-void"{% endif %}>
+    <td class="r-main">{{ r.date|date:"d/m/Y" }} · {{ x.label }}{% if x.show_method %} <span class="r-muted r-small">{{ x.method }}</span>{% endif %}{% if r.voided %} <span class="r-muted r-small">({% translate "Voided" %})</span>{% endif %}{% if r.bill_total_missing %} <span class="r-muted r-small">({% translate "Bill total missing" %})</span>{% endif %}</td>
+    <td data-label="{% translate 'No. / Ref' %}">{% if r.purchase_id or r.kind == "return" %}{{ r.number }}{% if r.invoice_ref %} <span class="r-muted r-small">{{ r.invoice_ref }}</span>{% endif %}{% if r.purchase_id and r.reference %} <span class="r-muted r-small">{{ r.reference }}</span>{% endif %}{% else %}{{ r.reference }}{% endif %}{% if r.allocations %}<div class="r-small r-muted">{% translate "Purchases paid" %}{% for a in r.allocations %}<div>{% if a.voided %}<s>{% endif %}{{ a.number }}: {{ a.amount|money }}{% if a.voided %}</s>{% endif %}</div>{% endfor %}</div>{% endif %}{% if r.credit_now > 0 %}<div class="r-small">{% blocktranslate with c=r.credit_now|money %}credit now {{ c }}{% endblocktranslate %}</div>{% endif %}</td>
+    <td class="num" data-label="{% translate 'Owed (+)' %}">{% if x.plus %}+{{ r.debit|money }}{% endif %}</td>
+    <td class="num" data-label="{% translate 'Paid / returned (−)' %}">{% if not x.plus %}&minus;{{ r.credit|money }}{% endif %}</td>
+    <td class="num" data-label="{% translate 'Balance' %}">{% if x.bal_credit %}{% translate "Credit" %} {{ x.bal_abs|money }}{% else %}{{ r.balance|money }}{% endif %}</td>
+  </tr>
+  {% endwith %}{% endfor %}
+  <tr class="r-total">
+    <td class="r-main">{% if partial %}{% translate "Total of the whole range" %}{% else %}{% translate "Total" %}{% endif %}</td>
+    <td data-label="{% translate 'No. / Ref' %}"></td>
+    <td class="num" data-label="{% translate 'Owed (+)' %}">{{ ledger.total_debit|money }}</td>
+    <td class="num" data-label="{% translate 'Paid / returned (−)' %}">{{ ledger.total_credit|money }}</td>
+    <td class="num" data-label="{% translate 'Balance' %}">{% if ledger.closing < 0 %}{% translate "Credit" %} {{ closing_abs|money }}{% else %}{{ ledger.closing|money }}{% endif %}</td>
+  </tr>
+  </tbody>
+</table>
+{% else %}
+<p class="r-empty">{% if has_filters %}{% translate "Nothing in this range" %}{% else %}{% translate "No purchases or payments yet" %}{% endif %}</p>
+{% endif %}
+{% endblock %}

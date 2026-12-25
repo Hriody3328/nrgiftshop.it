@@ -1,5 +1,32 @@
 # Resume
-_Last updated: 2026-12-25 (home PC). plan-023 Tax Free is reviewed and the fix round is done (commit "fix: plan-023 review round ..." on top of `5200310`, pushed). **The VPS still runs `b09e412`**: plan-022/023 are NOT deployed (needs the owner's explicit OK; new migrations shop 0006 + 0007, orders 0009 + 0010 + 0011)._
+_Last updated: 2026-12-25 (home PC), evening. **plan-025 report viewer is BUILT, reviewed, fixed and verified, NOT committed** (waits for the owner's OK). Local commits `4236505` (badge) and `53d9459` (plan-025 docs) are NOT pushed. **The VPS still runs `b09e412`**: plan-022/023/badge/025 are NOT deployed (needs the owner's explicit OK; migrations shop 0006 + 0007, orders 0009 + 0010 + 0011, portal 0002)._
+
+## 2026-12-25 home PC, evening: plan-025 BUILT + Change 1 (report modal), all uncommitted
+- **What:** docs/plan-025/plan.md (Build notes, Review 2, Change 1 at the end).
+  - Reports show in a sandboxed, scriptless iframe, with PDF (WeasyPrint 70) and Excel (XlsxWriter) downloads. No CSV anywhere (`apps/core/csv_export.py` deleted, `test_no_csv.py` guards).
+  - Viewer pages, each with doc / pdf / xlsx endpoints: packing slip, receipt, supplier ledger, Tax Free month list. Products export is Excel.
+  - **Change 1 (owner):** on the order detail page (slip, receipt) and the counter done page (receipt) the report opens in a `<dialog>` modal.
+    - Animation: a sheet from the bottom on phones; a panel that pops in from 768 px; a paper skeleton while loading.
+    - Files: `templates/portal/reports/_modal.html`, `_modal_link.html`, `static/portal/js/report-modal.js`, `.rm-*` in `reports.css`.
+    - The viewer pages stay for a new tab or direct load, and for the ledger and Tax Free, which keep their filters on the page.
+- **Reviews:**
+  - security-auditor: no medium or worse; L1-L4 fixed;
+  - reviewer: 0 blocker / 0 major; 5 minors fixed; nits fixed except the mypy override (kept, see plan Review 2);
+  - follow-ups in `.x/.ai-suggest-me/2026-12-25-plan-025-followups.md`.
+- **This PC:** MSYS2 + Pango installed (`C:\msys64\ucrt64\bin`, `setx WEASYPRINT_DLL_DIRECTORIES`). Another Windows PC needs the same (docs/ops/pdf-windows.md) or PDFs answer 503.
+- **The owner's port-8000 server** needs a restart to load plan-025 (Python + templates). No migrations for plan-025.
+- **Checks (real results, 2026-12-25):**
+  - unit: full suite 7641 passed, 1 skipped, 1 known fail (`.env.example` keys), before Change 1; after Change 1: apps/portal + apps/core 1961 passed, 1 skipped;
+  - ruff / format (995) / mypy 215 / lint-imports 7 kept;
+  - e2e on 8001: test_reports_ui 12/12, test_orders_ui 7/7, test_spa_nav 11/11, test_supplier_refund_ui 37/37, test_supplier_pay_ui 43/43, test_mobile_layout 63/64 (the known `/accounts/login/` @ 768 tap targets);
+  - modal visual check `.x/.tmp/rm_check/check.py`: 360/390/768/1024/1280 x light/dark, no small taps, no sideways scroll, no console errors (screenshots in `.x/.tmp/rm_check/shots`).
+
+### Next steps
+1. Report to the owner. Commit plan-025 only when asked, and push only when asked.
+2. Owner decision: should the ledger and Tax Free open in the modal too? (Default: they stay as pages with their filters.)
+3. Stale msgid "Export CSV" is left in `locale/*/django.po` (harmless; leave it for the next makemessages).
+4. Later: plan-024 PayPal QR; login 768 tap targets; VPS deploy (owner OK).
+
 
 ## 2026-12-25 home PC, later: online orders badge BUILT (uncommitted) + plan-025 written
 - **Badge (owner-approved, tasks.md spec):**

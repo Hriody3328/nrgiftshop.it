@@ -263,7 +263,7 @@ def test_downloads_logout_and_other_shells_load_normally(make_page, e2e_base_url
     mark(page)
     with page.expect_download() as download:
         page.locator("#p-export").click()
-    assert download.value.suggested_filename.endswith(".csv")
+    assert download.value.suggested_filename.endswith(".xlsx")
     assert same_document(page)
 
     # an account page is another shell: it loads normally

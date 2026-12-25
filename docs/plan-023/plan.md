@@ -25,7 +25,7 @@ Requirement: owner 2026-12-24. Non-EU tourists in Firenze may ask for Tax Free. 
   - a "Tax free" filter;
   - a "TF" badge on the row with its state;
   - the order detail shows the record with actions for the next state.
-- AC7: an owner-only CSV per month for the commercialista: date, order number, total, operator, form number, state, validated date. A download, `hx-boost="false"`.
+- AC7: an owner-only CSV per month for the commercialista: date, order number, total, operator, form number, state, validated date. A download, `hx-boost="false"`. _(Superseded by plan-025: Excel/PDF, no CSV.)_
 - AC8: mobile first: 360 / 390 / 768 / 1280, taps ≥ 44 px, 16 px inputs, CSP self-only, D0011 (the add and state forms change the page in place).
 
 ## Approach (and rejected alternative)

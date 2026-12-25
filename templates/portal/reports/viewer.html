@@ -1,0 +1,31 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block content %}
+{% comment %}The report viewer (plan-025): the report's own document in a same-origin, scriptless frame,
+with Back, PDF, Excel and Print. report-viewer.js sizes the frame and sets data-state (loading, ready,
+error). The downloads are plain loads (hx-boost="false") without a download attribute, so a 503 page
+still shows. A report extends this template and fills report_tools (filters) and report_note.{% endcomment %}
+<div class="rv" data-report data-state="loading">
+  <header class="p-edithead rv-head">
+    <a class="btn btn-line p-back" href="{{ report.back_url }}" aria-label="{{ report.back_label }}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1 rv-title"><span class="rv-kind">{{ report.kind }}</span> <span class="rv-ref">{{ report.ref }}</span></h1></div>
+    <div class="rv-tools" role="group" aria-label="{% translate 'Report actions' %}">
+      <a class="btn btn-line rv-tool" href="{{ report.pdf_url }}" hx-boost="false">{% include "portal/partials/icon.html" with name="download" %}<span>PDF</span></a>
+      <a class="btn btn-line rv-tool" href="{{ report.xlsx_url }}" hx-boost="false">{% include "portal/partials/icon.html" with name="sheet" %}<span>Excel</span></a>
+      <button class="btn btn-primary rv-tool" type="button" data-print data-print-frame disabled>{% include "portal/partials/icon.html" with name="printer" %}<span>{% translate "Print" %}</span></button>
+    </div>
+  </header>
+  {% block report_tools %}{% endblock %}
+  {% block report_note %}{% endblock %}
+  <div class="rv-stage">
+    <p class="rv-loading" role="status">{% translate "Loading report…" %}</p>
+    <div class="rv-error p-empty" role="alert">
+      <p>{% translate "The report did not load. Your session may have ended." %}</p>
+      <a class="btn btn-line" href="{{ request.get_full_path }}">{% translate "Reload page" %}</a>
+    </div>
+    <iframe id="r-frame" class="r-frame" data-report-frame src="{{ report.doc_url }}" title="{{ report.title }}" sandbox="allow-same-origin allow-modals" referrerpolicy="same-origin"></iframe>
+  </div>
+  <p class="rv-printnote">{% translate "Use Print or PDF on this page to print the report." %}</p>
+</div>
+{% endblock %}

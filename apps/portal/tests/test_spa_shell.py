@@ -78,7 +78,7 @@ def test_logout_and_downloads_load_normally_and_there_is_no_language_form(
         assert 'hx-boost="false"' in tag
     assert 'class="p-lang"' not in html and "/portal/language/" not in html  # English only
     products = owner_client.get(reverse("portal:product_list")).content.decode()
-    exports = re.findall(r"<a\b[^>]*/portal/products/export\.csv[^>]*>", products)
+    exports = re.findall(r"<a\b[^>]*/portal/products/export\.xlsx[^>]*>", products)
     assert exports and all('hx-boost="false"' in a for a in exports)
 
 

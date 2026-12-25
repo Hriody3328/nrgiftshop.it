@@ -3,13 +3,24 @@
 from django.urls import URLPattern, URLResolver, path
 
 from .. import converters  # noqa: F401  (registers the path converters)
-from . import views, views_actions, views_details, views_labels, views_owner, views_tax_free
+from . import (
+    views,
+    views_actions,
+    views_details,
+    views_labels,
+    views_owner,
+    views_reports,
+    views_tax_free,
+)
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("orders/", views.orders_list, name="orders"),
     path("orders/online-badge/", views.orders_online_badge, name="orders_online_badge"),
     path("orders/per-page/", views.orders_per_page_pref, name="orders_per_page_pref"),
-    path("orders/tax-free.csv", views_tax_free.tax_free_csv, name="tax_free_csv"),
+    path("orders/tax-free/", views_tax_free.tax_free_report, name="tax_free_report"),
+    path("orders/tax-free/doc/", views_tax_free.tax_free_doc, name="tax_free_doc"),
+    path("orders/tax-free.pdf", views_tax_free.tax_free_pdf, name="tax_free_pdf"),
+    path("orders/tax-free.xlsx", views_tax_free.tax_free_xlsx, name="tax_free_xlsx"),
     path("orders/<order_number:number>/", views.order_detail, name="order_detail"),
     path(
         "orders/<order_number:number>/tax-free/",
@@ -48,6 +59,38 @@ urlpatterns: list[URLPattern | URLResolver] = [
         views_labels.order_label_pdf,
         name="order_label_pdf",
     ),
-    path("orders/<order_number:number>/slip/", views.order_slip, name="order_slip"),
-    path("orders/<order_number:number>/receipt/", views.order_receipt, name="order_receipt"),
+    path("orders/<order_number:number>/slip/", views_reports.order_slip, name="order_slip"),
+    path(
+        "orders/<order_number:number>/slip/doc/",
+        views_reports.order_slip_doc,
+        name="order_slip_doc",
+    ),
+    path(
+        "orders/<order_number:number>/slip.pdf",
+        views_reports.order_slip_pdf,
+        name="order_slip_pdf",
+    ),
+    path(
+        "orders/<order_number:number>/slip.xlsx",
+        views_reports.order_slip_xlsx,
+        name="order_slip_xlsx",
+    ),
+    path(
+        "orders/<order_number:number>/receipt/", views_reports.order_receipt, name="order_receipt"
+    ),
+    path(
+        "orders/<order_number:number>/receipt/doc/",
+        views_reports.order_receipt_doc,
+        name="order_receipt_doc",
+    ),
+    path(
+        "orders/<order_number:number>/receipt.pdf",
+        views_reports.order_receipt_pdf,
+        name="order_receipt_pdf",
+    ),
+    path(
+        "orders/<order_number:number>/receipt.xlsx",
+        views_reports.order_receipt_xlsx,
+        name="order_receipt_xlsx",
+    ),
 ]

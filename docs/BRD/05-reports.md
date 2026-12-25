@@ -2,7 +2,7 @@
 
 _Status: draft v0.1 · links: [overview](00-overview.md) · [03 stock & profit](03-inventory-purchasing.md)_
 
-Every report has: date range (Today · 7 days · This month · Custom), filters where useful, a phone-friendly view (summary cards first, then the table), and CSV export. 🔒 = owner only.
+Every report has: date range (Today · 7 days · This month · Custom), filters where useful, a phone-friendly view (summary cards first, then the table), and Excel / PDF export (owner 2026-12-25, no CSV). 🔒 = owner only.
 
 ## MVP reports (v1)
 | # | Report | Answers | Main figures |

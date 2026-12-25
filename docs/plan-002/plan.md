@@ -229,6 +229,7 @@ npx @lhci/cli autorun                      # incl. /portal/products/ and ?view=s
 | T13 | Stale edit: old `loaded_at` → 409, nothing saved |
 | T14 | Bulk: skipped products reported with reasons; > 200 ids → 400; price set / pct / amount rounds half up; result ≤ 0 → 422 and nothing changes; price changed after preview → new preview; expired token refused |
 | T15 | CSV: one row per variant, `;`, UTF-8 BOM, decimal comma; `=`, `+`, `-`, `@` prefixed with `'`; staff may export; filtered export equals filtered list |
+| | T15 is superseded by plan-025 (Excel/PDF, no CSV): `products/export.xlsx`. |
 | T16 | Query counts constant for 5 and 50 products (list table, site view, edit page, CSV) |
 | T17 | Filters / sort: search IT / EN / SKU, category, `no_price`, `demo`, tags; price sort uses min active variant price; `?view=site` overrides without saving; POST view saves per user; off-site `next` → list |
 | T18 | Card selector: badge order sale > new (flag or ≤ 30 days) > top; "da / from"; EN falls back to IT; `money` formats it / en |

@@ -1,0 +1,31 @@
+{% extends "portal/reports/doc_base.html" %}
+{% load i18n shop_format %}
+{% block title %}{% translate "Tax Free list" %} {{ month }}{% endblock %}
+{% block doc_class %}r-landscape r-wide{% endblock %}
+{% block doc %}
+<h1>{% translate "Tax Free list" %}</h1>
+<p class="r-meta">{{ month_label }}</p>
+{% if capped %}<p class="r-box">{% blocktranslate with n=shown %}Showing the first {{ n }} records; download Excel for all.{% endblocktranslate %}</p>{% endif %}
+{% if rows %}
+<table class="r-table">
+  <thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Order" %}</th><th scope="col" class="num">{% translate "Total" %}</th><th scope="col" class="num">{% translate "Total after credits" %}</th><th scope="col">{% translate "Operator" %}</th><th scope="col">{% translate "Form number" %}</th><th scope="col">{% translate "State" %}</th><th scope="col">{% translate "Validated on" %}</th><th scope="col">{% translate "Recorded on" %}</th></tr></thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td class="r-main">{{ r.sale_date|date:"d/m/Y" }}</td>
+      <td data-label="{% translate 'Order' %}">{{ r.number }}</td>
+      <td class="num" data-label="{% translate 'Total' %}">{{ r.total|money }}</td>
+      <td class="num" data-label="{% translate 'Total after credits' %}">{{ r.net_total|money }}</td>
+      <td data-label="{% translate 'Operator' %}">{{ r.operator }}</td>
+      <td data-label="{% translate 'Form number' %}">{{ r.form_number }}</td>
+      <td data-label="{% translate 'State' %}">{{ r.state_label }}</td>
+      <td data-label="{% translate 'Validated on' %}">{{ r.validated_at|date:"d/m/Y" }}</td>
+      <td data-label="{% translate 'Recorded on' %}">{{ r.recorded_at|date:"d/m/Y" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="r-empty">{% blocktranslate with m=month_label %}No Tax Free records in {{ m }}{% endblocktranslate %}</p>
+{% endif %}
+{% endblock %}
