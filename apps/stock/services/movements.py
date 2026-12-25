@@ -21,6 +21,7 @@ def record(
     purchase_return_line_id: int | None = None,
     supplier_credit_id: int | None = None,
     order_line_id: int | None = None,
+    customer_return_line_id: int | None = None,
     reason: str = "",
     note: str = "",
 ) -> StockMovement:
@@ -38,6 +39,7 @@ def record(
         purchase_return_line_id=purchase_return_line_id,
         supplier_credit_id=supplier_credit_id,
         order_line_id=order_line_id,
+        customer_return_line_id=customer_return_line_id,
         batch=batch,
         reason=reason,
         note=note,

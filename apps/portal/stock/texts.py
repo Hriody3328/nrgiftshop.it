@@ -136,6 +136,8 @@ KIND_LABELS = {
     MovementKind.REPAIR_IN: gettext_lazy("Repaired"),
     MovementKind.SUPPLIER_RETURN: gettext_lazy("Returned to supplier"),
     MovementKind.RETURN_VOID: gettext_lazy("Return voided (back in stock)"),
+    MovementKind.CUSTOMER_RETURN: gettext_lazy("Customer return"),
+    MovementKind.RETURN_DAMAGED: gettext_lazy("Customer return, damaged"),
 }
 
 

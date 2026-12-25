@@ -61,6 +61,8 @@ MANUAL_CODE_LABELS = {
     "refused": gettext_lazy("Delivery refused"),
     "late": gettext_lazy("Late refund (order closed)"),
     "correction": gettext_lazy("Correction (overpaid)"),
+    # display only: the form offers `panel.refund_codes`, which never holds `return`
+    "return": gettext_lazy("Return"),
 }
 
 
@@ -314,6 +316,9 @@ def order_money(request: HttpRequest, number: str) -> HttpResponse:
             handler(request, order)
         return see_other(reverse("portal:payments_order", kwargs={"number": order.number}))
     panel = selectors.money_panel(order)
+    for credit in panel.credits:
+        if credit.reason == "return":  # written by a return refund; shown, never saved
+            credit.reason = str(REASON_LABELS["return"])
     refund_rows = [
         {
             "choice": c,

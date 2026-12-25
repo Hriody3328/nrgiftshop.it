@@ -19,7 +19,9 @@ from .models import Role, User
 
 logger = logging.getLogger(__name__)
 
-ERASURE_WAIT_DAYS = 30  # no erasure until this long after the last delivery (return window)
+# no erasure until this long after the last delivery (return window); the orders section waits
+# longer when the shop's `return_window_days` is longer
+ERASURE_WAIT_DAYS = 30
 ERASURE_PAYPAL_HOLD_DAYS = 180  # PayPal dispute / chargeback window (Q7)
 EXPORT_FORMAT = "nrgiftshop-personal-data/1"
 
@@ -27,6 +29,7 @@ BLOCKER_CODES: tuple[str, ...] = (
     "open_order",
     "under_review",
     "return_window",
+    "open_return",
     "payment_in_flight",
     "money_held",
     "money_due",

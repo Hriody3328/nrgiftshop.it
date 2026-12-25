@@ -9,7 +9,16 @@ from apps.portal.converters import OWNER_ACTIONS
 from apps.portal.placeholder import placeholder_view
 
 NUMBER = "NR-2000-000001"
-POST_ONLY = {"orders_per_page_pref", "order_act", "deliveries_out", "counter_quote"}
+RETURN = "RES-2000-000001"
+RET = f"/portal/returns/{RETURN}/"
+POST_ONLY = {
+    "orders_per_page_pref",
+    "order_act",
+    "deliveries_out",
+    "counter_quote",
+    "return_approve",
+    "return_part_retry",
+}
 
 ROUTES = [
     ("orders", {}, "/portal/orders/"),
@@ -41,6 +50,17 @@ ROUTES = [
     ("counter_quote", {}, "/portal/counter-sale/quote/"),
     ("counter_customers", {}, "/portal/counter-sale/customers/"),
     ("counter_done", {"number": NUMBER}, f"/portal/counter-sale/done/{NUMBER}/"),
+    ("return_list", {}, "/portal/returns/"),
+    ("return_new", {}, "/portal/returns/new/"),
+    ("return_order_lines", {}, "/portal/returns/new/lines/"),
+    ("return_detail", {"number": RETURN}, RET),
+    ("return_approve", {"number": RETURN}, f"{RET}approve/"),
+    ("return_reject", {"number": RETURN}, f"{RET}reject/"),
+    ("return_receive", {"number": RETURN}, f"{RET}receive/"),
+    ("return_close", {"number": RETURN}, f"{RET}close/"),
+    ("return_refund", {"number": RETURN}, f"{RET}refund/"),
+    ("return_part_retry", {"number": RETURN, "part_id": 1}, f"{RET}parts/1/retry/"),
+    ("return_part_drop", {"number": RETURN, "part_id": 1}, f"{RET}parts/1/drop/"),
 ]
 IDS = [r[0] for r in ROUTES]
 

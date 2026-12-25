@@ -17,11 +17,12 @@ from apps.accounts.models import Role, User
 from apps.core.money import format_eur
 from apps.fulfilment.models import ShipmentSource, ShipmentStatus
 from apps.fulfilment.selectors import has_sendcloud_label, label_printable
-from apps.orders import actions
+from apps.orders import actions, return_selectors
 from apps.orders import portal_selectors as ps
 from apps.orders.models import Channel, Order, OrderStatus
 from apps.orders.selectors import Balance, cancel_request_is_open
 from apps.portal.payments.selectors import reason_text
+from apps.portal.returns import present as return_present
 from apps.portal.stock.texts import translate
 
 from . import texts
@@ -192,6 +193,9 @@ def _event(page: ps.OrderPage, row: dict[str, Any]) -> dict[str, Any]:
         state = texts.tax_free_label((row.get("data") or {}).get("state", ""))
         if row["type"] == "tax_free_state" and state:
             label = f"{label}: {state}"
+    number = (row.get("data") or {}).get("number")
+    if number and "return" in row["type"]:
+        label = f"{label} · {number}"
     return {"label": label, "who": _who(page, row["user_id"]), "at": row["at"], "reason": reason}
 
 
@@ -413,7 +417,33 @@ def owner_block(costs: dict[str, Any], lines: list[dict[str, Any]]) -> dict[str,
         "profit_total": costs["profit_total"],
         "shipping_cost": costs["shipping_cost_to_shop"],
         "has_costs": bool(costs["lines"]),
+        # plan-012: the finished returns and the profit left after them
+        "returns": costs["returns"],
+        "profit_net": costs["profit_net"],
     }
+
+
+def returns_block(order: Order, events: list[dict[str, Any]]) -> dict[str, Any]:
+    """The Returns card of the order page: its returns and whether a new one can start. Every
+    return writes a `return_requested` event, so an order without one (`events` are already
+    loaded) costs no extra query: it has no rows and, when delivered, every unit is left."""
+    has_returns = any(e["type"] == "return_requested" for e in events)
+    rows = [
+        {
+            "number": r.number,
+            "url": reverse("portal:return_detail", kwargs={"number": r.number}),
+            "status": return_present.pill(r.status),
+            "pcs": r.pcs,
+            "created_at": r.created_at,
+        }
+        for r in (return_selectors.order_returns(order.pk) if has_returns else [])
+    ]
+    if has_returns:
+        startable = return_selectors.can_start_return(order)
+    else:
+        startable = order.status == OrderStatus.DELIVERED
+    new_url = f"{reverse('portal:return_new')}?order={order.number}" if startable else ""
+    return {"rows": rows, "new_url": new_url}
 
 
 def activity_block(rows: list[Any]) -> list[dict[str, Any]]:

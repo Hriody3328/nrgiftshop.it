@@ -183,6 +183,31 @@ ORDER BY 1, 2 LIMIT %s
 """
 
 
+# plan-012: each damaged lot that came from a customer has exactly one return_damaged movement of
+# its quantity, and each line lot's returned_qty equals its customer return movements.
+_CUSTOMER_RETURN_SQL = """
+WITH moved AS (
+    SELECT order_line_id, lot_id,
+           SUM(CASE kind WHEN 'customer_return' THEN on_hand_delta
+                         ELSE damaged_delta END)::bigint AS q
+    FROM stock_stockmovement
+    WHERE kind IN ('customer_return', 'return_damaged')
+    GROUP BY order_line_id, lot_id
+)
+SELECT 'damaged' AS kind, d.id AS ref, d.lot_id FROM stock_damagedlot d
+LEFT JOIN stock_stockmovement m ON m.damaged_lot_id = d.id AND m.kind = 'return_damaged'
+WHERE d.source = 'return'
+GROUP BY d.id, d.lot_id, d.qty_in
+HAVING count(m.id) <> 1 OR COALESCE(SUM(m.damaged_delta), 0) <> d.qty_in
+UNION ALL
+SELECT 'line', COALESCE(o.order_line_id, moved.order_line_id), COALESCE(o.lot_id, moved.lot_id)
+FROM stock_orderlinelot o
+FULL JOIN moved ON moved.order_line_id = o.order_line_id AND moved.lot_id = o.lot_id
+WHERE COALESCE(o.returned_qty, 0) <> COALESCE(moved.q, 0)
+ORDER BY 1, 2, 3 LIMIT %s
+"""
+
+
 def _rows(sql: str) -> list[tuple]:
     with connection.cursor() as cur:
         cur.execute(sql, [MAX_ROWS])
@@ -235,6 +260,17 @@ def check_return_credit() -> list[str]:
     ]
 
 
+def check_customer_returns() -> list[str]:
+    """Damaged lots from customer returns match their movement, and what each line lot says was
+    returned matches the return movements (plan-012). Ids only."""
+    return [
+        f"Damaged lot #{ref}: does not match its customer return movement"
+        if kind == "damaged"
+        else f"Order line #{ref}, lot #{lot}: returned units differ from the return movements"
+        for kind, ref, lot in _rows(_CUSTOMER_RETURN_SQL)
+    ]
+
+
 def check_reservations() -> list[str]:
     """Per variant: reserved = sum of the active reservations (the deferred trigger is the
     primary guard; this catches a trigger that was ever disabled)."""
@@ -251,6 +287,7 @@ def register_default_checks() -> None:
         check_purchase_lots,
         check_purchase_pay_state,
         check_return_credit,
+        check_customer_returns,
         check_reservations,
     ):
         register_check(fn)

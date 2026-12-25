@@ -41,7 +41,16 @@ def test_portal_pages_are_boosted_and_marked_as_the_portal_shell(owner_client):
     head = html.split("</head>")[0]
     assert 'src="/static/shared/nav.js"' in head and 'href="/static/shared/nav.css"' in head
     # page scripts load once from <head>: a script inside a swapped body would never run
-    for name in ("stock.js", "print.js", "portal.js", "catalogue.js", "combo.js", "back.js"):
+    assert "/static/portal/css/returns.css" in head
+    for name in (
+        "stock.js",
+        "print.js",
+        "portal.js",
+        "catalogue.js",
+        "combo.js",
+        "back.js",
+        "returns.js",
+    ):
         assert f"/static/portal/{name}" in head or f"/static/portal/js/{name}" in head
 
 
@@ -53,6 +62,8 @@ def test_body_holds_no_page_scripts(owner_client):
         "portal:purchase_new",
         "portal:adjustment_new",
         "portal:stock_list",
+        "portal:return_list",
+        "portal:return_new",
     ):
         html = owner_client.get(reverse(name)).content.decode()
         body = html.split("<body", 1)[1]
@@ -147,6 +158,17 @@ def test_money_steps_are_plain_pages():
     for name, count in links.items():
         tags = re.findall(r"<a\b[^>]*(?:money_url|a\.url|payments_order)[^>]*>", template(name))
         assert len(tags) == count and all('hx-boost="false"' in t for t in tags), name
+
+
+def test_return_money_links_load_normally_and_the_order_find_keeps_to_itself():
+    """plan-012 (D0011): every link or form into a money step of a return opts out of the boost,
+    a drop page can take the plain shell, and Find's target is not inherited by other elements."""
+    detail = template("returns/detail.html") + template("returns/_actions.html")
+    tags = re.findall(r"<(?:a|form)\b[^>]*(?:refund_url|retry_url|drop_url)[^>]*>", detail)
+    assert len(tags) == 3 and all('hx-boost="false"' in t for t in tags), tags
+    assert 'data-shell="portal-plain"' in template("returns/reason.html")
+    find = re.search(r'<form class="r-find"[^>]*>', template("returns/new.html")).group(0)
+    assert "hx-disinherit=" in find and 'hx-sync="this:queue last"' in find
 
 
 @pytest.mark.django_db

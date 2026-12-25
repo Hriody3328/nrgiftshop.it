@@ -5,6 +5,11 @@ B / C only; plan-022: never lock an Order and then the settings row), 1 the Orde
 (`lock_order`), 2 VariantStock rows (ONE `lock_stock` call per transaction: only `stock_for`),
 3.. lots and providers, 7 profile.
 
+Return writers (plan-012) take, after the Order (1): the CustomerReturn row, its lines, its refund
+parts, the order's payment rows, its refund attempts, then `stock_for`, the lots and the
+OrderLineLot rows. The customer profile is never locked. The PayPal gate takes the return rows
+after the payment rows; that is safe because every writer of them holds the Order lock first.
+
 Two notes on the order inside one service:
 - Handlers that lock the customer profile (Verified grant / revoke, lock step 7) run LAST: a
   service fires `on_ledger_changed` before `on_reversal` / `on_delivered`.

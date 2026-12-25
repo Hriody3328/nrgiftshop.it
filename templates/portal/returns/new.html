@@ -1,0 +1,29 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "New return" %}{% endblock %}
+{% block content %}
+{% comment %}New return (plan-012): the order number and Find, then the order's part of the form (_order_lines.html,
+swapped in by Find; without scripts Find loads this page with ?order=).{% endcomment %}
+<div class="r-page r-new">
+  <header class="p-edithead">
+    <a class="btn btn-line p-back" href="{{ list_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% translate "New return" %}</h1></div>
+  </header>
+  {% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  <form class="r-find" method="get" action="{% url 'portal:return_new' %}" role="search"
+    hx-get="{% url 'portal:return_order_lines' %}" hx-target="#r-order" hx-swap="innerHTML" hx-sync="this:queue last" hx-indicator="#r-loading"
+    hx-disinherit="hx-target hx-select hx-swap hx-indicator hx-sync">
+    <div class="fld">
+      <label for="r-order-number">{% translate "Order number" %}</label>
+      <span class="r-findrow">
+        <input id="r-order-number" type="text" name="order" value="{{ order_number }}" maxlength="40" required placeholder="NR-2026-000001" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search">
+        <button class="btn btn-line" type="submit">{% translate "Find" %}</button>
+      </span>
+    </div>
+    <p id="r-loading" class="r-loading htmx-indicator" role="status">{% translate "Looking for the order…" %}</p>
+  </form>
+  <div id="r-order" aria-live="polite">
+    {% include "portal/returns/_order_lines.html" %}
+  </div>
+</div>
+{% endblock %}

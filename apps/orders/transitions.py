@@ -3,7 +3,11 @@
 
 Actors are roles: `system` (a job or a ledger hook), `staff`, `owner`, `customer` (customers only
 start orders and ask for a cancel; neither is a status change here). Store (counter-sale) orders
-are created already Delivered by `create_counter_sale` and have no transition at all.
+are created already Delivered by `create_counter_sale`; their only transitions are the return
+ones (plan-012). Every rule names its channels, online only unless it says otherwise.
+
+Partially returned / Returned are set by the system when a return is finished: the units that
+came back in every finished (refunded or closed) return against the units of the order.
 """
 
 from collections.abc import Callable
@@ -12,7 +16,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Max
+from django.db.models import F, Max, Sum
 from django.utils import timezone
 from django.utils.translation import gettext_noop
 
@@ -21,7 +25,16 @@ from apps.shop import selectors as shop_selectors
 from . import hooks
 from .emails import portal_order_url
 from .errors import Msg, Overpaid, TransitionRefused
-from .models import Order, OrderCredit, OrderEvent, OrderStatus, Payment
+from .models import (
+    CustomerReturnLine,
+    Order,
+    OrderCredit,
+    OrderEvent,
+    OrderLine,
+    OrderStatus,
+    Payment,
+    ReturnStatus,
+)
 from .selectors import balance
 from .services._common import (
     SYSTEM,
@@ -31,7 +44,7 @@ from .services._common import (
     alert_portal_users,
     release_stock,
 )
-from .tokens import FINAL_STATUSES, final_expiry
+from .tokens import DONE_STATUSES, final_expiry
 
 S = OrderStatus
 ONLINE = "online"
@@ -43,13 +56,21 @@ class Rule:
     to_status: str
     actors: frozenset[str]
     guards: tuple[str, ...] = ()
+    channels: frozenset[str] = frozenset({ONLINE})
 
 
-def _rule(src: str, dst: str, actors: tuple[str, ...], *guards: str) -> Rule:
-    return Rule(src, dst, frozenset(actors), guards)
+def _rule(
+    src: str,
+    dst: str,
+    actors: tuple[str, ...],
+    *guards: str,
+    channels: tuple[str, ...] = (ONLINE,),
+) -> Rule:
+    return Rule(src, dst, frozenset(actors), guards, frozenset(channels))
 
 
 _STAFF = ("staff", "owner")
+_ANY = (ONLINE, "store")  # returns work for counter sales too
 TABLE: tuple[Rule, ...] = (
     # V10: A is confirmed by the system (full verified PayPal money); B and C by staff.
     _rule(S.NEW, S.CONFIRMED, ("system", *_STAFF), "no_review", "confirm_money"),
@@ -68,7 +89,11 @@ TABLE: tuple[Rule, ...] = (
     _rule(S.CANCELLING, S.CANCELLED, ("system",), "paid_zero_no_pending"),
     _rule(S.CANCELLING, S.NEW, ("owner",), "abort_allowed"),
     _rule(S.CANCELLING, S.CONFIRMED, ("owner",), "abort_allowed"),
-)  # plan-012 adds Delivered -> Returned / Partially returned
+    # plan-012: set by the system when a return is finished
+    _rule(S.DELIVERED, S.PARTIALLY_RETURNED, ("system",), "returns_some", channels=_ANY),
+    _rule(S.DELIVERED, S.RETURNED, ("system",), "returns_all", channels=_ANY),
+    _rule(S.PARTIALLY_RETURNED, S.RETURNED, ("system",), "returns_all", channels=_ANY),
+)
 
 _INDEX: dict[tuple[str, str], Rule] = {(r.from_status, r.to_status): r for r in TABLE}
 
@@ -86,9 +111,10 @@ TIMESTAMP = {
 
 
 def assert_transition(from_status: str, to_status: str, role: str, channel: str = ONLINE) -> Rule:
-    """The rule for this (from, to, role, channel), or TransitionRefused. Store orders have none."""
+    """The rule for this (from, to, role, channel), or TransitionRefused. Store orders have only
+    the return rules."""
     rule = _INDEX.get((from_status, to_status))
-    if channel != ONLINE or rule is None or role not in rule.actors:
+    if rule is None or channel not in rule.channels or role not in rule.actors:
         raise TransitionRefused(
             Msg(gettext_noop("This status change is not allowed.")),
             from_status=from_status,
@@ -170,6 +196,28 @@ def _abort_allowed(order: Order, role: str) -> None:
         raise _refuse(gettext_noop("A refund is still pending: finish the cancel."))
 
 
+def returned_units(order: Order) -> tuple[int, int]:
+    """(units back in finished returns, units of the order). Two queries."""
+    back = CustomerReturnLine.objects.filter(
+        order_line__order_id=order.pk,
+        customer_return__status__in=(ReturnStatus.REFUNDED, ReturnStatus.CLOSED),
+    ).aggregate(n=Sum(F("qty_restock") + F("qty_damaged")))["n"]
+    sold = OrderLine.objects.filter(order_id=order.pk).aggregate(n=Sum("qty"))["n"]
+    return back or 0, sold or 0
+
+
+def _returns_some(order: Order, role: str) -> None:
+    back, sold = returned_units(order)
+    if not 0 < back < sold:
+        raise _refuse(gettext_noop("This status change is not allowed."))
+
+
+def _returns_all(order: Order, role: str) -> None:
+    back, sold = returned_units(order)
+    if not 0 < sold <= back:
+        raise _refuse(gettext_noop("This status change is not allowed."))
+
+
 GUARDS: dict[str, Guard] = {
     "no_review": _no_review,
     "confirm_money": _confirm_money,
@@ -179,6 +227,8 @@ GUARDS: dict[str, Guard] = {
     "balance_zero": _balance_zero,
     "paid_zero_no_pending": _paid_zero_no_pending,
     "abort_allowed": _abort_allowed,
+    "returns_some": _returns_some,
+    "returns_all": _returns_all,
 }
 
 
@@ -225,7 +275,7 @@ def apply_transition(
     if from_status == S.NEW or to_status == S.NEW:
         order.expires_at = expires_at if to_status == S.NEW else None
         fields.append("expires_at")
-    if to_status in FINAL_STATUSES and order.access_token_hash:
+    if to_status in DONE_STATUSES and order.access_token_hash:
         order.token_expires_at = final_expiry()
         fields.append("token_expires_at")
     order.save(update_fields=fields)

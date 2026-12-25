@@ -1,0 +1,67 @@
+{% load i18n shop_format %}{% comment %}
+The order's part of the New return form (the page and the Find fragment). `found.state`: empty, none,
+done or form. Staff outside the window, or on a product that cannot be returned, get disabled steppers;
+the service refuses them anyway.
+{% endcomment %}
+{% if found.state == "none" %}
+<p class="p-alert" role="alert">{% translate "No delivered order with this number." %}</p>
+{% elif found.state == "done" %}
+<p class="p-alert" role="alert">{% translate "Everything is already returned." %}</p>
+{% elif found.state == "form" %}
+<form class="r-form" method="post" action="{{ found.action }}" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="entry_key" value="{{ found.entry_key }}">
+  <input type="hidden" name="order" value="{{ found.order_number }}">
+  <div class="r-orderhead">
+    <p><a class="r-orderlink" href="{{ found.order_url }}">{{ found.order_number }}</a> · {% blocktranslate with d=found.delivered_at|date:"d/m/Y" %}Delivered {{ d }}{% endblocktranslate %}</p>
+    {% if found.outside %}
+    <p class="r-warn" role="status">{% blocktranslate with n=found.window_days %}Outside the {{ n }}-day window{% endblocktranslate %}{% if found.refused %}. {% translate "Only the owner can do this." %}{% endif %}</p>
+    {% else %}
+    <p class="r-muted">{% blocktranslate with d=found.window_end|date:"d/m/Y" %}Return window ends {{ d }}{% endblocktranslate %}</p>
+    {% endif %}
+    {% if found.tax_free %}<p class="r-warn" role="status">{% translate "This sale has a Tax Free record. The owner must correct the paper form by hand." %}</p>{% endif %}
+  </div>
+  <div class="r-cols">
+    <ul class="r-pick">
+      {% for r in found.rows %}
+      <li class="r-card{% if r.locked %} is-off{% endif %}{% if r.errors %} has-error{% endif %}" data-r-line>
+        <div class="r-what">
+          <strong>{{ r.name }}</strong>{% if r.label %} <span class="r-muted">{{ r.label }}</span>{% endif %}
+          <small class="r-muted">{{ r.sku }}</small>
+          <small>{% blocktranslate with a=r.unit_price|money %}Paid {{ a }} each{% endblocktranslate %} · {% blocktranslate with n=r.left %}Can return: {{ n }}{% endblocktranslate %}</small>
+          {% if not r.returnable %}<span class="p-pill off">{% translate "Not returnable" %}</span>{% endif %}
+        </div>
+        <div class="r-step">
+          <button type="button" class="r-stepbtn" data-r-step="-1" aria-label="{% blocktranslate with n=r.name %}Less {{ n }}{% endblocktranslate %}"{% if r.locked %} disabled{% endif %}>&minus;</button>
+          <input type="number" name="qty_{{ r.id }}" value="{{ r.value }}" min="0" max="{{ r.left }}" step="1" inputmode="numeric" autocomplete="off" data-r-qty aria-label="{% blocktranslate with n=r.name %}Quantity of {{ n }}{% endblocktranslate %}"{% if r.locked %} disabled{% endif %}>
+          <button type="button" class="r-stepbtn" data-r-step="1" aria-label="{% blocktranslate with n=r.name %}More {{ n }}{% endblocktranslate %}"{% if r.locked %} disabled{% endif %}>+</button>
+        </div>
+        {% for e in r.errors %}<p class="r-error" role="alert">{{ e }}</p>{% endfor %}
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="r-side">
+      <fieldset class="r-reasons">
+        <legend>{% translate "Reason" %}</legend>
+        {% for value, label, on in found.reasons %}
+        <label class="r-radio"><input type="radio" name="reason" value="{{ value }}"{% if on %} checked{% endif %} required> <span>{{ label }}</span></label>
+        {% endfor %}
+      </fieldset>
+      <div class="fld"><label for="r-note">{% translate "Note (optional)" %}</label>
+        <textarea id="r-note" name="note" maxlength="500" rows="3">{{ found.note }}</textarea></div>
+      {% if found.ask_exception %}
+      <div class="fld"><label for="r-exception">{% translate "Reason for the exception" %}</label>
+        <textarea id="r-exception" name="exception_reason" maxlength="300" rows="2" aria-describedby="r-exception-help">{{ found.exception_reason }}</textarea>
+        <p class="help" id="r-exception-help">{% translate "Needed outside the window or for a product that cannot be returned. No personal data here." %}</p></div>
+      {% endif %}
+    </div>
+  </div>
+  {% if not found.refused %}
+  <div class="p-savebar r-bar r-savebar">
+    <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save return" %}</span></button>
+  </div>
+  {% endif %}
+</form>
+{% else %}
+<p class="r-muted">{% translate "Type the number of a delivered order or counter sale, then Find." %}</p>
+{% endif %}

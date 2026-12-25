@@ -7,6 +7,7 @@ from .customers.urls import urlpatterns as customers_urlpatterns
 from .marketing.urls import urlpatterns as marketing_urlpatterns
 from .orders.urls import urlpatterns as orders_urlpatterns
 from .payments.urls import urlpatterns as payments_urlpatterns
+from .returns.urls import urlpatterns as returns_urlpatterns
 from .sales.urls import urlpatterns as sales_urlpatterns
 from .shopsettings.urls import urlpatterns as shopsettings_urlpatterns
 from .stock.urls import urlpatterns as stock_urlpatterns
@@ -23,6 +24,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     *payments_urlpatterns,
     *orders_urlpatterns,
     *sales_urlpatterns,
+    *returns_urlpatterns,
     *customers_urlpatterns,
     *marketing_urlpatterns,
     *activity_urlpatterns,

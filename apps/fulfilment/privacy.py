@@ -7,7 +7,7 @@ from typing import Any
 from apps.accounts.privacy import Subject
 from apps.orders.models import Order
 from apps.orders.privacy import subject_orders
-from apps.orders.tokens import FINAL_STATUSES
+from apps.orders.tokens import DONE_STATUSES
 
 from .models import SendcloudWebhookEvent, Shipment, ShipmentSource, ShipmentStatus
 from .services.purge import delete_label_file
@@ -34,7 +34,7 @@ class FulfilmentSection:
         open_label = (
             Shipment.objects.filter(order_id__in=_order_ids(s), source=ShipmentSource.SENDCLOUD)
             .exclude(status=ShipmentStatus.VOIDED)
-            .exclude(order__status__in=FINAL_STATUSES)
+            .exclude(order__status__in=DONE_STATUSES)
             .exists()
         )
         return ["label_open"] if open_label else []

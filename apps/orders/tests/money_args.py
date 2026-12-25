@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from apps.orders.models import Order, Payment
 from apps.orders.selectors import balance
-from apps.orders.services.ledger import _row_left
+from apps.orders.services.ledger import row_left
 
 
 def panel(target: Order | Payment | int) -> dict[str, Any]:
@@ -18,7 +18,7 @@ def panel(target: Order | Payment | int) -> dict[str, Any]:
         target = Payment.objects.get(pk=target)
     if isinstance(target, Payment):
         order = Order.objects.get(pk=target.order_id)
-        extra: dict[str, Decimal] = {"expected_row_left": _row_left(target)}
+        extra: dict[str, Decimal] = {"expected_row_left": row_left(target)}
     else:
         order = Order.objects.get(pk=target.pk)
         extra = {}

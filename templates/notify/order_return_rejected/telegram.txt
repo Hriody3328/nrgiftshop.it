@@ -1,0 +1,1 @@
+{% load shop_format %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Reso {{ return_number }} non accettato{% else %}Return {{ return_number }} not accepted{% endif %}{% endautoescape %}

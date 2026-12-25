@@ -8300,3 +8300,122 @@ msgstr "Questo numero di modulo è ora registrato su un'altra vendita."
 
 msgid "Use plain text of up to 40 characters."
 msgstr "Usa solo testo, fino a 40 caratteri."
+
+msgid "Each product can be listed once."
+msgstr "Ogni prodotto può essere indicato una sola volta."
+
+msgid "This product is not on the order."
+msgstr "Questo prodotto non è nell'ordine."
+
+msgid "Enter a quantity of 1 or more."
+msgstr "Inserisci una quantità di almeno 1."
+
+msgid "Only %(n)d can still be returned."
+msgstr "Si possono ancora restituire solo %(n)d pezzi."
+
+msgid "Only a delivered order can be returned."
+msgstr "Si può fare il reso solo di un ordine consegnato."
+
+msgid "Only the owner can return items outside the return window or marked as not returnable."
+msgstr "Solo il titolare può accettare resi fuori termine o di articoli non restituibili."
+
+msgid "Give the reason for the exception."
+msgstr "Indica il motivo dell'eccezione."
+
+msgid "This changed meanwhile: open it again."
+msgstr "Nel frattempo è cambiato: riaprilo."
+
+msgid "No such return."
+msgstr "Reso inesistente."
+
+msgid "Enter quantities from 0 up to what was asked."
+msgstr "Inserisci quantità da 0 fino a quelle richieste."
+
+msgid "Nothing was received: reject the return instead."
+msgstr "Non è arrivato nulla: rifiuta il reso."
+
+msgid "This product is not on this return."
+msgstr "Questo prodotto non fa parte di questo reso."
+
+msgid "That stock batch was voided: mark it damaged."
+msgstr "Quel lotto è stato annullato: segnalalo come danneggiato."
+
+msgid "These units can no longer go back into stock."
+msgstr "Questi pezzi non possono più rientrare in magazzino."
+
+msgid "This is not a payment of this order."
+msgstr "Questo non è un pagamento di quest'ordine."
+
+msgid "The order is overpaid: fix it in the money panel first."
+msgstr "L'ordine ha un pagamento in eccesso: sistemalo prima nel pannello pagamenti."
+
+msgid "Give the reason for changing the amount."
+msgstr "Indica perché hai cambiato l'importo."
+
+msgid "The refund is more than what the order still counts as due."
+msgstr "Il rimborso supera quanto risulta ancora dovuto per l'ordine."
+
+msgid "The amounts per payment must add up to the refund."
+msgstr "La somma degli importi per pagamento deve essere uguale al rimborso."
+
+msgid "Finish the refund of the other return of this order first."
+msgstr "Completa prima il rimborso dell'altro reso di quest'ordine."
+
+msgid "This refund part cannot be sent."
+msgstr "Questa parte del rimborso non può essere inviata."
+
+msgid "This refund is already being processed."
+msgstr "Questo rimborso è già in elaborazione."
+
+msgid "This refund does not match the part."
+msgstr "Questo rimborso non corrisponde alla parte."
+
+msgid "Items of this sale were returned."
+msgstr "Sono stati resi articoli di questa vendita."
+
+msgid "A return of one of your orders is not finished yet."
+msgstr "Il reso di uno dei tuoi ordini non è ancora concluso."
+
+msgid "Try again when the return is finished, or contact us."
+msgstr "Riprova quando il reso sarà concluso oppure contattaci."
+
+msgid "Return requested"
+msgstr "Reso richiesto"
+
+msgid "Return approved"
+msgstr "Reso approvato"
+
+msgid "Return not accepted"
+msgstr "Reso non accettato"
+
+msgid "Return received"
+msgstr "Reso ricevuto"
+
+msgid "Return refunded"
+msgstr "Reso rimborsato"
+
+msgid "Return closed"
+msgstr "Reso chiuso"
+
+msgid "Return refund has another amount"
+msgstr "Il rimborso del reso ha un altro importo"
+
+msgid "PayPal refunded another amount for a return"
+msgstr "PayPal ha rimborsato un altro importo per un reso"
+
+msgid "A dropped return refund may still happen"
+msgstr "Un rimborso di reso abbandonato potrebbe ancora avvenire"
+
+msgid "Being matched"
+msgstr "In fase di abbinamento"
+
+msgid "No personal data here."
+msgstr "Non inserire dati personali."
+
+#, python-format
+msgid "PayPal will be asked to refund %(a)s."
+msgstr "Verrà chiesto a PayPal di rimborsare %(a)s."
+
+#, python-format
+msgid "The order only counts %(a)s as still due."
+msgstr "L'ordine conta solo %(a)s come ancora dovuto."

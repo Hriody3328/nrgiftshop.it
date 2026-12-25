@@ -1,4 +1,5 @@
-"""What the storefront may show about paying (plan-006 WP6). Reads only: nothing here writes.
+"""What the storefront may show about paying (plan-006 WP6), and what the portal may propose for
+a return refund (plan-012). Reads only: nothing here writes.
 
 The purpose rules live in `attempts.expected_amount`; these selectors ask it instead of
 repeating them, so the page and the create endpoint can never disagree about what is payable.
@@ -14,14 +15,16 @@ from django.http import HttpRequest
 from django.utils import timezone
 from django.utils.translation import get_language
 
-from apps.orders.models import Order, OrderStatus
+from apps.orders.models import Order, OrderStatus, Payment, PaymentKind, PaymentMethod
 from apps.orders.selectors import balance
+from apps.orders.services import ledger
 from integrations.paypal import is_configured
 
 from .errors import AttemptRefused
 from .hooks import has_payment_in_flight
-from .models import AttemptPurpose, PaymentAttempt
+from .models import AttemptPurpose, PaymentAttempt, RefundAttempt, RefundStatus
 from .services.attempts import expected_amount
+from .services.refunds import refundable
 
 SDK_URL = "https://www.paypal.com/sdk/js"
 CURRENCY = "EUR"
@@ -144,3 +147,86 @@ def sdk_config(order: Order, language: str | None = None) -> dict[str, str]:
         "funding": FUNDING,
         "src": f"{SDK_URL}?{urlencode(params, safe=',')}",
     }
+
+
+# --- return refunds (plan-012) -----------------------------------------------------------------
+# the order in which `propose` takes the money back
+_PROPOSE_ORDER = (
+    PaymentMethod.PAYPAL,
+    PaymentMethod.BANK_TRANSFER,
+    PaymentMethod.CARD_TERMINAL,
+    PaymentMethod.CASH,
+)
+
+
+@dataclass(frozen=True)
+class ReturnRefundRow:
+    """A payment row of the order and what can still be given back from it."""
+
+    payment: Payment
+    method: str
+    room: Decimal
+
+
+def return_refund_rows(order_id: int) -> list[ReturnRefundRow]:
+    """The payment rows of an order with room left, oldest first. A read without a lock:
+    `start_return_refund` checks every allocation again."""
+    rows: list[ReturnRefundRow] = []
+    for payment in Payment.objects.filter(order_id=order_id, kind=PaymentKind.PAYMENT).order_by(
+        "id"
+    ):
+        if payment.method != PaymentMethod.PAYPAL:
+            room = ledger.row_left(payment)  # the rule the ledger and the service apply
+        elif payment.paypal_capture_id:
+            room = refundable(payment)
+        else:
+            continue
+        if room > 0:
+            rows.append(ReturnRefundRow(payment=payment, method=payment.method, room=room))
+    return rows
+
+
+def return_part_states(part_ids: list[int]) -> dict[int, str]:
+    """Where the attempts of the return refund parts (of `part_ids`) stand:
+    `matching`: PayPal completed one, the part waits for the sync (never send again);
+    `sending`: a live attempt;
+    `stranded`: only `unknown` attempts with a PayPal refund id, which cannot be released: the
+    owner may Drop the part.
+    A part NOT in the result has no attempt that counts: a pending one was never sent (a crash
+    or an error before the PayPal call). One query; none for an empty list."""
+    if not part_ids:
+        return {}
+    found: dict[int, set[str]] = {}
+    rows = (
+        RefundAttempt.objects.filter(return_part_id__in=part_ids)
+        .exclude(status=RefundStatus.FAILED)
+        .values_list("return_part_id", "status", "paypal_refund_id")
+    )
+    for part_id, status, refund_id in rows:
+        if status == RefundStatus.COMPLETED:
+            state = "matching"
+        elif status == RefundStatus.UNKNOWN and refund_id:
+            state = "stranded"
+        else:
+            state = "sending"
+        found.setdefault(part_id, set()).add(state)
+    order = ("matching", "sending", "stranded")
+    return {pk: min(states, key=order.index) for pk, states in found.items()}
+
+
+def return_attempt_count(part_id: int) -> int:
+    """How many refund attempts a return part has had (failed ones too). One query."""
+    return RefundAttempt.objects.filter(return_part_id=part_id).count()
+
+
+def propose(rows: list[ReturnRefundRow], money: Decimal) -> dict[int, Decimal]:
+    """{payment id: amount} for `money`: PayPal (oldest capture first), then bank, card, cash.
+    When the rows cannot cover it the sum is lower than `money`."""
+    out: dict[int, Decimal] = {}
+    left = money
+    for row in sorted(rows, key=lambda r: (_PROPOSE_ORDER.index(r.method), r.payment.pk)):
+        if left <= 0:
+            break
+        out[row.payment.pk] = min(row.room, left)
+        left -= out[row.payment.pk]
+    return out

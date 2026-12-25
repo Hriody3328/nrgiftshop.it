@@ -221,7 +221,25 @@ def test_portal_home_layout(
 def ops_day() -> dict:
     from ops_seed import seed_day
 
-    return seed_day()
+    day = seed_day()
+    day["return"] = _seed_return(day["counter"])
+    return day
+
+
+def _seed_return(order_number: str) -> str:
+    """One approved return (plan-012) of the counter sale, for the return pages."""
+    from test_stock_ui import _orm  # imported late: test_stock_ui imports this module
+
+    return _orm(f"""
+        from apps.orders.models import Order, OrderLine
+        from apps.orders.services.returns import LineAsk, create_return
+        order = Order.objects.get(number="{order_number}")
+        line = OrderLine.objects.filter(order=order).order_by("id").first()
+        ret, _ = create_return(
+            actor=owner, entry_key=uuid4(), order_id=order.pk, lines=[LineAsk(line.pk, 1)],
+            reason="other")
+        print(json.dumps(ret.number))
+    """)
 
 
 def _ops_pages(day: dict, *, owner: bool) -> list[str]:
@@ -245,8 +263,15 @@ def _ops_pages(day: dict, *, owner: bool) -> list[str]:
         "/portal/customers/",
         f"/portal/customers/{n['customer_id']}/",
         "/portal/coupons/",  # plan-011
+        "/portal/returns/",  # plan-012
+        "/portal/returns/?status=all",
+        "/portal/returns/new/",
+        f"/portal/returns/new/?order={n['counter']}",
+        f"/portal/returns/{n['return']}/",
+        f"/portal/returns/{n['return']}/receive/",
     ]
     if owner:
+        pages += [f"/portal/returns/{n['return']}/reject/"]
         pages += [  # plan-025: the report viewers of the owner
             "/portal/orders/tax-free/",
             f"/portal/suppliers/{n['supplier_id']}/ledger/",

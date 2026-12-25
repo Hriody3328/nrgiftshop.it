@@ -1,0 +1,31 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{{ title }}{% endblock %}
+{# `plain`: a gated money step (drop a refund part) gets its own shell, so it loads and posts normally (D0011). #}
+{% block shell %}{% if plain %} data-shell="portal-plain"{% else %}{{ block.super }}{% endif %}{% endblock shell %}
+{% block content %}
+{% comment %}One reason and one button (reject, close, drop a refund part). Context: title, number, hint, button, danger,
+value, error, back_url, expected_status (+ issued and plain for a money step).{% endcomment %}
+<div class="r-page r-reason">
+  <header class="p-edithead">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{{ title }}</h1></div>
+  </header>
+  <p class="r-sub">{{ number }}</p>
+  <form class="r-form" method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="expected_status" value="{{ expected_status }}">
+    {% if issued %}<input type="hidden" name="issued" value="{{ issued }}">{% endif %}
+    <div class="fld{% if error %} has-error{% endif %}">
+      <label for="r-reason">{% translate "Reason" %}</label>
+      <textarea id="r-reason" name="reason" maxlength="300" rows="4" required aria-describedby="r-reason-help">{{ value }}</textarea>
+      <p class="help" id="r-reason-help">{{ hint }}</p>
+      {% if error %}<p class="r-error" role="alert">{{ error }}</p>{% endif %}
+    </div>
+    <div class="p-actions">
+      <button class="btn {% if danger %}btn-danger{% else %}btn-primary{% endif %}" type="submit">{{ button }}</button>
+      <a class="btn btn-line" href="{{ back_url }}">{% translate "Back to the return" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -24,6 +24,8 @@ COLLECTABLE = (OrderStatus.SHIPPED, OrderStatus.READY_FOR_PICKUP)
 # Why an order is flagged: the code the services write (`review_reason`), in words for the owner.
 REASON_LABELS = {
     "dashboard_refund": gettext_lazy("A refund was made in the PayPal dashboard"),
+    "return_refund_amount_differs": gettext_lazy("PayPal refunded another amount for a return"),
+    "return_dropped_unconfirmed": gettext_lazy("A dropped return refund may still happen"),
     "dispute": gettext_lazy("PayPal opened a dispute"),
     "paypal_reversal_unverified": gettext_lazy("PayPal reported a reversal we could not verify"),
     "payment_unverified": gettext_lazy("A payment could not be verified with PayPal"),

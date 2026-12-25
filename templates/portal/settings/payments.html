@@ -37,6 +37,10 @@
     {% include "portal/products/_field.html" with field=form.refused_deposit_default %}
   </section>
   <section class="p-section">
+    <h2 class="p-h2">{% translate "Returns" %}</h2>
+    {% include "portal/products/_field.html" with field=form.return_window_days %}
+  </section>
+  <section class="p-section">
     <h2 class="p-h2">{% translate "Cash on delivery area" %}</h2>
     {% include "portal/settings/_caps.html" with field=form.cod_caps saved=form.initial.cod_caps %}
   </section>

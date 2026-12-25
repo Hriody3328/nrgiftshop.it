@@ -99,7 +99,7 @@ def test_store_order_is_read_only(staff_client):
 
 
 def test_undo_note_shows_on_store_orders_only(staff_client):
-    note = "To undo this sale, use Returns (coming)."
+    note = "To undo this sale, start a return."
     store = make_order(
         number="NR-2000-000778", channel="store", status="delivered", payment_option=None
     )

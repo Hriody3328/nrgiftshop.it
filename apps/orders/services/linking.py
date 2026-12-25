@@ -44,9 +44,13 @@ def _blocked_reason(user: User) -> str:
 
 
 def _grant_for_linked(user: User, order_ids: list[int]) -> None:
-    """R2: grant (never revoke) for a linked order that is delivered with real money paid."""
+    """R2: grant (never revoke) for a linked order that is delivered with real money paid. A
+    partial return keeps goods and money, so it counts; a fully returned order does not."""
     delivered = list(
-        Order.objects.filter(pk__in=order_ids, status=OrderStatus.DELIVERED).order_by("id")
+        Order.objects.filter(
+            pk__in=order_ids,
+            status__in=(OrderStatus.DELIVERED, OrderStatus.PARTIALLY_RETURNED),
+        ).order_by("id")
     )
     if not delivered:
         return

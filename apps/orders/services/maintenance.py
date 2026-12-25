@@ -13,6 +13,8 @@ KEEP = timedelta(days=90)
 # status -> the timestamp column that says when the order reached it
 FINAL_STAMPS = {
     "delivered": "delivered_at",
+    "partially_returned": "delivered_at",
+    "returned": "delivered_at",
     "cancelled": "cancelled_at",
     "expired": "expired_at",
     "rejected": "rejected_at",

@@ -12,10 +12,12 @@ from apps.accounts import privacy_services as ps
 from apps.accounts.privacy import Subject, iso
 from apps.core.privacy import ERASED_DOMAIN
 from apps.notify.models import NotificationOutbox
+from apps.shop import selectors as shop_selectors
 
 from . import hooks
 from .models import (
     Channel,
+    CustomerReturn,
     Order,
     OrderDetailChange,
     OrderEvent,
@@ -24,6 +26,7 @@ from .models import (
     Payment,
     PaymentKind,
     PaymentMethod,
+    ReturnStatus,
 )
 from .models_cart import Cart
 from .selectors import balance
@@ -33,6 +36,7 @@ from .tokens import DONE_STATUSES
 RANK = 10
 _DONE = DONE_STATUSES
 _NO_MONEY_BACK = {OrderStatus.CANCELLED, OrderStatus.EXPIRED, OrderStatus.REJECTED}
+_FINAL_RETURNS = (ReturnStatus.REJECTED, ReturnStatus.REFUNDED, ReturnStatus.CLOSED)
 
 
 def subject_orders(s: Subject) -> QuerySet[Order]:
@@ -68,7 +72,9 @@ class OrdersSection:
 
     def blockers(self, s: Subject) -> list[str]:
         now = timezone.now()
-        window = now - timedelta(days=ps.ERASURE_WAIT_DAYS)
+        # an order can be returned for as long as the shop's window says (plan-012)
+        wait = max(ps.ERASURE_WAIT_DAYS, shop_selectors.get_settings().return_window_days)
+        window = now - timedelta(days=wait)
         found: set[str] = set()
         orders = list(subject_orders(s))
         for order in orders:
@@ -86,7 +92,6 @@ class OrdersSection:
             held = (
                 b.balance < 0
                 or (order.status in _NO_MONEY_BACK and b.paid > 0)
-                or (order.status == OrderStatus.RETURNED and b.paid > 0)
                 or (
                     order.status == OrderStatus.DELIVERY_REFUSED
                     and b.paid > 0
@@ -95,7 +100,8 @@ class OrdersSection:
             )
             if held:
                 found.add("money_held")
-            if order.status == OrderStatus.DELIVERED and b.balance > 0:
+            delivered = order.status in (OrderStatus.DELIVERED, OrderStatus.PARTIALLY_RETURNED)
+            if delivered and b.balance > 0:
                 found.add("money_due")
         hold = now - timedelta(days=ps.ERASURE_PAYPAL_HOLD_DAYS)
         if Payment.objects.filter(
@@ -105,12 +111,25 @@ class OrdersSection:
             created_at__gt=hold,
         ).exists():
             found.add("paypal_claim_window")
+        mine = [o.pk for o in orders if not _typed_only(o)]
+        if (
+            CustomerReturn.objects.filter(order_id__in=mine)
+            .exclude(status__in=_FINAL_RETURNS)
+            .exists()
+        ):
+            found.add("open_return")
         return [c for c in ps.BLOCKER_CODES if c in found]
 
     def export(self, s: Subject) -> dict[str, Any]:
         out: list[dict[str, Any]] = []
         qs = subject_orders(s).prefetch_related(
-            "lines", "payments", "credits", "events", "detail_changes", "tax_free_records"
+            "lines",
+            "payments",
+            "credits",
+            "events",
+            "detail_changes",
+            "tax_free_records",
+            "returns__lines__order_line",
         )
         for o in qs.order_by("id"):
             if _typed_only(o):
@@ -205,6 +224,25 @@ class OrdersSection:
                         {"field": c.field, "old": c.old, "new": c.new, "at": iso(c.at)}
                         for c in o.detail_changes.all()
                     ],
+                    "returns": [
+                        {
+                            "number": r.number,
+                            "status": r.status,
+                            "reason": r.reason,
+                            "created_at": iso(r.created_at),
+                            "finished_at": iso(r.finished_at),
+                            "your_note": r.customer_note,
+                            "staff_note": r.staff_note,
+                            "rejected_because": r.decision_reason
+                            if r.status == ReturnStatus.REJECTED
+                            else "",
+                            "items": [
+                                {"product": ln.order_line.product_name_it, "qty": ln.qty}
+                                for ln in r.lines.all()
+                            ],
+                        }
+                        for r in o.returns.all()
+                    ],
                     # plan-023: information only; the operator ties the number to a passport
                     "tax_free": [
                         {
@@ -254,8 +292,15 @@ class OrdersSection:
             .exclude(old="", new="")
             .update(old="", new="")
         )
+        # the owner's reasons are business records and stay (plan-012 m8)
+        notes = (
+            CustomerReturn.objects.filter(order_id__in=ids)
+            .exclude(customer_note="", staff_note="")
+            .update(customer_note="", staff_note="")
+        )
         carts = Cart.objects.filter(user_id=s.user_id).delete()[0]
         return {
+            "return_notes": notes,
             "detail_changes": changes,
             "orders": len(orders),
             "gift_notes": lines,

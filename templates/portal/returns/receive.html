@@ -1,0 +1,55 @@
+{% extends "portal/base.html" %}
+{% load i18n shop_format %}
+{% block title %}{% translate "Receive & check" %} {{ number }}{% endblock %}
+{% block content %}
+{% comment %}Receive and check (plan-012 AC4): per line how many go back to stock and how many are damaged.
+returns.js keeps the two together at most the asked quantity and shows what did not arrive.{% endcomment %}
+<div class="r-page r-receive">
+  <header class="p-edithead">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% translate "Receive & check" %}</h1></div>
+  </header>
+  <p class="r-sub">{{ number }} · {% translate "Order" %} {{ order_number }} · {{ reason }}</p>
+  {% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  <form class="r-form" method="post" action="{{ action }}" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="expected_status" value="{{ expected_status }}">
+    <div class="r-rtable">
+      <div class="r-rhead" aria-hidden="true"><span>{% translate "Product" %}</span><span>{% translate "Back to stock" %}</span><span>{% translate "Damaged" %}</span></div>
+      <ul class="r-pick">
+        {% for r in rows %}
+        <li class="r-card r-rline{% if r.errors %} has-error{% endif %}" data-r-line data-r-asked="{{ r.qty }}">
+          <div class="r-what">
+            <strong>{{ r.name }}</strong>{% if r.label %} <span class="r-muted">{{ r.label }}</span>{% endif %}
+            <small class="r-muted">{{ r.sku }}</small>
+            <small>{% blocktranslate with n=r.qty %}Asked {{ n }}{% endblocktranslate %} · <span role="status">{% translate "Not received:" %} <strong data-r-left>0</strong></span></small>
+          </div>
+          <div class="r-count">
+            <span class="r-countlabel" aria-hidden="true">{% translate "Back to stock" %}</span>
+            <div class="r-step">
+              <button type="button" class="r-stepbtn" data-r-step="-1" aria-label="{% blocktranslate with n=r.name %}Less back to stock, {{ n }}{% endblocktranslate %}">&minus;</button>
+              <input type="number" name="restock_{{ r.id }}" value="{{ r.restock_value }}" min="0" max="{{ r.qty }}" step="1" inputmode="numeric" autocomplete="off" data-r-qty aria-label="{% blocktranslate with n=r.name %}Back to stock, {{ n }}{% endblocktranslate %}">
+              <button type="button" class="r-stepbtn" data-r-step="1" aria-label="{% blocktranslate with n=r.name %}More back to stock, {{ n }}{% endblocktranslate %}">+</button>
+            </div>
+          </div>
+          <div class="r-count">
+            <span class="r-countlabel" aria-hidden="true">{% translate "Damaged" %}</span>
+            <div class="r-step">
+              <button type="button" class="r-stepbtn" data-r-step="-1" aria-label="{% blocktranslate with n=r.name %}Less damaged, {{ n }}{% endblocktranslate %}">&minus;</button>
+              <input type="number" name="damaged_{{ r.id }}" value="{{ r.damaged_value }}" min="0" max="{{ r.qty }}" step="1" inputmode="numeric" autocomplete="off" data-r-qty aria-label="{% blocktranslate with n=r.name %}Damaged, {{ n }}{% endblocktranslate %}">
+              <button type="button" class="r-stepbtn" data-r-step="1" aria-label="{% blocktranslate with n=r.name %}More damaged, {{ n }}{% endblocktranslate %}">+</button>
+            </div>
+          </div>
+          {% for e in r.errors %}<p class="r-error" role="alert">{{ e }}</p>{% endfor %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="fld"><label for="r-note">{% translate "Note (optional)" %}</label>
+      <textarea id="r-note" name="note" maxlength="500" rows="3">{{ note }}</textarea></div>
+    <div class="p-savebar r-bar r-savebar">
+      <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save" %}</span></button>
+    </div>
+  </form>
+</div>
+{% endblock %}

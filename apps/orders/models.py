@@ -8,7 +8,7 @@ No cost columns live here: cost and profit are in the owner-only `OrderLineCost`
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Func, Q
-from django.db.models.functions import Lower, Upper
+from django.db.models.functions import Coalesce, Lower, Upper
 from django.utils import timezone
 
 MAX_MONEY = 10**8  # exclusive: numeric(10, 2)
@@ -524,8 +524,8 @@ class Payment(models.Model):
 
 
 class OrderCredit(models.Model):
-    """Append-only (DB trigger). Σ credits ≤ total is a service rule; PayPal links live on the
-    higher apps (`RefundAttempt.credit`, `ReturnLine.credit`)."""
+    """Append-only (DB trigger). Σ credits ≤ total is a service rule; the links live on the
+    rows that use a credit (`RefundAttempt.credit`, `ReturnRefund.credit`)."""
 
     order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="credits")
     amount = _money()
@@ -558,6 +558,7 @@ class MoneyFormKey(models.Model):
         MANUAL_REFUND = "manual_refund"
         REVERSE = "reverse"
         PAYPAL_REFUND = "paypal_refund"
+        RETURN_REFUND = "return_refund"  # plan-012
 
     key = models.UUIDField(primary_key=True, editable=False)  # no default: the caller sets it
     order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="money_form_keys")
@@ -657,6 +658,304 @@ class TaxFreeRecord(models.Model):
 
     def __str__(self) -> str:
         return f"tax free {self.pk} on order {self.order_id}"
+
+
+# ---- returns (plan-012) --------------------------------------------------------------------------
+class ReturnStatus(models.TextChoices):
+    REQUESTED = "requested"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    RECEIVED = "received"
+    REFUNDING = "refunding"
+    REFUNDED = "refunded"
+    CLOSED = "closed"
+
+
+class ReturnReason(models.TextChoices):
+    CHANGED_MIND = "changed_mind"
+    DAMAGED = "damaged"
+    WRONG_ITEM = "wrong_item"
+    OTHER = "other"
+
+
+SHOP_FAULT = (ReturnReason.DAMAGED, ReturnReason.WRONG_ITEM)  # shipping may be refunded
+
+
+class ReturnOrigin(models.TextChoices):
+    CUSTOMER = "customer"
+    PORTAL = "portal"
+
+
+_RECEIVED_OR_LATER = ("received", "refunding", "refunded", "closed")
+
+
+def _in_money_range(field: str) -> Q:
+    return Q(**{f"{field}__isnull": True}) | Q(**{f"{field}__gte": 0, f"{field}__lt": MAX_MONEY})
+
+
+class CustomerReturn(models.Model):
+    """A return of sold units (plan-012). Guarded by triggers (0012): no DELETE, a fixed status
+    graph, money columns written once. `goods_value`, `shipping_refund`, `refund_total` and
+    `adjust_reason` are owner-only money."""
+
+    # "RES-2026-000001": its own sequence, never reset (migration 0012)
+    number = models.CharField(
+        max_length=20,
+        unique=True,
+        db_default=Func(function="orders_return_next_number", output_field=models.CharField()),
+    )
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="returns")
+    status = models.CharField(
+        max_length=10, choices=ReturnStatus.choices, default=ReturnStatus.REQUESTED
+    )
+    origin = models.CharField(max_length=8, choices=ReturnOrigin.choices)
+    reason = models.CharField(max_length=12, choices=ReturnReason.choices)
+    # free text stays on the row; the privacy erase blanks the two notes
+    customer_note = models.CharField(max_length=500, blank=True)
+    staff_note = models.CharField(max_length=500, blank=True)
+    outside_window = models.BooleanField(default=False)
+    non_returnable = models.BooleanField(default=False)
+    exception_reason = models.CharField(max_length=300, blank=True)
+    decision_reason = models.CharField(max_length=300, blank=True)  # reject or close reason
+    entry_key = models.UUIDField(unique=True)
+    created_by = _user_fk()
+    created_at = models.DateTimeField(default=timezone.now)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    approved_by = _user_fk()
+    received_at = models.DateTimeField(null=True, blank=True)
+    received_by = _user_fk()
+    finished_at = models.DateTimeField(null=True, blank=True)
+    decided_by = _user_fk()
+    goods_value = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    shipping_refund = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    refund_total = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    adjust_reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+        indexes = [
+            models.Index("order", "id", name="ord_return_order"),
+            models.Index(F("status").asc(), F("created_at").desc(), name="ord_return_status"),
+            models.Index(
+                F("finished_at").desc(),
+                condition=Q(finished_at__isnull=False),
+                name="ord_return_finished",
+            ),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=ReturnStatus.values), name="ord_return_status_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(origin__in=ReturnOrigin.values), name="ord_return_origin_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(reason__in=ReturnReason.values), name="ord_return_reason_valid"
+            ),
+            models.CheckConstraint(
+                condition=_in_money_range("goods_value")
+                & _in_money_range("shipping_refund")
+                & _in_money_range("refund_total"),
+                name="ord_return_money_ranges",
+            ),
+            models.CheckConstraint(
+                condition=Q(outside_window=False, non_returnable=False)
+                | Q(exception_reason__regex=r"\S"),
+                name="ord_return_exception_reason",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status__in=["rejected", "closed"]) | Q(decision_reason__regex=r"\S"),
+                name="ord_return_decision_reason",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status__in=_RECEIVED_OR_LATER) | Q(goods_value__isnull=False),
+                name="ord_return_goods_value",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status__in=["refunding", "refunded"]) | Q(refund_total__isnull=False),
+                name="ord_return_refund_total",
+            ),
+            models.UniqueConstraint(
+                "order",
+                condition=Q(origin="customer", status__in=["requested", "approved"]),
+                name="ord_return_one_open_request",
+            ),
+            models.UniqueConstraint(
+                "order", condition=Q(status="refunding"), name="ord_return_one_refunding"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.number
+
+
+class CustomerReturnLine(models.Model):
+    """Units of one order line in a return. `qty` is what was asked; the four receive columns are
+    written once (trigger)."""
+
+    customer_return = models.ForeignKey(
+        CustomerReturn, on_delete=models.PROTECT, related_name="lines"
+    )
+    order_line = models.ForeignKey(OrderLine, on_delete=models.PROTECT, related_name="return_lines")
+    variant = models.ForeignKey(
+        "catalogue.Variant", on_delete=models.PROTECT, related_name="customer_return_lines"
+    )
+    position = models.PositiveSmallIntegerField(default=0)
+    qty = models.PositiveIntegerField()
+    qty_restock = models.PositiveIntegerField(null=True, blank=True)
+    qty_damaged = models.PositiveIntegerField(null=True, blank=True)
+    # the first unit (1-based) of the order line this return took: its coupon share is fixed
+    first_unit = models.PositiveIntegerField(null=True, blank=True)
+    value = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+
+    class Meta:
+        ordering = ["customer_return_id", "position", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                "customer_return", "order_line", name="ord_returnline_one_per_line"
+            ),
+            models.CheckConstraint(
+                condition=Q(qty__gte=1, qty__lte=MAX_LINE_UNITS), name="ord_returnline_qty"
+            ),
+            # the received counts and the value come together and never exceed what was asked
+            models.CheckConstraint(
+                condition=Q(qty_restock__isnull=True, qty_damaged__isnull=True, value__isnull=True)
+                | Q(
+                    qty_restock__isnull=False,
+                    qty_damaged__isnull=False,
+                    value__isnull=False,
+                    qty_restock__lte=F("qty") - F("qty_damaged"),
+                ),
+                name="ord_returnline_received",
+            ),
+            models.CheckConstraint(
+                condition=Q(first_unit__isnull=True) | Q(first_unit__gte=1),
+                name="ord_returnline_first_unit",
+            ),
+            # NULL is allowed only when nothing of the line came back (or before the receive)
+            models.CheckConstraint(
+                condition=Q(first_unit__isnull=False)
+                | Q(qty_restock__isnull=True)
+                | Q(qty_restock=0, qty_damaged=0),
+                name="ord_returnline_first_unit_set",
+            ),
+            models.CheckConstraint(
+                condition=_in_money_range("value"), name="ord_returnline_value_range"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Return line #{self.pk}: {self.qty} of order line {self.order_line_id}"
+
+
+class ReturnPartKind(models.TextChoices):
+    PAYPAL = "paypal"
+    MANUAL = "manual"
+    CREDIT = "credit"
+
+
+class ReturnPartStatus(models.TextChoices):
+    PENDING = "pending"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    DROPPED = "dropped"
+
+
+class ReturnRefund(models.Model):
+    """A refund part of a return: one per payment row the money goes back to, plus at most the
+    credit for what was never paid. Guarded by triggers (0012)."""
+
+    customer_return = models.ForeignKey(
+        CustomerReturn, on_delete=models.PROTECT, related_name="refund_parts"
+    )
+    kind = models.CharField(max_length=6, choices=ReturnPartKind.choices)
+    source_payment = models.ForeignKey(
+        Payment, null=True, blank=True, on_delete=models.PROTECT, related_name="return_parts"
+    )
+    amount = _money()
+    status = models.CharField(
+        max_length=9, choices=ReturnPartStatus.choices, default=ReturnPartStatus.PENDING
+    )
+    refund_payment = models.OneToOneField(
+        Payment, null=True, blank=True, on_delete=models.PROTECT, related_name="return_part"
+    )
+    credit = models.OneToOneField(
+        OrderCredit, null=True, blank=True, on_delete=models.PROTECT, related_name="return_part"
+    )
+    drop_reason = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(kind__in=ReturnPartKind.values), name="ord_returnpart_kind_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=ReturnPartStatus.values), name="ord_returnpart_status_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(amount__gt=0, amount__lt=MAX_MONEY), name="ord_returnpart_amount"
+            ),
+            models.CheckConstraint(
+                condition=Q(kind="credit", source_payment__isnull=True)
+                | (~Q(kind="credit") & Q(source_payment__isnull=False)),
+                name="ord_returnpart_source",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status="completed")
+                | Q(kind="credit")
+                | Q(refund_payment__isnull=False),
+                name="ord_returnpart_completed_paid",
+            ),
+            models.CheckConstraint(
+                condition=~Q(kind="credit") | Q(refund_payment__isnull=True),
+                name="ord_returnpart_credit_unpaid",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status="dropped") | Q(kind="paypal", drop_reason__regex=r"\S"),
+                name="ord_returnpart_dropped",
+            ),
+            models.UniqueConstraint(
+                "customer_return",
+                "source_payment",
+                condition=Q(source_payment__isnull=False),
+                name="ord_returnpart_one_per_source",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.kind} part {self.amount} of return {self.customer_return_id}"
+
+
+# What a completed part really gave back: a PayPal part counts the refund row the gate booked
+# (PayPal may have refunded another amount than asked), the others their own amount.
+RETURN_PAID_BACK = Coalesce("refund_payment__amount", "amount")
+
+
+class ReturnLineCost(models.Model):
+    """Owner-only, like `OrderLineCost`, and append-only (trigger). The reversed revenue is not
+    stored: it is worked out from the completed parts at read time, split by `value_weight`."""
+
+    return_line = models.OneToOneField(
+        CustomerReturnLine, on_delete=models.PROTECT, related_name="cost_row"
+    )
+    cost_reversed = models.DecimalField(max_digits=12, decimal_places=2)
+    value_weight = models.DecimalField(max_digits=10, decimal_places=2)  # the line's `value`
+    cost_mixed_vat = models.BooleanField(default=False)
+    computed_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(cost_reversed__gte=0, value_weight__gte=0),
+                name="ord_returncost_ranges",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"cost of return line {self.return_line_id}"
 
 
 from .models_cart import Cart, CartItem  # noqa: E402,F401  (the cart lives in its own module)

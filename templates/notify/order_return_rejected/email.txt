@@ -1,0 +1,11 @@
+{% extends "emails/base.txt" %}{% load shop_format %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Non possiamo accettare il reso {{ return_number }} dell'ordine {{ number }}.{% else %}We cannot accept return {{ return_number }} for order {{ number }}.{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Motivo: {{ reason }}{% else %}Reason: {{ reason }}{% endif %}
+
+{% for item in items %}- {{ item.qty }} x {{ item.name }}
+{% endfor %}
+{% if LANGUAGE_CODE == "it" %}Se hai domande, contattaci.{% else %}If you have any questions, please contact us.{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Richiedi un nuovo link per l'ordine{% else %}Request a new link for your order{% endif %}: {{ link_url }}{% endautoescape %}{% endblock %}

@@ -33,6 +33,7 @@ from apps.orders.models import MoneyFormKey, Order, OrderStatus, Payment, Paymen
 from apps.orders.selectors import balance
 from apps.orders.services._common import Actor, forbid_own_order, fresh_actor, lock_order
 from apps.orders.services.ledger import check_expected, parse_amount, use_form_key
+from apps.orders.services.returns_refund import claim_paypal_part
 from apps.orders.tokens import LATE_REFUND_STATUSES
 from integrations.paypal import NotConfigured, PayPalError, get_paypal_client
 from integrations.paypal.protocol import valid_id
@@ -194,6 +195,7 @@ def start_refund(
     expected_paid: Decimal | None = None,
     expected_row_left: Decimal | None = None,
     form_key: UUID | None = None,
+    return_part_id: int | None = None,
 ) -> RefundAttempt:
     """Owner only (the portal view re-authenticates). tx 1: rules and the pending attempt; then
     the PayPal call, the re-fetch and the gate. `note` is the owner's message to the payer
@@ -211,14 +213,19 @@ def start_refund(
     mismatch) and the key is inserted as `MoneyFormKey(paypal_refund)` in THIS transaction, the
     one that records the refund intent, so it lands before any PayPal call; a second use raises
     `StaleOrder("This was already done.")` and nothing is sent. Service callers without a form
-    (the plan-012 return flow) pass none of them; passing only some is a programming error."""
+    (the plan-012 return flow) pass none of them; passing only some is a programming error.
+
+    `return_part_id` (plan-012) is required with reason `return` and refused with any other: the
+    refund part is claimed in tx 1 (`PaymentInFlight` when it already has a live attempt)."""
     guards = (expected_balance, expected_paid, expected_row_left, form_key)
     guarded = all(g is not None for g in guards)
     if not guarded and any(g is not None for g in guards):
         raise ValueError("pass all four money-panel guards or none")
     value = parse_amount(amount)
     text = " ".join(note.split())[:NOTE_MAX]
-    if reason not in ASSIGNABLE_REASONS:
+    if reason not in ASSIGNABLE_REASONS or (reason == RefundReason.RETURN) != (
+        return_part_id is not None
+    ):
         raise ValidationFailed(
             errors={"reason": [Msg(gettext_noop("Choose a valid refund reason."))]}
         )
@@ -227,6 +234,8 @@ def start_refund(
         locked = lock_order(order.pk)
         who = fresh_actor(actor, owner_only=True, what="A refund")
         forbid_own_order(locked, who)
+        if return_part_id is not None:  # the return and its part come before the Payment rows
+            claim_paypal_part(locked, return_part_id, capture_id=capture_id, amount=value)
         # Order first, then its Payment rows, then its refund attempts (lock order, V25).
         list(Payment.objects.select_for_update().filter(order=locked))
         list(RefundAttempt.objects.select_for_update().filter(order=locked))
@@ -255,6 +264,7 @@ def start_refund(
             capture=capture,
             amount=value,
             reason=reason,
+            return_part_id=return_part_id,
             initiated_by=who if isinstance(who, User) else None,
             request_id=uuid.uuid4(),
         )

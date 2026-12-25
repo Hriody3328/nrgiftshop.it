@@ -26,7 +26,7 @@ def _rotate_locked(locked: Order, actor: Actor) -> str:
     raw = tokens.new_raw_token()
     locked.access_token_hash = tokens.hash_token(raw)
     fields = ["access_token_hash"]
-    if locked.status in tokens.FINAL_STATUSES:
+    if locked.status in tokens.DONE_STATUSES:
         locked.token_expires_at = tokens.final_expiry()
         fields.append("token_expires_at")
     if locked.delivery_method == "pickup" and locked.status in _PIN_OPEN:

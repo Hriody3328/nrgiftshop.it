@@ -41,12 +41,19 @@ ALLOWED = {
     ("cancelling", "confirmed", "owner"),
 }
 
+# plan-012: set by the system when a return is finished, online orders and counter sales
+RETURNS = {
+    ("delivered", "partially_returned", "system"),
+    ("delivered", "returned", "system"),
+    ("partially_returned", "returned", "system"),
+}
+
 CASES = list(itertools.product(STATUSES, STATUSES, ROLES, CHANNELS))
 
 
 @pytest.mark.parametrize(("src", "dst", "role", "channel"), CASES)
 def test_t11_every_triple_not_in_the_table_is_refused(src, dst, role, channel):
-    if channel == "online" and (src, dst, role) in ALLOWED:
+    if (channel == "online" and (src, dst, role) in ALLOWED) or (src, dst, role) in RETURNS:
         assert transitions.assert_transition(src, dst, role, channel).to_status == dst
     else:
         with pytest.raises(TransitionRefused):
@@ -55,13 +62,18 @@ def test_t11_every_triple_not_in_the_table_is_refused(src, dst, role, channel):
 
 def test_table_has_exactly_the_written_out_rows():
     rows = {(r.from_status, r.to_status, a) for r in transitions.TABLE for a in r.actors}
-    assert rows == ALLOWED
+    assert rows == ALLOWED | RETURNS
+    both = {(r.from_status, r.to_status) for r in transitions.TABLE if len(r.channels) == 2}
+    assert both == {(a, b) for a, b, _ in RETURNS}
+    assert all(r.channels == {"online"} for r in transitions.TABLE if len(r.channels) == 1)
 
 
 def test_final_statuses_have_no_way_out():
-    finals = {"delivered", "rejected", "expired", "cancelled", "delivery_refused"}
+    finals = {"rejected", "expired", "cancelled", "delivery_refused", "returned"}
     assert not [r for r in transitions.TABLE if r.from_status in finals]
-    assert not [r for r in transitions.TABLE if r.to_status in {"returned", "partially_returned"}]
+    # a delivered order leaves that status only through a return
+    out = {r.to_status for r in transitions.TABLE if r.from_status == "delivered"}
+    assert out == {"returned", "partially_returned"}
 
 
 def test_a_customer_has_no_status_change():

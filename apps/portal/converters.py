@@ -28,6 +28,12 @@ class OrderNumberConverter:
         return value
 
 
+class ReturnNumberConverter(OrderNumberConverter):
+    """`RES-2000-000001` (its own sequence, like the order numbers)."""
+
+    regex = r"RES-\d{4}-\d{6,}"
+
+
 class OwnerActionConverter:
     """One of the owner-only order actions; an unknown action is a 404 at resolution."""
 
@@ -42,3 +48,4 @@ class OwnerActionConverter:
 
 register_converter(OrderNumberConverter, "order_number")
 register_converter(OwnerActionConverter, "owner_action")
+register_converter(ReturnNumberConverter, "return_number")

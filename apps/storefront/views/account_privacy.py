@@ -39,6 +39,10 @@ BLOCKER_TEXT = {
         gettext_lazy("An order was delivered recently and can still be returned."),
         gettext_lazy("You can delete your account once the return period has passed."),
     ),
+    "open_return": (
+        gettext_lazy("A return of one of your orders is not finished yet."),
+        gettext_lazy("Try again when the return is finished, or contact us."),
+    ),
     "payment_in_flight": (
         gettext_lazy("A payment or refund is still being processed."),
         gettext_lazy("Try again in a few minutes."),

@@ -1,0 +1,20 @@
+{% load i18n %}{% comment %}
+The Returns card of an order (plan-012): its returns and "New return" while units can still come back.
+No money here: staff see this card too. `returns` = {rows, new_url} (present.returns_block).
+{% endcomment %}
+{% if returns.rows or returns.new_url %}
+<section class="p-section s-card o-sec o-s-returns" id="returns" aria-labelledby="o-ret-h">
+  <h2 class="p-h2" id="o-ret-h">{% translate "Returns" %}</h2>
+  {% if returns.rows %}
+  <ul class="r-orderlist">
+    {% for r in returns.rows %}
+    <li><a href="{{ r.url }}">
+      <span class="r-orderlist-main"><strong class="r-no">{{ r.number }}</strong> <span class="p-pill {{ r.status.kind }}">{{ r.status.label }}</span></span>
+      <small>{% blocktranslate count q=r.pcs %}{{ q }} pc{% plural %}{{ q }} pcs{% endblocktranslate %} · {{ r.created_at|date:"d/m/Y" }}</small>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if returns.new_url %}<a class="btn btn-line" href="{{ returns.new_url }}">{% include "portal/partials/icon.html" with name="undo" %}<span>{% translate "New return" %}</span></a>{% endif %}
+</section>
+{% endif %}

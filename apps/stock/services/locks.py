@@ -6,6 +6,10 @@
 4. DamagedLot rows, ascending id
 5. provider rows (offers, coupons)
 
+A customer return (plan-012) takes, after the Order: the return, its lines, its refund parts, the
+payments and refund attempts, then `lock_stock`, the StockLots in one query, the OrderLineLots by
+id and inserts DamagedLots (`customer_returns.take_back`).
+
 A lot is never locked without its VariantStock lock. No transaction locks a Variant row FOR UPDATE
 and then takes stock locks (price code uses `select_for_update(no_key=True)`).
 """

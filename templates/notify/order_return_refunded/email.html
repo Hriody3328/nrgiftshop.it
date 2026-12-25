@@ -1,0 +1,15 @@
+{% extends "emails/base.html" %}
+{% load shop_format %}
+{% block title %}{% if LANGUAGE_CODE == "it" %}Reso {{ return_number }} completato{% else %}Return {{ return_number }} completed{% endif %}{% endblock %}
+{% block content %}
+<h2>{% if LANGUAGE_CODE == "it" %}Reso {{ return_number }} completato{% else %}Return {{ return_number }} completed{% endif %}</h2>
+<p>{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}</p>
+<p>{% if LANGUAGE_CODE == "it" %}Il reso {{ return_number }} dell'ordine {{ number }} è completo.{% else %}Return {{ return_number }} for order {{ number }} is complete.{% endif %}</p>
+{% if paypal_amount %}<p>{% if LANGUAGE_CODE == "it" %}Rimborsati {{ paypal_amount|money }} sul tuo conto PayPal.{% else %}We refunded {{ paypal_amount|money }} to your PayPal account.{% endif %}</p>{% endif %}
+{% if shop_amount %}<p>{% if LANGUAGE_CODE == "it" %}Rimborsati {{ shop_amount|money }} direttamente dal negozio.{% else %}We paid back {{ shop_amount|money }} to you directly in the shop.{% endif %}</p>{% endif %}
+{% if not paypal_amount and not shop_amount %}<p>{% if LANGUAGE_CODE == "it" %}Il tuo reso è completo: non c'era altro da rimborsare.{% else %}Your return is complete; nothing more was due back.{% endif %}</p>{% endif %}
+<ul>
+{% for item in items %}<li>{{ item.qty }} x {{ item.name }}</li>
+{% endfor %}</ul>
+<p><small><a href="{{ link_url }}">{% if LANGUAGE_CODE == "it" %}Richiedi un nuovo link per l'ordine{% else %}Request a new link for your order{% endif %}</a></small></p>
+{% endblock %}

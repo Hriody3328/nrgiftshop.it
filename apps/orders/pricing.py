@@ -20,6 +20,7 @@ from apps.core.money import quantize_money
 from .rules import Allowed, Denied, OptionSettings, allowed_options
 
 if TYPE_CHECKING:
+    from .models import OrderLine
     from .pricing_providers import PricingProvider
 
 ZERO = Decimal("0.00")
@@ -254,6 +255,26 @@ def coupon_share(discount: Decimal, line_totals: Sequence[Decimal]) -> list[Deci
     return [Decimal(c) / 100 for c in floors]
 
 
+def unit_values(unit_price: Decimal, qty: int, share: Decimal) -> list[Decimal]:
+    """What each unit of a sold line was paid for (plan-012): the line net (`unit_price * qty`
+    minus its coupon share) split by largest remainder, so the extra cents sit on the first
+    units and the values add up to the net exactly."""
+    cents = int(quantize_money(unit_price * qty - share) * 100)
+    if qty < 1 or cents < 0:
+        raise ValueError("a line needs units and a net of zero or more")
+    base, extra = divmod(cents, qty)
+    return [Decimal(base + (i < extra)) / 100 for i in range(qty)]
+
+
+def units_value(line: "OrderLine", first_unit: int, n: int) -> Decimal:
+    """The value of `n` units of an order line from unit `first_unit` (1-based). Each unit has one
+    fixed value, so partial returns never give back more than the line paid."""
+    if first_unit < 1 or n < 0 or first_unit - 1 + n > line.qty:
+        raise ValueError("no such units on the line")
+    values = unit_values(line.unit_price, line.qty, line.coupon_share)
+    return quantize_money(sum(values[first_unit - 1 : first_unit - 1 + n], ZERO))
+
+
 def quote(
     items: Sequence[QuoteItem],
     ctx: QuoteContext,
@@ -315,4 +336,6 @@ __all__ = [
     "coupon_share",
     "quote",
     "shipping_fee_for",
+    "unit_values",
+    "units_value",
 ]

@@ -45,6 +45,7 @@ __all__ = [
     "StaffMethod",
     "allowed_refund_codes",
     "balance",
+    "book_manual_refund",
     "record_credit",
     "record_manual_refund",
     "record_staff_payment",
@@ -257,7 +258,7 @@ def _lock_payment(payment_id: int) -> tuple[Order, Payment]:
     return locked, Payment.objects.get(pk=payment_id)
 
 
-def _row_left(row: Payment) -> Decimal:
+def row_left(row: Payment) -> Decimal:
     """What of a payment row is not yet reversed or refunded."""
     taken = (
         Payment.objects.filter(
@@ -275,7 +276,7 @@ def _check_row(row: Payment, amount: Decimal) -> None:
         )
     if row.kind != PaymentKind.PAYMENT:
         raise PaymentRefused(Msg(gettext_noop("Only a payment row can be corrected.")))
-    if amount > _row_left(row):
+    if amount > row_left(row):
         raise PaymentRefused(
             Msg(gettext_noop("The amount is more than what is left of that payment."))
         )
@@ -303,7 +304,7 @@ def reverse_staff_payment(
         check_expected(
             balance=(expected_balance, live.balance),
             paid=(expected_paid, live.paid),
-            row_left=(expected_row_left, _row_left(row)),
+            row_left=(expected_row_left, row_left(row)),
         )
         use_form_key(locked, form_key, MoneyFormKey.Action.REVERSE)
         if hooks.fire_has_payment_in_flight(locked):
@@ -351,6 +352,9 @@ class RefundCode(StrEnum):
     REFUSED = "refused"
     LATE = "late"
     CORRECTION = "correction"
+    # plan-012: the return service only, through `book_manual_refund`. `allowed_refund_codes`
+    # never yields it and `record_manual_refund` refuses it, so the money panel cannot use it.
+    RETURN = "return"
 
 
 def allowed_refund_codes(status: str, paid: Decimal, due: Decimal) -> tuple[str, ...]:
@@ -396,14 +400,14 @@ def record_manual_refund(
         check_expected(
             balance=(expected_balance, before.balance),
             paid=(expected_paid, before.paid),
-            row_left=(expected_row_left, _row_left(row)),
+            row_left=(expected_row_left, row_left(row)),
         )
         use_form_key(locked, form_key, MoneyFormKey.Action.MANUAL_REFUND)
         value = parse_amount(amount)
         text = reason.strip()
         if not text:
             raise ValidationFailed(errors={"reason": [Msg(gettext_noop("Give a reason."))]})
-        if reason_code not in {c.value for c in RefundCode}:
+        if reason_code not in {c.value for c in RefundCode if c != RefundCode.RETURN}:
             raise ValidationFailed(
                 errors={"reason_code": [Msg(gettext_noop("Choose a valid refund reason."))]}
             )
@@ -414,37 +418,78 @@ def record_manual_refund(
             raise PaymentRefused(
                 Msg(gettext_noop("This refund reason does not fit the order as it is now."))
             )
-        _check_row(row, value)
-        if value > before.paid:
-            raise PaymentRefused(Msg(gettext_noop("The amount is more than what was paid.")))
+        _check_refundable(row, value, before.paid)
         if reason_code == RefundCode.CORRECTION and value > before.paid - before.amount_due:
             raise PaymentRefused(
                 Msg(gettext_noop("A correction cannot be more than the overpaid part."))
             )
-        refund = Payment.objects.create(
-            order=locked,
-            kind=PaymentKind.REFUND,
-            method=row.method,
-            amount=value,
-            reference=row.reference,
-            related_payment=row,
-            recorded_by=who if hasattr(who, "pk") else None,
-            initiated_by=who if hasattr(who, "pk") else None,
-            note=text[:300],
+        refund, _credit = book_manual_refund(
+            locked,
+            row,
+            value,
+            text=text,
+            reason_code=reason_code,
+            who=who,
+            data={"form_key": str(form_key)},
         )
-        wanted, credit = refund_credit_amounts(locked.total, before.credits, before.balance, value)
-        if credit > 0:
-            OrderCredit.objects.create(order=locked, amount=credit, reason="refund", created_by=who)
-        if credit < wanted:
-            flag_review(locked, "credit_capped", who)
-        data = {"payment_id": refund.pk, "form_key": str(form_key), "reason_code": reason_code}
-        add_event(locked, "manual_refund", actor=who, reason=text, data=data)
-        log(who, "order.manual_refund", locked, data)
-        hooks.fire_on_ledger_changed(locked)
+        return refund
+
+
+def _check_refundable(row: Payment, value: Decimal, paid: Decimal) -> None:
+    _check_row(row, value)
+    if value > paid:
+        raise PaymentRefused(Msg(gettext_noop("The amount is more than what was paid.")))
+
+
+def book_manual_refund(
+    locked: Order,
+    row: Payment,
+    value: Decimal,
+    *,
+    text: str,
+    reason_code: str,
+    who: Actor,
+    credit_reason: str = "refund",
+    mail: bool = True,
+    data: dict[str, str] | None = None,
+) -> tuple[Payment, OrderCredit | None]:
+    """The write of a manual refund of a LOCKED order: the refund row, its equal credit, the
+    event, the log, `on_ledger_changed` and (with `mail`) the customer mail. It keeps the guards no
+    caller may skip (no payment in flight, a non-PayPal payment row with that much left, never
+    more than was paid). The caller has checked the actor. `data` adds to the event."""
+    if hooks.fire_has_payment_in_flight(locked):
+        raise PaymentInFlight(Msg(gettext_noop("A payment is being processed.")))
+    before = balance(locked)
+    _check_refundable(row, value, before.paid)
+    user = who if hasattr(who, "pk") else None
+    refund = Payment.objects.create(
+        order=locked,
+        kind=PaymentKind.REFUND,
+        method=row.method,
+        amount=value,
+        reference=row.reference,
+        related_payment=row,
+        recorded_by=user,
+        initiated_by=user,
+        note=text[:300],
+    )
+    wanted, amount = refund_credit_amounts(locked.total, before.credits, before.balance, value)
+    credit = None
+    if amount > 0:
+        credit = OrderCredit.objects.create(
+            order=locked, amount=amount, reason=credit_reason, created_by=user
+        )
+    if amount < wanted:
+        flag_review(locked, "credit_capped", who)
+    payload = {"payment_id": refund.pk, **(data or {}), "reason_code": reason_code}
+    add_event(locked, "manual_refund", actor=who, reason=text, data=payload)
+    log(who, "order.manual_refund", locked, payload)
+    hooks.fire_on_ledger_changed(locked)
+    if mail:
         queue_customer_mail(
             locked,
             "order_manual_refunded",
             {"number": locked.number, "name": locked.name, "amount": str(quantize_money(value))},
             f"order-{locked.pk}-manual-refunded-{refund.pk}",
         )
-        return refund
+    return refund, credit

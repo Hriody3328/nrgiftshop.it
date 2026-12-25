@@ -40,6 +40,7 @@ FIELD_LABELS = {
     "refused_deposit_default": gettext_lazy("Deposit when a delivery is refused"),
     "tax_free_min": gettext_lazy("Tax Free minimum sale (€)"),
     "tax_free_operators": gettext_lazy("Tax Free operators"),
+    "return_window_days": gettext_lazy("Return window (days)"),
 }
 METHOD_LABELS = {
     "standard": gettext_lazy("Standard"),

@@ -1,5 +1,6 @@
 """Counter sale (V27), guest tokens and grants (O11, V22, T22b logic), can_view, hooks."""
 
+from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
 
@@ -268,3 +269,13 @@ def test_go_live_gaps_keep_the_payments_lines_without_registered_checks():
         assert "x is missing" in checks.go_live_gaps()
     finally:
         hooks.restore_hooks(saved)
+
+
+def test_a_partly_returned_order_gets_a_fresh_link_that_still_works(stocked):
+    o = place((stocked, 1)).order
+    Order.objects.filter(pk=o.pk).update(
+        status="partially_returned", token_expires_at=timezone.now() - timedelta(days=1)
+    )
+    rotate_token(o)
+    o.refresh_from_db()
+    assert 29 <= (o.token_expires_at - timezone.now()).days <= 30

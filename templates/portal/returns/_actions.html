@@ -1,0 +1,9 @@
+{% load i18n %}{% comment %}
+The buttons of one return, drawn twice by detail.html (header from 768 px, bottom bar on phones). `do`
+says which the role and status allow. Refund is a money page: not boosted (D0011).
+{% endcomment %}
+{% if do.approve %}<form method="post" action="{{ approve_url }}">{% csrf_token %}<input type="hidden" name="expected_status" value="{{ status_raw }}"><button class="btn btn-primary" type="submit">{% translate "Approve" %}</button></form>{% endif %}
+{% if do.receive %}<a class="btn btn-primary" href="{{ receive_url }}">{% translate "Receive & check" %}</a>{% endif %}
+{% if do.refund %}<a class="btn btn-primary" href="{{ refund_url }}" hx-boost="false">{% translate "Refund" %}</a>{% endif %}
+{% if do.close %}<a class="btn btn-line" href="{{ close_url }}">{% translate "Close without refund" %}</a>{% endif %}
+{% if do.reject %}<a class="btn btn-line" href="{{ reject_url }}">{% translate "Reject" %}</a>{% endif %}

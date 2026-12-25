@@ -408,3 +408,31 @@ def test_a_post_with_an_unknown_outcome_is_never_sent_again(make_page, e2e_base_
     page.locator(".nav-alert").wait_for()
     assert same_document(page)
     assert page.locator("#supplier-form button.s-supnew-save").is_disabled()
+
+
+def test_returns_pages_change_in_place(make_page, e2e_base_url) -> None:
+    """plan-012: Sales -> Returns -> New return -> back, the chips and Find, all without a
+    reload; returns.css comes with the portal base."""
+    page = make_page(1280)
+    errors = _watch_console(page)
+    page.goto(f"{e2e_base_url}/portal/", wait_until="networkidle")
+    mark(page)
+    click_menu(page, "/portal/returns/")
+    page.wait_for_url("**/portal/returns/")
+    settled(page)
+    assert same_document(page), "the browser reloaded the page"
+    assert "/static/portal/css/returns.css" in head_sheets(page)
+    with page_change(page):
+        page.locator("#r-stats a.is-all").click()
+    with page_change(page):
+        page.locator(".r-newbtn").click()
+    assert page.url.endswith("/portal/returns/new/")
+    with page.expect_response("**/portal/returns/new/lines/**"):
+        page.fill("#r-order-number", "NR-2000-999999")
+        page.locator(".r-findrow button").click()
+    expect(page.locator("#r-order")).to_contain_text("No delivered order with this number")
+    with page_change(page):
+        page.locator(".r-new .p-back").click()
+    assert "/portal/returns/?status=all" in page.url  # back.js: where the user came from
+    assert same_document(page)
+    assert not errors, errors

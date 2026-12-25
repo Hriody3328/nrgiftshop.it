@@ -33,6 +33,7 @@ C_EXPIRY_HOURS = (1, 168)
 MAX_OPEN_UNPAID = (1, 10)
 MAX_LINE_QTY = (1, 99)
 MAX_ORDER_UNITS = (1, 999)
+RETURN_WINDOW_DAYS = (1, 365)  # plan-012
 
 
 class ShopSettings(models.Model):
@@ -92,6 +93,8 @@ class ShopSettings(models.Model):
     # plan-023: the Tax Free record on counter sales (information only, no VAT change)
     tax_free_min = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("70.01"))
     tax_free_operators = models.JSONField(default=default_tax_free_operators)
+    # plan-012: how long after delivery a return may be asked for
+    return_window_days = models.PositiveSmallIntegerField(default=30)
     payments_updated_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -206,6 +209,13 @@ class ShopSettings(models.Model):
             models.CheckConstraint(
                 condition=Q(refused_deposit_default__in=["keep", "refund"]),
                 name="shop_settings_refused_deposit_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    return_window_days__gte=RETURN_WINDOW_DAYS[0],
+                    return_window_days__lte=RETURN_WINDOW_DAYS[1],
+                ),
+                name="shop_settings_return_window_range",
             ),
         ]
 

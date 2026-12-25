@@ -61,6 +61,7 @@ INELIGIBLE = {
     "not_store": gettext_noop(
         "Tax Free is only for counter sales: the goods leave with the traveller."
     ),
+    "returned": gettext_noop("Items of this sale were returned."),
     "not_delivered": gettext_noop("Tax Free can only be recorded on a delivered sale."),
     "below_min": gettext_noop("The sale is below the Tax Free minimum."),
     "unpaid": gettext_noop("The sale is not fully paid."),
@@ -83,6 +84,8 @@ def ineligible_code(order: Order, b: Balance, minimum: Decimal) -> str | None:
     fully paid. Pure: the caller decides whether the balance is read under the order lock."""
     if order.channel != Channel.STORE:
         return "not_store"
+    if order.status in (OrderStatus.PARTIALLY_RETURNED, OrderStatus.RETURNED):
+        return "returned"  # plan-012: the record itself stays as it is
     if order.status != OrderStatus.DELIVERED:
         return "not_delivered"
     if b.amount_due < minimum or b.amount_due <= 0:

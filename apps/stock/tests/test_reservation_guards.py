@@ -17,6 +17,7 @@ from apps.stock.models import (
 )
 from apps.stock.services.movements import record
 from apps.stock.tests.reservation_helpers import _order_line, hold_stock
+from apps.stock.tests.test_customer_return_guards import give_back, return_line_for, sold
 
 pytestmark = pytest.mark.django_db
 
@@ -131,9 +132,7 @@ def test_reservation_checks(variant, make_lot, kw):
 # ---- OrderLineLot -------------------------------------------------------------------------------
 @pytest.fixture
 def took(variant, make_lot):
-    lot = make_lot(variant, 5)
-    line = _order_line(variant, 2)
-    return OrderLineLot.objects.create(order_line=line, lot=lot, qty=2, unit_cost="10.00")
+    return sold(variant, make_lot)  # a lot of 5, 2 of them sold to one line
 
 
 def test_orderlinelot_checks(took):
@@ -154,7 +153,10 @@ def test_orderlinelot_is_immutable_except_returned_up(took):
     refused("DELETE FROM stock_orderlinelot WHERE id = %s", [took.pk])
     refused("UPDATE stock_orderlinelot SET qty = 1 WHERE id = %s", [took.pk])
     refused("UPDATE stock_orderlinelot SET unit_cost = 1 WHERE id = %s", [took.pk])
-    sql("UPDATE stock_orderlinelot SET returned_qty = 1 WHERE id = %s", [took.pk])
+    # going up needs the matching movement (plan-012, checked at COMMIT)
+    give_back(took, return_line_for(took.order_line))
+    sql("SET CONSTRAINTS ALL IMMEDIATE")
+    sql("SET CONSTRAINTS ALL DEFERRED")
     refused("UPDATE stock_orderlinelot SET returned_qty = 0 WHERE id = %s", [took.pk])
     refused("UPDATE stock_orderlinelot SET returned_qty = 3 WHERE id = %s", [took.pk])  # > qty
 

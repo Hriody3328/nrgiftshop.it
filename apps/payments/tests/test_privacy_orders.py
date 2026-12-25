@@ -1,6 +1,7 @@
 """plan-007 T42, T42b, T46: the erasure blockers (each blocks, nothing changes), the voiding of
 CREATED attempts, the blanked webhook bodies and staff alerts, and unlinked guest orders."""
 
+import uuid
 from datetime import timedelta
 
 import pytest
@@ -9,7 +10,7 @@ from django.utils import timezone
 from apps.accounts import privacy_services as ps
 from apps.accounts.models import User
 from apps.notify.models import NotificationOutbox
-from apps.orders.models import Order
+from apps.orders.models import CustomerReturn, Order
 from apps.orders.tests.factories import make_order
 from apps.payments.models import (
     PaymentAttempt,
@@ -86,8 +87,10 @@ def test_pending_refund_blocks_as_in_flight(variant):
     assert_blocked(user, "payment_in_flight")
 
 
-@pytest.mark.parametrize("status", ["cancelled", "expired", "rejected", "returned"])
+@pytest.mark.parametrize("status", ["cancelled", "expired", "rejected"])
 def test_paid_order_that_is_not_delivered_holds_money(variant, status):
+    # plan-012: a Returned order no longer holds money (a changed-mind return keeps the
+    # shipping, which would block erasure forever); open returns block as `open_return`.
     user = verified_customer()
     pay_cash(personal_order(user, variant, status=status))
     assert_blocked(user, "money_held")
@@ -114,6 +117,13 @@ def test_refused_delivery_with_deposit_refund_holds_money_but_keep_does_not(vari
 def test_delivered_with_a_balance_is_due(variant):
     user = verified_customer()
     order = personal_order(user, variant)
+    pay_cash(order, order.total - 10)
+    assert_blocked(user, "money_due")
+
+
+def test_a_partly_returned_order_with_a_balance_is_still_due(variant):
+    user = verified_customer()
+    order = personal_order(user, variant, status="partially_returned")
     pay_cash(order, order.total - 10)
     assert_blocked(user, "money_due")
 
@@ -241,3 +251,19 @@ def test_guest_orders_are_not_matched_without_a_verified_email(variant):
     assert ps.erase_customer(user).done
     guest.refresh_from_db()
     assert guest.name == "Maria Rossi"
+
+
+def test_the_export_holds_both_notes_of_a_return(variant):
+    user = verified_customer()
+    order = personal_order(user, variant)
+    CustomerReturn.objects.create(
+        order=order,
+        status="approved",
+        origin="portal",
+        reason="other",
+        customer_note="MINE",
+        staff_note="SHOPNOTE",
+        entry_key=uuid.uuid4(),
+    )
+    row = ps.export_personal_data(user)["orders"]["orders"][0]["returns"][0]
+    assert (row["your_note"], row["staff_note"]) == ("MINE", "SHOPNOTE")

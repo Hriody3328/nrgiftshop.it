@@ -1,0 +1,80 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "Refund" %} {{ number }}{% endblock %}
+{# Money step: its own shell, not boosted, so it always loads and posts normally (D0011). #}
+{% block shell %} data-shell="portal-plain"{% endblock shell %}
+{% block extra_head %}<meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+{% comment %}The owner's refund of one received return (plan-012 AC5, AC6). Phones: the amount, then where the
+money goes, the button in a sticky bar; from 768 px two columns. The sums move with returns.js and are
+checked again by the services.{% endcomment %}
+<div class="r-page r-refund">
+  <header class="p-edithead">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% translate "Refund" %}</h1></div>
+  </header>
+  <p class="r-sub">{{ number }} · {% translate "Order" %} {{ order_number }}</p>
+  {% if overpaid %}<p class="p-alert" role="alert">{% translate "The order is overpaid: fix it in the money panel first." %} <a class="r-orderlink" href="{{ money_url }}">{% translate "Money panel" %}</a></p>{% endif %}
+  {% if errors.form %}<p class="p-alert" role="alert">{{ errors.form }}</p>{% endif %}
+  <form class="r-form" method="post" action="{{ action }}" novalidate data-r-refund
+        data-r-goods="{{ s.goods_value|floatformat:'2u' }}" data-r-fee="{{ s.shipping_fee|floatformat:'2u' }}"
+        data-r-max="{{ s.max_total|floatformat:'2u' }}" data-r-unpaid="{{ unpaid|floatformat:'2u' }}">
+    {% csrf_token %}
+    <input type="hidden" name="issued" value="{{ issued }}">
+    <input type="hidden" name="form_key" value="{{ form_key }}">
+    <input type="hidden" name="expected_paid" value="{{ s.paid|floatformat:'2u' }}">
+    <input type="hidden" name="expected_goods_value" value="{{ s.goods_value|floatformat:'2u' }}">
+    <div class="r-cols">
+      <section class="p-section" aria-labelledby="r-amount-h">
+        <h2 class="p-h2" id="r-amount-h">{% translate "Amount" %}</h2>
+        <dl class="r-facts">
+          <div><dt>{% blocktranslate count q=pcs %}Goods value ({{ q }} pc){% plural %}Goods value ({{ q }} pcs){% endblocktranslate %}</dt><dd>{{ s.goods_value|money }}</dd></div>
+        </dl>
+        {% if s.shipping_allowed %}
+        <label class="r-radio r-check"><input type="checkbox" name="shipping" value="on" data-r-ship{% if shipping %} checked{% endif %}> <span>{% blocktranslate with a=s.shipping_fee|money %}Refund shipping {{ a }}{% endblocktranslate %}</span></label>
+        {% endif %}
+        <div class="fld{% if errors.total %} has-error{% endif %}">
+          <label for="r-total">{% translate "Refund total (EUR)" %}</label>
+          <input id="r-total" type="text" name="total" value="{{ total }}" inputmode="decimal" autocomplete="off" maxlength="14" required data-r-total>
+          {% if errors.total %}<p class="r-error" role="alert">{{ errors.total }}</p>{% endif %}
+          {% if capped %}<p class="help">{% blocktranslate with a=s.max_total|money %}The order only counts {{ a }} as still due.{% endblocktranslate %}</p>{% endif %}
+        </div>
+        <div class="fld{% if errors.adjust_reason %} has-error{% endif %}">
+          <label for="r-why">{% translate "Why the total changed" %} <span data-r-required{% if not reason_required %} hidden{% endif %}>({% translate "required" %})</span></label>
+          <textarea id="r-why" name="adjust_reason" maxlength="300" rows="2" aria-describedby="r-why-help" data-r-reason{% if reason_required %} required{% endif %}>{{ adjust_reason }}</textarea>
+          <p class="help" id="r-why-help">{% translate "No personal data here." %}</p>
+          {% if errors.adjust_reason %}<p class="r-error" role="alert">{{ errors.adjust_reason }}</p>{% endif %}
+        </div>
+        <p class="r-sub r-sum">{% blocktranslate with p=s.paid|money d=unpaid|money %}Paid {{ p }} · Still due {{ d }}{% endblocktranslate %}</p>
+      </section>
+      <section class="p-section" aria-labelledby="r-split-h">
+        <h2 class="p-h2" id="r-split-h">{% translate "Give back through" %}</h2>
+        {% if rows %}
+        <ul class="r-pick">
+          {% for r in rows %}
+          <li class="r-card r-alloc">
+            <label class="r-what" for="r-alloc-{{ r.id }}"><strong>{{ r.method }}</strong>{% if r.reference %}<small class="r-muted">{{ r.reference }}</small>{% endif %}<small>{% blocktranslate with a=r.room|money %}can refund {{ a }}{% endblocktranslate %}</small></label>
+            <input id="r-alloc-{{ r.id }}" type="text" name="alloc_{{ r.id }}" value="{{ r.value }}" inputmode="decimal" autocomplete="off" maxlength="14" data-r-alloc>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}<p class="r-sub">{% translate "Nothing was paid that could go back: the amount is only written off." %}</p>{% endif %}
+        <p class="r-sum{% if mismatch %} r-warn{% endif %}" data-r-sum aria-live="polite">{% translate "Allocated" %} <strong data-r-allocated>{{ allocated|money }}</strong> {% translate "of" %} <strong data-r-give>{{ to_give|money }}</strong></p>
+        {% if errors.alloc %}<p class="r-error" role="alert">{{ errors.alloc }}</p>{% endif %}
+        {% if has_paypal %}
+        <div class="fld{% if errors.note %} has-error{% endif %}">
+          <label for="r-payer">{% translate "Note to the PayPal payer (optional)" %}</label>
+          <input id="r-payer" type="text" name="note" value="{{ note }}" maxlength="255" autocomplete="off" aria-describedby="r-payer-help">
+          <p class="help" id="r-payer-help">{% translate "No personal data here." %}</p>
+          {% if errors.note %}<p class="r-error" role="alert">{{ errors.note }}</p>{% endif %}
+        </div>
+        {% endif %}
+      </section>
+    </div>
+    <div class="p-savebar r-bar r-savebar">
+      <p class="r-sub r-hand">{% translate "Cash / card / bank: pay the customer by hand." %}</p>
+      <button class="btn btn-primary" type="submit">{% translate "Refund" %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

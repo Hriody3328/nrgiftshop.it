@@ -14,6 +14,7 @@ from apps.stock.errors import Msg
 __all__ = [
     "CheckoutKeyUsed",
     "CouponRefused",
+    "DuplicateEntry",
     "LimitReached",
     "Msg",
     "OfferChanged",
@@ -27,6 +28,7 @@ __all__ = [
     "PinWrong",
     "PriceChanged",
     "QuoteRefused",
+    "ReturnNotFound",
     "StaleOrder",
     "TransitionRefused",
     "ValidationFailed",
@@ -133,3 +135,17 @@ class PinWrong(OrderError):
 
 class PinBlocked(OrderError):
     """Too many wrong PINs: delivery is blocked until the owner resets it. 409"""
+
+
+class DuplicateEntry(OrderError):
+    """An `entry_key` that belongs to another user or order (returns, plan-012). 409"""
+
+    def __init__(self, message: str = "", **extra: Any) -> None:
+        super().__init__(message or Msg(gettext_noop("This entry was already used.")), **extra)
+
+
+class ReturnNotFound(OrderError):
+    """No such return, or not the customer's order (the same answer for both). 404"""
+
+    def __init__(self, message: str = "", **extra: Any) -> None:
+        super().__init__(message or Msg(gettext_noop("No such return.")), **extra)

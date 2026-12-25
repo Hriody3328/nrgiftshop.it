@@ -614,11 +614,16 @@ class MovementKind(models.TextChoices):
     SUPPLIER_RETURN = "supplier_return"
     SALE_OUT = "sale_out"
     RETURN_VOID = "return_void"  # plan-021: a voided purchase return puts its units back
+    CUSTOMER_RETURN = "customer_return"  # plan-012: back to stock, into the lot it was sold from
+    RETURN_DAMAGED = "return_damaged"  # plan-012: came back damaged
 
 
 def _shape(kind: str, condition: Q) -> Q:
-    """Every kind but the two return kinds has no purchase return line."""
-    return Q(kind=kind) & condition & Q(purchase_return_line__isnull=True)
+    """The older kinds: no purchase return line and no customer return line."""
+    return Q(kind=kind) & condition & _NOT_RETURN
+
+
+_NOT_RETURN = Q(purchase_return_line__isnull=True, customer_return_line__isnull=True)
 
 
 _LOT = Q(lot__isnull=False)
@@ -626,8 +631,25 @@ _LINE = Q(purchase_line__isnull=False)
 _DLOT = Q(damaged_lot__isnull=False)
 _OLINE = Q(order_line__isnull=False)
 _RLINE = Q(purchase_return_line__isnull=False)
-# a return movement points at its return line and at nothing else
-_NO_OTHER_LINKS = Q(purchase_line__isnull=True, damaged_lot__isnull=True, order_line__isnull=True)
+_CLINE = Q(customer_return_line__isnull=False)
+# a purchase return movement points at its return line and at nothing else
+_NO_OTHER_LINKS = Q(
+    purchase_line__isnull=True,
+    damaged_lot__isnull=True,
+    order_line__isnull=True,
+    customer_return_line__isnull=True,
+)
+# a customer return movement has its lot, order line and return line, and no other source
+_CUSTOMER_LINKS = (
+    _LOT
+    & _OLINE
+    & _CLINE
+    & Q(
+        purchase_line__isnull=True,
+        purchase_return_line__isnull=True,
+        supplier_credit__isnull=True,
+    )
+)
 
 
 class StockMovement(models.Model):
@@ -658,6 +680,14 @@ class StockMovement(models.Model):
     # plan-005: a string FK, so stock never imports orders (its migration depends on orders.0001)
     order_line = models.ForeignKey(
         "orders.OrderLine", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # plan-012: a string FK like `order_line` (stock never imports orders)
+    customer_return_line = models.ForeignKey(
+        "orders.CustomerReturnLine",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
     )
     batch = models.UUIDField()
     reason = models.CharField(max_length=20, blank=True)
@@ -720,6 +750,17 @@ class StockMovement(models.Model):
                         & _LOT
                         & _RLINE
                         & _NO_OTHER_LINKS
+                    )
+                    | (
+                        Q(kind="customer_return")
+                        & Q(on_hand_delta__gt=0, damaged_delta=0, damaged_lot__isnull=True)
+                        & _CUSTOMER_LINKS
+                    )
+                    | (
+                        Q(kind="return_damaged")
+                        & Q(on_hand_delta=0, damaged_delta__gt=0)
+                        & _DLOT
+                        & _CUSTOMER_LINKS
                     )
                 ),
             ),

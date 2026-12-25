@@ -145,6 +145,14 @@ class RefundAttempt(models.Model):
     )
     amount = _money()
     reason = models.CharField(max_length=10, choices=RefundReason.choices)
+    # plan-012: the return part this refund pays; set exactly when the reason is `return`
+    return_part = models.ForeignKey(
+        "orders.ReturnRefund",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="refund_attempts",
+    )
     status = models.CharField(
         max_length=9, choices=RefundStatus.choices, default=RefundStatus.PENDING
     )
@@ -188,6 +196,18 @@ class RefundAttempt(models.Model):
             models.CheckConstraint(
                 condition=~Q(status="completed") | Q(payment__isnull=False),
                 name="pay_refund_completed_has_payment",
+            ),
+            models.CheckConstraint(
+                condition=Q(reason="return", return_part__isnull=False)
+                | (~Q(reason="return") & Q(return_part__isnull=True)),
+                name="pay_refund_return_part",
+            ),
+            # One live attempt per part. `completed` is NOT here: the gate books a COMPLETED
+            # refund even on a released attempt, so that row must still be writable.
+            models.UniqueConstraint(
+                "return_part",
+                condition=Q(status__in=["pending", "unknown"]),
+                name="pay_refund_one_live_per_part",
             ),
         ]
 

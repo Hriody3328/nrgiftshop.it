@@ -62,6 +62,14 @@ EVENT_LABELS = {
     "deposit_received": "Deposit received",
     "cancel_requested": "Cancellation requested",
     "cancel_request_declined": "Cancellation request declined",
+    "return_requested": "Return requested",
+    "return_approved": "Return approved",
+    "return_rejected": "Return not accepted",
+    "return_received": "Return received",
+    "return_refunded": "Return refunded",
+    "return_closed": "Return closed",
+    "partially_returned": "Partially returned",
+    "returned": "Returned",
 }
 
 

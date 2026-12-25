@@ -1,0 +1,24 @@
+{% extends "portal/base.html" %}
+{% load i18n shop_format %}
+{% block title %}{% translate "Send again" %} {{ number }}{% endblock %}
+{# Money step: its own shell, not boosted, so it always loads and posts normally (D0011). #}
+{% block shell %} data-shell="portal-plain"{% endblock shell %}
+{% block content %}
+{% comment %}Confirm sending a PayPal refund part again (plan-012). Context: number, amount, back_url, issued.{% endcomment %}
+<div class="r-page r-reason">
+  <header class="p-edithead">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% translate "Send again" %}</h1></div>
+  </header>
+  <p class="r-sub">{{ number }}</p>
+  <form class="r-form" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="issued" value="{{ issued }}">
+    <p>{% blocktranslate with a=amount|money %}PayPal will be asked to refund {{ a }}.{% endblocktranslate %}</p>
+    <div class="p-actions">
+      <button class="btn btn-primary" type="submit">{% translate "Send again" %}</button>
+      <a class="btn btn-line" href="{{ back_url }}">{% translate "Back to the return" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

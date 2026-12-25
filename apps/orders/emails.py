@@ -9,6 +9,7 @@ from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
+from django.db.models import Sum
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone, translation
 
@@ -17,9 +18,22 @@ from apps.core.privacy import ERASED_DOMAIN
 from apps.notify import selectors as notify_selectors
 from apps.notify.models import Channel
 from apps.notify.services import notify
+from apps.shop import selectors as shop_selectors
 
 from . import details_selectors, hooks, pin
-from .models import Order, OrderEvent, OrderLine, PaymentOption
+from .models import (
+    RETURN_PAID_BACK,
+    SHOP_FAULT,
+    CustomerReturn,
+    CustomerReturnLine,
+    Order,
+    OrderEvent,
+    OrderLine,
+    PaymentOption,
+    ReturnPartKind,
+    ReturnPartStatus,
+    ReturnRefund,
+)
 
 GUEST_PLACED_CAP = 3  # order_placed mails per email per 24 h for guest orders
 CAP_WINDOW = timedelta(hours=24)
@@ -55,6 +69,11 @@ def portal_order_url(order: Order) -> str:
     """The staff portal page of an order, for alerts. A string only: `orders` never imports the
     portal, so the path is written out here."""
     return f"{settings.SITE_URL.rstrip('/')}/portal/orders/{order.number}/"
+
+
+def portal_return_url(number: str) -> str:
+    """The staff portal page of a return, for alerts (same rule as `portal_order_url`)."""
+    return f"{settings.SITE_URL.rstrip('/')}/portal/returns/{number}/"
 
 
 def _tracking_url(order: Order, raw_token: str) -> str:
@@ -192,11 +211,63 @@ def _fresh_token(order: Order) -> str:
     return raw
 
 
+RETURN_MAILS = ("return_approved", "return_rejected", "return_refunded")
+
+
+def _shop_lines() -> list[str]:
+    s = shop_selectors.get_settings()
+    city = " ".join(p for p in (s.address_cap, s.address_city) if p)
+    if city and s.address_province:
+        city = f"{city} ({s.address_province})"
+    return [line for line in (s.shop_name, s.address_street, city) if line]
+
+
+def _return_mail(order: Order, event: OrderEvent) -> None:
+    """One mail per step of a return, read from the row (never from the event)."""
+    ret = CustomerReturn.objects.filter(pk=event.data.get("return_id"), order_id=order.pk).first()
+    if ret is None:
+        return
+    en = order.language == "en"
+    items = []
+    rows = CustomerReturnLine.objects.filter(customer_return_id=ret.pk).select_related("order_line")
+    for ln in rows.order_by("position", "id"):
+        sold = ln.order_line
+        name = (sold.product_name_en if en else "") or sold.product_name_it
+        label = (sold.variant_label_en if en else "") or sold.variant_label_it
+        qty = ln.qty if ln.qty_restock is None else ln.qty_restock + (ln.qty_damaged or 0)
+        if qty:
+            items.append({"name": f"{name} ({label})" if label else name, "qty": qty})
+    context = {**_base_context(order), "return_number": ret.number, "items": items}
+    kind = event.type.removeprefix("return_")
+    if kind == "approved":
+        context["shop_address"] = _shop_lines()
+        context["shop_fault"] = ret.reason in SHOP_FAULT
+    elif kind == "rejected":
+        context["reason"] = ret.decision_reason
+    else:
+        sums = dict(
+            ReturnRefund.objects.filter(
+                customer_return_id=ret.pk, status=ReturnPartStatus.COMPLETED
+            )
+            .values_list("kind")
+            .order_by()
+            .annotate(s=Sum(RETURN_PAID_BACK))
+        )
+        paypal = sums.get(ReturnPartKind.PAYPAL)
+        in_shop = sums.get(ReturnPartKind.MANUAL)
+        context["paypal_amount"] = str(paypal) if paypal else ""
+        context["shop_amount"] = str(in_shop) if in_shop else ""
+    _queue(order, f"order_return_{kind}", context, f"order-{order.pk}-return-{ret.pk}-{kind}")
+
+
 def on_event(order: Order, event: OrderEvent) -> None:
     """The `hooks.register_on_event` handler: queue the customer mail for one timeline row."""
     if order.channel != "online" or not _email_of(order):
         return
     kind = event.type
+    if kind in RETURN_MAILS:
+        _return_mail(order, event)
+        return
     if kind == "auto_confirmed":
         raw = _fresh_token(order)
         context = {

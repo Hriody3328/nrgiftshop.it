@@ -2,7 +2,8 @@
 inside the caller's transaction: nothing here makes an HTTP call.
 
 The first A payment and the B deposit keep plan-005's mails (`auto_confirmed` / `deposit_received`
-in `orders.emails`), so only a balance payment and a PayPal refund get a mail from here.
+in `orders.emails`), so only a balance payment and a PayPal refund get a mail from here. A refund
+of a return part (plan-012) is covered by the return mail.
 """
 
 from typing import Any
@@ -11,6 +12,8 @@ from apps.notify.models import Channel
 from apps.notify.services import notify
 from apps.orders.models import Order, OrderEvent, Payment
 from apps.orders.paypal_events import PAYPAL_PAYMENT, PAYPAL_REFUND
+
+from .models import RefundAttempt
 
 
 def _queue(order: Order, template: str, event: OrderEvent, amount: Any) -> None:
@@ -39,5 +42,10 @@ def on_event(order: Order, event: OrderEvent) -> None:
         return
     payment = Payment.objects.filter(pk=(event.data or {}).get("payment_id")).first()
     if payment is None:
+        return
+    if (
+        event.type == PAYPAL_REFUND
+        and RefundAttempt.objects.filter(payment=payment, return_part__isnull=False).exists()
+    ):
         return
     _queue(order, template, event, payment.amount)

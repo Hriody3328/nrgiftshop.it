@@ -1,0 +1,441 @@
+"""Reads of returns (plan-012), for the portal and the storefront. No cost anywhere: owner cost
+reads live in `owner_selectors`. Refund money (parts, totals, line values) is added only for the
+owner; staff see the prices paid.
+"""
+
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+from django.core.paginator import Page, Paginator
+from django.db.models import (
+    Count,
+    DecimalField,
+    F,
+    IntegerField,
+    OuterRef,
+    Q,
+    QuerySet,
+    Subquery,
+    Sum,
+    Value,
+)
+from django.db.models.functions import Coalesce
+from django.utils import timezone
+
+from apps.shop import selectors as shop_selectors
+
+from . import selectors as order_selectors
+from .models import (
+    RETURN_PAID_BACK,
+    SHOP_FAULT,
+    CustomerReturn,
+    CustomerReturnLine,
+    Order,
+    OrderEvent,
+    OrderLine,
+    OrderStatus,
+    ReturnPartKind,
+    ReturnPartStatus,
+    ReturnRefund,
+    ReturnStatus,
+    TaxFreeRecord,
+    TaxFreeState,
+)
+
+ZERO = Decimal("0.00")
+PER_PAGE = 25
+_MONEY = DecimalField(max_digits=12, decimal_places=2)
+# the units a return line stands for: what was received, or what was asked before that
+_UNITS = Coalesce(F("qty_restock") + F("qty_damaged"), F("qty"), output_field=IntegerField())
+
+S = ReturnStatus
+STATUS_KEYS: dict[str, tuple[str, ...]] = {
+    "open": (S.REQUESTED, S.APPROVED, S.RECEIVED, S.REFUNDING),
+    "approve": (S.REQUESTED,),
+    "receive": (S.APPROVED,),
+    "refund": (S.RECEIVED, S.REFUNDING),
+    "done": (S.REFUNDED, S.REJECTED, S.CLOSED),
+    "all": tuple(S),
+}
+
+
+# --- the window and the units still returnable ---------------------------------------------------
+def window_end(order: Order) -> date | None:
+    """The last day (shop time) a return can be asked; None before delivery."""
+    if order.delivered_at is None:
+        return None
+    days = shop_selectors.get_settings().return_window_days
+    return timezone.localdate(order.delivered_at) + timedelta(days=days)
+
+
+def is_outside_window(order: Order, *, now: datetime | None = None) -> bool:
+    end = window_end(order)
+    return end is None or timezone.localdate(now or timezone.now()) > end
+
+
+def _lines_with_left(order: Order) -> "QuerySet[OrderLine]":
+    taken = (
+        CustomerReturnLine.objects.filter(order_line_id=OuterRef("pk"))
+        .exclude(customer_return__status=S.REJECTED)
+        .order_by()
+        .values("order_line_id")
+        .annotate(n=Sum(_UNITS))
+        .values("n")
+    )
+    return (
+        OrderLine.objects.filter(order_id=order.pk)
+        .annotate(taken=Coalesce(Subquery(taken, output_field=IntegerField()), Value(0)))
+        .order_by("id")
+    )
+
+
+def units_left(order: Order) -> dict[int, int]:
+    """{order line id: units that can still go into a return}. One query."""
+    rows = _lines_with_left(order).values_list("pk", "qty", "taken")  # type: ignore[misc]
+    return {pk: max(qty - taken, 0) for pk, qty, taken in rows}
+
+
+@dataclass(frozen=True)
+class ReturnableLine:
+    order_line_id: int
+    variant_id: int
+    name: str
+    label: str
+    sku: str
+    unit_price: Decimal  # the price paid per unit, before the coupon share
+    qty: int
+    left: int
+    returnable: bool  # the product's flag (the owner may still take it, with a reason)
+
+
+def returnable_lines(order: Order, *, now: datetime | None = None) -> list[ReturnableLine]:
+    """Every line of the order, also those with nothing left. `now` is unused for the lines; ask
+    `is_outside_window(order, now=now)` for the window."""
+    rows = _lines_with_left(order).select_related("variant__product")
+    return [
+        ReturnableLine(
+            order_line_id=ln.pk,
+            variant_id=ln.variant_id,
+            name=ln.product_name_en or ln.product_name_it,
+            label=ln.variant_label_en or ln.variant_label_it,
+            sku=ln.sku,
+            unit_price=ln.unit_price,
+            qty=ln.qty,
+            left=max(ln.qty - ln.taken, 0),  # type: ignore[attr-defined]
+            returnable=ln.variant.product.returnable,
+        )
+        for ln in rows
+    ]
+
+
+def can_start_return(order: Order) -> bool:
+    """A delivered or partially returned order with units left. The window is not looked at: the
+    owner may go outside it."""
+    if order.status not in (OrderStatus.DELIVERED, OrderStatus.PARTIALLY_RETURNED):
+        return False
+    return any(units_left(order).values())
+
+
+def has_live_tax_free(order_id: int) -> bool:
+    return (
+        TaxFreeRecord.objects.filter(order_id=order_id)
+        .exclude(state=TaxFreeState.CANCELLED)
+        .exists()
+    )
+
+
+# --- lists ---------------------------------------------------------------------------------------
+def _pcs() -> Coalesce:
+    units = (
+        CustomerReturnLine.objects.filter(customer_return_id=OuterRef("pk"))
+        .order_by()
+        .values("customer_return_id")
+        .annotate(n=Sum(_UNITS))
+        .values("n")
+    )
+    return Coalesce(Subquery(units, output_field=IntegerField()), Value(0))
+
+
+def _part_money(total: Sum, **filters: Any) -> Subquery:
+    """A sum over a return's money parts (not the written-off credit)."""
+    parts = (
+        ReturnRefund.objects.filter(customer_return_id=OuterRef("pk"), **filters)
+        .exclude(kind=ReturnPartKind.CREDIT)
+        .order_by()
+        .values("customer_return_id")
+        .annotate(s=total)
+        .values("s")
+    )
+    return Subquery(parts, output_field=_MONEY)
+
+
+def _search(q: str) -> "QuerySet[CustomerReturn]":
+    """Returns whose own or order number holds `q` (all of them for an empty `q`)."""
+    qs = CustomerReturn.objects.all()
+    text = (q or "").strip()
+    if text:
+        qs = qs.filter(Q(number__icontains=text) | Q(order__number__icontains=text))
+    return qs
+
+
+def status_counts(q: str = "") -> dict[str, int]:
+    """{status key: returns in it} for the cards above the list, with the list's search. One
+    aggregate query."""
+    counts = _search(q).aggregate(
+        **{key: Count("id", filter=Q(status__in=statuses)) for key, statuses in STATUS_KEYS.items()}
+    )
+    return {key: counts[key] or 0 for key in STATUS_KEYS}
+
+
+def return_list(
+    status_key: str = "open", q: str = "", page: Any = 1, *, owner: bool = False
+) -> Page:
+    """The portal list, newest first: one page query plus the pager's count. Rows are dicts:
+    id, number, status, reason, origin, created_at, order_number, channel, pcs, and
+    `refund_total`, `planned` (the money parts) and `paid_back` (what really went back) for the
+    owner only. Unknown `status_key` means "open"; `q` searches the
+    return and order numbers."""
+    statuses = STATUS_KEYS.get(status_key, STATUS_KEYS["open"])
+    qs = _search(q).filter(status__in=statuses)
+    fields = ["id", "number", "status", "reason", "origin", "created_at", "pcs"]
+    if owner:
+        qs = qs.annotate(
+            planned=_part_money(Sum("amount")),
+            paid_back=_part_money(Sum(RETURN_PAID_BACK), status=ReturnPartStatus.COMPLETED),
+        )
+        fields += ["refund_total", "planned", "paid_back"]
+    rows = (
+        qs.annotate(pcs=_pcs(), order_number=F("order__number"), channel=F("order__channel"))
+        .values(*fields, "order_number", "channel")
+        .order_by("-created_at", "-id")
+    )
+    return Paginator(rows, PER_PAGE).get_page(page)
+
+
+@dataclass(frozen=True)
+class ReturnSummary:
+    id: int
+    number: str
+    status: str
+    reason: str
+    created_at: datetime
+    pcs: int
+
+
+def order_returns(order_id: int) -> list[ReturnSummary]:
+    """The Returns card of an order page (no money). One query."""
+    rows = (
+        CustomerReturn.objects.filter(order_id=order_id)
+        .annotate(pcs=_pcs())
+        .order_by("id")
+        .values("id", "number", "status", "reason", "created_at", "pcs")
+    )
+    return [ReturnSummary(**r) for r in rows]
+
+
+@dataclass(frozen=True)
+class CustomerReturnView:
+    id: int
+    number: str
+    status: str
+    created_at: datetime
+    pcs: int
+    refunded: Decimal  # money given back (completed PayPal and shop parts, no credit)
+    rejected_reason: str  # only for a rejected return
+
+
+def customer_returns(order_id: int) -> list[CustomerReturnView]:
+    """What the customer's order page shows. One query. The caller checks the order is theirs."""
+    money = (
+        ReturnRefund.objects.filter(
+            customer_return_id=OuterRef("pk"), status=ReturnPartStatus.COMPLETED
+        )
+        .exclude(kind=ReturnPartKind.CREDIT)
+        .order_by()
+        .values("customer_return_id")
+        .annotate(s=Sum(RETURN_PAID_BACK))  # what PayPal really paid back, not the plan
+        .values("s")
+    )
+    rows = (
+        CustomerReturn.objects.filter(order_id=order_id)
+        .annotate(
+            pcs=_pcs(),
+            refunded=Coalesce(
+                Subquery(money, output_field=_MONEY), Value(ZERO), output_field=_MONEY
+            ),
+        )
+        .order_by("id")
+        .values("id", "number", "status", "created_at", "pcs", "refunded", "decision_reason")
+    )
+    return [
+        CustomerReturnView(
+            id=r["id"],
+            number=r["number"],
+            status=r["status"],
+            created_at=r["created_at"],
+            pcs=r["pcs"],
+            refunded=r["refunded"],
+            rejected_reason=r["decision_reason"] if r["status"] == S.REJECTED else "",
+        )
+        for r in rows
+    ]
+
+
+# --- one return ----------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class ReturnLineView:
+    id: int
+    order_line_id: int
+    name: str
+    label: str
+    sku: str
+    unit_price: Decimal
+    ordered: int
+    qty: int
+    qty_restock: int | None
+    qty_damaged: int | None
+    value: Decimal | None  # owner only
+
+
+@dataclass(frozen=True)
+class ReturnPartView:
+    id: int
+    kind: str
+    status: str
+    amount: Decimal
+    method: str  # the source payment's method; "" for the credit part
+    reference: str
+    drop_reason: str
+    paid_back: Decimal | None  # what really went back; None until completed and for the credit
+
+
+def _paid_back(part: ReturnRefund) -> Decimal | None:
+    """The amount of the refund row when one is linked (PayPal may give back another amount)."""
+    if part.status != ReturnPartStatus.COMPLETED or part.kind == ReturnPartKind.CREDIT:
+        return None
+    return part.refund_payment.amount if part.refund_payment else part.amount
+
+
+@dataclass(frozen=True)
+class ReturnPage:
+    row: CustomerReturn  # `order` is loaded; money fields are for the owner templates only
+    lines: list[ReturnLineView]
+    pcs: int
+    timeline: list[Any]  # dicts: type, at, user__full_name
+    parts: list[ReturnPartView] | None  # None for staff
+    goods_value: Decimal | None  # None for staff
+    refund_total: Decimal | None  # None for staff
+    shipping_refund: Decimal | None  # None for staff
+    adjust_reason: str  # "" for staff
+
+
+def return_page(number: str, *, owner: bool) -> ReturnPage | None:
+    """The detail page: 3 queries for staff, 4 for the owner. None for an unknown number."""
+    ret = CustomerReturn.objects.select_related("order").filter(number=number).first()
+    if ret is None:
+        return None
+    lines = [
+        ReturnLineView(
+            id=ln.pk,
+            order_line_id=ln.order_line_id,
+            name=ln.order_line.product_name_en or ln.order_line.product_name_it,
+            label=ln.order_line.variant_label_en or ln.order_line.variant_label_it,
+            sku=ln.order_line.sku,
+            unit_price=ln.order_line.unit_price,
+            ordered=ln.order_line.qty,
+            qty=ln.qty,
+            qty_restock=ln.qty_restock,
+            qty_damaged=ln.qty_damaged,
+            value=ln.value if owner else None,
+        )
+        for ln in CustomerReturnLine.objects.filter(customer_return_id=ret.pk)
+        .select_related("order_line")
+        .order_by("position", "id")
+    ]
+    timeline = list(
+        OrderEvent.objects.filter(order_id=ret.order_id, data__return_id=ret.pk)
+        .order_by("at", "id")
+        .values("type", "at", "user__full_name")
+    )
+    parts = None
+    if owner:
+        parts = [
+            ReturnPartView(
+                id=p.pk,
+                kind=p.kind,
+                status=p.status,
+                amount=p.amount,
+                method=p.source_payment.method if p.source_payment else "",
+                reference=(p.source_payment.reference or p.source_payment.paypal_capture_id or "")
+                if p.source_payment
+                else "",
+                drop_reason=p.drop_reason,
+                paid_back=_paid_back(p),
+            )
+            for p in ReturnRefund.objects.filter(customer_return_id=ret.pk)
+            .select_related("source_payment", "refund_payment")
+            .order_by("id")
+        ]
+    return ReturnPage(
+        row=ret,
+        lines=lines,
+        pcs=sum(
+            ln.qty if ln.qty_restock is None else ln.qty_restock + (ln.qty_damaged or 0)
+            for ln in lines
+        ),
+        timeline=timeline,
+        parts=parts,
+        goods_value=ret.goods_value if owner else None,
+        refund_total=ret.refund_total if owner else None,
+        shipping_refund=ret.shipping_refund if owner else None,
+        adjust_reason=ret.adjust_reason if owner else "",
+    )
+
+
+@dataclass(frozen=True)
+class RefundSuggestion:
+    goods_value: Decimal
+    shipping_allowed: bool
+    shipping_fee: Decimal  # 0 when not allowed
+    total: Decimal  # goods + shipping, never above `max_total`
+    max_total: Decimal  # what the order still counts as due (paid plus unpaid)
+    credit_only: Decimal  # the part of `total` that was never paid: written off, no money
+    paid: Decimal
+    balance: Decimal  # > 0 unpaid, < 0 overpaid (the refund service refuses that)
+
+
+def refund_suggestion(ret: CustomerReturn) -> RefundSuggestion:
+    """Owner only: what to propose for a received return. Shipping is allowed only for a shop
+    fault when this receive completes the whole order."""
+    order = ret.order
+    b = order_selectors.balance(order)
+    goods = ret.goods_value or ZERO
+    shipping = ZERO
+    shipping_repaid = (
+        CustomerReturn.objects.filter(order_id=order.pk, shipping_refund__gt=0)
+        .exclude(pk=ret.pk)
+        .exists()
+    )
+    if ret.reason in SHOP_FAULT and order.shipping_fee > 0 and not shipping_repaid:
+        received = (
+            CustomerReturnLine.objects.filter(order_line__order_id=order.pk)
+            .exclude(customer_return__status=S.REJECTED)
+            .aggregate(n=Sum(F("qty_restock") + F("qty_damaged")))["n"]
+        )
+        ordered = OrderLine.objects.filter(order_id=order.pk).aggregate(n=Sum("qty"))["n"]
+        if received == ordered:
+            shipping = order.shipping_fee
+    max_total = max(b.amount_due, ZERO)
+    total = min(goods + shipping, max_total)
+    return RefundSuggestion(
+        goods_value=goods,
+        shipping_allowed=shipping > 0,
+        shipping_fee=shipping,
+        total=total,
+        max_total=max_total,
+        credit_only=max(min(total, b.balance), ZERO),
+        paid=b.paid,
+        balance=b.balance,
+    )

@@ -1,0 +1,11 @@
+{% extends "emails/base.txt" %}{% load shop_format %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Il reso {{ return_number }} dell'ordine {{ number }} è completo.{% else %}Return {{ return_number }} for order {{ number }} is complete.{% endif %}
+
+{% if paypal_amount %}{% if LANGUAGE_CODE == "it" %}Rimborsati {{ paypal_amount|money }} sul tuo conto PayPal.{% else %}We refunded {{ paypal_amount|money }} to your PayPal account.{% endif %}
+{% endif %}{% if shop_amount %}{% if LANGUAGE_CODE == "it" %}Rimborsati {{ shop_amount|money }} direttamente dal negozio.{% else %}We paid back {{ shop_amount|money }} to you directly in the shop.{% endif %}
+{% endif %}{% if not paypal_amount and not shop_amount %}{% if LANGUAGE_CODE == "it" %}Il tuo reso è completo: non c'era altro da rimborsare.{% else %}Your return is complete; nothing more was due back.{% endif %}
+{% endif %}
+{% for item in items %}- {{ item.qty }} x {{ item.name }}
+{% endfor %}
+{% if LANGUAGE_CODE == "it" %}Richiedi un nuovo link per l'ordine{% else %}Request a new link for your order{% endif %}: {{ link_url }}{% endautoescape %}{% endblock %}

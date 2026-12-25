@@ -28,6 +28,7 @@ from ..models import (
     MAX_OPEN_UNPAID,
     MAX_ORDER_UNITS,
     MIN_DEPOSIT_WHEN_B,
+    RETURN_WINDOW_DAYS,
     CapKind,
     RefusedDeposit,
     ShopSettings,
@@ -78,6 +79,7 @@ class PaymentsInput:
     manual_confirm_enabled: bool = True
     tax_free_min: Decimal | int | str = Decimal("70.01")
     tax_free_operators: str | list[str] = field(default_factory=default_tax_free_operators)
+    return_window_days: int | None = None  # plan-012; None keeps the current value
 
 
 def _clean_int(value: object, field: str, bounds: tuple[int, int], errors: Errors) -> int | None:
@@ -294,6 +296,10 @@ def _clean_payments(data: PaymentsInput) -> tuple[dict[str, Any], list[str]]:
     }
     if data.refused_deposit_default not in RefusedDeposit.values:
         add_error(errors, "refused_deposit_default", "Choose keep or refund.")
+    if data.return_window_days is not None:
+        limits["return_window_days"] = _clean_int(
+            data.return_window_days, "return_window_days", RETURN_WINDOW_DAYS, errors
+        )
     tax_free_min = clean_money(data.tax_free_min, "tax_free_min", errors)
     operators = _clean_operators(data.tax_free_operators, errors)
     raise_if(errors)

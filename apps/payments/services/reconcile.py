@@ -2,6 +2,8 @@
 A6, A8). Runs as a tick (every 5 min): oldest work first, at most 20 attempts and 20 refund
 attempts and 60 s per run, so one slow PayPal call cannot starve the rest.
 
+The run also looks after return refunds (plan-012, `resync_return_parts`; local data only).
+
 Reads PayPal by id (GET order / capture / refund) and acts through `attempts.resume_capture`,
 `attempts.finish_from_order`, `gate.record_capture` and `refunds.retry_refund`. It never writes a
 ledger row itself. Every status change of an in-flight item goes through `release_attempt` /
@@ -16,19 +18,26 @@ from functools import partial
 from typing import Any
 
 from django.db import transaction
-from django.db.models import Case, F, IntegerField, Q, Value, When
+from django.db.models import Case, Exists, F, IntegerField, OuterRef, Q, Value, When
 from django.utils import timezone
 
-from apps.orders.emails import portal_order_url
+from apps.orders.emails import portal_order_url, portal_return_url
 from apps.orders.errors import OrderError
-from apps.orders.models import Order
+from apps.orders.models import (
+    CustomerReturn,
+    Order,
+    ReturnPartKind,
+    ReturnPartStatus,
+    ReturnRefund,
+    ReturnStatus,
+)
 from apps.orders.services._common import lock_order
 from integrations.paypal import NotFound, PayPalError, get_paypal_client
 
 from ..errors import AttemptRefused, PaymentsError
 from ..hooks import release_attempt
 from ..models import AttemptStatus, PaymentAttempt, RefundAttempt, RefundStatus
-from . import alerts, attempts, gate, refunds
+from . import alerts, attempts, gate, refunds, return_refunds
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +51,9 @@ FINAL_EVERY = timedelta(minutes=30)
 REFUND_PENDING_MAX = timedelta(hours=24)
 GRACE = attempts.CAPTURE_GRACE  # a request of the owner / customer may still be running
 FINAL_RESERVE_DIVISOR = 4  # at least limit // 4 of each run (5 of 20) go to final checks
+RETURN_PART_PENDING_MAX = timedelta(minutes=15)  # pending with nothing sent for it
+RETURN_RECEIVE_MAX = timedelta(days=30)  # approved, the goods never came
+RETURN_ALERT_LIMIT = 200
 
 CLOSED_WITHOUT_MONEY = (
     AttemptStatus.DECLINED,
@@ -298,6 +310,107 @@ def _refund(ra_id: int, now: datetime, stats: Stats) -> None:
         stats["flagged"] += 1
 
 
+# --- return refunds (plan-012) -----------------------------------------------------------------
+def resync_return_parts(now: datetime, stats: Stats, *, limit: int = 20) -> None:
+    """Settle the PayPal return parts a sync missed, then tell the owners (once each) about
+    parts nobody is sending and returns that were never received."""
+    mine = RefundAttempt.objects.filter(return_part_id=OuterRef("pk"))
+    live = mine.filter(status__in=return_refunds.LIVE_STATUSES)
+    missed = (
+        ReturnRefund.objects.filter(kind=ReturnPartKind.PAYPAL)
+        .exclude(status=ReturnPartStatus.COMPLETED)
+        .filter(
+            Q(Exists(mine.filter(status=RefundStatus.COMPLETED)))
+            | Q(Exists(mine), ~Exists(live), status=ReturnPartStatus.PENDING)
+        )
+    )
+    order_ids = list(
+        missed.order_by("customer_return__order_id")
+        .values_list("customer_return__order_id", flat=True)
+        .distinct()[:limit]
+    )
+    for order_id in order_ids:
+        _guarded(partial(_resync_order, order_id, stats), f"return order#{order_id}", stats)
+
+    old = ReturnRefund.objects.filter(
+        ~Exists(live),
+        kind=ReturnPartKind.PAYPAL,
+        status=ReturnPartStatus.PENDING,
+        customer_return__status=ReturnStatus.REFUNDING,
+        created_at__lte=now - RETURN_PART_PENDING_MAX,
+    ).select_related("customer_return__order")
+    done = Exists(mine.filter(status=RefundStatus.COMPLETED))
+    for part in old.filter(done).order_by("pk")[:RETURN_ALERT_LIMIT]:
+        ret = part.customer_return
+        alerts.alert(
+            f"return-unmatched:{part.pk}",
+            "Return refund not matched",
+            f"Return {ret.number} for order {ret.order.number}: PayPal completed a refund of "
+            f"{part.amount} EUR but the return is not updated yet. Do not refund it again.",
+            portal_return_url(ret.number),
+        )
+        stats["return_alerts"] += 1
+
+    for part in old.filter(~done).order_by("pk")[:RETURN_ALERT_LIMIT]:  # nothing completed
+        ret = part.customer_return
+        alerts.alert(
+            f"return-stuck:{part.pk}",
+            "Return refund not sent",
+            f"Return {ret.number} for order {ret.order.number}: a PayPal refund of "
+            f"{part.amount} EUR is still waiting and nothing is being sent. Open the return.",
+            portal_return_url(ret.number),
+        )
+        stats["return_alerts"] += 1
+
+    # only `unknown` attempts with a PayPal refund id (`_stranded`): nothing else frees these
+    stranded = (
+        ReturnRefund.objects.filter(
+            Exists(mine.filter(status=RefundStatus.UNKNOWN, paypal_refund_id__isnull=False)),
+            ~Exists(
+                mine.filter(
+                    Q(status__in=[RefundStatus.PENDING, RefundStatus.COMPLETED])
+                    | Q(status=RefundStatus.UNKNOWN, paypal_refund_id__isnull=True)
+                )
+            ),
+            kind=ReturnPartKind.PAYPAL,
+            status=ReturnPartStatus.PENDING,
+            customer_return__status=ReturnStatus.REFUNDING,
+            created_at__lte=now - RETURN_PART_PENDING_MAX,
+        )
+        .select_related("customer_return__order")
+        .order_by("pk")
+    )
+    for part in stranded[:RETURN_ALERT_LIMIT]:
+        ret = part.customer_return
+        alerts.alert(
+            f"return-stranded:{part.pk}",
+            "Return refund cannot be confirmed",
+            f"Return {ret.number} for order {ret.order.number}: PayPal has a refund of "
+            f"{part.amount} EUR it cannot confirm. Check it in PayPal, then open the return.",
+            portal_return_url(ret.number),
+        )
+        stats["return_alerts"] += 1
+
+    waiting = CustomerReturn.objects.filter(
+        status=ReturnStatus.APPROVED, approved_at__lte=now - RETURN_RECEIVE_MAX
+    ).select_related("order")
+    for ret in waiting.order_by("pk")[:RETURN_ALERT_LIMIT]:
+        alerts.alert(
+            f"return-not-received:{ret.pk}",
+            "Return not received",
+            f"Return {ret.number} for order {ret.order.number} was approved over "
+            f"{RETURN_RECEIVE_MAX.days} days ago and has not arrived.",
+            portal_return_url(ret.number),
+        )
+        stats["return_alerts"] += 1
+
+
+def _resync_order(order_id: int, stats: Stats) -> None:
+    with transaction.atomic():
+        return_refunds.sync_return_parts(lock_order(order_id))
+    stats["returns_synced"] += 1
+
+
 # --- the run -----------------------------------------------------------------------------------
 def _guarded(work: Callable[[], None], label: str, stats: Stats) -> None:
     """One bad item must not stop the run: log it, count it, go on."""
@@ -328,11 +441,14 @@ def run_reconcile(*, budget_seconds: int = 60, limit: int = 20) -> dict[str, int
             "finished",
             "late_captures",
             "refunds_finished",
+            "returns_synced",
+            "return_alerts",
             "flagged",
             "errors",
         ),
         0,
     )
+    _guarded(partial(resync_return_parts, now, stats, limit=limit), "return parts", stats)
     refund_ids = list(
         RefundAttempt.objects.filter(status=RefundStatus.PENDING)
         .order_by("created_at", "id")

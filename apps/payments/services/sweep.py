@@ -1,6 +1,6 @@
 """The daily sweep (plan-006 A1): catch what webhooks and reconcile missed.
 
-For every PayPal capture on an order that is not final, or Delivered / Partially returned within
+For every PayPal capture on an order that is not final, or Delivered / (Partially) returned within
 the last 180 days, GET the capture. When PayPal shows it `REFUNDED` / `PARTIALLY_REFUNDED` /
 `REVERSED` beyond what our ledger holds for it, the order is flagged `paypal_mismatch` and the
 owners are alerted. The sweep NEVER writes money: webhooks, reconcile and the owner do.
@@ -37,7 +37,11 @@ NOT_FINAL = (
     OrderStatus.READY_FOR_PICKUP,
     OrderStatus.CANCELLING,
 )
-DELIVERED_STATES = (OrderStatus.DELIVERED, OrderStatus.PARTIALLY_RETURNED)
+DELIVERED_STATES = (
+    OrderStatus.DELIVERED,
+    OrderStatus.PARTIALLY_RETURNED,
+    OrderStatus.RETURNED,
+)
 ZERO = Decimal("0")
 MISMATCH_FLAG = "paypal_mismatch"
 

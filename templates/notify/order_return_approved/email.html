@@ -1,0 +1,15 @@
+{% extends "emails/base.html" %}
+{% load shop_format %}
+{% block title %}{% if LANGUAGE_CODE == "it" %}Reso {{ return_number }} approvato{% else %}Return {{ return_number }} approved{% endif %}{% endblock %}
+{% block content %}
+<h2>{% if LANGUAGE_CODE == "it" %}Reso {{ return_number }} approvato{% else %}Return {{ return_number }} approved{% endif %}</h2>
+<p>{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}</p>
+<p>{% if LANGUAGE_CODE == "it" %}Abbiamo approvato il reso {{ return_number }} dell'ordine {{ number }}.{% else %}We approved return {{ return_number }} for order {{ number }}.{% endif %}</p>
+<p>{% if LANGUAGE_CODE == "it" %}Porta o spedisci questi articoli al nostro negozio e scrivi {{ return_number }} sul pacco:{% else %}Bring or send these items to our shop and write {{ return_number }} on the parcel:{% endif %}</p>
+<ul>
+{% for item in items %}<li>{{ item.qty }} x {{ item.name }}</li>
+{% endfor %}</ul>
+{% if shop_address %}<p>{% for line in shop_address %}{{ line }}<br>{% endfor %}</p>{% endif %}
+{% if shop_fault %}<p>{% if LANGUAGE_CODE == "it" %}Poiché l'articolo era danneggiato o sbagliato, ti rimborsiamo noi le spese di spedizione del reso: conserva la ricevuta e contattaci.{% else %}As the item was damaged or wrong, we repay your return postage: keep the receipt and contact us.{% endif %}</p>{% endif %}
+<p><small><a href="{{ link_url }}">{% if LANGUAGE_CODE == "it" %}Richiedi un nuovo link per l'ordine{% else %}Request a new link for your order{% endif %}</a></small></p>
+{% endblock %}

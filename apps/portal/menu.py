@@ -91,7 +91,7 @@ GROUPS: tuple[MenuGroup, ...] = (
                 plan="plan-008",
                 path="/portal/deliveries/",
             ),
-            MenuItem("returns", _("Returns"), plan="plan-012"),
+            MenuItem("returns", _("Returns"), plan="plan-012", path="/portal/returns/"),
             MenuItem("customers", _("Customers"), plan="plan-008", path="/portal/customers/"),
             MenuItem("reviews", _("Reviews"), plan="plan-013"),
             MenuItem(

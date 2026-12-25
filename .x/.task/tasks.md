@@ -4,7 +4,13 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
-- [x] **plan-025 Report viewer** BUILT 2026-12-25 (WP1-WP6, Review 2 fixed, Change 1 modal); uncommitted, waits for the owner's commit OK.
+- [x] **plan-012 Returns slice A** (docs/plan-012/plan.md, v1.1) BUILT 2026-12-25: A1 data → A2 stock ∥ A3a → A3b → A4 payments
+  → A5a pages → A5b refund pages; 3 reviews, fix rounds 1 + 2, UI verified; committed 2026-12-26 (not pushed).
+- [ ] plan-012 slice B: customer return request on the storefront (approved defaults).
+- [ ] plan-012 slice C: R17 returns report.
+- [ ] plan-012 follow-ups: `.x/.ai-suggest-me/2026-12-25-plan-012-followups.md` (late refund mail A-m7, Send again keeps the
+  note, stuck settle back-off), `2026-12-25-plan-012-withdrawn-exit.md`.
+- [x] **plan-025 Report viewer** BUILT 2026-12-25 (WP1-WP6, Review 2 fixed, Change 1 modal); committed `d54d6dd` (not pushed).
 - [ ] Owner: ledger and Tax Free in the modal too? (default: stay as pages)
 - [ ] plan-025 follow-ups: `.x/.ai-suggest-me/2026-12-25-plan-025-followups.md`
 - [x] **New online orders badge** BUILT 2026-12-25, committed `4236505` (not pushed) (owner 2026-12-24, approved; build after plan-023 lands): red count on the

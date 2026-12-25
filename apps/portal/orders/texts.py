@@ -11,7 +11,7 @@ from apps.portal.payments.selectors import choice_label
 APPROVE_REASON = gettext_noop("Cancelled at the customer's request")
 
 # Shown on a counter sale's detail page (plan-022 AC11): a sale is undone by a return, not an edit.
-COUNTER_UNDO_NOTE = gettext_lazy("To undo this sale, use Returns (coming).")
+COUNTER_UNDO_NOTE = gettext_lazy("To undo this sale, start a return.")
 
 STATUS_CLASS = {
     "new": "warn",
@@ -84,6 +84,19 @@ EVENT_LABELS = {
     "paypal_reversal": gettext_lazy("PayPal payment reversed"),
     "paypal_reinstatement": gettext_lazy("PayPal payment reinstated"),
     "paypal_refund_classified": gettext_lazy("PayPal refund classified"),
+    "return_created": gettext_lazy("Return recorded"),
+    "return_requested": gettext_lazy("Return requested"),
+    "return_approved": gettext_lazy("Return approved"),
+    "return_rejected": gettext_lazy("Return rejected"),
+    "return_received": gettext_lazy("Return received and checked"),
+    "return_refund_started": gettext_lazy("Return refund started"),
+    "return_refunded": gettext_lazy("Return refunded"),
+    "return_closed": gettext_lazy("Return closed without refund"),
+    "return_refund_late": gettext_lazy("Return refund arrived late"),
+    "return_part_dropped": gettext_lazy("Return refund part dropped"),
+    "return_refund_amount_differs": gettext_lazy("Return refund has another amount"),
+    "partially_returned": gettext_lazy("Partially returned"),
+    "returned": gettext_lazy("Returned"),
     "tax_free_added": gettext_lazy("Tax Free record added"),
     "tax_free_state": gettext_lazy("Tax Free state changed"),
     "tax_free_review": gettext_lazy("Tax Free record needs a look"),

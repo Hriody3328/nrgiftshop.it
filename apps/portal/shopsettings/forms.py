@@ -16,6 +16,7 @@ from apps.shop.models import (
     MAX_LINE_QTY,
     MAX_OPEN_UNPAID,
     MAX_ORDER_UNITS,
+    RETURN_WINDOW_DAYS,
     CapKind,
     Carrier,
     ShippingCode,
@@ -254,6 +255,17 @@ class PaymentsForm(StampedForm):
         choices=[("keep", _("Keep the deposit")), ("refund", _("Refund the deposit"))],
     )
 
+    return_window_days = forms.IntegerField(
+        label=_("Return window (days)"),
+        min_value=RETURN_WINDOW_DAYS[0],
+        max_value=RETURN_WINDOW_DAYS[1],
+        required=False,  # empty keeps the current value
+        help_text=_(
+            "Days after delivery in which a return can be asked. A change also counts for orders "
+            "already delivered."
+        ),
+        widget=forms.NumberInput(attrs={"inputmode": "numeric", "autocomplete": "off"}),
+    )
     tax_free_min = MoneyField(
         label=_("Tax Free minimum sale (€)"),
         help_text=_("A Tax Free record needs a fully paid counter sale of at least this amount."),
@@ -284,6 +296,7 @@ class PaymentsForm(StampedForm):
         "max_order_units",
         "refused_deposit_default",
         "tax_free_min",
+        "return_window_days",
     ]
 
     def __init__(self, *args: Any, row: ShopSettings, **kwargs: Any) -> None:

@@ -18,6 +18,7 @@ like the purchase page's history. `owner` is None for staff, so nothing of this 
   <dl class="s-paysum o-profitsum">
     <div class="s-paysum-key{% if owner.profit_total < 0 %} is-due{% else %} is-paid{% endif %}"><dt>{% translate "Profit" %}</dt><dd>{{ owner.profit_total|money }}</dd></div>
     {% if owner.shipping_cost is not None %}<div><dt>{% translate "Shipping cost to the shop" %}</dt><dd>{{ owner.shipping_cost|money }}</dd></div>{% endif %}
+    {% if owner.returns %}<div class="r-netprofit"><dt>{% translate "Profit after returns" %}</dt><dd>{{ owner.profit_net|money }}</dd></div>{% endif %}
   </dl>
   {% else %}<p class="help">{% translate "Cost and profit are fixed when the order is delivered." %}</p>{% endif %}
   <ul class="o-owner-actions">

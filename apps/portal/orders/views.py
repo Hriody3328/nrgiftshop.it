@@ -416,6 +416,7 @@ def order_detail(request: HttpRequest, number: str) -> HttpResponse:
             "shipment_id": shipment.pk if shipment is not None else 0,
             "owner": None,
             "money_url": "",
+            "returns": present.returns_block(page.order, page.view.events),
             "coupon_code_shown": marketing_selectors.order_code_for_viewer(
                 page.order.coupon_code, owner=role == Role.OWNER
             ),

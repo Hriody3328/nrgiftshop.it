@@ -1,0 +1,96 @@
+{% extends "portal/base.html" %}
+{% load i18n shop_format %}
+{% block title %}{% translate "Return" %} {{ number }}{% endblock %}
+{% block content %}
+{% comment %}One return (plan-012). Phones: one card under the other and the actions in the bar above the portal's
+bottom bar; from 768 px two columns and the actions in the header. Refund parts, money and cost are the
+owner's only (`parts`, `money`, `costs` are None for staff). Links into the money pages are not boosted
+(D0011: gated money steps load normally).{% endcomment %}
+<div class="r-page r-detail">
+  <header class="p-edithead r-head">
+    <a class="btn btn-line p-back" href="{{ list_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{{ number }}</h1> <span class="p-pill {{ status.kind }}">{{ status.label }}</span></div>
+    {% if has_bar %}<div class="p-edithead-acts r-headacts">{% include "portal/returns/_actions.html" %}</div>{% endif %}
+  </header>
+  <p class="r-sub">{% translate "Order" %} <a class="r-orderlink" href="{{ order_url }}">{{ order_number }}</a> · {{ channel }} · {% blocktranslate count q=pcs %}{{ q }} pc{% plural %}{{ q }} pcs{% endblocktranslate %} · {{ reason }} · {{ created_at|date:"d/m/Y" }}</p>
+  {% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  <ol class="r-progress" aria-label="{% translate 'Progress' %}">
+    {% for s in steps %}<li class="is-{{ s.state }}"{% if s.state == "now" %} aria-current="step"{% endif %}>{{ s.label }}</li>{% endfor %}
+  </ol>
+  {% if do.waiting %}<p class="r-note" role="status">{% translate "Waiting for the owner." %}</p>{% endif %}
+  {% if status_raw == "refunding" %}<p class="r-note" role="status">{% translate "A PayPal refund is still open." %}</p>{% endif %}
+  <div class="r-cols">
+    <div class="r-main">
+      <section class="p-section r-items" aria-labelledby="r-items-h">
+        <h2 class="p-h2" id="r-items-h">{% translate "Items" %}</h2>
+        {% include "portal/returns/_lines.html" %}
+      </section>
+      {% if money and money.goods_value is not None %}
+      <section class="p-section r-money" aria-labelledby="r-money-h">
+        <h2 class="p-h2" id="r-money-h">{% translate "Refund" %}</h2>
+        <dl class="r-facts">
+          <div><dt>{% translate "Goods value" %}</dt><dd>{{ money.goods_value|money }}</dd></div>
+          {% if money.refund_total is not None %}
+          <div><dt>{% translate "Refund total" %}</dt><dd>{{ money.refund_total|money }}</dd></div>
+          {% if money.shipping_refund %}<div><dt>{% translate "Of which shipping" %}</dt><dd>{{ money.shipping_refund|money }}</dd></div>{% endif %}
+          {% endif %}
+          {% if money.paid_back is not None %}<div><dt>{% translate "Paid back" %}</dt><dd data-r-paidback>{{ money.paid_back|money }}</dd></div>{% endif %}
+        </dl>
+        {% if money.adjust_reason %}<p class="r-quote"><span class="r-muted">{% translate "Why the total changed" %}:</span> {{ money.adjust_reason }}</p>{% endif %}
+        {% if parts %}
+        <ul class="r-parts">
+          {% for p in parts %}
+          <li class="r-part">
+            <span class="r-part-main"><strong>{{ p.method }}</strong>{% if p.reference %} <small class="r-muted">{{ p.reference }}</small>{% endif %}</span>
+            <span class="r-part-side"><strong>{{ p.amount|money }}</strong> <span class="p-pill {{ p.status.kind }}">{{ p.status.label }}</span></span>
+            {% if p.paid_back is not None %}<small class="r-part-why">{% blocktranslate with a=p.paid_back|money %}Paid back {{ a }}{% endblocktranslate %}</small>{% endif %}
+            {% if p.drop_reason %}<small class="r-muted r-part-why">{{ p.drop_reason }}</small>{% endif %}
+            {% if p.unsent %}<small class="r-muted r-part-why">{% translate "Not sent to PayPal yet." %}</small>{% endif %}
+            {% if p.retry_url or p.drop_url %}
+            <span class="r-part-acts">
+              {% if p.retry_url %}<a class="btn btn-line" href="{{ p.retry_url }}" hx-boost="false">{% translate "Send again" %}</a>{% endif %}
+              {% if p.drop_url %}<a class="btn btn-line" href="{{ p.drop_url }}" hx-boost="false">{% translate "Drop" %}</a>{% endif %}
+            </span>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </section>
+      {% endif %}
+    </div>
+    <div class="r-side">
+      {% if customer_note or staff_note or exception_reason or decision_reason %}
+      <section class="p-section r-notes" aria-labelledby="r-notes-h">
+        <h2 class="p-h2" id="r-notes-h">{% translate "Notes" %}</h2>
+        {% if customer_note %}<p class="r-quote"><span class="r-muted">{% translate "Customer" %}:</span> {{ customer_note }}</p>{% endif %}
+        {% if staff_note %}<p class="r-quote"><span class="r-muted">{% translate "Staff" %}:</span> {{ staff_note }}</p>{% endif %}
+        {% if exception_reason %}<p class="r-quote"><span class="r-muted">{% translate "Exception" %}:</span> {{ exception_reason }}</p>{% endif %}
+        {% if decision_reason %}<p class="r-quote"><span class="r-muted">{% translate "Owner's reason" %}:</span> {{ decision_reason }}</p>{% endif %}
+      </section>
+      {% endif %}
+      {% if costs %}
+      <section class="p-section r-cost" aria-labelledby="r-cost-h">
+        <h2 class="p-h2" id="r-cost-h">{% translate "Cost" %}</h2>
+        <dl class="r-facts">
+          <div><dt>{% translate "Back to stock" %}</dt><dd>{{ costs.back_to_stock|money }}</dd></div>
+          <div><dt>{% translate "At risk (damaged)" %}</dt><dd>{{ costs.at_risk|money }}</dd></div>
+          {% if costs.profit %}
+          <div><dt>{% translate "Cost regained" %}</dt><dd>{{ costs.profit.cost_reversed|money }}</dd></div>
+          <div><dt>{% translate "Revenue given back" %}</dt><dd>{{ costs.profit.revenue_reversed|money }}</dd></div>
+          {% endif %}
+        </dl>
+      </section>
+      {% endif %}
+      <section class="p-section r-hist" aria-labelledby="r-hist-h">
+        <h2 class="p-h2" id="r-hist-h">{% translate "Timeline" %}</h2>
+        <ol class="r-timeline">
+          {% for e in timeline %}<li><span>{{ e.label }}</span><small class="r-muted">{{ e.at|date:"d/m/Y H:i" }}{% if e.who %} · {{ e.who }}{% endif %}</small></li>
+          {% empty %}<li class="r-muted">{% translate "Nothing yet." %}</li>{% endfor %}
+        </ol>
+      </section>
+    </div>
+  </div>
+  {% if has_bar %}<div class="p-savebar r-bar r-actionbar">{% include "portal/returns/_actions.html" %}</div>{% endif %}
+</div>
+{% endblock %}

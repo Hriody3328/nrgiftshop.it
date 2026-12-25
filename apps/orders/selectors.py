@@ -378,6 +378,14 @@ CUSTOMER_EVENTS = frozenset(
         "deposit_received",
         "cancel_requested",
         "cancel_request_declined",
+        "return_requested",
+        "return_approved",
+        "return_rejected",
+        "return_received",
+        "return_refunded",
+        "return_closed",
+        "partially_returned",
+        "returned",
     }
 )
 
