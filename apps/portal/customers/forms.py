@@ -10,31 +10,39 @@ from django.utils.translation import gettext_lazy as _
 from apps.orders.customer_list_selectors import LEVELS
 from apps.portal.stock.forms import clean_q
 
+# the filter cards beside the levels: an open balance, joined this month, a closed account
+SHOWS = ("due", "month", "inactive")
+
 
 @dataclass(frozen=True)
 class ListQuery:
-    """The list's GET parameters, cleaned: an unknown level is "all", a junk page is page 1."""
+    """The list's GET parameters, cleaned: an unknown level or card is "all", a junk page is
+    page 1. A card link sets either `level` or `show` and drops the other."""
 
     q: str = ""
     level: str = ""
     page: str = ""
+    show: str = ""
 
     @classmethod
     def from_get(cls, get: QueryDict) -> "ListQuery":
         level = get.get("level", "")
+        show = get.get("show", "")
         return cls(
             q=clean_q(get.get("q")),
             level=level if level in LEVELS else "",
             page=get.get("page", ""),
+            show=show if show in SHOWS else "",
         )
 
     @property
     def has_filters(self) -> bool:
-        return bool(self.q or self.level)
+        return bool(self.q or self.level or self.show)
 
     def url(self, base: str, **extra: str | None) -> str:
-        """`base` with the query; `extra` overrides `level` / `page` (None or "" drops the key)."""
-        values = {"q": self.q, "level": self.level, "page": ""}
+        """`base` with the query; `extra` overrides `level` / `show` / `page` (None or "" drops
+        the key)."""
+        values = {"q": self.q, "level": self.level, "show": self.show, "page": ""}
         for key, value in extra.items():
             values[key] = value or ""
         pairs = [(k, v) for k, v in values.items() if v]

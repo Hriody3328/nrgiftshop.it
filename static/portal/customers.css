@@ -1,10 +1,5 @@
-/* Customers screens (plan-008 B3). Mobile first: 360 px, one column, taps >= 44 px. */
-.c-rows { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
-.c-row { margin: 0; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-.c-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name level" "stats stats"; gap: 6px 10px; align-items: center; padding: 10px 14px; min-height: 72px; color: inherit; text-decoration: none; }
-.c-name { grid-area: name; display: grid; font-weight: 600; overflow-wrap: anywhere; }
-.c-level { grid-area: level; justify-self: end; }
-.c-stats { grid-area: stats; display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+/* Customers screens (plan-008 B3). Mobile first: 360 px, one column, taps >= 44 px.
+   The list is laid out by stock.css (see the block at the end); the rest is the customer page. */
 .c-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
 .c-pager .btn { min-height: 44px; }
 .c-pager .p-pager-info { margin: 0; text-align: center; font-size: 14px; color: var(--muted); }
@@ -20,7 +15,79 @@ html[data-theme=dark] .p-pill.verified-incomplete { background: #48391a; color: 
 .c-contact-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .c-contact-acts .btn { min-height: 44px; }
 @media (min-width: 768px) {
-  .c-link { grid-template-columns: minmax(0, 2fr) auto minmax(0, 2fr); grid-template-areas: "name level stats"; }
-  .c-stats { justify-content: flex-end; }
   .c-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ==== Customers list in the shared list pattern (owner 2026-12-25: "the same design as our earlier list
+   pages: products, stock, purchases, orders"). Page head, summary cards, toolbar, table and phone cards come
+   from stock.css (s-listpage, s-stats, s-toolbar, s-suptable: the suppliers list); this block only adds the
+   card tones and layout, the level column, and the open balance that shows its word on phones only. ==== */
+/* tones: the levels, then This month in teal (green is Verified's) and Guest in violet (grey is Inactive's);
+   All, Due, Inactive and the owner's "To collect" keep stock.css's tones */
+.s-stat.is-guest { --tone: #5640bd; --tone-bg: #eeeaff; --tone-soft: #faf8ff; }
+.s-stat.is-registered { --tone: #1d5fa8; --tone-bg: #e3eefb; --tone-soft: #f5f9ff; }
+.s-stat.is-verified { --tone: #1f7a4d; --tone-bg: #e1f3e8; --tone-soft: #f4fbf7; }
+.c-stats .s-stat.is-month { --tone: #0f6f6a; --tone-bg: #dcf1ef; --tone-soft: #f2faf9; }
+html[data-theme=dark] .s-stat.is-guest { --tone: #b9acff; --tone-bg: #35304f; --tone-soft: #312e38; }
+html[data-theme=dark] .s-stat.is-registered { --tone: #9cc5f5; --tone-bg: #24364d; --tone-soft: #2a3038; }
+html[data-theme=dark] .s-stat.is-verified { --tone: #8fd6ad; --tone-bg: #213d2e; --tone-soft: #29322c; }
+html[data-theme=dark] .c-stats .s-stat.is-month { --tone: #7fd3cb; --tone-bg: #1d3c3a; --tone-soft: #28322f; }
+/* layout (owner 2026-12-25: "the card size of the stock list"): stock.css's cards as they are, so a card has
+   the stock list's size. Up to 767 px three in a row, as the stock list's (104 px at 360); the customers
+   list has one filter card more, so the owner's amount runs across the top and the rows stay full. From
+   768 px stock.css's one row, the amount two columns wide (at 640 px one row would leave "Registered" about
+   48 px). A count never breaks inside: from 1280 px, beside its icon, a 4-5 digit one shrinks to its room. */
+@media (max-width: 767px) {
+  .s-stats.c-stats, .s-stats.c-stats:not(.has-value) { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; }
+  .c-stats .s-stat.is-value { grid-column: 1 / -1; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  /* about 81 px a card at 768 px: "Registered" shrinks a little instead of breaking inside (as the coupons list) */
+  .c-stats .s-stat-label { overflow-wrap: normal; font-size: min(11.5px, 18cqi); }
+}
+@media (min-width: 1280px) {
+  /* stock.css's 22 px; only a four / five digit count (_cards.html: c-n4 / c-n5) shrinks to the room beside
+     the 32 px icon and its 10 px gap (four digits take about 2.5em, five about 3.1em) */
+  .c-stats a.s-stat .s-stat-n { overflow-wrap: normal; white-space: nowrap; }
+  .c-stats .s-stat-n.c-n4 { font-size: min(22px, calc((100cqi - 42px) / 2.5)); }
+  .c-stats .s-stat-n.c-n5 { font-size: min(22px, calc((100cqi - 42px) / 3.1)); }
+}
+
+/* rows. Phones: avatar | name | open balance, then the contact line across the card (phone and email,
+   the email on its own line when both do not fit), then orders, paid | level. From 768 px:
+   avatar | customer | orders | level | due (the amount only, the header names it). */
+.c-table .s-suplink { grid-template-areas: "av name due" "av contact contact" "av buys level"; }
+.c-table .s-suptext { display: contents; }
+.c-table .s-supnameline { grid-area: name; }
+.c-table .c-contact { grid-area: contact; flex-wrap: wrap; }
+.c-level { grid-area: level; display: flex; justify-content: flex-end; min-width: 0; }
+.c-level .p-pill { min-height: 22px; padding: 0 9px; font-size: 12px; font-weight: 600; }
+.c-level .p-pill.verified-incomplete { min-height: 0; text-align: left; }
+.c-due-s { display: none; }
+/* contact line: the form's phone / mail icons (suppliers/_ifield.html: same glyphs, muted) in front of the
+   number and the address; the phone never shrinks, a long email ends with "…" */
+.c-contact { display: flex; align-items: center; gap: 2px 14px; min-width: 0; }
+.c-ct { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.c-ct .pi { flex: none; width: 14px; height: 14px; color: var(--muted); stroke-width: 1.9; }
+.c-ct-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-ct-phone { flex: none; font-variant-numeric: tabular-nums; }
+.c-ct-mail { flex: 0 1 auto; }
+.s-row.is-off .c-ct .pi { opacity: .7; }
+@media (min-width: 768px) {
+  .s-table.s-suptable.c-table .s-thead, .s-table.s-suptable.c-table .s-suplink { grid-template-columns: 44px minmax(0, 2fr) minmax(0, 1fr) 140px 112px; }
+  .s-table.s-suptable.c-table .s-suplink { grid-template-areas: "av text buys level due"; }
+  .c-table .s-suptext { display: grid; }
+  .c-table .s-supnameline, .c-table .c-contact { grid-area: auto; }
+  .c-level { justify-content: flex-start; }
+  .c-due-l { display: none; }
+  .c-due-s { display: inline; }
+}
+/* from 1280 px the customer column holds phone and email on one line (a long email ends with "…") */
+@media (min-width: 1280px) {
+  .s-table.s-suptable.c-table .s-thead, .s-table.s-suptable.c-table .s-suplink { grid-template-columns: 44px minmax(0, 1.7fr) minmax(0, 1fr) 176px 124px; }
+  .c-table .c-contact { flex-wrap: nowrap; }
+}
+/* no button in the header: it keeps the height of the other lists' headers (their "New ..." button, 44 px,
+   34 px with a mouse), so the cards and the table start where they start on the other lists */
+.c-list > .p-head { min-height: 44px; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .c-list > .p-head { min-height: 34px; } }

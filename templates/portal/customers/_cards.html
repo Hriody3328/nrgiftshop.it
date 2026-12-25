@@ -1,0 +1,20 @@
+{% load i18n shop_format %}{% comment %}
+The cards above the customers list, as on the suppliers list: the owner's "To collect" (what every customer
+still owes on open orders; `owed` is None for staff), then one card per filter with how many customers it holds
+for the current search; a tap filters the list. The levels, then This month (joined) and Inactive; a card
+with an `amount` shows it under its label (Due, switched off for now in views.LIST_CARDS). The search's
+partial answer (_rows.html with `oob`) swaps this nav out of band, so the numbers and the links follow the
+typed words.
+Context: `cards` (key, label, icon, url, on, count, amount), `owed`, optional `oob`.
+{% endcomment %}<nav id="c-stats" class="s-stats c-stats{% if owed is not None %} has-value{% endif %}" aria-label="{% translate 'Filter' %}"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% if owed is not None %}{% with v=owed|money %}<div class="s-stat is-value" role="group" aria-label="{% translate 'To collect' %}">
+    <span class="s-stat-ico">{% include "portal/partials/icon.html" with name="cash" %}</span>
+    <strong class="s-stat-n{% if v|length > 10 %} is-long is-xlong{% elif v|length > 8 %} is-long{% endif %}">{{ v }}</strong>
+    <span class="s-stat-label">{% translate "To collect" %}</span>
+  </div>{% endwith %}{% endif %}
+  {% for c in cards %}<a class="s-stat is-{{ c.key }}{% if c.on %} on{% endif %}{% if not c.count %} is-zero{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>
+    <span class="s-stat-label">{{ c.label }}{% if c.amount %}<span class="s-stat-sub">{{ c.amount|money }}</span>{% endif %}</span>
+    <span class="s-stat-ico">{% include "portal/partials/icon.html" with name=c.icon %}</span>
+    <strong class="s-stat-n{% if c.count > 9999 %} c-n5{% elif c.count > 999 %} c-n4{% endif %}">{{ c.count }}</strong>
+  </a>{% endfor %}
+</nav>

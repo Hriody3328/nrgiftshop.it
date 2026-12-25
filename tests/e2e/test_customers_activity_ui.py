@@ -147,13 +147,13 @@ def test_t62_staff_customers_list_filter_search_detail(
     page, errors = _login(new_context, base, STAFF_EMAIL, STAFF_PASSWORD)
     _name, email = _customer_identity(page, base, cid)
 
-    # the list loads; the Verified chip filters to Verified customers only
+    # the list loads; the Verified card filters to Verified customers only
     _open(page, base, "/portal/customers/")
     expect(page.locator("h1.p-h1")).to_contain_text("Customers")
     assert page.locator(".c-row").count() >= 1
-    _go(page, page.locator(".p-chips a", has_text="Verified"))
+    _go(page, page.locator("a.s-stat.is-verified"))
     assert "level=verified" in page.url, page.url
-    expect(page.locator(".p-chips a.on")).to_have_text("Verified")
+    expect(page.locator("a.s-stat.on .s-stat-label")).to_have_text("Verified")
     pills = page.locator(".c-row .c-level .p-pill").all_inner_texts()
     assert pills and all(p.startswith("Verified") for p in pills), pills
 
@@ -167,7 +167,7 @@ def test_t62_staff_customers_list_filter_search_detail(
     )
     row = page.locator(".c-row")
     expect(row).to_have_count(1)
-    expect(row.locator(".p-pill")).to_contain_text("Verified")
+    expect(row.locator(".c-level .p-pill")).to_contain_text("Verified")
     assert page.locator("#c-count").inner_text().strip() == "1"
 
     # a search that matches nothing shows the empty state

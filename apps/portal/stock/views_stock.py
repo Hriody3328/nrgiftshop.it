@@ -35,6 +35,7 @@ PREF_LISTS = {
     "adjustments": "portal:adjustment_list",
     "damaged": "portal:damaged_list",
     "purchase_returns": "portal:purchase_return_list",
+    "customers": "portal:customers",
 }
 OWNER_PREF_KEYS = {"adjustments", "purchase_returns"}
 CARD_LOTS = 30

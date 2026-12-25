@@ -53,6 +53,69 @@ def test_list_search_chips_and_empty(owner_client):
     assert "Nothing matches" in owner_client.get(url, {"q": "zzzz-none"}).content.decode()
 
 
+def card_counts(response) -> dict[str, int]:
+    return {c["key"]: c["count"] for c in response.context["cards"]}
+
+
+def test_card_counts_match_the_lists(owner_client, staff_client, stocked):
+    """Each card counts what its filter lists, for the same search; the money is the owner's. The
+    Due card is switched off (views.LIST_CARDS) but its count and filter stay: checked here too."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.accounts.models import User
+    from apps.portal.customers.selectors import card_counts as selector_counts
+    from apps.portal.customers.selectors import month_start
+
+    make_customer(verified=True)
+    older = make_customer()
+    closed = make_customer()
+    guest = make_customer(registered=False)
+    order = new_c(stocked)  # a Verified buyer with a New pay-later order: an open balance
+    User.objects.filter(pk=closed.pk).update(is_active=False)
+    before = month_start(timezone.localdate()) - timedelta(days=1)
+    User.objects.filter(pk=older.pk).update(date_joined=before)
+    url = reverse("portal:customers")
+    page = owner_client.get(url)
+    counts = card_counts(page)
+    assert counts == {
+        "all": 5, "guest": 1, "registered": 2, "verified": 2, "month": 4, "inactive": 1,
+    }  # fmt: skip
+    assert selector_counts("", today=timezone.localdate()) == {**counts, "due": 1}
+    for key in ("guest", "registered", "verified"):
+        listed = owner_client.get(url, {"level": key}).context["pager"]["total"]
+        assert listed == counts[key], key
+    for key, want in (("due", 1), ("month", 4), ("inactive", 1)):
+        listed = owner_client.get(url, {"show": key}).context["pager"]["total"]
+        assert listed == want, key
+    # the owner: "To collect" (every customer); no card carries an amount while Due is off
+    assert page.context["owed"] == order.total > 0
+    assert all(c["amount"] is None for c in page.context["cards"])
+    assert 'class="s-stat is-value"' in page.content.decode()
+    assert 'class="s-stat is-due' not in page.content.decode()
+    # staff: the same counts, no money on the cards
+    seen = staff_client.get(url)
+    assert card_counts(seen) == counts and seen.context["owed"] is None
+    assert all(c["amount"] is None for c in seen.context["cards"])
+    assert 'class="s-stat is-value"' not in seen.content.decode()
+    # the search narrows every card, never "To collect"; the open card does not
+    found = owner_client.get(url, {"q": guest.email, "level": "verified"})
+    assert card_counts(found) == {
+        "all": 1, "guest": 1, "registered": 0, "verified": 0, "month": 1, "inactive": 0,
+    }  # fmt: skip
+    assert found.context["owed"] == order.total
+    html = owner_client.get(url, {"level": "guest"}).content.decode()
+    assert 'class="s-stat is-guest on"' in html and 'class="s-stat is-all"' in html
+    # a card sets its own key and drops the other: level or show, never both
+    shown = owner_client.get(url, {"show": "month", "q": "x"}).context["cards"]
+    on = {c["key"]: c for c in shown}
+    assert on["month"]["on"] and not on["all"]["on"]
+    assert on["guest"]["url"] == f"{url}?q=x&level=guest"
+    assert on["inactive"]["url"] == f"{url}?q=x&show=inactive"
+    assert owner_client.get(url, {"show": "junk"}).context["query"].show == ""
+
+
 def test_list_query_count(owner_client, stocked, django_assert_num_queries):
     for _ in range(5):
         make_customer()
@@ -67,7 +130,9 @@ def test_list_query_count(owner_client, stocked, django_assert_num_queries):
         make_customer()
     with CaptureQueriesContext(connection) as many:
         owner_client.get(url)
-    assert len(many) == len(few) <= 8
+    # the same for 5 and 20 customers; 11 = the old 8 + the cards' counts + the owner's amounts +
+    # the saved rows-per-page (2026-12-25 list pattern)
+    assert len(many) == len(few) <= 11
 
 
 def test_detail_staff_sees_no_reasons_owner_does(owner, owner_client, staff_client):
@@ -244,7 +309,9 @@ def test_search_partial_carries_q_in_the_chips_and_the_count(owner_client):
     body = html.content.decode()
     assert "<html" not in body and 'hx-swap-oob="true"' in body and 'id="c-count"' in body
     assert f"q={user.email.replace('@', '%40')}" in body
-    assert 'class="p-chips' in body
+    # the level cards are swapped out of band, with the typed words in their links
+    assert '<nav id="c-stats" class="s-stats c-stats has-value"' in body
+    assert 'class="s-stat is-verified' in body
     full = owner_client.get(url, {"q": user.email}).content.decode()
     assert full.count('id="c-count"') == 1 and "hx-swap-oob" not in full
 

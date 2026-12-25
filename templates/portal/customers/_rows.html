@@ -1,31 +1,36 @@
 {% load i18n shop_format %}{% comment %}
-Customer cards and the prev / next links. Context: `rows`, `pager`, `query`, `list_url`. Also the
-HTMX partial of the list search.
-{% endcomment %}{% if oob %}<span id="c-count" class="p-count" hx-swap-oob="true">{{ pager.total }}</span>{% endif %}
-<nav class="p-chips o-tabs" aria-label="{% translate 'Level' %}">
-  {% for t in chips %}<a href="{{ t.url }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}
-</nav>
+The customers table, built like the suppliers list (stock.css: `s-table s-suptable`, `s-row s-suprow`, the
+initials avatar; owner 2026-12-25: every list in one pattern). One card per customer on phones, a table row
+from 768 px. Columns: avatar | name with phone and email under it | orders and what they paid | level | open
+balance. On phones the open balance sits top right (with the word) and the level pill under it; from 768 px
+the header row names the columns and only the amount shows. An inactive customer is muted with an
+"Inactive" pill. The hidden input is the phone scroll window's dedupe key.
+Context: `rows`, `pager`, `query`, `list_url`, `cards`, `oob`. Also the HTMX partial of the list search: then
+(`oob`) the count pill and the level cards are swapped out of band too.
+{% endcomment %}{% if oob %}<span id="c-count" class="p-count" hx-swap-oob="true">{{ pager.total }}</span>{% include "portal/customers/_cards.html" %}{% endif %}
 {% if rows %}
-<ul class="c-rows">
-  {% for r in rows %}
-  <li class="c-row">
-    <a class="c-link" href="{{ r.url }}">
-      <span class="c-name">{{ r.name }}{% if r.email %}<span class="o-small">{{ r.email }}</span>{% endif %}</span>
-      <span class="c-level"><span class="p-pill {{ r.level_class }}">{{ r.level_label }}</span>{% if not r.active %} <span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</span>
-      <span class="c-stats">
-        <span>{% blocktranslate count n=r.orders %}{{ n }} order{% plural %}{{ n }} orders{% endblocktranslate %}</span>
-        <span>{% blocktranslate with a=r.paid|money %}Paid {{ a }}{% endblocktranslate %}</span>
-        {% if r.open_balance %}<span class="o-flag warn">{% blocktranslate with a=r.open_balance|money %}Open {{ a }}{% endblocktranslate %}</span>{% endif %}
-      </span>
-    </a>
-  </li>
-  {% endfor %}
-</ul>
-{% if pager.show %}<nav class="c-pager" aria-label="{% translate 'Pages' %}">
-  {% if pager.prev %}<a class="btn btn-line" href="{{ pager.prev }}" rel="prev">{% translate "Previous" %}</a>{% else %}<span class="btn btn-line c-off" aria-disabled="true">{% translate "Previous" %}</span>{% endif %}
-  <p class="p-pager-info">{% blocktranslate with first=pager.first last=pager.last total=pager.total %}{{ first }}–{{ last }} of {{ total }}{% endblocktranslate %}</p>
-  {% if pager.next %}<a class="btn btn-line" href="{{ pager.next }}" rel="next">{% translate "Next" %}</a>{% else %}<span class="btn btn-line c-off" aria-disabled="true">{% translate "Next" %}</span>{% endif %}
-</nav>{% endif %}
+<div id="p-results" class="p-results">
+  <div class="s-table s-suptable c-table">
+    <div class="s-thead" aria-hidden="true"><span></span><span>{% translate "Customer" %}</span><span>{% translate "Orders" %}</span><span>{% translate "Level" %}</span><span class="s-th-num">{% translate "Due" %}</span></div>
+    <ul id="s-rows" class="s-rows">{% for r in rows %}
+      <li class="s-row s-suprow c-row{% if not r.active %} is-off{% endif %}">
+        <input type="hidden" data-select-item value="{{ r.id }}">
+        <a class="s-link s-suplink" href="{{ r.url }}">
+          <span class="s-supav tone-{{ r.tone }}" aria-hidden="true">{{ r.initials }}</span>
+          <span class="s-text s-suptext">
+            <span class="s-supnameline"><strong class="s-name">{{ r.name }}</strong>{% if not r.active %}<span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</span>
+            {% if r.phone or r.email %}<span class="s-supcontact c-contact">{% if r.phone %}<span class="c-ct c-ct-phone">{% include "portal/partials/icon.html" with name="phone" %}<span class="c-ct-v">{{ r.phone }}</span></span>{% endif %}{% if r.email %}<span class="c-ct c-ct-mail">{% include "portal/partials/icon.html" with name="mail" %}<span class="c-ct-v">{{ r.email }}</span></span>{% endif %}</span>{% endif %}
+          </span>
+          <span class="s-supbuys c-buys"><span class="s-supcount">{% blocktranslate count n=r.orders %}{{ n }} order{% plural %}{{ n }} orders{% endblocktranslate %}</span>{% if r.paid %}<small class="s-suplast">{% blocktranslate with a=r.paid|money %}Paid {{ a }}{% endblocktranslate %}</small>{% endif %}</span>
+          <span class="c-level"><span class="p-pill {{ r.level_class }}">{{ r.level_label }}</span></span>
+          <span class="s-supdue{% if not r.open_balance %} is-na{% endif %}">{% if r.open_balance %}<span class="p-pill warn"><span class="c-due-l">{% blocktranslate with a=r.open_balance|money %}Open {{ a }}{% endblocktranslate %}</span><span class="c-due-s">{{ r.open_balance|money }}</span></span>{% else %}<span class="s-pna">—</span>{% endif %}</span>
+        </a>
+      </li>{% endfor %}
+    </ul>
+  </div>
+  {% include "portal/stock/_more.html" %}
+  {% include "portal/stock/_pager.html" %}
+</div>
 {% elif query.has_filters %}
 <div class="p-empty">
   <h2 class="p-h2">{% translate "Nothing matches" %}</h2>
