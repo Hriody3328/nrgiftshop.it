@@ -1,0 +1,18 @@
+{% load i18n %}{% comment %}One user in the users list (stock.css suppliers rows: s-suptable / s-suprow). Phones: avatar |
+name (+ "You") | role, then the email and the username, then the last sign-in | status. From 768 px:
+avatar | user | role | last sign-in | status, the header row naming them. The role pill comes before the
+status pill (the e2e test reads them in that order); `.p-usercard`, `.p-userlink` and `.p-useremail`
+are the e2e test's hooks. Context: `c` (user, initials, is_you).{% endcomment %}
+<li class="s-row s-suprow u-row p-usercard{% if not c.user.is_active %} is-off{% endif %}">
+  <input type="hidden" data-select-item value="{{ c.user.pk }}">
+  <a class="s-link s-suplink p-userlink" href="{% url 'portal:user_edit' user_id=c.user.pk %}">
+    <span class="s-supav{% if c.user.role != 'owner' %} tone-1{% endif %}" aria-hidden="true">{{ c.initials }}</span>
+    <span class="s-text s-suptext">
+      <span class="s-supnameline"><strong class="s-name">{{ c.user.full_name|default:c.user.email }}</strong>{% if c.is_you %}<span class="p-pill p-you">{% translate "You" %}</span>{% endif %}</span>
+      <span class="s-supcontact u-contact"><span class="p-useremail">{{ c.user.email }}</span>{% if c.user.username %}<span class="u-login">@{{ c.user.username }}</span>{% endif %}</span>
+    </span>
+    <span class="u-role"><span class="p-pill{% if c.user.role != 'owner' %} warn{% endif %}">{% if c.user.role == 'owner' %}{% translate "Owner" %}{% else %}{% translate "Staff" %}{% endif %}</span></span>
+    <span class="u-last"><span class="u-last-l">{% translate "Last sign-in" %}: </span>{% if c.user.last_login %}<time datetime="{{ c.user.last_login|date:'c' }}">{{ c.user.last_login|date:"d/m/Y" }}</time>{% else %}{% translate "never" %}{% endif %}</span>
+    <span class="u-state"><span class="p-pill{% if not c.user.is_active %} off{% endif %}">{% if c.user.is_active %}{% translate "Active" %}{% else %}{% translate "Inactive" %}{% endif %}</span></span>
+  </a>
+</li>

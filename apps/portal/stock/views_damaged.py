@@ -28,15 +28,22 @@ from apps.stock.models import DamagedLot
 from apps.stock.selectors import adjustments as selectors
 from apps.stock.services import damaged as services
 
-from .forms import int_or_none
+from .forms import clean_q, int_or_none
 from .forms_adjust import DamagedActionForm, MarkDamagedForm
 from .pager import numbered_pager, paginate, query_string
 from .present import current_user, dress, is_owner, status_for
 from .views_adjust import put_service_errors, short_lines, variant_view
+from .views_purchases import _with_query
 
 PORTAL_ROLES = (Role.OWNER, Role.STAFF)
 OWNER = (Role.OWNER,)
 SOURCE_LABELS = {"stock": gettext_lazy("From stock"), "return": gettext_lazy("Customer return")}
+# the list's filter cards: (source, label, icon); "" is All
+DAMAGED_CHIPS = (
+    ("", gettext_lazy("All"), "layers"),
+    ("stock", gettext_lazy("From stock"), "stock"),
+    ("return", gettext_lazy("Customer return"), "undo"),
+)
 ACTIONS = {
     "write-off": {
         "title": gettext_lazy("Write off"),
@@ -61,7 +68,11 @@ ACTIONS = {
 def damaged_list(request: HttpRequest) -> HttpResponse:
     user = current_user(request)
     owner = is_owner(request)
-    qs = selectors.damaged_list_with_cost() if owner else selectors.damaged_list()
+    q = clean_q(request.GET.get("q"))
+    source = request.GET.get("source", "")
+    if source not in selectors.DAMAGED_SOURCES:
+        source = ""
+    qs = selectors.damaged_list_with_cost(q, source) if owner else selectors.damaged_list(q, source)
     page, per_page = paginate(user, qs, "damaged", request.GET.get("page"))
     rows = []
     for raw in page.object_list:
@@ -69,15 +80,33 @@ def damaged_list(request: HttpRequest) -> HttpResponse:
         row["source_label"] = str(SOURCE_LABELS.get(row["source"], row["source"]))
         rows.append(row)
     list_url = reverse("portal:damaged_list")
+    base = {"q": q, "source": source}
 
     def link(number: int | None) -> str:
-        return f"{list_url}?{query_string({}, page=number)}"
+        return f"{list_url}?{query_string(base, page=number)}"
 
+    counts = selectors.damaged_counts(q)
+    chips = [
+        {
+            "key": value or "all",
+            "label": label,
+            "icon": icon,
+            "count": counts.get(value or "all", 0),
+            "url": _with_query(list_url, query_string(base, source=value)),
+            "on": source == value,
+        }
+        for value, label, icon in DAMAGED_CHIPS
+    ]
     context = {
         "rows": rows,
         "page": page,
-        "pager": numbered_pager(page, link, key="damaged", per_page=per_page, next_url=list_url),
+        "pager": numbered_pager(page, link, key="damaged", per_page=per_page, next_url=link(None)),
         "list_url": list_url,
+        "q": q,
+        "source": source,
+        "chips": chips,
+        "units": counts["units"],
+        "has_filters": bool(q or source),
         "is_owner": owner,
         "at_risk": selectors.at_risk_total() if owner else None,
     }

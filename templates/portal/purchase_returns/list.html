@@ -3,26 +3,37 @@
 {% block title %}{% translate "Purchase returns" %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
 {% block content %}
-{% comment %}Purchase returns (plan-021), owner only. Laid out like the purchases list: one filter row (search,
-supplier, state), a card per return on phones and a table from 768 px. The page script is stock.css / the
-shared list scripts; nothing inline.{% endcomment %}
+{% comment %}Purchase returns (plan-021), owner only. Laid out like the purchases list: the month's credit and one
+card per filter (with how many returns it holds for the current search and supplier; a tap filters), one
+filter row (search, supplier), a card per return on phones and a table from 768 px. The page script is
+stock.css / the shared list scripts; nothing inline.{% endcomment %}
 <div class="s-page s-listpage">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Purchase returns" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
     <div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:purchase_return_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New return" %}</span></a></div>
   </div>
+  <nav class="s-stats s-retstats has-value" aria-label="{% translate 'Filter' %}">
+    {% with v=month.value|money %}
+    <div class="s-stat is-value" role="group" aria-label="{% translate 'Credit this month' %}">
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name="cash" %}</span>
+      <strong class="s-stat-n{% if v|length > 10 %} is-long is-xlong{% elif v|length > 8 %} is-long{% endif %}">{{ v }}</strong>
+      <span class="s-stat-label">{% translate "Credit this month" %}<span class="s-stat-units"> · {% blocktranslate count n=month.count %}{{ n }} return{% plural %}{{ n }} returns{% endblocktranslate %}</span></span>
+    </div>
+    {% endwith %}
+    {% for c in chips %}<a class="s-stat is-{{ c.key }}{% if c.on %} on{% endif %}{% if not c.count %} is-zero{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>
+      <span class="s-stat-label">{{ c.label }}</span>
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name=c.icon %}</span>
+      <strong class="s-stat-n">{{ c.count }}</strong>
+    </a>{% endfor %}
+  </nav>
   <form class="s-toolbar s-rtoolbar" method="get" action="{{ list_url }}" role="search">
+    {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
     <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="{% translate 'Number, supplier, credit note, product or SKU' %}" aria-label="{% translate 'Search returns' %}" enterkeyhint="search" autocomplete="off"
       hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="closest form" hx-sync="this:replace"
       hx-target="#p-list" hx-select="#p-list" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
     <select name="supplier" data-combo data-autosubmit aria-label="{% translate 'Supplier' %}">
       <option value="">{% translate "All suppliers" %}</option>
       {% for s in suppliers %}<option value="{{ s.id }}"{% if supplier_id == s.id %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
-    </select>
-    <select name="voided" data-autosubmit aria-label="{% translate 'State' %}">
-      <option value=""{% if not state %} selected{% endif %}>{% translate "All returns" %}</option>
-      <option value="0"{% if state == "0" %} selected{% endif %}>{% translate "Live" %}</option>
-      <option value="1"{% if state == "1" %} selected{% endif %}>{% translate "Voided" %}</option>
     </select>
     <button class="btn btn-line s-search-btn" type="submit">{% translate "Search" %}</button>
   </form>

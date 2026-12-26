@@ -134,8 +134,32 @@ def test_list_shows_team_not_customers_inactive_last(owner_client, owner, staff,
     assert "owner@example.test" in html and "staff@example.test" in html
     assert html.count(">You<") == 1
     assert html.index("staff@example.test") < html.index("off@example.test")
-    assert "is-off" in html and "+ New staff" in html
+    assert "is-off" in html and "<span>New staff</span>" in html
     assert "You are the only user." not in html
+
+
+CARD = re.compile(
+    r'<a class="s-stat is-(\w+)[^"]*"[^>]*>.*?<strong class="s-stat-n">(\d+)</strong>', re.S
+)
+ROW = re.compile(r'<li class="s-row s-suprow u-row')
+
+
+@pytest.mark.django_db
+def test_list_cards_count_what_each_filter_lists(owner_client, owner, staff, make_user):
+    make_user("cust@example.test", "customer")
+    off = make_user("off@example.test", "staff")
+    off.full_name = "Zed Off"
+    off.save(update_fields=["full_name"])
+    services.set_active(off, False, actor=owner)
+    html = owner_client.get(LIST).content.decode()
+    assert dict(CARD.findall(html)) == {"all": "3", "owner": "1", "staff": "2", "inactive": "1"}
+    for show, rows in (("owner", 1), ("staff", 2), ("inactive", 1), ("junk", 3)):
+        assert len(ROW.findall(owner_client.get(f"{LIST}?show={show}").content.decode())) == rows
+    html = owner_client.get(f"{LIST}?q=zed").content.decode()
+    assert dict(CARD.findall(html)) == {"all": "1", "owner": "0", "staff": "1", "inactive": "1"}
+    assert len(ROW.findall(html)) == 1 and "off@example.test" in html
+    html = owner_client.get(f"{LIST}?q=nobody-here").content.decode()
+    assert "Nothing matches" in html and "You are the only user." not in html
 
 
 @pytest.mark.django_db

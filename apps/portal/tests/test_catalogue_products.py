@@ -269,7 +269,7 @@ def test_search_box_filters_while_typing(owner_client, fast_products):
     html = owner_client.get(url("product_list")).content.decode()
     assert 'hx-trigger="input changed delay:350ms, search"' in html
     assert 'hx-target="#p-list"' in html and 'hx-push-url="true"' in html
-    assert 'hx-select-oob="#p-count,#p-export,#p-export-m,#p-view-next"' in html
+    assert 'hx-select-oob="#p-stats,#p-count,#p-export,#p-export-m,#p-view-next"' in html
     for oob_id in ("p-count", "p-export", "p-export-m", "p-view-next"):
         assert f'id="{oob_id}"' in html
     empty = owner_client.get(url("product_list"), {"q": "no-such-thing-xyz"}).content.decode()
@@ -1192,3 +1192,28 @@ def test_each_product_field_is_rendered_once_and_bound_to_the_form(
         # other panels have their own forms with fields of the same name (e.g. "no-it" option form)
         bound = [t for t in tags if 'form="product-form"' in t]
         assert len(bound) == 1, (layout, name, len(bound))
+
+
+@pytest.mark.django_db
+def test_status_cards_count_what_each_status_lists(staff_client, owner, category, make_product):
+    make_product("Rosa online", active=True)
+    make_product("Rosa offline")
+    make_product("Giglio", active=True)  # outside the search
+    products.create_product(actor=owner, category=category, name_it="Rosa senza prezzo")
+    demo = make_product("Rosa demo")
+    Product.objects.filter(pk=demo.pk).update(is_demo=True)
+
+    def read(**params):
+        html = staff_client.get(url("product_list"), params).content.decode()
+        nav = html[html.index('id="p-stats"') : html.index("</nav>", html.index('id="p-stats"'))]
+        cards = re.findall(r'class="s-stat is-(\w+).*?class="s-stat-n">(\d+)<', nav, re.S)
+        listed = sum(f"<strong>{p.name_it}</strong>" in html for p in Product.objects.all())
+        assert "€" not in nav
+        return {key: int(n) for key, n in cards}, listed
+
+    counts, listed = read(q="rosa")
+    assert counts == {"all": 4, "active": 1, "inactive": 3, "no_price": 1, "demo": 1}
+    assert listed == counts["all"]
+    for status in ("active", "inactive", "no_price", "demo"):
+        # the chosen status does not change the cards, only the list
+        assert read(q="rosa", status=status) == (counts, counts[status])

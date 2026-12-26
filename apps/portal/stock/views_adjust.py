@@ -15,7 +15,7 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
-from django.utils.translation import ngettext
+from django.utils.translation import gettext_lazy, ngettext
 from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.accounts.models import Role
@@ -35,13 +35,20 @@ from apps.stock.selectors import stock as stock_selectors
 from apps.stock.services.adjustments import adjust_stock
 
 from . import texts
-from .forms import clean_q, int_or_none
+from .forms import clean_q, int_or_none, today
 from .forms_adjust import AdjustForm
 from .pager import numbered_pager, paginate, query_string
 from .present import banner, current_user, dress, status_for
-from .views_purchases import _find_groups
+from .views_purchases import _find_groups, _with_query
 
 OWNER = (Role.OWNER,)
+# the list's filter cards: (show, label, icon); "" is All
+ADJUSTMENT_CHIPS = (
+    ("", gettext_lazy("All"), "layers"),
+    ("added", gettext_lazy("Added"), "plus"),
+    ("removed", gettext_lazy("Removed"), "close"),
+    ("month", gettext_lazy("This month"), "clock"),
+)
 PICK_TARGETS = {"adjust": "portal:adjustment_new", "damaged": "portal:damaged_new"}
 
 
@@ -135,8 +142,13 @@ def stock_pick(request: HttpRequest) -> HttpResponse:
 @require_GET
 def adjustment_list(request: HttpRequest) -> HttpResponse:
     user = current_user(request)
+    q = clean_q(request.GET.get("q"))
+    show = request.GET.get("show", "")
+    if show not in selectors.ADJUSTMENT_SHOWS:
+        show = ""
+    day = today()
     page, per_page = paginate(
-        user, selectors.adjustment_list(), "adjustments", request.GET.get("page")
+        user, selectors.adjustment_list(q, show, day), "adjustments", request.GET.get("page")
     )
     rows = []
     for raw in page.object_list:
@@ -146,17 +158,34 @@ def adjustment_list(request: HttpRequest) -> HttpResponse:
         row["key"] = str(row["batch"])
         rows.append(row)
     list_url = reverse("portal:adjustment_list")
+    base = {"q": q, "show": show}
 
     def link(number: int | None) -> str:
-        return f"{list_url}?{query_string({}, page=number)}"
+        return f"{list_url}?{query_string(base, page=number)}"
 
+    counts = selectors.adjustment_counts(q, today=day)
+    chips = [
+        {
+            "key": value or "all",
+            "label": label,
+            "icon": icon,
+            "count": counts.get(value or "all", 0),
+            "url": _with_query(list_url, query_string(base, show=value)),
+            "on": show == value,
+        }
+        for value, label, icon in ADJUSTMENT_CHIPS
+    ]
     context = {
         "rows": rows,
         "page": page,
         "pager": numbered_pager(
-            page, link, key="adjustments", per_page=per_page, next_url=list_url
+            page, link, key="adjustments", per_page=per_page, next_url=link(None)
         ),
         "list_url": list_url,
+        "q": q,
+        "show": show,
+        "chips": chips,
+        "has_filters": bool(q or show),
     }
     return render(request, "portal/adjustments/list.html", context)
 

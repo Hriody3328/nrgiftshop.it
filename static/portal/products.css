@@ -117,7 +117,6 @@
   table.p-dg .p-sub { font-size: 14px; }
   table.p-dg .p-sub .p-price { font-size: 15px; }
   table.p-dg .p-substate { margin-top: 4px; }
-  table.p-dg .p-substate .p-pill { min-height: 22px; font-size: 11.5px; }
   /* the stock cell: a small strip under the text, lined up with it (thumbnail 64 + gap 12); the :not()s
      outweigh portal.css's `.p-table td:not(...)` column rule */
   table.p-dg td.p-col-stock:not(.p-cell-main):not(.p-cell-act):not(.p-cell-sel) { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin: 2px 0 0 76px; padding: 8px 0 0; border-top: 1px dashed var(--line); font-size: 13px; }
@@ -127,6 +126,47 @@
 }
 @media (min-width: 768px) {
   .p-substate { display: none; }
+}
+
+/* ---- product list in the stock list's look (stock.css): status cards, title, search, table head, rows.
+   `div.p-products` outweighs portal.css's older products list rules (the table has the class too). ---- */
+div.p-products > .p-head { margin-bottom: 14px; }
+.p-products .s-prodstats { margin-bottom: 14px; }
+/* phones: five cards as 3 + 2 */
+@media (max-width: 639.98px) {
+  .p-products .s-stats.s-prodstats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.s-stat.is-active { --tone: #1f7a4d; --tone-bg: #e1f3e8; --tone-soft: #f4fbf7; }
+.s-stat.is-no_price { --tone: #9a5700; --tone-bg: #fdf0d9; --tone-soft: #fffaf0; }
+.s-stat.is-demo { --tone: #5640bd; --tone-bg: #eeeaff; --tone-soft: #faf8ff; }
+html[data-theme=dark] .s-stat.is-active { --tone: #8fd6ad; --tone-bg: #213d2e; --tone-soft: #29322c; }
+html[data-theme=dark] .s-stat.is-no_price { --tone: #e6b35c; --tone-bg: #48391a; --tone-soft: #36302a; }
+html[data-theme=dark] .s-stat.is-demo { --tone: #b9acff; --tone-bg: #35304f; --tone-soft: #312e38; }
+
+div.p-products .p-head .p-h1 { font-size: 22px; }
+div.p-products .p-head .p-count { min-width: 26px; height: 22px; font-size: 12px; }
+div.p-products .p-filterbar .p-toolbar .p-search input[type=search] { min-height: 48px; font-size: 16px; border-radius: 12px; }
+div.p-products table.p-dg thead th { background: var(--hover); font-size: 12px; letter-spacing: .08em; }
+div.p-products table.p-dg .p-rowtext strong { font-size: 16px; font-weight: 700; }
+div.p-products table.p-dg .p-sku { padding: 0; border: 0; border-radius: 0; background: none; font: 400 12.5px/1.4 var(--sans); letter-spacing: normal; }
+div.p-products table.p-dg .p-pill { min-height: 24px; padding: 0 10px; font-size: 11.5px; }
+@media (max-width: 767px) {
+  /* three selects since the status moved to the cards: the last one takes the whole row */
+  .p-products .p-filterbar .p-toolbar-row > :last-child { grid-column: 1 / -1; }
+}
+@media (min-width: 768px) {
+  div.p-products .p-head .p-h1 { font-size: 24px; }
+}
+@media (min-width: 1024px) {
+  div.p-products .p-head .p-h1 { font-size: 22px; }
+  div.p-products table.p-dg .p-rowtext strong { font-size: 14px; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  div.p-products .p-head .p-h1 { font-size: 18px; }
+  div.p-products .p-filterbar .p-toolbar .p-search input[type=search] { min-height: 40px; height: 40px; font-size: 14px; border-radius: 10px; }
+  div.p-products .p-filterbar .p-toolbar input.p-combo-input { min-height: 40px; height: 40px; font-size: 14px; }
+  div.p-products table.p-dg thead th { height: 36px; font-size: 11.5px; }
+  div.p-products table.p-dg .p-pill { min-height: 17px; padding: 0 8px; font-size: 10px; }
 }
 
 /* plan-010: the "Offer price" column. portal.css gives category / price / variants / status fixed shares
@@ -153,4 +193,11 @@
 @media (min-width: 1200px) and (max-width: 1365px) {
   table.p-dg .p-th-variants, table.p-dg .p-col-variants { display: none; }
   table.p-dg .p-col-status .p-demo { display: none; }
+}
+/* desktop: no frame round the filter row, as the other lists' toolbar (owner 2026-12-26); the search takes
+   the room the selects and the view switch leave. The floating bar (phones, .is-float) keeps its card. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  div.p-products .p-filterbar:not(.is-float) { padding: 0; background: none; border: 0; box-shadow: none; }
+  div.p-products .p-filterbar .p-search { max-width: none; }
+  div.p-products .p-filterbar .p-toolbar input[type=search], div.p-products .p-filterbar .p-toolbar input.p-combo-input { background: var(--card); border-color: var(--bd); }
 }

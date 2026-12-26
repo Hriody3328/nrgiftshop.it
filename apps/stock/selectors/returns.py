@@ -4,6 +4,7 @@ Every function here shows purchase rates and credit amounts, so every one is `*_
 spirit: the portal calls them for the owner only (D3). Selectors never write. Each list or picker
 is one query (the detail takes three: header, lines, live allocations)."""
 
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -21,6 +22,7 @@ from ..models import (
     Supplier,
 )
 from . import LABEL_COLUMNS, Rows, person_name, thumb_subquery
+from .purchases import month_bounds
 
 _MONEY = DecimalField(max_digits=14, decimal_places=2)
 _ZERO = Decimal("0.00")
@@ -191,12 +193,13 @@ _LIST_COLUMNS = (
 )
 
 
-def return_list_with_cost(
-    q: str = "", supplier_id: int | None = None, voided: bool | None = None
-) -> Rows:
-    """Returns, newest first, with `line_count` and `pcs`. `q` matches the number, supplier name,
-    credit note number, product name and SKU. `voided` True keeps only voided returns, False only
-    live ones, None all. One query per page."""
+# the list's filter cards beside "All": dated this month, live, voided
+RETURN_SHOWS = ("month", "live", "voided")
+
+
+def _return_base(q: str = "", supplier_id: int | None = None) -> QuerySet[PurchaseReturn]:
+    """Returns matching the search and the supplier. `q` matches the number, supplier name, credit
+    note number, product name and SKU."""
     qs = PurchaseReturn.objects.all()
     term = q.strip()
     if term:
@@ -213,10 +216,36 @@ def return_list_with_cost(
         )
     if supplier_id:
         qs = qs.filter(supplier_id=supplier_id)
+    return qs
+
+
+def _show_conditions(today: date) -> dict[str, Q]:
+    first, following = month_bounds(today)
+    return {
+        "month": Q(date__gte=first, date__lt=following),
+        "live": Q(voided_at__isnull=True),
+        "voided": Q(voided_at__isnull=False),
+    }
+
+
+def return_list_with_cost(
+    q: str = "",
+    supplier_id: int | None = None,
+    voided: bool | None = None,
+    *,
+    month_of: date | None = None,
+) -> Rows:
+    """Returns, newest first, with `line_count` and `pcs`. `q` matches the number, supplier name,
+    credit note number, product name and SKU. `voided` True keeps only voided returns, False only
+    live ones, None all; `month_of` keeps the returns dated in that day's month. One query per
+    page."""
+    qs = _return_base(q, supplier_id)
     if voided is True:
         qs = qs.filter(voided_at__isnull=False)
     elif voided is False:
         qs = qs.filter(voided_at__isnull=True)
+    if month_of is not None:
+        qs = qs.filter(_show_conditions(month_of)["month"])
     return (
         qs.values(
             *_LIST_COLUMNS, supplier_name=F("supplier__name"), author=person_name("created_by")
@@ -224,6 +253,27 @@ def return_list_with_cost(
         .annotate(line_count=Count("lines"), pcs=Coalesce(Sum("lines__qty"), 0))
         .order_by("-date", "-id")
     )
+
+
+def return_show_counts(
+    q: str = "", supplier_id: int | None = None, *, today: date
+) -> dict[str, int]:
+    """How many returns each filter card gives for this search and supplier, in one query. Keys:
+    `all`, `month`, `live`, `voided`."""
+    counts: dict[str, Any] = {"all": Count("pk")}
+    counts.update({k: Count("pk", filter=c) for k, c in _show_conditions(today).items()})
+    totals = _return_base(q, supplier_id).aggregate(**counts)
+    return {key: int(value or 0) for key, value in totals.items()}
+
+
+def month_credit_with_cost(today: date) -> dict[str, Any]:
+    """The credit of the live returns dated in today's month: `value` (Decimal) and `count`. One
+    query."""
+    first, following = month_bounds(today)
+    row = PurchaseReturn.objects.filter(
+        voided_at__isnull=True, date__gte=first, date__lt=following
+    ).aggregate(value=Coalesce(Sum("credit_total"), _ZERO, output_field=_MONEY), count=Count("pk"))
+    return {"value": row["value"], "count": int(row["count"] or 0)}
 
 
 # ---- detail -------------------------------------------------------------------------------------

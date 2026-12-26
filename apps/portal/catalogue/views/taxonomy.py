@@ -51,19 +51,33 @@ def _list_url(kind: str) -> str:
 
 
 def _tabs(kind: str) -> list[dict[str, Any]]:
+    """The page's tabs as the list pattern's cards: label, icon, how many terms, link."""
     names = {
-        "categories": _("Categories"),
-        "occasions": _("Occasions"),
-        "recipients": _("Recipients"),
+        "categories": (_("Categories"), "layers"),
+        "occasions": (_("Occasions"), "gift"),
+        "recipients": (_("Recipients"), "users"),
     }
-    return [{"tab": t, "label": names[t], "on": TABS[t] == kind} for t in TABS]
+    counts = selectors.term_counts()
+    return [
+        {
+            "tab": t,
+            "label": names[t][0],
+            "icon": names[t][1],
+            "count": counts[TABS[t]],
+            "url": _list_url(TABS[t]),
+            "on": TABS[t] == kind,
+        }
+        for t in TABS
+    ]
 
 
 def _list_context(kind: str) -> dict[str, Any]:
+    tabs = _tabs(kind)
     return {
         "kind": kind,
         "tab": KIND_TAB[kind],
-        "tabs": _tabs(kind),
+        "tabs": tabs,
+        "heading": next(t["label"] for t in tabs if t["on"]),
         "terms": list(selectors.term_list(kind)),
         "label": LABELS[kind][0],
         "new_label": LABELS[kind][1],

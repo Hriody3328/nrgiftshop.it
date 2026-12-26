@@ -16,6 +16,7 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.accounts import selectors, services
@@ -32,12 +33,22 @@ from apps.accounts.services import (
 )
 
 from .. import menu
+from ..stock.forms import clean_q
+from ..stock.pager import numbered_pager, query_string
+from ..stock.views_purchases import _with_query
 from . import texts
 from .forms import EditUserForm, NewStaffForm
 
 REAUTH_STATE_KEY = "account_reauthentication_state"
 TAB_KEYS = ("settings-shop", "settings-shipping", "settings-payments", "users")
 PAGE_SIZE = 50
+# the list's filter cards: (show, label, icon); "" is All
+USER_CHIPS = (
+    ("", gettext_lazy("All"), "layers"),
+    ("owner", gettext_lazy("Owners"), "user-shield"),
+    ("staff", gettext_lazy("Staff"), "users"),
+    ("inactive", gettext_lazy("Inactive"), "lock"),
+)
 
 
 def _owner_get(view: Callable[..., HttpResponse]) -> Callable[..., HttpResponse]:
@@ -111,18 +122,48 @@ def _block_reason(request: HttpRequest, target: User, *, changes_owner: bool = T
 @_owner_get
 def user_list(request: HttpRequest) -> HttpResponse:
     _forget_replay(request)
-    page = Paginator(selectors.team_list(), PAGE_SIZE).get_page(request.GET.get("page"))
-    cards = [
+    q = clean_q(request.GET.get("q"))
+    show = request.GET.get("show", "")
+    if show not in selectors.TEAM_SHOWS:
+        show = ""
+    page = Paginator(selectors.team_list(q, show), PAGE_SIZE).get_page(request.GET.get("page"))
+    rows = [
         {"user": u, "initials": _initials(u), "is_you": u.pk == request.user.pk}
         for u in page.object_list
+    ]
+    list_url = reverse("portal:users")
+    base = {"q": q, "show": show}
+
+    def link(number: int | None) -> str:
+        return f"{list_url}?{query_string(base, page=number)}"
+
+    counts = selectors.team_counts(q)
+    chips = [
+        {
+            "key": value or "all",
+            "label": label,
+            "icon": icon,
+            "count": counts.get(value or "all", 0),
+            "url": _with_query(list_url, query_string(base, show=value)),
+            "on": show == value,
+        }
+        for value, label, icon in USER_CHIPS
     ]
     return render(
         request,
         "portal/users/list.html",
         {
-            "cards": cards,
+            "rows": rows,
             "page": page,
-            "only_owner": page.paginator.count == 1,
+            # no rows-per-page menu: a shop has a handful of users, and every form on these pages
+            # posts to a /portal/users/ URL (the re-authentication replay, A14)
+            "pager": numbered_pager(page, link, key="", per_page=PAGE_SIZE, next_url=link(None)),
+            "list_url": list_url,
+            "q": q,
+            "show": show,
+            "chips": chips,
+            "has_filters": bool(q or show),
+            "only_owner": counts["all"] == 1 and not q,
             "tabs": _tabs(),
         },
     )

@@ -56,13 +56,13 @@ html[data-theme=dark] .r-av.st-rejected { --tone: #ff9a91; --tone-bg: #4a2724; }
 html[data-theme=dark] .r-av.st-closed { --tone: #bcc2cc; --tone-bg: #3a3d42; }
 
 .r-table .r-row { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "av no status" "av order date" "av meta money"; gap: 2px 12px; }
-.r-table .r-c-no { grid-area: no; min-width: 0; font-size: 15px; font-weight: 700; }
-.r-c-order { grid-area: order; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+/* return and order numbers as on the other lists: monospace 14px */
+.r-table .r-c-no { grid-area: no; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; font-weight: 700; letter-spacing: .01em; }
+.r-c-order { grid-area: order; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
 .r-c-date { grid-area: date; justify-self: end; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .r-c-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: baseline; min-width: 0; color: var(--muted); font-size: 12.5px; }
 .r-c-meta > * + *::before { content: "·"; margin: 0 6px; }
 .r-c-status { grid-area: status; display: flex; justify-content: flex-end; min-width: 0; }
-.r-c-status .p-pill { min-height: 22px; padding: 0 9px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .r-c-money { grid-area: money; display: grid; justify-items: end; align-self: center; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .r-c-money.is-na { display: none; }
 .r-paidlabel { font-size: 11.5px; font-weight: 500; color: var(--muted); }
@@ -75,7 +75,6 @@ html[data-theme=dark] .r-av.st-closed { --tone: #bcc2cc; --tone-bg: #3a3d42; }
   .s-table.s-suptable.r-table.has-money .r-row { grid-template-areas: "av no order status money" "av date meta status money"; }
   .r-th-reason { display: none; }
   .r-c-date { justify-self: start; }
-  .r-c-order { font-size: 14px; }
   .r-c-status { justify-content: flex-start; align-self: center; }
   .r-c-money, .r-c-money.is-na { display: grid; }
 }

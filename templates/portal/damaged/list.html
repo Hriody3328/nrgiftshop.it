@@ -3,23 +3,50 @@
 {% block title %}{% translate "Damaged stock" %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
 {% block content %}
+{% comment %}Damaged stock in the shared list pattern (stock.css): the owner's cost at risk, then one card per
+source with how many damaged lots it holds for the current search (a tap filters), the search, a card per lot
+on phones and a table from 768 px. Staff see quantities only (S2).{% endcomment %}
 <div class="s-page s-listpage">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Damaged stock" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
     {% if is_owner %}<div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:damaged_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Mark damaged" %}</span></a></div>{% endif %}
   </div>
-  {% if is_owner %}
-  <section class="s-summary" aria-label="{% translate 'Cost at risk' %}">
-    <p class="s-summary-v">{{ at_risk|money }}</p>
-    <p class="s-summary-t">{% translate "at risk until it is written off or sent back" %}</p>
-  </section>
-  {% endif %}
+  <nav class="s-stats s-dstats{% if is_owner %} has-value{% endif %}" aria-label="{% translate 'Filter' %}">
+    {% if is_owner %}{% with v=at_risk|money %}
+    <div class="s-stat is-value" role="group" aria-label="{% translate 'Cost at risk' %}" title="{% translate 'at risk until it is written off or sent back' %}">
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name="cash" %}</span>
+      <strong class="s-stat-n{% if v|length > 10 %} is-long is-xlong{% elif v|length > 8 %} is-long{% endif %}">{{ v }}</strong>
+      <span class="s-stat-label">{% translate "At risk" %}<span class="s-stat-units"> · {% blocktranslate with n=units %}{{ n }} units{% endblocktranslate %}</span></span>
+    </div>
+    {% endwith %}{% endif %}
+    {% for c in chips %}<a class="s-stat is-{{ c.key }}{% if c.on %} on{% endif %}{% if not c.count %} is-zero{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>
+      <span class="s-stat-label">{{ c.label }}</span>
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name=c.icon %}</span>
+      <strong class="s-stat-n">{{ c.count }}</strong>
+    </a>{% endfor %}
+  </nav>
+  <form class="s-toolbar" method="get" action="{{ list_url }}" role="search">
+    {% if source %}<input type="hidden" name="source" value="{{ source }}">{% endif %}
+    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="{% translate 'Name or SKU' %}" aria-label="{% translate 'Search name or SKU' %}" enterkeyhint="search" autocomplete="off"
+      hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="closest form" hx-sync="this:replace"
+      hx-target="#p-list" hx-select="#p-list" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
+    <button class="btn btn-line s-search-btn" type="submit">{% translate "Search" %}</button>
+  </form>
   <div id="p-list" class="p-list">
   {% if rows %}
     <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results" hx-disinherit="hx-target hx-select hx-swap hx-indicator">
-      <ul id="s-rows" class="s-rows">{% include "portal/damaged/_rows.html" %}</ul>
+      <div class="s-table s-dtable{% if is_owner %} has-acts{% endif %}">
+        <div class="s-thead" aria-hidden="true"><span class="s-th-main">{% translate "Product" %}</span><span class="s-th-avail">{% translate "Left" %}</span><span class="s-th-meta">{% translate "Details" %}</span>{% if is_owner %}<span></span>{% endif %}</div>
+        <ul id="s-rows" class="s-rows">{% include "portal/damaged/_rows.html" %}</ul>
+      </div>
       {% include "portal/stock/_more.html" %}
       {% include "portal/stock/_pager.html" %}
+    </div>
+  {% elif has_filters %}
+    <div class="p-empty">
+      <h2 class="p-h2">{% translate "Nothing matches" %}</h2>
+      <p class="p-text">{% translate "Try other words or remove a filter." %}</p>
+      <a class="btn btn-primary" href="{{ list_url }}">{% translate "Clear filters" %}</a>
     </div>
   {% else %}
     <div class="p-empty">

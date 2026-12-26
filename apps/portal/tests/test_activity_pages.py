@@ -42,7 +42,7 @@ def test_menu_item_points_here(owner_client):
 
 def test_empty_state_and_csp_clean(owner_client):
     html = owner_client.get(URL, {"area": "stock"}).content.decode()
-    assert "Nothing to show." in html
+    assert "Nothing matches" in html and "Clear filters" in html
     assert not INLINE_SCRIPT.search(html) and not STYLE_ATTR.search(html)
 
 
@@ -87,7 +87,7 @@ def test_filters_actor_area_order(owner_client, owner, staff):
 
 def test_order_filter_validates(owner_client):
     bad = owner_client.get(URL, {"order": "123; DROP"}).content.decode()
-    assert "Enter an order number like" in bad and "Nothing to show." in bad
+    assert "Enter an order number like" in bad and "Nothing matches" in bad
     missing = owner_client.get(URL, {"order": "NR-2000-999999"}).content.decode()
     assert "No order with this number." in missing
 
@@ -104,9 +104,9 @@ def test_older_paging_and_filters_kept(owner_client, staff):
     html = owner_client.get(URL, {"actor": staff.pk}).content.decode()
     nxt = re.search(r'href="([^"]*before=\d+[^"]*)"', html)
     assert nxt and f"actor={staff.pk}" in nxt.group(1)
-    assert html.count('class="al-item"') == 50
+    assert html.count('class="s-row al-item"') == 50
     page2 = owner_client.get(nxt.group(1).replace("&amp;", "&")).content.decode()
-    assert page2.count('class="al-item"') == 10
+    assert page2.count('class="s-row al-item"') == 10
     assert "Older" not in page2
     ids = list(ActivityLog.objects.order_by("-id").values_list("id", flat=True))
     assert f"before={ids[49]}" in nxt.group(1)
@@ -172,7 +172,7 @@ def test_order_filter_includes_payment_and_refund_attempts(owner_client):
         data={"order_id": o2.pk},
     )
     html = owner_client.get(URL, {"order": o1.number}).content.decode()
-    assert html.count('class="al-item"') == 3
+    assert html.count('class="s-row al-item"') == 3
     assert "Refund started" in html
 
 

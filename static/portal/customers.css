@@ -61,7 +61,6 @@ html[data-theme=dark] .c-stats .s-stat.is-month { --tone: #7fd3cb; --tone-bg: #1
 .c-table .s-supnameline { grid-area: name; }
 .c-table .c-contact { grid-area: contact; flex-wrap: wrap; }
 .c-level { grid-area: level; display: flex; justify-content: flex-end; min-width: 0; }
-.c-level .p-pill { min-height: 22px; padding: 0 9px; font-size: 12px; font-weight: 600; }
 .c-level .p-pill.verified-incomplete { min-height: 0; text-align: left; }
 .c-due-s { display: none; }
 /* contact line: the form's phone / mail icons (suppliers/_ifield.html: same glyphs, muted) in front of the

@@ -1,0 +1,34 @@
+/* Categories, occasions and recipients in the shared list pattern (stock.css: s-listpage, s-stats, s-table;
+   owner 2026-12-26: every list in one design). The three kinds are the cards. Phones: a card per term,
+   picture | name and English name, products, status pills, with the up / down arrows at the right of the row.
+   From 768 px a table: picture | name | products | status | order (the arrows), the header row naming them. */
+.s-stat.is-occasions { --tone: #5640bd; --tone-bg: #eeeaff; --tone-soft: #faf8ff; }
+.s-stat.is-recipients { --tone: #0f6f73; --tone-bg: #dff1f1; --tone-soft: #f2faf9; }
+html[data-theme=dark] .s-stat.is-occasions { --tone: #b9acff; --tone-bg: #35304f; --tone-soft: #312e38; }
+html[data-theme=dark] .s-stat.is-recipients { --tone: #7fd6d9; --tone-bg: #1c3d3e; --tone-soft: #28322f; }
+.s-stats.t-stats:not(.has-value) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.t-hint { margin: -4px 0 0; color: var(--muted); font-size: 13px; }
+.t-table { --mv: 96px; }
+.t-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.s-table.t-table .t-link { grid-template-columns: 48px minmax(0, 1fr); row-gap: 3px; }
+.t-table .t-link .s-thumb { grid-column: 1; grid-row: 1 / span 3; }
+.t-table .t-link .s-text { grid-column: 2; grid-row: 1; }
+.t-count { grid-column: 2; grid-row: 2; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.t-state { grid-column: 2; grid-row: 3; display: flex; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
+.t-move { display: flex; gap: 8px; padding-right: 14px; }
+.t-move form { margin: 0; }
+.t-move .p-move { width: 44px; height: 44px; min-height: 44px; font-size: 18px; }
+.t-move .p-move:not(:disabled):hover { border-color: var(--red-t); background: var(--tint); color: var(--red-t); }
+@media (min-width: 768px) {
+  .s-table.t-table .s-thead { grid-template-columns: 48px minmax(0, 1fr) 130px 160px var(--mv); column-gap: 14px; }
+  .s-table.t-table .t-link { grid-template-columns: 48px minmax(0, 1fr) 130px 160px; column-gap: 14px; }
+  .t-table .t-link .s-thumb { grid-row: 1 / span 2; }
+  .t-table .t-link .s-text { grid-row: 1 / span 2; }
+  .t-count { grid-column: 3; grid-row: 1 / span 2; color: var(--ink); font-size: 13px; }
+  .t-state { grid-column: 4; grid-row: 1 / span 2; }
+  .t-move { width: var(--mv); justify-content: flex-end; box-sizing: content-box; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .t-table { --mv: 72px; }
+  .t-move .p-move { width: 32px; height: 32px; min-height: 32px; font-size: 15px; }
+}

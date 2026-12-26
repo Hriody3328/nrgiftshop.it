@@ -1,0 +1,22 @@
+/* Today's deliveries with the shared list page's head and filter cards (stock.css; owner 2026-12-26: every
+   list in one design). The action cards keep sales.css's layout; this file adds the card tones and grid, and
+   the first lines in the list pattern's type: the address as a row's name (16px on phones, 14px with a
+   mouse), the order number in the document-number monospace. */
+.s-stat.is-todo { --tone: #9a5700; --tone-bg: #fdf0d9; --tone-soft: #fffaf0; }
+.s-stat.is-out { --tone: #1d5fa8; --tone-bg: #e3eefb; --tone-soft: #f5f9ff; }
+.s-stat.is-due { --tone: #b3261e; --tone-bg: #fdeceb; --tone-soft: #fff7f6; }
+html[data-theme=dark] .s-stat.is-todo { --tone: #e6b35c; --tone-bg: #48391a; --tone-soft: #36302a; }
+html[data-theme=dark] .s-stat.is-out { --tone: #9cc5f5; --tone-bg: #24364d; --tone-soft: #2a3038; }
+html[data-theme=dark] .s-stat.is-due { --tone: #ff9a91; --tone-bg: #4a2724; --tone-soft: #382927; }
+.s-stats.sa-dstats:not(.has-value) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sa-dlv .sa-addr { color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.3; }
+/* who, then the order number on its own line (a 44 px tap target; no dangling separator when it wraps) */
+.sa-dlv .sa-who { display: grid; justify-items: start; font-size: 13px; }
+.sa-dlv .sa-num { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; font-weight: 700; letter-spacing: .01em; font-variant-numeric: tabular-nums; color: var(--red-t); text-decoration: none; }
+.sa-dlv .sa-num:hover { text-decoration: underline; }
+@media (min-width: 768px) {
+  .s-stats.sa-dstats:not(.has-value) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .sa-dlv .sa-addr { font-size: 14px; }
+}

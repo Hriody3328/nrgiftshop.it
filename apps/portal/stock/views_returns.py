@@ -14,7 +14,7 @@ from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
-from django.utils.translation import ngettext
+from django.utils.translation import gettext_lazy, ngettext, pgettext_lazy
 from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.accounts.models import Role
@@ -43,12 +43,19 @@ from .forms_returns import (
 )
 from .pager import numbered_pager, option_page, paginate, query_string
 from .present import banner, current_user, dress, history_names, status_for
-from .views_purchases import _fields_errors
+from .views_purchases import _fields_errors, _with_query
 
 OWNER = (Role.OWNER,)
 _INCOMPLETE = "The form is incomplete. Reload the page and try again."
 CREDIT_WARN_FACTOR = Decimal("1.25")  # Q5: a typed total above 1.25 x the lines gets a warning
 _RATES_CHANGED = "The rates changed. Open the list again."
+# the list's filter cards: (show, label, icon); "" is All
+RETURN_CHIPS = (
+    ("", gettext_lazy("All"), "layers"),
+    ("month", gettext_lazy("This month"), "clock"),
+    ("live", gettext_lazy("Live"), "check"),
+    ("voided", pgettext_lazy("purchases filter", "Voided"), "undo"),
+)
 
 
 # ---- helpers ------------------------------------------------------------------------------------
@@ -176,17 +183,38 @@ def purchase_return_list(request: HttpRequest) -> HttpResponse:
     user = current_user(request)
     q = clean_q(request.GET.get("q"))
     supplier_id = int_or_none(request.GET.get("supplier"))
-    state = request.GET.get("voided", "")
-    if state not in ("0", "1"):
-        state = ""
-    qs = selectors.return_list_with_cost(q, supplier_id, None if not state else state == "1")
+    show = request.GET.get("show", "")
+    legacy = request.GET.get("voided", "")  # older links: voided=0 / voided=1
+    if not show and legacy in ("0", "1"):
+        show = "voided" if legacy == "1" else "live"
+    if show not in selectors.RETURN_SHOWS:
+        show = ""
+    day = today()
+    qs = selectors.return_list_with_cost(
+        q,
+        supplier_id,
+        {"live": False, "voided": True}.get(show),
+        month_of=day if show == "month" else None,
+    )
     page, per_page = paginate(user, qs, "purchase_returns", request.GET.get("page"))
     list_url = reverse("portal:purchase_return_list")
-    base = {"q": q, "supplier": supplier_id, "voided": state}
+    base = {"q": q, "supplier": supplier_id, "show": show}
 
     def link(number: int | None) -> str:
         return f"{list_url}?{query_string(base, page=number)}"
 
+    counts = selectors.return_show_counts(q, supplier_id, today=day)
+    chips = [
+        {
+            "key": value or "all",
+            "label": label,
+            "icon": icon,
+            "count": counts.get(value or "all", 0),
+            "url": _with_query(list_url, query_string(base, show=value)),
+            "on": show == value,
+        }
+        for value, label, icon in RETURN_CHIPS
+    ]
     context = {
         "rows": list(page.object_list),
         "page": page,
@@ -195,9 +223,11 @@ def purchase_return_list(request: HttpRequest) -> HttpResponse:
         ),
         "q": q,
         "supplier_id": supplier_id,
-        "state": state,
+        "show": show,
+        "chips": chips,
+        "month": selectors.month_credit_with_cost(day),
         "suppliers": list(selectors.return_filter_suppliers(supplier_id)),
-        "has_filters": bool(q or supplier_id or state),
+        "has_filters": bool(q or supplier_id or show),
         "list_url": list_url,
     }
     return protect(render(request, "portal/purchase_returns/list.html", context), form=False)

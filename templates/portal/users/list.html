@@ -1,23 +1,52 @@
 {% extends "portal/base.html" %}
 {% load i18n static %}
 {% block title %}{% translate "Users" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/settings.css' %}"><link rel="stylesheet" href="{% static 'portal/users.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/settings.css' %}"><link rel="stylesheet" href="{% static 'portal/users.css' %}">{% endblock %}
 {% block content %}
-<div class="p-head p-userhead">
-  <h1 class="p-h1">{% translate "Users" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
-  <a class="btn btn-primary p-newuser" href="{% url 'portal:user_new' %}">+ {% translate "New staff" %}</a>
+{% comment %}Users in the shared list pattern (stock.css; owner 2026-12-26: every list in one design): the settings
+tabs, one card per filter with how many users it shows for the current search (a tap filters), the search, a
+card per user on phones and a table from 768 px (the suppliers list's rows: initials avatar, name, contact).
+The live search swaps #p-list and, out of band, the count pill and the cards.{% endcomment %}
+<div class="s-page s-listpage u-list">
+  <div class="p-head">
+    <h1 class="p-h1">{% translate "Users" %} <span id="u-count" class="p-count">{{ pager.total }}</span></h1>
+    <div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:user_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New staff" %}</span></a></div>
+  </div>
+  {% include "portal/settings/_tabs.html" %}
+  {% if only_owner %}
+  <div class="p-empty p-userhint"><h2 class="p-h2">{% translate "You are the only user." %}</h2><p>{% translate "Add a staff member so they can take orders and manage stock. They get an email with a link to choose their own password." %}</p></div>
+  {% endif %}
+  <nav id="u-stats" class="s-stats u-stats" aria-label="{% translate 'Filter' %}">
+    {% for c in chips %}<a class="s-stat is-{{ c.key }}{% if c.on %} on{% endif %}{% if not c.count %} is-zero{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>
+      <span class="s-stat-label">{{ c.label }}</span>
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name=c.icon %}</span>
+      <strong class="s-stat-n">{{ c.count }}</strong>
+    </a>{% endfor %}
+  </nav>
+  <form class="s-toolbar" method="get" action="{{ list_url }}" role="search">
+    {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
+    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="{% translate 'Name, email or username' %}" aria-label="{% translate 'Search users' %}" enterkeyhint="search" autocomplete="off"
+      hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="closest form" hx-sync="this:replace"
+      hx-target="#p-list" hx-select="#p-list" hx-select-oob="#u-stats,#u-count" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
+    <button class="btn btn-line s-search-btn" type="submit">{% translate "Search" %}</button>
+  </form>
+  <div id="p-list" class="p-list">
+  {% if rows %}
+    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results" hx-disinherit="hx-target hx-select hx-swap hx-indicator">
+      <div class="s-table s-suptable u-table">
+        <div class="s-thead" aria-hidden="true"><span></span><span>{% translate "User" %}</span><span>{% translate "Role" %}</span><span>{% translate "Last sign-in" %}</span><span>{% translate "Status" %}</span></div>
+        <ul id="s-rows" class="s-rows">{% for c in rows %}{% include "portal/users/_row.html" %}{% endfor %}</ul>
+      </div>
+      {% include "portal/stock/_more.html" %}
+      {% include "portal/stock/_pager.html" %}
+    </div>
+  {% elif has_filters %}
+    <div class="p-empty">
+      <h2 class="p-h2">{% translate "Nothing matches" %}</h2>
+      <p class="p-text">{% translate "Try other words or remove a filter." %}</p>
+      <a class="btn btn-primary" href="{{ list_url }}">{% translate "Clear filters" %}</a>
+    </div>
+  {% endif %}
+  </div>
 </div>
-{% include "portal/settings/_tabs.html" %}
-{% if only_owner %}
-<div class="p-empty p-userhint"><h2 class="p-h2">{% translate "You are the only user." %}</h2><p>{% translate "Add a staff member so they can take orders and manage stock. They get an email with a link to choose their own password." %}</p></div>
-{% endif %}
-<ul class="p-usergrid">
-  {% for c in cards %}{% include "portal/users/_card.html" %}{% endfor %}
-</ul>
-{% if page.has_other_pages %}
-<p class="p-load">
-  {% if page.has_previous %}<a class="btn btn-line" href="?page={{ page.previous_page_number }}">{% translate "Previous" %}</a>{% endif %}
-  {% if page.has_next %}<a class="btn btn-line" href="?page={{ page.next_page_number }}">{% translate "Next" %}</a>{% endif %}
-</p>
-{% endif %}
 {% endblock %}

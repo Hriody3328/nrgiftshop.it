@@ -1,14 +1,25 @@
 {% extends "portal/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% translate "Categories" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/categories.css' %}">{% endblock %}
 {% block content %}
-<div class="p-head p-termhead">
-  <h1 class="p-h1">{% translate "Categories" %} <span class="p-count">{{ terms|length }}</span></h1>
-  <a class="btn btn-primary" href="{% url 'portal:taxonomy_new' kind=kind %}">+ {% translate "New" %}</a>
+{% comment %}Categories, occasions and recipients in the shared list pattern (stock.css; owner 2026-12-26: every list
+in one design): the three kinds are the cards (each with how many there are; a tap switches), then a card per
+term on phones and a table from 768 px with the up / down arrows at the end of the row. No search: the list is
+short and its order is the shop's order.{% endcomment %}
+<div class="s-page s-listpage t-list">
+  <div class="p-head">
+    <h1 class="p-h1">{{ heading }} <span class="p-count">{{ terms|length }}</span></h1>
+    <div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:taxonomy_new' kind=kind %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{{ new_label }}</span></a></div>
+  </div>
+  <nav class="s-stats t-stats" aria-label="{% translate 'Sections' %}">
+    {% for t in tabs %}<a class="s-stat is-{{ t.tab }}{% if t.on %} on{% endif %}{% if not t.count %} is-zero{% endif %}" href="{{ t.url }}"{% if t.on %} aria-current="page"{% endif %}>
+      <span class="s-stat-label">{{ t.label }}</span>
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name=t.icon %}</span>
+      <strong class="s-stat-n">{{ t.count }}</strong>
+    </a>{% endfor %}
+  </nav>
+  <p class="t-hint">{% translate "The order here is the order in the shop. Use the arrows to move one up or down." %}</p>
+  {% include "portal/categories/_list.html" %}
 </div>
-<nav class="p-chips p-termtabs" aria-label="{% translate 'Sections' %}">
-  {% for t in tabs %}<a href="{% url 'portal:taxonomy_list' %}?tab={{ t.tab }}"{% if t.on %} class="on" aria-current="page"{% endif %}>{{ t.label }}</a>{% endfor %}
-</nav>
-<p class="help p-termhint">{% translate "The order here is the order in the shop. Use the arrows to move one up or down." %}</p>
-{% include "portal/categories/_list.html" %}
 {% endblock %}

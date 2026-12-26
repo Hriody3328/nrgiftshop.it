@@ -326,6 +326,42 @@ def test_list_shows_adjustments_grouped_by_batch(owner_client, owner, variant, r
     assert '<small class="s-now">Stock now 2</small>' in html  # 6 received, 4 given away
 
 
+CARD = re.compile(r'class="s-stat is-(\w+)[^"]*".*?<strong class="s-stat-n">(\d+)<', re.S)
+ROW = '<li class="s-row s-arow">'
+
+
+def test_cards_count_what_each_filter_lists(owner_client, owner, variant, receive):
+    """The cards (one aggregate over the grouped rows) match the list each card opens, a removal
+    over two lots counts once, and the search narrows both."""
+    receive(owner, (variant, 3, COST))
+    receive(owner, (variant, 3, "5.00"))
+    adjust_stock(
+        actor=owner,
+        variant_id=variant.pk,
+        mode="remove",
+        expected_on_hand=6,
+        note="Gift",
+        qty=4,
+        reason="gift",
+    )  # two lots, one row
+    adjust_stock(
+        actor=owner,
+        variant_id=variant.pk,
+        mode="add",
+        expected_on_hand=2,
+        note="Found",
+        qty=1,
+        unit_cost=Decimal(COST),
+    )
+    cards = dict(CARD.findall(owner_client.get(LIST).content.decode()))
+    assert cards == {"all": "2", "added": "1", "removed": "1", "month": "2"}
+    for show, n in (("added", 1), ("removed", 1), ("month", 2)):
+        assert owner_client.get(LIST, {"show": show}).content.decode().count(ROW) == n, show
+    found = owner_client.get(LIST, {"q": "zzz-nothing"}).content.decode()
+    assert dict(CARD.findall(found))["all"] == "0" and "Nothing matches" in found
+    assert owner_client.get(LIST, {"q": variant.sku}).content.decode().count(ROW) == 2
+
+
 def test_empty_list(owner_client):
     assert "No adjustments yet" in owner_client.get(LIST).content.decode()
 

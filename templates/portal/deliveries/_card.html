@@ -4,7 +4,7 @@
     {% if card.bulk_ok %}<label class="sa-pick"><input type="checkbox" name="order[]" value="{{ o.number }}" form="out-form" aria-label="{% blocktranslate with n=o.number %}Select {{ n }}{% endblocktranslate %}"></label>{% endif %}
     <div class="sa-card-title">
       <p class="sa-addr"><strong>{{ o.addr_cap }}</strong> · {{ o.addr_street }}{% if o.addr_city %}, {{ o.addr_city }}{% endif %}</p>
-      <p class="sa-who">{{ o.addr_recipient|default:o.name }} · <a class="sa-num" href="{% url 'portal:order_detail' number=o.number %}">{{ o.number }}</a></p>
+      <p class="sa-who"><span class="sa-rcpt">{{ o.addr_recipient|default:o.name }}</span><a class="sa-num" href="{% url 'portal:order_detail' number=o.number %}">{{ o.number }}</a></p>
     </div>
     <div class="sa-pills">
       <span class="p-pill {% if card.out_for_delivery %}warn{% else %}off{% endif %}">{% if card.out_for_delivery %}{% translate "Out for delivery" %}{% else %}{% translate "To take out" %}{% endif %}</span>

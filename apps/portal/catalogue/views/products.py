@@ -51,13 +51,14 @@ from ._common import (
     status_for,
 )
 
-STATUS_CHOICES = [
-    ("", _lazy("All statuses")),
-    ("active", _lazy("Online")),
-    ("inactive", _lazy("Offline")),
-    ("no_price", _lazy("Needs a price")),
-    ("demo", _lazy("Demo")),
-]
+# the list's status cards: (status, label, icon); "" is All
+STATUS_CARDS = (
+    ("", _lazy("All"), "layers"),
+    ("active", _lazy("Online"), "globe"),
+    ("inactive", _lazy("Offline"), "pause"),
+    ("no_price", _lazy("Needs a price"), "alert"),
+    ("demo", _lazy("Demo"), "star"),
+)
 TAG_CHOICES = [("", _lazy("All tags")), ("new", _lazy("New")), ("pin", _lazy("Bestseller pin"))]
 SORT_CHOICES = [
     ("name", _lazy("Name A-Z")),
@@ -112,7 +113,7 @@ def product_list(request: HttpRequest, **kwargs: int | str) -> HttpResponse:
         "pager": _pager(page, list_url, form),
         "per_page": str(per_page),
         "per_page_choices": PER_PAGE_CHOICES,
-        "status_choices": STATUS_CHOICES,
+        "chips": _status_cards(list_url, form),
         "tag_choices": TAG_CHOICES,
         "sort_choices": SORT_CHOICES,
         "form": form,
@@ -127,6 +128,29 @@ def product_list(request: HttpRequest, **kwargs: int | str) -> HttpResponse:
         "list_url": list_url,
     }
     return render(request, "portal/products/list.html", context)
+
+
+def _status_cards(list_url: str, form: ProductFilterForm) -> list[dict[str, Any]]:
+    """One card per status with its count for the current search, category and tag; a tap keeps
+    those (and the sort and view) and goes back to page 1."""
+    filters = form.selector_kwargs()
+    current = filters.pop("status")
+    counts = selectors.product_status_counts(**filters)
+    cards = []
+    for value, label, icon in STATUS_CARDS:
+        key = value or "all"
+        query = _query(form, status=value, page=None)
+        cards.append(
+            {
+                "key": key,
+                "label": label,
+                "icon": icon,
+                "count": counts[key],
+                "url": f"{list_url}?{query}" if query else list_url,
+                "on": current == value,
+            }
+        )
+    return cards
 
 
 def _pager(page: Page, list_url: str, form: ProductFilterForm) -> dict[str, Any]:

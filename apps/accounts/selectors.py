@@ -3,7 +3,17 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from allauth.account.models import EmailAddress
-from django.db.models import Case, Exists, IntegerField, OuterRef, Q, QuerySet, Value, When
+from django.db.models import (
+    Case,
+    Count,
+    Exists,
+    IntegerField,
+    OuterRef,
+    Q,
+    QuerySet,
+    Value,
+    When,
+)
 from django.db.models.functions import Replace
 from django.utils import timezone
 
@@ -30,10 +40,31 @@ def list_portal_users() -> QuerySet[User]:
     return User.objects.filter(role__in=[Role.OWNER, Role.STAFF]).order_by("date_joined")
 
 
-def team_list() -> QuerySet[User]:
+TEAM_SHOWS = ("owner", "staff", "inactive")
+
+
+def _team(q: str = "") -> QuerySet[User]:
+    """Owners and staff (never customers), optionally searched by name, email or username."""
+    qs = User.objects.filter(role__in=[Role.OWNER, Role.STAFF])
+    if q:
+        qs = qs.filter(Q(full_name__icontains=q) | Q(email__icontains=q) | Q(username__icontains=q))
+    return qs
+
+
+def _team_show(show: str) -> Q:
+    """The users list's filter cards: owners, staff (active or not), or the inactive ones."""
+    return {
+        "owner": Q(role=Role.OWNER),
+        "staff": Q(role=Role.STAFF),
+        "inactive": Q(is_active=False),
+    }.get(show, Q())
+
+
+def team_list(q: str = "", show: str = "") -> QuerySet[User]:
     """Owners and staff (never customers): active first, owners first, then name, then email."""
     return (
-        User.objects.filter(role__in=[Role.OWNER, Role.STAFF])
+        _team(q)
+        .filter(_team_show(show))
         .annotate(
             role_rank=Case(
                 When(role=Role.OWNER, then=Value(0)),
@@ -43,6 +74,14 @@ def team_list() -> QuerySet[User]:
         )
         .order_by("-is_active", "role_rank", "full_name", "email")
     )
+
+
+def team_counts(q: str = "") -> dict[str, int]:
+    """How many users each filter card of the users list shows for the search `q` (one query)."""
+    counts = _team(q).aggregate(
+        all=Count("pk"), **{key: Count("pk", filter=_team_show(key)) for key in TEAM_SHOWS}
+    )
+    return {key: value or 0 for key, value in counts.items()}
 
 
 def team_member(user_id: int) -> User | None:

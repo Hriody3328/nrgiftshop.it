@@ -387,14 +387,19 @@ a.s-pick { display: grid; align-content: center; grid-template-columns: minmax(0
 .s-pick-stock.is-out b, .s-vchip-n.is-out { color: var(--danger); }
 .s-vchip-n { margin-left: 8px; min-width: 24px; padding: 1px 7px; border-radius: 999px; background: var(--tint); font-size: 13px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 
-.s-alink { grid-template-columns: minmax(0, 1fr) auto; }
-.s-alink .s-meta, .s-alink .s-note { grid-column: 1 / -1; }
+/* adjustments and damaged lots in the stock list pattern: photo | product | change or units left, the details
+   (and an adjustment's note) under the product; the owner's damaged actions under the card on phones */
+.s-alink .s-note { grid-column: 2 / -1; }
 .s-now { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .s-note { color: var(--ink); font-size: 14px; overflow-wrap: anywhere; }
 .s-neg { color: var(--danger); }
-.s-dlink { cursor: default; grid-template-columns: minmax(0, 1fr) auto; }
-.s-dlink .s-meta { grid-column: 1 / -1; }
-.s-dacts { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 14px 12px; }
+.s-dlink { cursor: default; }
+.s-dacts { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 14px 12px; }
+@media (max-width: 639.98px) {
+  .s-stats.s-astats:not(.has-value) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-stats.s-dstats:not(.has-value) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .s-stats.s-dstats.has-value .s-stat.is-value { grid-column: 1 / -1; }
+}
 .s-dacts .btn { min-height: 44px; padding: 0 6px; font-size: 14px; }
 .s-damaged-action { display: grid; gap: 12px; max-width: 560px; }
 
@@ -402,12 +407,18 @@ a.s-pick { display: grid; align-content: center; grid-template-columns: minmax(0
   .s-card-acts { grid-template-columns: repeat(2, auto); }
 }
 @media (min-width: 768px) {
-  .s-alink, .s-dlink { grid-template-columns: minmax(0, 2fr) 110px minmax(0, 3fr); }
-  .s-alink .s-avail { grid-auto-flow: row; gap: 0; }
-  .s-alink .s-meta, .s-dlink .s-meta { grid-column: auto; }
-  .s-alink .s-note { grid-column: 1 / -1; }
-  .s-drow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .s-dacts { padding: 0 14px 0 0; grid-template-columns: repeat(3, auto); }
+  /* photo | product (details under it) | change or units left (| the owner's damaged actions) */
+  .s-table.s-atable .s-thead, .s-table.s-atable .s-link, .s-table.s-dtable .s-thead, .s-table.s-dtable .s-link { grid-template-columns: 48px minmax(0, 1fr) 150px; }
+  .s-table.s-dtable.has-acts .s-thead, .s-table.s-dtable.has-acts .s-link { grid-template-columns: 48px minmax(0, 1fr) 150px 196px; }
+  .s-table.s-atable .s-alink .s-note { grid-row: 3; }
+  .s-drow { position: relative; }
+  .s-dacts { position: absolute; top: 50%; right: 14px; transform: translateY(-50%); padding: 0; grid-template-columns: repeat(2, auto); }
+}
+@media (min-width: 1280px) {
+  /* the details get their own column, as on the stock list */
+  .s-table.s-atable .s-thead, .s-table.s-atable .s-link, .s-table.s-dtable .s-thead, .s-table.s-dtable .s-link { grid-template-columns: 48px minmax(0, 1.4fr) 150px minmax(0, 2fr); }
+  .s-table.s-dtable.has-acts .s-thead, .s-table.s-dtable.has-acts .s-link { grid-template-columns: 48px minmax(0, 1.4fr) 150px minmax(0, 2fr) 196px; }
+  .s-table.s-atable .s-alink .s-note { grid-column: 4; grid-row: 3; }
 }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .s-mode { min-height: 40px; }
@@ -491,7 +502,7 @@ html[data-theme=dark] .s-stat.is-voided { --tone: #bcc2cc; --tone-bg: #3a3d42; -
 .s-pdate b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .s-pdate small { margin-top: 3px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .s-table.s-ptable .s-text { grid-column: 2; grid-row: 1; gap: 1px; }
-.s-ptable .s-text .s-pno { overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-size: 14.5px; font-weight: 700; }
+.s-ptable .s-text .s-pno { overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-size: 14px; font-weight: 700; }
 /* plan-019: a confirmed purchase has a green lock next to its number; the word shows from 1280 px */
 .s-pnoline { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .s-pnoline .s-pno { min-width: 0; }
@@ -523,8 +534,8 @@ html[data-theme=dark] .s-pconf { background: #1f3a2a; color: #9fd8b2; border-col
 .s-pfs { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--bd); }
 .s-ppaid { align-items: center; text-align: center; }
 .s-pdue { align-items: end; text-align: right; }
-/* the due (or Paid / Overpaid) pill reads as loud as the amounts next to it */
-.s-pdue .p-pill { min-height: 26px; padding-left: 10px; padding-right: 10px; font-size: 13px; font-weight: 700; letter-spacing: 0; }
+/* the due (or Paid / Overpaid) pill: the shared pill size (owner 2026-12-26: every list as the stock list) */
+.s-pdue .p-pill { font-variant-numeric: tabular-nums; }
 @media (min-width: 768px) {
   .s-table.s-ptable .s-thead, .s-table.s-ptable .s-plink { grid-template-columns: 48px minmax(0, 1fr) 120px 92px 92px 112px; column-gap: 14px; }
   .s-table.s-ptable .s-thead > span { grid-column: auto; line-height: 1.25; }
@@ -1021,11 +1032,10 @@ html[data-theme=dark] .s-spay-line.is-credit { color: #e6c26b; }
   .s-rtoolbar { flex-wrap: nowrap; }
   .s-rtoolbar .p-search { flex: 1 1 0; }
   .s-rtoolbar > select[name=supplier], .s-rtoolbar > .p-combo { flex: 0 0 240px; }
-  .s-rtoolbar > select[name=voided] { flex: 0 0 160px; }
 }
 .s-table.s-rtable .s-rlink { grid-template-columns: 48px minmax(0, 1fr) auto; row-gap: 2px; }
 .s-table.s-rtable .s-text { grid-column: 2; grid-row: 1; gap: 1px; }
-.s-rtable .s-text .s-pno { overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-size: 14.5px; font-weight: 700; }
+.s-rtable .s-text .s-pno { overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-size: 14px; font-weight: 700; }
 .s-table.s-rtable .s-meta { grid-column: 2; grid-row: 2; display: flex; gap: 6px; min-width: 0; font-size: 13px; }
 .s-table.s-rtable .s-rtotal { grid-column: 3; grid-row: 1 / span 2; align-self: start; align-items: end; text-align: right; }
 .s-rtotal .s-pf-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -1100,8 +1110,8 @@ html[data-theme=dark] .s-supav.tone-4 { --tone: #7fd6d9; --tone-bg: #1c3d3e; }
 .s-suptable.is-staff .s-suplink { grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "av text" "av buys"; }
 .s-suptext { grid-area: text; gap: 1px; }
 .s-supnameline { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.s-supnameline .s-name { min-width: 0; font-size: 15px; font-weight: 700; }
-.s-supnameline .p-pill { flex: none; min-height: 20px; padding: 0 8px; font-size: 11.5px; }
+.s-supnameline .s-name { min-width: 0; font-weight: 700; }
+.s-supnameline .p-pill { flex: none; }
 .s-supcontact { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
 .s-supbuys { grid-area: buys; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; color: var(--muted); font-size: 12.5px; }
 .s-supcount { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -1109,7 +1119,7 @@ html[data-theme=dark] .s-supav.tone-4 { --tone: #7fd6d9; --tone-bg: #1c3d3e; }
 .s-supdue, .s-supcred { display: flex; justify-content: flex-end; min-width: 0; }
 .s-supdue { grid-area: due; }
 .s-supcred { grid-area: cred; }
-.s-supdue .p-pill, .s-supcred .p-pill { min-height: 24px; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.s-supdue .p-pill, .s-supcred .p-pill { font-variant-numeric: tabular-nums; }
 .s-supdue.is-na, .s-supcred.is-na { display: none; }
 .s-suplb { margin-right: .3em; }
 @media (min-width: 768px) {

@@ -257,7 +257,8 @@
       fab.setAttribute("aria-expanded", String(floating));
       const q = bar.querySelector(".p-search input");
       const btn = bar.querySelector("[data-filters-toggle]");
-      fab.classList.toggle("is-active", Boolean((q && q.value) || (btn && btn.classList.contains("is-active"))));
+      const status = bar.querySelector("input[type=hidden][name=status]"); // set by the status cards
+      fab.classList.toggle("is-active", Boolean((q && q.value) || status || (btn && btn.classList.contains("is-active"))));
     }
     f.show = () => {
       f.open = true;

@@ -1,17 +1,5 @@
 /* Users screens (plan-017): list, edit, confirm. Mobile first (360 px, one column). */
-.p-userhead { align-items: center; }
-.p-newuser { min-height: 44px; }
-.p-usergrid { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
-.p-usercard { margin: 0; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-.p-usercard.is-off { background: #f3f1ed; }
-.p-usercard.is-off .p-username { color: var(--muted); }
-.p-usercard.is-off .p-avatar { background: #ece9e4; color: #5f5b56; }
-.p-userlink { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 12px 14px; min-height: 64px; color: inherit; text-decoration: none; }
-.p-userlink .p-avatar { grid-row: 1 / span 2; }
-.p-usertext { display: grid; min-width: 0; }
-.p-username, .p-useremail, .p-userlogin, .p-userlast { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.p-useremail, .p-userlogin, .p-userlast { color: var(--muted); font-size: 14px; }
-.p-userpills { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.p-userpills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .p-you { background: var(--tint); color: var(--red-t); }
 .p-userhint { margin-bottom: 14px; }
 .p-userpage { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); max-width: 1100px; padding-bottom: 64px; }
@@ -27,19 +15,44 @@
 .p-userconfirm .p-tick { min-height: 48px; }
 .p-userconfirm .p-actions .btn { min-height: 48px; justify-content: center; }
 .p-messages li.warning { background: #fdf3dc; border-color: #ecd9a3; color: #6b4e10; }
-@media (min-width: 720px) { .p-usergrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1024px) {
   .p-userpage { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .p-userpage .p-recent { grid-column: 1 / -1; }
-  .p-usergrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
-  .p-newuser { min-height: 36px; }
   .p-accessbtns .btn { min-height: 38px; }
   .p-userconfirm .p-tick { min-height: 36px; }
   .p-userconfirm .p-actions .btn { min-height: 38px; }
 }
 html[data-theme=dark] .p-reason, html[data-theme=dark] .p-messages li.warning { background: #3d3418; border-color: #5e4e1e; color: #f1d98a; }
 
-html[data-theme=dark] .p-usercard.is-off { background: #2a2724; }
-html[data-theme=dark] .p-usercard.is-off .p-avatar { background: #3a3632; color: #cfc9c1; }
+/* ==== Users list in the shared list pattern (owner 2026-12-26: every list in one design). Header, cards,
+   toolbar, table and phone cards come from stock.css (s-listpage, s-stats, s-toolbar, s-suptable: the
+   suppliers list); this block adds the card tones and the columns. Phones: avatar | name | role, the
+   email and username across the card, then last sign-in | status. From 768 px:
+   avatar | user | role | last sign-in | status (the header names them). ==== */
+.u-list .p-settabs { margin-bottom: 0; }
+.s-stat.is-owner { --tone: #8a6516; --tone-bg: #f6ecd6; --tone-soft: #fffaf0; }
+.s-stat.is-staff { --tone: #1d5fa8; --tone-bg: #e3eefb; --tone-soft: #f5f9ff; }
+html[data-theme=dark] .s-stat.is-owner { --tone: #e2c06e; --tone-bg: #45391c; --tone-soft: #36302a; }
+html[data-theme=dark] .s-stat.is-staff { --tone: #9cc5f5; --tone-bg: #24364d; --tone-soft: #2a3038; }
+.s-stats.u-stats:not(.has-value) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.u-table .s-suplink { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "av name role" "av contact contact" "av last state"; }
+.u-table .s-suptext { display: contents; }
+.u-table .s-supnameline { grid-area: name; }
+.u-contact { grid-area: contact; display: flex; align-items: baseline; gap: 0 10px; min-width: 0; }
+.u-contact .p-useremail { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.u-login { flex: none; }
+.u-role { grid-area: role; display: flex; justify-content: flex-end; min-width: 0; }
+.u-last { grid-area: last; align-self: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.u-state { grid-area: state; display: flex; justify-content: flex-end; min-width: 0; }
+@media (min-width: 768px) {
+  .s-stats.u-stats:not(.has-value) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .s-table.s-suptable.u-table .s-thead, .s-table.s-suptable.u-table .s-suplink { grid-template-columns: 44px minmax(0, 2fr) 110px 130px 110px; }
+  .s-table.s-suptable.u-table .s-suplink { grid-template-areas: "av text role last state"; }
+  .u-table .s-suptext { display: grid; }
+  .u-table .s-supnameline, .u-table .u-contact { grid-area: auto; }
+  .u-role, .u-state { justify-content: flex-start; }
+  .u-last { font-size: 13px; color: var(--ink); }
+  .u-last-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

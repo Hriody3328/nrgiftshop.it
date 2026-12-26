@@ -1,7 +1,7 @@
 {% extends "portal/base.html" %}
 {% load i18n static %}
 {% block title %}{% translate "Products" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/products.css' %}">{% endblock %}
 {% block content %}
 <div data-select-root class="p-products">
   <div class="p-head">
@@ -13,6 +13,16 @@
     </div>
   </div>
 
+  {% comment %}One card per status (stock.css, as on the other lists): its count for the current search,
+  category and tag; a tap filters. The live search swaps them out of band.{% endcomment %}
+  <nav id="p-stats" class="s-stats s-prodstats" aria-label="{% translate 'Filter' %}">
+    {% for c in chips %}<a class="s-stat is-{{ c.key }}{% if c.on %} on{% endif %}{% if not c.count %} is-zero{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>
+      <span class="s-stat-label">{{ c.label }}</span>
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name=c.icon %}</span>
+      <strong class="s-stat-n">{{ c.count }}</strong>
+    </a>{% endfor %}
+  </nav>
+
   {% comment %}Phones: scrolled past, the bar tucks into a search button in the top corner (.p-findfab);
   tapping it brings the bar back floating at the top, with a hide button (.p-findhide). See catalogue.js.
   .p-findslot keeps the bar's height in the page meanwhile.{% endcomment %}
@@ -21,9 +31,10 @@
   <div class="p-filterbar" id="p-filterbar">
     <form class="p-toolbar" method="get" action="{{ list_url }}" role="search">
       {% if values.view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+      {% if values.status %}<input type="hidden" name="status" value="{{ values.status }}">{% endif %}
       <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ values.q|default:'' }}" maxlength="100" placeholder="{% translate 'Name or SKU' %}" aria-label="{% translate 'Search name or SKU' %}" enterkeyhint="search" autocomplete="off"
         hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="closest form" hx-sync="this:replace"
-        hx-target="#p-list" hx-select="#p-list" hx-select-oob="#p-count,#p-export,#p-export-m,#p-view-next" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
+        hx-target="#p-list" hx-select="#p-list" hx-select-oob="#p-stats,#p-count,#p-export,#p-export-m,#p-view-next" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
       <button class="btn btn-line p-search-btn" type="submit">{% translate "Search" %}</button>
       <button type="button" class="btn btn-line p-filters-btn{% if has_filters %} is-active{% endif %}" data-filters-toggle aria-controls="p-filters" aria-expanded="{% if has_filters %}true{% else %}false{% endif %}" title="{% translate 'Filters' %}">{% include "portal/partials/icon.html" with name="sliders" %}<span>{% translate "Filters" %}</span></button>
       <div class="p-filters{% if has_filters %} open{% endif %}" id="p-filters">
@@ -31,9 +42,6 @@
           <select name="cat" data-combo aria-label="{% translate 'Category' %}">
             <option value="">{% translate "All categories" %}</option>
             {% for c in categories %}<option value="{{ c.pk }}"{% if values.cat == c.pk %} selected{% endif %}>{{ c.name_it }}</option>{% endfor %}
-          </select>
-          <select name="status" data-combo aria-label="{% translate 'Status' %}">
-            {% for val, label in status_choices %}<option value="{{ val }}"{% if values.status|default:'' == val %} selected{% endif %}>{{ label }}</option>{% endfor %}
           </select>
           <select name="tag" data-combo aria-label="{% translate 'Tag' %}">
             {% for val, label in tag_choices %}<option value="{{ val }}"{% if values.tag|default:'' == val %} selected{% endif %}>{{ label }}</option>{% endfor %}
@@ -64,7 +72,7 @@
   </div>
 
   {% comment %}#p-list is swapped while typing in the search box (no Enter needed; the filters and the view
-  go with it, the page goes back to 1 and the URL is updated). The count, the export link and the view
+  go with it, the page goes back to 1 and the URL is updated). The status cards, the count, the export link and the view
   switch's `next` come along out of band.{% endcomment %}
   <div id="p-list" class="p-list">
   {% if rows %}

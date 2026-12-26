@@ -365,8 +365,6 @@ html[data-theme=dark] .o-pflag.is-request { background: #48391a; color: #e6c26b;
    and customer (time, pieces, delivery under it) | payment | total | status. 1280 px: time, pieces and
    delivery get their own column. */
 .s-table.s-ptable.o-table .s-pfs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* the payment pill reads as loud as the status pill next to it (stock.css sizes the status one, .s-pdue) */
-.s-table.s-ptable.o-table .s-ptype .p-pill { min-height: 26px; padding-left: 10px; padding-right: 10px; font-size: 13px; font-weight: 700; letter-spacing: 0; }
 @media (min-width: 768px) {
   .s-table.s-ptable.o-table .s-thead, .s-table.s-ptable.o-table .s-plink { grid-template-columns: 48px minmax(0, 1fr) 132px 104px 128px; }
   .s-table.s-ptable.o-table .s-ptype { grid-column: 3; }

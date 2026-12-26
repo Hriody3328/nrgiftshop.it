@@ -1,32 +1,38 @@
 {% extends "portal/base.html" %}
 {% load i18n static shop_format %}
 {% block title %}{% translate "Needs review" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/payments.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/payments.css' %}">{% endblock %}
 {% block content %}
-<div class="pm-page">
+{% comment %}Orders flagged for a money review, in the shared list pattern (stock.css): count pill, a card per
+order on phones and a table from 768 px (order | reason | total | paid | balance). A row opens the order's
+money panel, which is never boosted (D0011).{% endcomment %}
+<div class="s-page s-listpage pm-review">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Needs review" %} <span class="p-count">{{ pager.total }}</span></h1>
   </div>
+  <div id="p-list" class="p-list">
   {% if rows %}
-  <ul class="pm-rows">
-    <li class="pm-head" aria-hidden="true"><span>{% translate "Order" %}</span><span>{% translate "Reason" %}</span><span>{% translate "Total" %}</span><span>{% translate "Paid" %}</span><span>{% translate "Balance" %}</span><span></span></li>
-    {% for r in rows %}
-    <li class="pm-row">
-      <span class="pm-cell"><strong>{{ r.order.number }}</strong></span>
-      <span class="pm-cell"><span class="p-pill bad">{{ r.reason }}</span></span>
-      <span class="pm-cell" data-label="{% translate 'Total' %}">{{ r.balance.total|money }}</span>
-      <span class="pm-cell" data-label="{% translate 'Paid' %}">{{ r.balance.paid|money }}</span>
-      <span class="pm-cell" data-label="{% translate 'Balance' %}">{{ r.balance.balance|money }}</span>
-      <span class="pm-cell"><a class="pm-open" href="{% url 'portal:payments_order' number=r.order.number %}" hx-boost="false">{% translate "Open money panel" %}</a></span>
-    </li>
-    {% endfor %}
-  </ul>
-  {% include "portal/stock/_pager.html" %}
+    <div class="s-table pm-table">
+      <div class="s-thead" aria-hidden="true"><span>{% translate "Order" %}</span><span>{% translate "Reason" %}</span><span class="s-th-num">{% translate "Total" %}</span><span class="s-th-num">{% translate "Paid" %}</span><span class="s-th-num">{% translate "Balance" %}</span></div>
+      <ul class="s-rows">{% for r in rows %}
+        <li class="s-row pm-rrow">
+          <a class="s-link pm-rlink" href="{% url 'portal:payments_order' number=r.order.number %}" hx-boost="false" title="{% translate 'Open money panel' %}">
+            <span class="s-text"><strong class="s-pno">{{ r.order.number }}</strong></span>
+            <span class="pm-reason"><span class="p-pill bad">{{ r.reason }}</span></span>
+            <span class="s-pf pm-total"><small class="s-pf-l">{% translate "Total" %}</small><span class="s-pf-v">{{ r.balance.total|money }}</span></span>
+            <span class="s-pf pm-paidc"><small class="s-pf-l">{% translate "Paid" %}</small><span class="s-pf-v">{{ r.balance.paid|money }}</span></span>
+            <span class="s-pf pm-bal"><small class="s-pf-l">{% translate "Balance" %}</small><span class="s-pf-v{% if r.balance.balance > 0 %} pm-owed{% endif %}">{{ r.balance.balance|money }}</span></span>
+          </a>
+        </li>{% endfor %}
+      </ul>
+    </div>
+    {% include "portal/stock/_pager.html" %}
   {% else %}
-  <div class="p-empty">
-    <h2 class="p-h2">{% translate "Nothing to review" %}</h2>
-    <p class="p-text">{% translate "No order is flagged right now." %}</p>
-  </div>
+    <div class="p-empty">
+      <h2 class="p-h2">{% translate "Nothing to review" %}</h2>
+      <p class="p-text">{% translate "No order is flagged right now." %}</p>
+    </div>
   {% endif %}
+  </div>
 </div>
 {% endblock %}

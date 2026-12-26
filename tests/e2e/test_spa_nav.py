@@ -99,14 +99,15 @@ def test_sidebar_menu_changes_page_without_reload(make_page, e2e_base_url) -> No
     assert "/static/portal/stock.css" in sheets
     assert "/static/portal/css/orders.css" not in sheets
 
-    # products loads products.css but not stock.css: the boosted swap drops it
+    # products loads products.css (+ stock.css for the shared list pattern) but not
+    # customers.css: the boosted swap drops it
     click_menu(page, "/portal/products/")
     page.wait_for_url("**/portal/products/")
     settled(page)
     assert same_document(page)
     sheets = head_sheets(page)
     assert "/static/portal/products.css" in sheets
-    assert "/static/portal/stock.css" not in sheets
+    assert "/static/portal/customers.css" not in sheets
     assert not errors, errors
 
 

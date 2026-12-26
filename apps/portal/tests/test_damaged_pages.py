@@ -112,6 +112,21 @@ def test_owner_list_shows_cost_at_risk_and_the_two_actions(owner_client, damaged
     assert "Mark damaged" in html
 
 
+def test_cards_search_and_source_filter(owner_client, staff_client, damaged):
+    """One card per source with its count; a tap and the search narrow the list. Staff get the
+    cards without the owner's amount."""
+    card = re.compile(r'<a class="s-stat is-(\w+)[^"]*".*?<strong class="s-stat-n">(\d+)<', re.S)
+    row = '<li class="s-row s-drow">'
+    html = owner_client.get(LIST).content.decode()
+    assert dict(card.findall(html)) == {"all": "1", "stock": "1", "return": "0"}
+    assert owner_client.get(LIST, {"source": "stock"}).content.decode().count(row) == 1
+    assert owner_client.get(LIST, {"source": "return"}).content.decode().count(row) == 0
+    assert owner_client.get(LIST, {"q": "zzz-nothing"}).content.decode().count(row) == 0
+    staff = staff_client.get(LIST).content.decode()
+    assert dict(card.findall(staff)) == {"all": "1", "stock": "1", "return": "0"}
+    assert "is-value" not in staff and "€" not in staff
+
+
 def test_empty_list(owner_client, staff_client):
     assert "No damaged stock" in owner_client.get(LIST).content.decode()
     assert "No damaged stock" in staff_client.get(LIST).content.decode()

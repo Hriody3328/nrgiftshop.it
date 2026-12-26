@@ -105,3 +105,25 @@
 html[data-theme=dark] .pm-banner { background: #4a2724; border-color: #7a3a36; color: #ffb4ab; }
 html[data-theme=dark] .pm-head { background: #2a2724; }
 html[data-theme=dark] .pm-paid { color: #9bd8b3; }
+
+/* Needs review in the shared list pattern (stock.css): on phones order + total on top, the reason under the
+   order, paid and balance in a strip; from 768 px one table row: order | reason | total | paid | balance */
+.s-table.pm-table .pm-rlink { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "no total" "reason total" "paid bal"; gap: 4px 12px; }
+.s-table.pm-table .s-text { grid-area: no; }
+.pm-reason { grid-area: reason; display: flex; min-width: 0; }
+.pm-reason .p-pill { max-width: 100%; white-space: normal; line-height: 1.25; padding-top: 2px; padding-bottom: 2px; }
+.s-table.pm-table .pm-total { grid-area: total; align-self: start; align-items: end; text-align: right; }
+.pm-total .s-pf-v { font-size: 17px; font-weight: 700; line-height: 1.2; }
+.s-table.pm-table .pm-paidc { grid-area: paid; }
+.s-table.pm-table .pm-bal { grid-area: bal; align-items: end; text-align: right; }
+.s-table.pm-table .pm-paidc, .s-table.pm-table .pm-bal { margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--bd); }
+.pm-owed { color: var(--danger); }
+.s-table.pm-table .s-text .s-pno { overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-size: 14px; font-weight: 700; }
+@media (min-width: 768px) {
+  .s-table.pm-table .s-thead, .s-table.pm-table .pm-rlink { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 110px 110px 110px; column-gap: 14px; }
+  .s-table.pm-table .s-thead > span { grid-column: auto; }
+  .s-table.pm-table .pm-rlink { grid-template-areas: "no reason total paid bal"; }
+  .s-table.pm-table .pm-total, .s-table.pm-table .pm-paidc, .s-table.pm-table .pm-bal { align-self: center; align-items: end; margin: 0; padding: 0; border: 0; text-align: right; }
+  .s-table.pm-table .s-pf-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .pm-total .s-pf-v { font-size: 14.5px; }
+}

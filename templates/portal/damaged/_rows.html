@@ -1,11 +1,12 @@
 {% load i18n shop_format %}{% comment %}
-One card per damaged lot. Context: `rows` (selector rows + name, label, source_label), `is_owner`.
+One card per damaged lot (a table row from 768 px: photo | name | left | details | actions). Context: `rows` (selector rows + name, label, source_label), `is_owner`.
 Staff rows come from the public selector: quantities only, no cost field exists in them (S2).
 Owner rows add `at_risk` and the two action links. The hidden input is the scroll window's dedupe key.
 {% endcomment %}{% for r in rows %}
 <li class="s-row s-drow">
   <input type="hidden" data-select-item value="{{ r.id }}">
   <div class="s-link s-dlink">
+    {% if r.thumb_url %}<img class="s-thumb" src="{{ r.thumb_url }}" alt="" width="48" height="48" loading="lazy">{% else %}<span class="s-thumb s-thumb-empty" aria-hidden="true">{% include "portal/partials/icon.html" with name="gift" %}</span>{% endif %}
     <span class="s-text">
       <strong class="s-name">{{ r.name }}</strong>
       {% if r.label %}<span class="s-label">{{ r.label }}</span>{% endif %}

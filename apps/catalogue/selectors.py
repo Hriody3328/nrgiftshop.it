@@ -219,6 +219,14 @@ def _with_related(qs: QuerySet[Product]) -> QuerySet[Product]:
     )
 
 
+# the status filters that are a plain column test; "no_price" needs the `needs_price` annotation
+_STATUS_Q = {"active": Q(active=True), "inactive": Q(active=False), "demo": Q(is_demo=True)}
+
+
+def _unpriced() -> QuerySet[Variant]:
+    return Variant.objects.filter(product=OuterRef("pk"), price__isnull=True)
+
+
 def _filtered(*, q: str, category: int | None, status: str, tag: str) -> QuerySet[Product]:
     qs = Product.objects.all()
     q = q.strip()
@@ -227,12 +235,8 @@ def _filtered(*, q: str, category: int | None, status: str, tag: str) -> QuerySe
         qs = qs.filter(Q(name_it__icontains=q) | Q(name_en__icontains=q) | Exists(by_sku))
     if category:
         qs = qs.filter(category_id=category)
-    if status == "active":
-        qs = qs.filter(active=True)
-    elif status == "inactive":
-        qs = qs.filter(active=False)
-    elif status == "demo":
-        qs = qs.filter(is_demo=True)
+    if status in _STATUS_Q:
+        qs = qs.filter(_STATUS_Q[status])
     if tag == "new":
         qs = qs.filter(is_new=True)
     elif tag == "pin":
@@ -253,7 +257,6 @@ def product_list(
     Prices cover active variants (any priced one when none is active). Images and variants
     are prefetched, so a page costs a fixed number of queries.
     """
-    unpriced = Variant.objects.filter(product=OuterRef("pk"), price__isnull=True)
     qs = _filtered(q=q, category=category, status=status, tag=tag).annotate(
         price_min=Coalesce(
             Min("variants__price", filter=Q(variants__active=True)), Min("variants__price")
@@ -262,11 +265,29 @@ def product_list(
             Max("variants__price", filter=Q(variants__active=True)), Max("variants__price")
         ),
         variant_count=Count("variants"),
-        needs_price=Exists(unpriced),
+        needs_price=Exists(_unpriced()),
     )
     if status == "no_price":
         qs = qs.filter(needs_price=True)
     return _with_related(qs).order_by(*SORTS.get(sort, SORTS["name"]))
+
+
+def product_status_counts(
+    *, q: str = "", category: int | None = None, tag: str = ""
+) -> dict[str, int]:
+    """How many products each status filter of `product_list` gives for this search, category
+    and tag: `all`, `active`, `inactive`, `no_price`, `demo`. One query, no money."""
+    tests = {**_STATUS_Q, "no_price": Q(needs_price=True)}
+    totals = (
+        _filtered(q=q, category=category, status="", tag=tag)
+        .annotate(needs_price=Exists(_unpriced()))
+        # `n_` aliases: a plain "active" would shadow the model field the filters test
+        .aggregate(
+            n_all=Count("pk"),
+            **{f"n_{key}": Count("pk", filter=test) for key, test in tests.items()},
+        )
+    )
+    return {key.removeprefix("n_"): value for key, value in totals.items()}
 
 
 def product_detail(product_id: int) -> Product | None:
@@ -298,6 +319,11 @@ def term_list(kind: str) -> QuerySet[Any]:
     except KeyError:
         raise ValueError(f"Unknown taxonomy kind: {kind}") from None
     return model.objects.annotate(product_count=Count("products")).order_by("sort", "id")
+
+
+def term_counts() -> dict[str, int]:
+    """How many categories, occasions and recipients there are (the tabs of the categories page)."""
+    return {kind: model.objects.count() for kind, model in _TERMS.items()}
 
 
 # --- export / checks / history -----------------------------------------

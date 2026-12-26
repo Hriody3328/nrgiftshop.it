@@ -9,7 +9,11 @@
 html[data-theme=dark] .cp-row.is-ended { --tone: #bcc2cc; --tone-bg: #3a3d42; }
 html[data-theme=dark] .cp-stats .s-stat.is-ended { --tone: #bcc2cc; --tone-bg: #3a3d42; --tone-soft: #31302e; }
 html[data-theme=dark] .cp-stats .s-stat.is-all { --tone: #e0bd6c; --tone-bg: #44391d; --tone-soft: #36322a; }
-.of-title { min-width: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+/* the row title as the stock list's name: 16px, 14px on a desktop */
+.of-title { min-width: 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .of-title { font-size: 14px; }
+}
 .cp-row.is-ended .of-title { color: var(--muted); }
 .of-pending { color: var(--muted); font-size: 11.5px; }
 @media (max-width: 639px) {

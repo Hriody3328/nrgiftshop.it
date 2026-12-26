@@ -1,13 +1,32 @@
-/* Activity log (plan-008 F20): mobile first, 360 px. */
-.al-filters { margin-bottom: 12px; }
-.al-filters summary { list-style: none; cursor: pointer; min-height: 48px; }
-.al-filters summary::-webkit-details-marker { display: none; }
-.al-filters[open] summary { margin-bottom: 8px; }
-.al-body { display: grid; gap: 4px; }
-.al-error { margin: 6px 0 0; color: var(--danger); font-size: 14px; }
-.al-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
-.al-item { display: grid; gap: 4px; padding: 12px 14px; background: var(--card); border: 1px solid var(--bd); border-radius: 12px; overflow-wrap: anywhere; }
-.al-meta { margin: 0; color: var(--muted); font-size: 13px; }
-.al-what { margin: 0; font-weight: 600; }
-.al-obj { margin: 0; font-size: 14px; }
-.al-obj a { display: inline-flex; align-items: center; min-height: 44px; color: var(--red-t); text-decoration: underline; }
+/* Activity log (plan-008 F20) in the shared list pattern (stock.css: s-listpage, s-toolbar, s-table;
+   owner 2026-12-26). Mobile first, 360 px. Phones: the order number on its own line, the two selects share
+   the next one (s-rtoolbar); an entry is a card: time · who, what, then the item link. From 768 px one
+   filter row and a table: when | who | what | item. */
+.al-toolbar > select[name=actor], .al-toolbar > select[name=area] { flex: 1 1 0; }
+.al-toolbar .p-search.has-error input[type=search] { border-color: var(--danger); }
+.al-error { margin: -4px 0 0; color: var(--danger); font-size: 14px; }
+.al-table .al-link { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; cursor: default; overflow-wrap: anywhere; }
+.al-meta, .al-what, .al-obj { margin: 0; min-width: 0; }
+.al-meta { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.al-what { color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.3; }
+.al-obj { font-size: 13px; color: var(--muted); }
+.al-obj a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--red-t); font-weight: 600; text-decoration: none; }
+.al-obj a:hover { text-decoration: underline; }
+.al-obj .s-pna { display: none; }
+.al-older { margin: 12px 0 0; display: flex; justify-content: center; }
+.al-older .btn { min-height: 44px; min-width: 160px; justify-content: center; }
+@media (min-width: 768px) {
+  .al-toolbar > select[name=actor], .al-toolbar > .p-combo:has(select[name=actor]) { flex: 0 0 200px; }
+  .al-toolbar > select[name=area], .al-toolbar > .p-combo:has(select[name=area]) { flex: 0 0 180px; }
+  .s-table.al-table .s-thead, .s-table.al-table .al-link { grid-template-columns: 132px minmax(0, 150px) minmax(0, 1.4fr) minmax(0, 1fr); column-gap: 14px; align-items: center; }
+  .al-meta { display: contents; }
+  .al-sep { display: none; }
+  .al-at { color: var(--muted); font-size: 13px; }
+  .al-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 13px; }
+  .al-what { font-size: 14px; }
+  .al-obj a { min-height: 0; min-width: 0; }
+  .al-obj .s-pna { display: inline; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .al-older .btn { min-height: 36px; }
+}

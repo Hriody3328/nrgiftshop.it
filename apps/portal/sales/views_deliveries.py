@@ -15,6 +15,7 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.permissions import require_role
@@ -31,6 +32,13 @@ from apps.portal.views import PORTAL_ROLES
 from .forms import MAX_BULK_ORDERS, private_page
 
 MAX_ROUTE_STOPS = 10  # Google Maps directions take an origin, up to 8 waypoints and a destination
+# the page's filter cards: (show, label, icon); "" is All. Each card counts the stops it shows.
+DELIVERY_CHIPS = (
+    ("", gettext_lazy("All"), "layers"),
+    ("todo", gettext_lazy("To take out"), "stock"),
+    ("out", gettext_lazy("Out for delivery"), "truck"),
+    ("due", gettext_lazy("To collect"), "cash"),
+)
 
 
 def address_line(order: Order) -> str:
@@ -83,6 +91,18 @@ class Card:
     def bulk_ok(self) -> bool:
         return self.out and not self.request_open
 
+    @property
+    def due(self) -> bool:
+        return self.row.bal.balance > 0
+
+    def shown_by(self, show: str) -> bool:
+        """Whether the filter card `show` lists this stop ("" lists every stop)."""
+        return {
+            "todo": not self.out_for_delivery,
+            "out": self.out_for_delivery,
+            "due": self.due,
+        }.get(show, True)
+
 
 def build_card(row: DeliveryRow, *, role: str, viewer: object) -> Card:
     state = row.state(role=role, viewer=viewer)
@@ -114,15 +134,35 @@ def build_card(row: DeliveryRow, *, role: str, viewer: object) -> Card:
 def deliveries_page(request: HttpRequest) -> HttpResponse:
     role = request.user.role  # type: ignore[union-attr]
     rows = deliveries()
-    cards = [build_card(r, role=role, viewer=request.user) for r in rows]
+    every = [build_card(r, role=role, viewer=request.user) for r in rows]
+    show = request.GET.get("show", "")
+    if show not in {value for value, _label, _icon in DELIVERY_CHIPS}:
+        show = ""
+    cards = [c for c in every if c.shown_by(show)]
+    here = reverse("portal:deliveries")
+    chips = [
+        {
+            "key": value or "all",
+            "label": label,
+            "icon": icon,
+            "count": sum(1 for c in every if c.shown_by(value)),
+            "url": f"{here}?{urlencode({'show': value})}" if value else here,
+            "on": show == value,
+        }
+        for value, label, icon in DELIVERY_CHIPS
+    ]
     return render(
         request,
         "portal/deliveries/list.html",
         {
             "cards": cards,
-            "route_url": route_url(rows),
+            "total": len(every),
+            "chips": chips,
+            "show": show,
+            "route_url": route_url([c.row for c in cards]),
             "out_count": sum(1 for c in cards if c.bulk_ok),
-            "here": reverse("portal:deliveries"),
+            "here": f"{here}?{urlencode({'show': show})}" if show else here,
+            "list_url": here,
         },
     )
 
