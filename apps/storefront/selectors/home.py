@@ -5,6 +5,7 @@ then newest (so a shop with no sales yet still fills the row). Sold-out products
 """
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from django.db.models import Case, IntegerField, QuerySet, Value, When
 from django.db.models.functions import Coalesce
@@ -18,6 +19,9 @@ from apps.catalogue.public_selectors import (
     public_terms,
     with_card_related,
 )
+from apps.content import banner_rules
+from apps.content.presenter import HomeBanners, home_views
+from apps.content.selectors import live_banners
 from apps.marketing.offer_selectors import ActiveOffer, active_offers, hidden_product_ids
 from apps.orders.public_selectors import units_sold_subquery
 from apps.stock.selectors.stock import annotate_product_stock
@@ -29,7 +33,6 @@ NEW_COUNT = 12
 BEST_COUNT = 12
 OCCASION_TILES = 6
 NEW_TABS = 4
-GIFT_BOX_SLUG = "box-regalo"
 
 
 @dataclass(frozen=True)
@@ -52,7 +55,7 @@ class HomeSections:
     @property
     def gift_box(self) -> Term | None:
         """The "box-regalo" category when it exists and has public products."""
-        return next((c for c in self.categories if c.slug == GIFT_BOX_SLUG and c.count), None)
+        return banner_rules.gift_box(self.categories)
 
     @property
     def empty(self) -> bool:
@@ -132,4 +135,16 @@ def home_sections(lang: str, offers: tuple[ActiveOffer, ...] | None = None) -> H
         best_cards=built[1],
         occasions=occasions,
         offer=hero,
+    )
+
+
+def home_banners(lang: str, sections: HomeSections, now: datetime | None = None) -> HomeBanners:
+    """Hero and promos: the live banners, else the built-in ones (1 query). The category slugs
+    come from `sections` (all active categories)."""
+    box = sections.gift_box
+    return home_views(
+        lang,
+        live_banners(now or timezone.now()),
+        box.slug if box else "",
+        {c.slug for c in sections.categories},
     )

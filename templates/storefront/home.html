@@ -1,31 +1,12 @@
 {% extends "storefront/base.html" %}
 {% load static i18n shop_format %}
 {% block title %}{% translate "NR Gift Shop Firenze — Italian gifts, hand-picked" %}{% endblock %}
-{% block extra_head %}<link rel="preload" as="image" href="{% static 'storefront/img/hero-sm.webp' %}" media="(max-width: 640px)"><link rel="preload" as="image" href="{% static 'storefront/img/hero.webp' %}" media="(min-width: 641px)"><link rel="stylesheet" href="{% static 'storefront/css/pages.css' %}"><script src="{% static 'storefront/js/countdown.js' %}" defer></script>{% endblock %}
+{% block extra_head %}{% with pic=banners.hero.picture %}{% if pic.phone_src %}<link rel="preload" as="image" href="{{ pic.phone_src }}" media="(max-width: 640px)"><link rel="preload" as="image" href="{{ pic.src }}" media="(min-width: 641px)">{% else %}<link rel="preload" as="image" href="{{ pic.src }}">{% endif %}{% endwith %}<link rel="stylesheet" href="{% static 'storefront/css/pages.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/banners.css' %}"><script src="{% static 'storefront/js/countdown.js' %}" defer></script>{% endblock %}
 {% block page_key %}home{% endblock %}
 {% block content %}{% get_current_language as LANGUAGE_CODE %}
 {% url 'storefront:shop' as shop_url %}
 {% include "storefront/partials/offer_strip.html" %}
-<section class="hero">
-  <div class="wrap">
-    <div class="hero-in hero-brand{% if s.offer %} has-offer{% endif %}">
-      <div class="hero-txt">
-        <span class="eyebrow">{% translate "Welcome to Florence" %}</span>
-        <h1>{% translate "The right gift," %} <em>{% translate "chosen in Florence." %}</em></h1>
-        <p>{% translate "Flowers, sweets, leather and small treasures. You choose, we take care of the wrapping." %}</p>
-        <div class="cta">
-          <a class="btn btn-light" href="{{ shop_url }}">{% translate "Discover the shop" %}</a>
-          {% if s.gift_box %}<a class="btn btn-ghost" href="{{ shop_url }}?cat={{ s.gift_box.slug }}">{% translate "Gift boxes" %}</a>{% endif %}
-        </div>
-        <div class="hero-trust">
-          {% if sf.free_shipping_threshold %}<div><b>{{ sf.free_shipping_threshold|money:LANGUAGE_CODE }}</b>{% translate "Free shipping over this amount" %}</div>{% endif %}
-          <div><b>{% translate "Gift wrap" %}</b>{% translate "Always included" %}</div>
-        </div>
-      </div>
-      {% if s.offer %}{% include "storefront/home/_hero_offer.html" with offer=s.offer %}{% endif %}
-    </div>
-  </div>
-</section>
+{% include "storefront/home/_hero.html" with b=banners.hero offer=s.offer %}
 
 {% if s.empty %}
 <section class="sec soft">
@@ -49,18 +30,7 @@
 </section>
 {% endif %}
 
-<section class="sec u-pt-8">
-  <div class="wrap promos">
-    <a class="promo promo-a" href="{% if s.gift_box %}{{ shop_url }}?cat={{ s.gift_box.slug }}{% else %}{{ shop_url }}{% endif %}">
-      <img src="{% static 'storefront/img/promo-boxes.webp' %}" alt="" width="1000" height="640" loading="lazy" decoding="async">
-      <div><h3>{% translate "Ready-made gift boxes" %}</h3><p>{% translate "Put together by us, wrapped and ready to give." %}</p><span class="btn">{% translate "Choose a box" %}</span></div>
-    </a>
-    <a class="promo promo-b" href="{{ shop_url }}?new=1">
-      <img src="{% static 'storefront/img/promo-new.webp' %}" alt="" width="1000" height="640" loading="lazy" decoding="async">
-      <div><h3>{% translate "Just in" %}</h3><p>{% translate "See what has arrived in the shop this month." %}</p><span class="btn">{% translate "See the new arrivals" %}</span></div>
-    </a>
-  </div>
-</section>
+{% include "storefront/home/_promos.html" with a=banners.promo_a b=banners.promo_b %}
 
 {% if s.best_cards %}
 <section class="sec soft">

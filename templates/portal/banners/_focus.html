@@ -1,0 +1,13 @@
+{% load i18n %}{% comment %}The 3x3 focus point over the image: which part stays visible when the image is cropped.
+Context: `form`, `thumb` (the saved image; banners.js shows a chosen one).{% endcomment %}
+<fieldset class="bn-focus">
+  <legend class="lbl">{{ form.focus.label }}</legend>
+  <div class="bn-focus-box">
+    <img data-bn-thumb src="{{ thumb }}" alt=""{% if not thumb %} hidden{% endif %}>
+    <div class="bn-focus-grid">
+      {% for c in form.focus.field.choices %}<label class="bn-cell"><input type="radio" name="focus" value="{{ c.0 }}"{% if form.focus.value == c.0 %} checked{% endif %}><span class="sr-only">{{ c.1 }}</span></label>{% endfor %}
+    </div>
+  </div>
+  <p class="help">{% translate "Tap the part of the image that must stay visible." %}</p>
+  {% for e in form.focus.errors %}<p class="err">{{ e }}</p>{% endfor %}
+</fieldset>

@@ -10,7 +10,7 @@ from django.utils.cache import patch_vary_headers
 from django.utils.translation import get_language
 
 from apps.storefront.context_processors import shell_for
-from apps.storefront.selectors.home import home_sections, new_block
+from apps.storefront.selectors.home import home_banners, home_sections, new_block
 
 _SLUG = re.compile(r"[-\w]{1,160}")
 
@@ -21,10 +21,11 @@ def _lang() -> str:
 
 def home(request: HttpRequest) -> HttpResponse:
     offers = shell_for(request).active_offers  # shared with the strip and the menu dot
+    sections = home_sections(_lang(), offers)
     return render(
         request,
         "storefront/home.html",
-        {"page_key": "home", "s": home_sections(_lang(), offers)},
+        {"page_key": "home", "s": sections, "banners": home_banners(_lang(), sections)},
     )
 
 

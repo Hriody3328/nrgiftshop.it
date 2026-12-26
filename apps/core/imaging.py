@@ -5,6 +5,7 @@ checked from the header BEFORE the image is decoded (Pillow's own limit is ~89 M
 """
 
 import io
+import struct
 import warnings
 from dataclasses import dataclass
 from typing import IO
@@ -32,6 +33,15 @@ class Processed:
     thumb: bytes
     width: int
     height: int
+
+
+@dataclass(frozen=True)
+class BannerProcessed:
+    main: bytes
+    small: bytes | None
+    width: int  # of the source, after the camera rotation
+    height: int
+    luma: list[int]  # mean brightness of a 3 x 3 grid, row by row (0-255)
 
 
 def _open(file: IO[bytes], max_pixels: int) -> Image.Image:
@@ -74,3 +84,57 @@ def normalize_image(file: IO[bytes], *, max_side: int, max_pixels: int) -> Proce
     img.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)  # only ever shrinks
     thumb = ImageOps.fit(img, THUMB_SIZE, method=Image.Resampling.LANCZOS)
     return Processed(main=_encode(img), thumb=_encode(thumb), width=img.width, height=img.height)
+
+
+def normalize_banner(
+    file: IO[bytes],
+    *,
+    max_side: int,
+    small_side: int | None,
+    max_pixels: int,
+    full_decode_max_pixels: int | None = None,
+) -> BannerProcessed:
+    """A page banner: RGB WebP (transparency flattened on white), an optional smaller copy, the
+    source size and a 3 x 3 brightness grid for the readability warning.
+
+    `full_decode_max_pixels` is a lower cap for PNG / WebP / GIF, which are decoded in full; a JPEG
+    shrinks while it decodes (draft), so a big phone photo keeps the general `max_pixels` cap."""
+    try:
+        img = _open(file, max_pixels)
+    except (MemoryError, struct.error) as exc:
+        raise ImageRejected(gettext_noop("The file is not a readable image.")) from exc
+    full_decode = img.format not in ("JPEG", "MPO")  # header only so far
+    if full_decode and full_decode_max_pixels and img.width * img.height > full_decode_max_pixels:
+        raise ImageRejected(gettext_noop("The image has too many pixels."))
+    try:
+        img.seek(0)  # MPO: the first picture only
+        width, height = img.size  # before draft() shrinks the decode
+        if img.getexif().get(0x0112) in (5, 6, 7, 8):  # Orientation: a quarter turn
+            width, height = height, width
+        if img.format in ("JPEG", "MPO"):
+            img.draft(img.mode, _DRAFT_SIZE)
+        img = ImageOps.exif_transpose(img)
+        if img.mode in ("RGBA", "LA") or "transparency" in img.info:
+            rgba = img.convert("RGBA")
+            img = Image.new("RGB", rgba.size, (255, 255, 255))
+            img.paste(rgba, mask=rgba.getchannel("A"))
+        else:
+            img = img.convert("RGB")
+        img.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)  # only ever shrinks
+        small = None
+        if small_side is not None:
+            copy = img.copy()
+            copy.thumbnail((small_side, small_side), Image.Resampling.LANCZOS)
+            small = _encode(copy)
+        luma = list(img.convert("L").resize((3, 3), Image.Resampling.BOX).tobytes())
+        main = _encode(img)
+    except (
+        OSError,
+        SyntaxError,
+        ValueError,
+        MemoryError,
+        struct.error,
+        Image.DecompressionBombError,
+    ) as exc:
+        raise ImageRejected(gettext_noop("The file is not a readable image.")) from exc
+    return BannerProcessed(main=main, small=small, width=width, height=height, luma=luma)

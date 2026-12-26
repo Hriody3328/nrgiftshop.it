@@ -43,3 +43,9 @@ class ContactMessage(models.Model):
 
     def __str__(self) -> str:
         return f"ContactMessage#{self.pk}"
+
+
+# The banner table lives in its own module; re-exported so Django finds it under `content`.
+from .banner_models import Banner  # noqa: E402
+
+__all__ = ["Banner", "ContactMessage"]

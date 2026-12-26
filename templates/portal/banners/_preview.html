@@ -1,0 +1,18 @@
+{% load i18n %}{% comment %}The live preview (AC3): the screen-size and language switches, the image warnings and the
+iframe document built from the storefront partials. banners.js scales the frame and puts a chosen,
+unsaved image into it. Swapped as innerHTML; writes nothing. Context: `pv`.{% endcomment %}
+<div class="bn-pv" data-bn-pv data-slot="{{ pv.slot }}"{% if pv.own_phone %} data-own-phone{% endif %}>
+  <div class="bn-switches">
+    <div class="bn-seg" role="group" aria-label="{% translate 'Screen size' %}">
+      <button type="button" data-bn-device="desktop" aria-pressed="false">{% translate "Desktop" %}</button>
+      <button type="button" data-bn-device="mobile" aria-pressed="false">{% translate "Mobile" %}</button>
+    </div>
+    {% if pv.lang_switch %}<div class="bn-seg" role="group" aria-label="{% translate 'Preview language' %}">
+      <button type="button" data-bn-lang="it" aria-pressed="{% if pv.lang == 'it' %}true{% else %}false{% endif %}">IT</button>
+      <button type="button" data-bn-lang="en" aria-pressed="{% if pv.lang == 'en' %}true{% else %}false{% endif %}">EN</button>
+    </div>{% endif %}
+  </div>
+  <div class="bn-stage"><iframe class="bn-frame" sandbox="allow-same-origin" title="{% translate 'Preview' %}" srcdoc="{{ pv.doc|force_escape }}"></iframe></div>
+  {% if pv.offer_running %}<p class="help">{% translate "An offer is running: on desktop its card takes the right side." %}</p>{% endif %}
+</div>
+{% if oob %}<div id="bn-warns" hx-swap-oob="innerHTML">{% include "portal/banners/_warns.html" %}</div>{% endif %}

@@ -1,0 +1,9 @@
+{% comment %}Where one button goes. Only the control of the chosen kind shows (banners.css, :has()).
+Context: `kind`, `category`, `occasion`, `recipient`, `path` (BoundFields).{% endcomment %}
+<div class="bn-link">
+  {% include "portal/products/_field.html" with field=kind %}
+  <div class="bn-link-category">{% include "portal/products/_field.html" with field=category %}</div>
+  <div class="bn-link-occasion">{% include "portal/products/_field.html" with field=occasion %}</div>
+  <div class="bn-link-recipient">{% include "portal/products/_field.html" with field=recipient %}</div>
+  <div class="bn-link-path">{% include "portal/products/_field.html" with field=path %}</div>
+</div>

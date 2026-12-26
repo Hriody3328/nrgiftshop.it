@@ -173,7 +173,7 @@ The `content` app starts in plan-003 with one table. plan-009 adds the rest.
 | **Page** | key, slug_it, slug_en, kind `legal\|info\|faq`, in_footer, sort | |
 | **PageVersion** | page, version_no, title_it/en, body_it/en (sanitised HTML), status `draft\|published`, effective_from, published_by, published_at | Old versions are kept; orders and consents point at a version. |
 | **FaqItem** | page_version, question_it/en, answer_it/en, sort | Also feeds the AI chat bot. |
-| **Banner** | kind `hero\|promo\|offer_strip\|offer_shop`, image_desktop, image_mobile, headline_it/en, sub_it/en, button_text_it/en, link, text_position, text_tone, focus_x, focus_y, starts_at, ends_at, status `draft\|published`, sort | Previewed with the real templates. |
+| **Banner** (plan-009 slice A, built 2026-12-26) | slot `hero\|promo_a\|promo_b`, name, status `draft\|published`, starts_at, ends_at, published_at, eyebrow_it/en, headline_it/en, accent_it/en, text_it/en, cta_text_it/en, cta_kind, cta_ref, cta2_* (hero only), position, tone, focus (3x3 grid), image, image_small, image_mobile, image_w/h, mobile_w/h, image_luma, mobile_luma, created_by, created_at, updated_at | Status (live / scheduled / waiting / ended) is derived. Per slot the latest start in window wins; no live banner = the built-in default. Offers keep their own banner images (plan-010), so there is no offer_strip / offer_shop kind and no FK from Offer. Previewed with the real partials in an iframe. |
 | **ContactMessage** | name, email, phone, message, privacy_version, created_at, handled_by, handled_at | |
 
 ## 10. After-sales (`returns` plan-012, `reviews` plan-013)

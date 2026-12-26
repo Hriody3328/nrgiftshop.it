@@ -4,7 +4,7 @@
 .pg-mb-24 { margin-bottom: 24px; }
 .pg-muted { color: var(--muted); }
 
-/* ---------- home hero: text on a brand gradient (no photo until plan-009 banners) ---------- */
+/* ---------- home hero: text on a brand gradient (behind the banner picture, see banners.css) ---------- */
 .hero-in.hero-brand { grid-template-columns: 1fr; gap: 0; background: linear-gradient(135deg, var(--red-d) 0%, var(--red) 55%, #a1311c 100%); color: #fff; }
 .hero-brand .hero-txt { padding: 40px 24px; }
 .hero-brand .eyebrow { color: var(--gold-l); }
@@ -28,11 +28,6 @@
 .hero-brand .hero-trust { margin-top: 16px; gap: 20px; font-size: 13px; }
 .hero-brand .hero-trust b { font-size: 17px; }
 @media (min-width: 961px) { .hero-brand .hero-txt { padding: 36px 44px; } }
-
-/* banner photo behind the hero (static until plan-009 makes banners editable); a brand-red veil
-   keeps the white text readable. Phones get a smaller, taller crop. */
-.hero-in.hero-brand { background: linear-gradient(135deg, rgba(90, 10, 14, .92) 0%, rgba(134, 17, 22, .80) 50%, rgba(134, 17, 22, .45) 100%), url("../img/hero-sm.webp") center / cover no-repeat, var(--red); }
-@media (min-width: 641px) { .hero-in.hero-brand { background: linear-gradient(100deg, rgba(90, 10, 14, .94) 0%, rgba(134, 17, 22, .82) 45%, rgba(134, 17, 22, .35) 100%), url("../img/hero.webp") center / cover no-repeat, var(--red); } }
 
 /* offer card beside the hero: countdown + 2-3 items; stacks under the text on phones */
 .hero-offer { background: #fff; color: var(--ink); border-radius: 16px; margin: 0 12px 12px; padding: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }

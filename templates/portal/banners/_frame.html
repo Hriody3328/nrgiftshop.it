@@ -1,0 +1,20 @@
+{% load i18n static %}{% comment %}A whole storefront document for the preview iframe: the storefront's stylesheets and its
+own partials, inert. Context: `pv_lang`, `slot`, `view` (hero) or `a`, `b` (promos).{% endcomment %}<!DOCTYPE html>
+<html lang="{{ pv_lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preview</title>
+  <link rel="stylesheet" href="{% static 'storefront/css/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/cards.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/utilities.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/banners.css' %}">
+</head>
+<body data-page="home" inert>
+  <main id="main">
+    {% language pv_lang %}{% if slot == "hero" %}{% include "storefront/home/_hero.html" with b=view %}{% else %}{% include "storefront/home/_promos.html" %}{% endif %}{% endlanguage %}
+  </main>
+</body>
+</html>

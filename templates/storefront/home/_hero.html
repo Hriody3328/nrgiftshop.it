@@ -1,0 +1,25 @@
+{% load static i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}{# the home hero (plan-009): b = BannerView, offer = HeroOffer or nothing. Also used by the portal preview #}
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-in hero-brand{% if offer %} has-offer{% endif %} {{ b.classes }}">
+      <picture class="hero-media" aria-hidden="true">
+        {% if b.picture.phone_src %}<source media="(max-width: 640px)" srcset="{{ b.picture.phone_src }}" width="{{ b.picture.phone_width }}" height="{{ b.picture.phone_height }}" data-bn-src="phone">{% endif %}
+        <img src="{{ b.picture.src }}" alt="" width="{{ b.picture.width }}" height="{{ b.picture.height }}" fetchpriority="high" decoding="async" data-bn-src="main">
+      </picture>
+      <div class="hero-txt">
+        {% if b.eyebrow %}<span class="eyebrow">{{ b.eyebrow }}</span>{% endif %}
+        <h1>{{ b.headline }}{% if b.accent %} <em>{{ b.accent }}</em>{% endif %}</h1>
+        {% if b.text %}<p>{{ b.text }}</p>{% endif %}
+        <div class="cta">
+          {% if b.cta %}<a class="btn btn-light" href="{{ b.cta.href }}">{{ b.cta.text }}</a>{% endif %}
+          {% if b.cta2 %}<a class="btn btn-ghost" href="{{ b.cta2.href }}">{{ b.cta2.text }}</a>{% endif %}
+        </div>
+        <div class="hero-trust">
+          {% if sf.free_shipping_threshold %}<div><b>{{ sf.free_shipping_threshold|money:LANGUAGE_CODE }}</b>{% translate "Free shipping over this amount" %}</div>{% endif %}
+          <div><b>{% translate "Gift wrap" %}</b>{% translate "Always included" %}</div>
+        </div>
+      </div>
+      {% if offer %}{% include "storefront/home/_hero_offer.html" with offer=offer %}{% endif %}
+    </div>
+  </div>
+</section>

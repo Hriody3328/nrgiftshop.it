@@ -4,6 +4,11 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [x] **plan-009 slice A Home & banners** BUILT 2026-12-26, committed 2026-12-26 (not pushed) (docs/plan-009/plan.md v1.1 + Build notes): WP-A content core -> WP-B storefront || WP-C portal
+  -> WP-D e2e + docs; reviewer + security-auditor; UI check 360/390/768/1280. Slice B (Pages) later.
+- [ ] **plan-024 PayPal QR at the counter**: built 2026-12-26, NOT committed (commit when the owner asks). Left: real sandbox test (one paid, one cancel, one expiry, one refund; list in .x/.test/plan-006-sandbox.md), native check of the new Italian texts
+  → WP2 payments + phone page ∥ WP3 portal → WP4 e2e, locale, docs; then an independent review of the code.
+- [ ] plan-006 manual sandbox run: paypal_check ok 2026-12-26; needs a sandbox Personal (buyer) login for the first real capture.
 - [x] **plan-012 Returns slice A** (docs/plan-012/plan.md, v1.1) BUILT 2026-12-25: A1 data → A2 stock ∥ A3a → A3b → A4 payments
   → A5a pages → A5b refund pages; 3 reviews, fix rounds 1 + 2, UI verified; committed 2026-12-26 (not pushed).
 - [ ] plan-012 slice B: customer return request on the storefront (approved defaults).

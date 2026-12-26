@@ -1,0 +1,22 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "New banner" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/banners.css' %}">{% endblock %}
+{% block content %}
+<div class="bn-pick">
+  <header class="p-edithead">
+    <a class="btn btn-line p-back" href="{% url 'portal:banners' %}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% translate "New banner" %}</h1></div>
+  </header>
+  <p class="help">{% translate "Where on the home page?" %}</p>
+  <ul class="bn-pick-cards">
+    {% for c in cards %}<li>
+      <a class="bn-now-card" href="{% url 'portal:banner_new' %}?slot={{ c.slot }}">
+        <img src="{{ c.thumb }}" alt="" width="320" height="180" loading="lazy" decoding="async">
+        <strong>{{ c.label }}</strong>
+        <span class="bn-now-until">{% translate "Now:" %} {% if c.banner %}{{ c.banner.name }}{% else %}{% translate "Built-in default" %}{% endif %}</span>
+      </a>
+    </li>{% endfor %}
+  </ul>
+</div>
+{% endblock %}

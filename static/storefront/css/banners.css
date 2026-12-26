@@ -1,0 +1,70 @@
+/* Home hero and promo banners (plan-009). Loaded after pages.css, also inside the portal preview.
+   Phone first, no inline styles: the look comes from the bn-* classes of the banner. */
+
+/* ---------- hero: picture behind, veil over it, text and offer card on top ---------- */
+.hero-in.hero-brand { position: relative; isolation: isolate; }
+.hero-media, .hero-media img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-media { z-index: -2; }
+.hero-media img { object-fit: cover; }
+.hero-in.hero-brand::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(135deg, rgba(90, 10, 14, .92) 0%, rgba(134, 17, 22, .80) 50%, rgba(134, 17, 22, .45) 100%); }
+.hero-brand .hero-txt, .hero-brand .hero-offer { position: relative; z-index: 1; }
+
+/* dark tone: cream veil, ink text, red accent. Stronger than the red veil so ink stays >= 4.5:1 */
+.hero-in.hero-brand.bn-tone-dark { background: var(--gold-l); color: var(--ink); }
+.hero-in.hero-brand.bn-tone-dark::before { background: linear-gradient(135deg, rgba(246, 239, 224, .94) 0%, rgba(246, 239, 224, .88) 50%, rgba(246, 239, 224, .74) 100%); }
+.bn-tone-dark.hero-brand .eyebrow, .bn-tone-dark.hero-brand h1 em { color: var(--red); }
+.bn-tone-dark.hero-brand .hero-txt p { color: var(--ink); }
+.bn-tone-dark.hero-brand .hero-trust, .bn-tone-dark.hero-brand .hero-trust b { color: var(--ink); }
+.bn-tone-dark .hero-txt .btn-light { background: var(--red); color: #fff; }
+.bn-tone-dark .hero-txt .btn-light:hover { background: var(--red-d); }
+.bn-tone-dark .hero-txt .btn-ghost { border-color: var(--ink); color: var(--ink); }
+.bn-tone-dark .hero-txt .btn-ghost:hover { background: rgba(28, 27, 26, .08); }
+
+/* text position: alignment on phones, the whole column from 641 px */
+.hero-brand.bn-pos-center .hero-txt { text-align: center; }
+.hero-brand.bn-pos-center .hero-txt p { margin-left: auto; margin-right: auto; }
+.hero-brand.bn-pos-center .cta, .hero-brand.bn-pos-center .hero-trust { justify-content: center; }
+.hero-brand.bn-pos-right .hero-txt { text-align: right; }
+.hero-brand.bn-pos-right .hero-txt p { margin-left: auto; }
+.hero-brand.bn-pos-right .cta, .hero-brand.bn-pos-right .hero-trust { justify-content: flex-end; }
+
+@media (min-width: 641px) {
+  .hero-in.hero-brand::before { background: linear-gradient(100deg, rgba(90, 10, 14, .94) 0%, rgba(134, 17, 22, .82) 45%, rgba(134, 17, 22, .35) 100%); }
+  .hero-in.hero-brand.bn-tone-dark::before { background: linear-gradient(100deg, rgba(246, 239, 224, .95) 0%, rgba(246, 239, 224, .88) 45%, rgba(246, 239, 224, .35) 100%); }
+  .hero-brand.bn-pos-center .hero-txt { justify-self: center; width: min(100%, 680px); }
+  .hero-brand.bn-pos-right .hero-txt { justify-self: end; width: min(100%, 640px); }
+  .hero-in.hero-brand.bn-pos-center::before { background: linear-gradient(90deg, rgba(90, 10, 14, .45) 0%, rgba(90, 10, 14, .84) 25%, rgba(90, 10, 14, .84) 75%, rgba(90, 10, 14, .45) 100%); }
+  .hero-in.hero-brand.bn-tone-dark.bn-pos-center::before { background: linear-gradient(90deg, rgba(246, 239, 224, .35) 0%, rgba(246, 239, 224, .9) 25%, rgba(246, 239, 224, .9) 75%, rgba(246, 239, 224, .35) 100%); }
+  .hero-in.hero-brand.bn-pos-right::before { transform: scaleX(-1); }
+}
+
+/* with an offer card the text is always on the left from 961 px */
+@media (min-width: 961px) {
+  .hero-brand.has-offer .hero-txt { justify-self: stretch; width: auto; text-align: left; }
+  .hero-brand.has-offer .hero-txt p { margin-left: 0; margin-right: 0; }
+  .hero-brand.has-offer .cta, .hero-brand.has-offer .hero-trust { justify-content: flex-start; }
+  .hero-in.hero-brand.has-offer::before { transform: none; background: linear-gradient(100deg, rgba(90, 10, 14, .94) 0%, rgba(134, 17, 22, .82) 45%, rgba(134, 17, 22, .35) 100%); }
+  .hero-in.hero-brand.bn-tone-dark.has-offer::before { background: linear-gradient(100deg, rgba(246, 239, 224, .95) 0%, rgba(246, 239, 224, .88) 45%, rgba(246, 239, 224, .35) 100%); }
+}
+
+/* ---------- promo tiles ---------- */
+.promo.bn-tone-dark { background: var(--gold-l); color: var(--ink); }
+.promo.bn-tone-dark::after { background: linear-gradient(180deg, rgba(246, 239, 224, .35) 0%, rgba(246, 239, 224, .82) 30%, rgba(246, 239, 224, .94) 100%); }
+.promo.bn-tone-dark .btn { background: var(--red); color: #fff; }
+.promo.bn-pos-center div { flex: 1; text-align: center; }
+.promo.bn-pos-center p { margin-left: auto; margin-right: auto; }
+.promo.bn-pos-right div { flex: 1; text-align: right; }
+.promo.bn-pos-right p { margin-left: auto; }
+
+/* ---------- focus point: which part of the photo survives the crop ---------- */
+.bn-f-tl .hero-media img, .promo.bn-f-tl img { object-position: 0 0; }
+.bn-f-tc .hero-media img, .promo.bn-f-tc img { object-position: 50% 0; }
+.bn-f-tr .hero-media img, .promo.bn-f-tr img { object-position: 100% 0; }
+.bn-f-ml .hero-media img, .promo.bn-f-ml img { object-position: 0 50%; }
+.bn-f-mc .hero-media img, .promo.bn-f-mc img { object-position: 50% 50%; }
+.bn-f-mr .hero-media img, .promo.bn-f-mr img { object-position: 100% 50%; }
+.bn-f-bl .hero-media img, .promo.bn-f-bl img { object-position: 0 100%; }
+.bn-f-bc .hero-media img, .promo.bn-f-bc img { object-position: 50% 100%; }
+.bn-f-br .hero-media img, .promo.bn-f-br img { object-position: 100% 100%; }
+/* an own phone image is already the right crop (keep after the focus rules) */
+@media (max-width: 640px) { .bn-fm .hero-media img, .promo.bn-fm img { object-position: 50% 50%; } }

@@ -1,0 +1,58 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Home & banners" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/banners.css' %}">{% endblock %}
+{% block content %}
+{% comment %}Banners in the shared list pattern (stock.css): what the home page shows now, one card per
+status (a tap filters), the search with the place filter, a card per banner on phones and a table from
+768 px. The live search swaps #p-list and, out of band, the count pill and the cards.{% endcomment %}
+<div class="s-page s-listpage bn-list">
+  <div class="p-head">
+    <h1 class="p-h1">{% translate "Home & banners" %} <span id="bn-count" class="p-count">{{ pager.total }}</span></h1>
+    <div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:banner_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New banner" %}</span></a></div>
+  </div>
+  {% include "portal/banners/_live_now.html" %}
+  <nav id="bn-stats" class="s-stats bn-stats" aria-label="{% translate 'Filter' %}">
+    {% for c in chips %}<a class="s-stat is-{{ c.key }}{% if c.on %} on{% endif %}{% if not c.count %} is-zero{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>
+      <span class="s-stat-label">{{ c.label }}</span>
+      <span class="s-stat-ico">{% include "portal/partials/icon.html" with name=c.icon %}</span>
+      <strong class="s-stat-n">{{ c.count }}</strong>
+    </a>{% endfor %}
+  </nav>
+  <form class="s-toolbar" method="get" action="{{ list_url }}" role="search">
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ q }}" maxlength="80" placeholder="{% translate 'Banner name' %}" aria-label="{% translate 'Search banners' %}" enterkeyhint="search" autocomplete="off"
+      hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="closest form" hx-sync="this:replace"
+      hx-target="#p-list" hx-select="#p-list" hx-select-oob="#bn-stats,#bn-count" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
+    <select name="slot" data-autosubmit aria-label="{% translate 'Place on the home page' %}">
+      <option value="">{% translate "All places" %}</option>
+      {% for value, label in slots %}<option value="{{ value }}"{% if slot == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-line s-search-btn" type="submit">{% translate "Search" %}</button>
+  </form>
+  <div id="p-list" class="p-list">
+  {% if rows %}
+    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results" hx-disinherit="hx-target hx-select hx-swap hx-indicator">
+      <div class="s-table bn-table">
+        <div class="s-thead" aria-hidden="true"><span></span><span>{% translate "Banner" %}</span><span>{% translate "Place" %}</span><span>{% translate "Status" %}</span><span>{% translate "Dates" %}</span></div>
+        <ul id="s-rows" class="s-rows">{% include "portal/banners/_rows.html" %}</ul>
+      </div>
+      {% include "portal/stock/_more.html" %}
+      {% include "portal/stock/_pager.html" %}
+    </div>
+  {% elif has_filters %}
+    <div class="p-empty">
+      <h2 class="p-h2">{% translate "Nothing matches" %}</h2>
+      <p class="p-text">{% translate "Try other words or remove a filter." %}</p>
+      <a class="btn btn-primary" href="{{ list_url }}">{% translate "Clear filters" %}</a>
+    </div>
+  {% else %}
+    <div class="p-empty">
+      <h2 class="p-h2">{% translate "No banners yet" %}</h2>
+      <p class="p-text">{% translate "The home page shows the built-in hero and promos." %}</p>
+      <a class="btn btn-primary" href="{% url 'portal:banner_new' %}">+ {% translate "New banner" %}</a>
+    </div>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

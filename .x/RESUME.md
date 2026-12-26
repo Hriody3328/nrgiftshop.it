@@ -1,6 +1,57 @@
 # Resume
 _Last updated: 2026-12-26 (home PC). **plan-012 Returns slice A is BUILT, reviewed (reviewer, security-auditor, adversarial architect), fixed (2 rounds), re-checked and UI-verified; committed 2026-12-26 with the returns list design pass and the demo-returns notes** (owner "commit koro"). The second tab's customers list redesign is committed just before it (section below). plan-025 is committed (`d54d6dd`). Local commits `4236505`, `53d9459`, `d54d6dd` and the two 2026-12-26 commits (customers list, plan-012 slice A) are NOT pushed. **The VPS still runs `b09e412`**: plan-022/023/badge/025/012 are NOT deployed (needs the owner's explicit OK)._
 
+## 2026-12-26 home PC, first tab: plan-009 slice B Pages STARTED (latest)
+- Owner: "/portal/pages/ eita doro" (banners: the owner will check them later). Decisions (AskUserQuestion):
+  toolbar rich-text editor; Terms / Privacy versions stored now (checkout, contact form, Google sign-up);
+  live fields like `[pay_later_limit]` render from shop settings, the Seller box stays automatic.
+- Facts: no HTML sanitiser installed (plan: add `nh3`, a Windows wheel exists; install with
+  `.x/.tmp/uvtool/bin/uv.exe add nh3`; the VPS needs it at deploy); no cookie page; checkout stamps the constant
+  `LEGAL_VERSION` and compares nothing; one `accept_terms` box for both.
+- State: the architect is writing `docs/plan-009/pages.md`; then an adversarial review of the checkout part
+  (orders path), then the build. Nothing written for Pages yet.
+
+## 2026-12-26 home PC, first tab: plan-009 slice A Home & banners BUILT, committed 2026-12-26 (not pushed)
+- Owner: "/portal/banners/ ... eitar kaj doro"; decisions: layout as today (1 hero + 2 promos), start + optional end with
+  fallback, banners only (Pages = slice B later), owner only; Q1-Q5 defaults (no re-auth, ...). Plan: docs/plan-009/plan.md
+  (v1.1 amendments + Build notes at the end).
+- New: `apps/content/{banner_models,banner_rules,presenter}.py`, `services/{_common,banners}.py`, migration
+  `content/0002_banners` (dev DB + e2e DB migrated; VPS not), `apps/core/imaging.normalize_banner`, storefront
+  `templates/storefront/home/{_hero,_promos,_promo}.html` + `static/storefront/css/banners.css`, portal
+  `apps/portal/content/*`, `templates/portal/banners/*`, `static/portal/banners.{js,css}`, tests (content, core,
+  storefront, portal, e2e `tests/e2e/{banner_seed,test_banner_ui}.py`).
+- Edited: storefront home view/selector/template, `pages.css` (hero background moved to markup), portal urls/menu/
+  activity labels (+ "Site content" area), `templates/portal/base.html` (ONE line `portal/banners.js`; the rest of
+  that file's diff is the PayPal tab's), `tests/e2e/test_spa_nav.py` (products loads stock.css now), query budgets in
+  `test_home.py` / `test_offers_cards.py`, `pyproject.toml` (mypy files), docs (ROADMAP row, data-model Banner row).
+- Checks: ruff / format / mypy 228 / lint-imports / makemigrations clean; unit content+core+storefront+portal green
+  (numbers in plan Build notes); e2e test_banner_ui 7/7 x4, test_spa_nav 12/12; test_offer_storefront_ui 3 fails =
+  stale seed offer `zz-spring` now active (pre-existing e2e DB state). Lighthouse NOT run.
+- Owner's port-8000 server: restart to see it. Committed 2026-12-26 (owner "commit koro") without the PayPal tab's
+  work: only the banners.js line of base.html and the plan-009 row of ROADMAP went in.
+
+## 2026-12-26 home PC, first tab: list pages in one pattern, steps 1 + 2 + 3 DONE, committed 2026-12-26 (not pushed)
+- Audit + what changed: `.x/.artifacts/2026-12-26-list-pages-audit.md` (base = stock list).
+- Step 1 (CSS): one pill size, row first line Inter 14/16px, numbers monospace 14px.
+- Step 2: Needs review, Purchase returns, Damaged stock, Adjustments in the stock list pattern
+  (cards with counts, live search, header row, pager). Files: `apps/stock/selectors/{returns,adjustments}.py`,
+  `apps/portal/stock/views_{returns,damaged,adjust}.py`, their templates, `stock.css`, `css/payments.css`
+  (review rules at the end; the PayPal tab also edits this file), `payments/review.html`, 2 new tests.
+- Step 3: Products (cards per status), Users (cards + search + rows), Categories (kinds as cards, table),
+  Activity log (filter row + table, no counts by design), Deliveries (cards; action cards kept). New files:
+  `static/portal/css/{categories,deliveries}.css`, `templates/portal/users/_row.html` (`_card.html` deleted).
+- Checks: 819 unit tests passed; browser 360/390/768/1280 clean; e2e not run. Commit only when asked; keep
+  the PayPal tab's files apart (`css/payments.css` holds both).
+
+## 2026-12-26 home PC: plan-024 PayPal QR at the counter sale BUILT, NOT committed (latest)
+- **State:** the whole working tree on top of `a80c5e7` is plan-024 + the stale-message fix in `static/storefront/js/paypal.js` + notes. No migration. Owner approved the plan with all Q1-Q9 defaults ("ok koro").
+- **Reviews:** plan review, code review, security audit, UI check; 2 fix rounds used (plan section 13).
+- **Checks after fix round 2:** full unit suite (agent run) 8170 passed, 2 failed, 620 skipped: the known `test_env_example_lists_every_settings_key`, and `apps/orders/tests/test_races.py::test_t04...` once (timing; passed in every rerun). Main session rerun: 225 counter / PayPal / race tests passed, ruff, mypy, lint-imports, makemigrations clean. e2e (agent): counter 19, paypal 50, spa_nav 12, orders 7 passed. `test_mobile_layout.py` was not rerun after round 2 (63/64 after round 1; `/accounts/login/` @768 is the old failure).
+- **Unproven:** no real PayPal capture has ever succeeded in sandbox (buyer login missing); card decline too; no real phone camera scan. Do not go live before that.
+- **Tests on this PC:** run with the PAYPAL_* env vars empty, else 6 tests in `apps/fulfilment/tests/test_checks.py` fail (local sandbox keys).
+- **Sandbox set-up:** `paypal_check` ok. The quick tunnel is dead, so the webhook URL in the PayPal app points nowhere: a new tunnel (`.x/.tmp/tunnel/`, git-ignored) gives a new URL to put there. The proxy forwards only the webhook path, so a phone cannot open the pay page through it.
+- **Next:** owner gives the sandbox Personal login -> first real QR payment -> commit when asked.
+
 ## 2026-12-25 home PC, night: plan-012 Returns slice A built (owner approved all defaults Q1-Q14)
 - **Plan:** docs/plan-012/plan.md v1.1 (review 1 folded in). Owner: "sob default approved, build soro koro".
 - **Built (uncommitted):** A1 data (orders 0012 + 0013_return_guards_more, stock 0013, payments 0003, shop 0008, catalogue 0003), A2 stock `take_back`, A3a create/approve/reject + return selectors + mails, A3b receive/refund/status/profit/readers, A4 payments (start_refund + return part, sync handler, reconcile tick), A5a portal pages (`/portal/returns/`, new, detail, receive, reject/close, order Returns card, settings return window), A5b owner refund / send again (confirm page) / drop pages.

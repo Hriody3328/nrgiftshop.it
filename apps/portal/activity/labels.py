@@ -15,6 +15,7 @@ from django.utils.translation import gettext_lazy
 from apps.accounts.models import Role, User
 from apps.audit.models import ActivityLog
 from apps.catalogue.models import Product
+from apps.content.banner_models import Banner
 from apps.marketing.models import Coupon, Offer
 from apps.orders.models import Order
 from apps.portal.catalogue.tables import describe_activity
@@ -32,6 +33,7 @@ AREAS = (
     ("user", gettext_lazy("Team")),
     ("customer", gettext_lazy("Customers")),
     ("marketing", gettext_lazy("Marketing")),
+    ("content", gettext_lazy("Site content")),
     ("auth", gettext_lazy("Sign-in")),
 )
 _ID = re.compile(r"[0-9]{1,17}")
@@ -113,6 +115,13 @@ ACTION_LABELS = {
     "marketing.offer.updated": gettext_lazy("Offer changed"),
     "marketing.offer.ended": gettext_lazy("Offer ended"),
     "marketing.offer.deleted": gettext_lazy("Offer deleted"),
+    "content.banner.created": gettext_lazy("Banner created"),
+    "content.banner.updated": gettext_lazy("Banner changed"),
+    "content.banner.published": gettext_lazy("Banner published"),
+    "content.banner.ended": gettext_lazy("Banner ended"),
+    "content.banner.unpublished": gettext_lazy("Banner unpublished"),
+    "content.banner.duplicated": gettext_lazy("Banner duplicated"),
+    "content.banner.deleted": gettext_lazy("Banner deleted"),
 }
 
 
@@ -183,9 +192,13 @@ def object_refs(rows: Iterable[ActivityLog], people: dict[int, User]) -> dict[in
         o.pk: o.title_en
         for o in Offer.objects.filter(pk__in=_int_ids(ids["marketing.offer"])).only("title_en")
     }
+    banners = {
+        b.pk: b.name
+        for b in Banner.objects.filter(pk__in=_int_ids(ids["content.banner"])).only("name")
+    }
     out: dict[int, ObjectRef] = {}
     for r in rows:
-        ref = _ref(r, orders, products, suppliers, people, coupons, offers)
+        ref = _ref(r, orders, products, suppliers, people, coupons, offers, banners)
         if ref:
             out[r.pk] = ref
     return out
@@ -199,6 +212,7 @@ def _ref(
     people: dict[int, User],
     coupons: dict[int, str],
     offers: dict[int, str],
+    banners: dict[int, str],
 ) -> ObjectRef | None:
     kind, oid = r.object_type, r.object_id
     num = int(oid) if _ID.fullmatch(oid) else None
@@ -235,6 +249,10 @@ def _ref(
         if num in offers:
             return ObjectRef(offers[num], _url("offer_detail", offer_id=num))
         return ObjectRef(_("Offer #%(id)s") % {"id": num})  # a deleted offer: no link
+    if kind == "content.banner":
+        if num in banners:
+            return ObjectRef(banners[num], _url("banner_edit", banner_id=num))
+        return ObjectRef(_("Banner #%(id)s") % {"id": num})  # a deleted banner: no link
     if kind == "accounts.user":
         person = people.get(num)
         if person is not None:

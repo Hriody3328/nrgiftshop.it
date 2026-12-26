@@ -153,14 +153,14 @@ def test_home_query_count_is_fixed(client, shop_settings, make_live, django_asse
     for i in range(3):
         make_live(f"A{i}")
     with django_assert_max_num_queries(
-        15
-    ):  # was 18 (2 separate offer_prices calls); the grids now share one
+        16
+    ):  # 15 (the grids share one offer_prices call) + the live banners
         assert client.get("/it/").status_code == 200
     for i in range(30):
         make_live(f"B{i}")
     with django_assert_max_num_queries(
-        15
-    ):  # was 18 (2 separate offer_prices calls); the grids now share one
+        16
+    ):  # 15 (the grids share one offer_prices call) + the live banners
         assert client.get("/it/").status_code == 200
 
 

@@ -1,0 +1,31 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{{ question }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/banners.css' %}">{% endblock %}
+{% block content %}
+<div class="p-confirm bn-confirm" data-bn-editor>
+  <h1 class="p-h1">{{ question }}</h1>
+  {% if errors %}<div class="p-alert" role="alert">{% for line in errors %}<p>{{ line }}</p>{% endfor %}<p><a href="{{ back_url }}">{% translate "Back to the editor" %}</a></p></div>{% endif %}
+  <dl class="bn-dl">
+    <dt>{% translate "Banner" %}</dt><dd>{{ o.name }}</dd>
+    <dt>{% translate "Place" %}</dt><dd>{{ o.get_slot_display }}</dd>
+    <dt>{% translate "Status" %}</dt><dd><span class="p-pill{{ pill }}">{{ status_label }}</span></dd>
+    <dt>{% translate "Start" %}</dt><dd>{% if kind == "publish" and not starts_later %}{% translate "Now" %}{% elif o.starts_at %}{{ o.starts_at|date:"j M Y H:i" }}{% else %}–{% endif %}</dd>
+    <dt>{% translate "End" %}</dt><dd>{% if o.ends_at %}{{ o.ends_at|date:"j M Y H:i" }}{% else %}{% translate "no end" %}{% endif %}</dd>
+    {% if kind == "publish" %}<dt>{% if starts_later %}{% translate "From that time it is shown instead of" %}{% else %}{% translate "Replaces now" %}{% endif %}</dt><dd>{{ replaces }}</dd>{% endif %}
+  </dl>
+  {% if kind == "publish" %}<div class="bn-preview"><div class="bn-warns" role="status">{% include "portal/banners/_warns.html" %}</div>{% include "portal/banners/_preview.html" %}</div>
+  {% elif kind == "end" and banner_status == "waiting" %}<p>{% translate "It is not on the home page now: a newer banner is shown. After ending it, it will not come back." %}</p>
+  {% elif kind == "end" %}<p>{% translate "It leaves the home page at once. The next banner of this place, or the built-in default, is shown." %}</p>
+  {% elif kind == "delete" %}<p>{% translate "The banner and its images are removed for good." %}</p>
+  {% else %}<p>{% translate "It will not be shown until you publish it again." %}</p>{% endif %}
+  <form method="post" action="{{ action }}" class="p-form">
+    {% csrf_token %}
+    {% if kind == "publish" %}<input type="hidden" name="loaded_at" value="{{ loaded_at }}">{% endif %}
+    <div class="p-actions">
+      <button type="submit" class="btn {{ button_class }}">{{ button }}</button>
+      <a class="btn btn-line" href="{{ back_url }}">{% translate "Back" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

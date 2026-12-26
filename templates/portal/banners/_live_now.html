@@ -1,0 +1,14 @@
+{% load i18n %}{% comment %}What the home page shows now. Context: `now_cards` (slot, label, banner, thumb, url).{% endcomment %}
+<section class="bn-now" aria-labelledby="bn-now-h">
+  <h2 id="bn-now-h" class="p-h2">{% translate "On the home page now" %}</h2>
+  <ul class="bn-now-cards">
+    {% for c in now_cards %}<li>
+      <a class="bn-now-card" href="{{ c.url }}">
+        <img src="{{ c.thumb }}" alt="" width="320" height="180" loading="lazy" decoding="async">
+        <span class="bn-now-label">{{ c.label }}</span>
+        <strong>{% if c.banner %}{{ c.banner.name }}{% else %}{% translate "Built-in default" %}{% endif %}</strong>
+        {% if c.banner %}<span class="bn-now-until">{% if c.banner.ends_at %}{% translate "until" %} {{ c.banner.ends_at|date:"j M H:i" }}{% else %}{% translate "no end" %}{% endif %}</span>{% endif %}
+      </a>
+    </li>{% endfor %}
+  </ul>
+</section>

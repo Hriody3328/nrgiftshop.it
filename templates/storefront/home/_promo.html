@@ -1,0 +1,6 @@
+<a class="promo {{ cls }} {{ p.classes }}" href="{% if p.cta %}{{ p.cta.href }}{% else %}{% url 'storefront:shop' %}{% endif %}">
+  {% if p.picture.phone_src %}<picture><source media="(max-width: 640px)" srcset="{{ p.picture.phone_src }}" width="{{ p.picture.phone_width }}" height="{{ p.picture.phone_height }}" data-bn-src="phone">{% endif %}
+  <img src="{{ p.picture.src }}" alt="" width="{{ p.picture.width }}" height="{{ p.picture.height }}" loading="lazy" decoding="async" data-bn-src="main">
+  {% if p.picture.phone_src %}</picture>{% endif %}
+  <div><h3>{{ p.headline }}</h3>{% if p.text %}<p>{{ p.text }}</p>{% endif %}{% if p.cta %}<span class="btn">{{ p.cta.text }}</span>{% endif %}</div>
+</a>

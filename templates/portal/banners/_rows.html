@@ -1,0 +1,12 @@
+{% load i18n %}{% comment %}One banner per row. Context: `rows` (b, status, status_label, pill, slot_label, thumb, url).{% endcomment %}{% for r in rows %}
+<li class="s-row bn-row">
+  <input type="hidden" data-select-item value="{{ r.b.pk }}">
+  <a class="s-link bn-link-row" href="{{ r.url }}">
+    <img class="bn-thumb" src="{{ r.thumb }}" alt="" width="96" height="54" loading="lazy" decoding="async">
+    <span class="bn-name"><strong class="s-name">{{ r.b.name }}</strong></span>
+    <span class="bn-slot">{{ r.slot_label }}</span>
+    <span class="bn-state"><span class="p-pill{{ r.pill }}">{{ r.status_label }}</span></span>
+    <span class="bn-dates">{% if r.status == "draft" %}{% if r.b.starts_at %}{% translate "Planned from" %} {{ r.b.starts_at|date:"j M Y H:i" }}{% else %}{% translate "Not published" %}{% endif %}{% else %}{{ r.b.starts_at|date:"j M Y H:i" }} – {% if r.b.ends_at %}{{ r.b.ends_at|date:"j M Y H:i" }}{% else %}{% translate "no end" %}{% endif %}{% endif %}{% if r.status == "waiting" %} <em>{% translate "a newer banner is shown" %}</em>{% endif %}</span>
+  </a>
+</li>
+{% endfor %}
