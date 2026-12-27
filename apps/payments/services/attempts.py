@@ -22,7 +22,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.audit.services import log_activity
 from apps.orders import tokens
-from apps.orders.models import Order, OrderStatus
+from apps.orders.models import Channel, Order, OrderStatus
 from apps.orders.selectors import balance
 from apps.orders.services import pay_token
 from apps.orders.services._common import lock_order
@@ -71,7 +71,8 @@ class Access(StrEnum):
     (`has_pay_grant`) are done by the view; the service re-checks what it can under the lock."""
 
     VIEW = "view"  # the owning account or a session view grant: any purpose
-    PAY = "pay"  # a QR pay grant: `balance` only, and only while the pay token is unused
+    # a QR pay grant: `balance` (or `full` for a held counter sale), only while the token is unused
+    PAY = "pay"
 
 
 @dataclass(frozen=True)
@@ -134,9 +135,20 @@ def expected_amount(order: Order, purpose: str, now: datetime, *, creating: bool
     return order.total if purpose == AttemptPurpose.FULL else order.deposit_amount
 
 
+def _grant_may_pay(order: Order, purpose: str) -> bool:
+    """A pay grant pays the balance; `full` only for a counter sale held in New (plan-024)."""
+    if purpose == AttemptPurpose.BALANCE:
+        return True
+    return (
+        purpose == AttemptPurpose.FULL
+        and order.channel == Channel.STORE
+        and order.status == OrderStatus.NEW
+    )
+
+
 def _check_pay_access(order: Order, purpose: str) -> None:
-    """A pay grant pays the balance only, and only while the QR token is live (S12)."""
-    if purpose != AttemptPurpose.BALANCE:
+    """Only what `_grant_may_pay` allows, and only while the QR token is live (S12)."""
+    if not _grant_may_pay(order, purpose):
         raise OrderNotFound
     if not pay_token.pay_token_live(order):
         raise OrderNotFound
@@ -335,7 +347,7 @@ def _prepare_capture(
         access_hash = order.access_token_hash
         if access == Access.PAY and not (
             attempt.via_pay_token
-            and attempt.purpose == AttemptPurpose.BALANCE
+            and _grant_may_pay(order, attempt.purpose)
             and order.pay_token_hash
             and order.pay_token_used_at is None
         ):
@@ -391,10 +403,10 @@ def capture_attempt(
     return _run_capture(attempt_pk, access=access, session=session, hash_before=hash_before)
 
 
-def resume_capture(attempt_id: int) -> CaptureResult | None:
+def resume_capture(attempt_id: int, *, deadline: float | None = None) -> CaptureResult | None:
     """For reconcile (WP4): finish a `capturing` attempt, or a `created` one PayPal shows
     APPROVED, with the SAME request id (two-phase, no lock across HTTP). None when there is
-    nothing to resume (wrong state, expired)."""
+    nothing to resume (wrong state, expired). `deadline`: see `_handle_order`."""
     order_id = (
         PaymentAttempt.objects.filter(pk=attempt_id).values_list("order_id", flat=True).first()
     )
@@ -422,15 +434,23 @@ def resume_capture(attempt_id: int) -> CaptureResult | None:
         ):
             return None  # the browser's own capture request may still be running: do not race it
         hash_before = order.access_token_hash
-    return _run_capture(attempt_id, access=None, session=None, hash_before=hash_before)
+    return _run_capture(
+        attempt_id, access=None, session=None, hash_before=hash_before, deadline=deadline
+    )
 
 
 def _run_capture(
-    attempt_pk: int, *, access: Access | None, session: SessionBase | None, hash_before: str
+    attempt_pk: int,
+    *,
+    access: Access | None,
+    session: SessionBase | None,
+    hash_before: str,
+    deadline: float | None = None,
 ) -> CaptureResult:
     attempt = PaymentAttempt.objects.get(pk=attempt_pk)
     client = get_paypal_client()
-    deadline = _monotonic() + REQUEST_BUDGET
+    if deadline is None:
+        deadline = _monotonic() + REQUEST_BUDGET
     paypal_order_id = attempt.paypal_order_id or ""
     try:
         response = client.capture_order(paypal_order_id, request_id=str(attempt.capture_request_id))
@@ -477,6 +497,19 @@ def finish_from_order(attempt_id: int) -> CaptureResult | None:
         return None
     return _handle_order(
         attempt_id, response, access=None, session=None, hash_before=_access_hash(attempt)
+    )
+
+
+def finish_order(attempt_id: int, response: PayPalOrder, *, deadline: float) -> CaptureResult:
+    """`finish_from_order` for a caller that fetched the order itself and has a deadline."""
+    attempt = PaymentAttempt.objects.get(pk=attempt_id)
+    return _handle_order(
+        attempt_id,
+        response,
+        access=None,
+        session=None,
+        hash_before=_access_hash(attempt),
+        deadline=deadline,
     )
 
 

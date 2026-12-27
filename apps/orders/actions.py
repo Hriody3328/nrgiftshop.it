@@ -11,6 +11,10 @@ the owner gets the money-panel link (reversal or a `correction` refund). `refuse
 `refuse_delivery` closes the balance with a credit and fails (`Overpaid`) while money is above the
 total. `cancel` and the owner rows stay as they are. The services do not refuse `ship` / `ready` on
 an overpaid order, so hiding those two is a policy of this module, not a mirror of the service.
+
+A counter sale is read-only, except a held PayPal sale in New, which can be cancelled (plan-024);
+one that is Delivered, Expired or Cancelled and holds too much money needs the owner's correction
+too.
 """
 
 from dataclasses import dataclass
@@ -91,7 +95,10 @@ class ActionState:
 
 def needs_owner_correction(state: ActionState) -> bool:
     """The order holds more money than it costs: only the owner can fix it (money panel)."""
-    return state.balance < 0 and state.channel != Channel.STORE
+    ended = (S.DELIVERED, S.EXPIRED, S.CANCELLED)
+    if state.channel == Channel.STORE and state.status not in ended:
+        return False
+    return state.balance < 0
 
 
 def warnings(state: ActionState) -> frozenset[str]:
@@ -108,9 +115,13 @@ def warnings(state: ActionState) -> frozenset[str]:
 def available_actions(state: ActionState) -> frozenset[str]:
     """The action keys of section 2.3 that may be offered now to `state.role`."""
     s = state
-    if s.role not in ("owner", "staff") or s.channel == Channel.STORE:
-        return frozenset()  # unknown role, or a counter sale (read-only)
+    if s.role not in ("owner", "staff"):
+        return frozenset()
     owner = s.role == "owner"
+    if s.channel == Channel.STORE:  # read-only, except cancelling a held PayPal sale (plan-024)
+        staff_may = s.paid == 0 and not s.needs_review
+        cancellable = s.status == S.NEW and not s.in_flight and (owner or staff_may)
+        return frozenset({CANCEL}) if cancellable else frozenset()
     out: set[str] = set()
     overpaid = s.balance < 0
     is_new = s.status == S.NEW

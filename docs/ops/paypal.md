@@ -125,6 +125,10 @@ Rule of thumb: the system never refunds by itself. Money that arrived in the wro
 | **A credit was capped at the amount due** (`credit_capped`) | A refund credit would have gone above what the order is worth, so it was cut. | Order total and credits. | Check the figures, then **Clear**. |
 | **PayPal refund without a capture** / **reversal for an unknown capture** / **dispute for an unknown payment** | PayPal sent an event we cannot match to our payments. Nothing recorded. | The ids in the alert. | Look it up in PayPal. If it concerns another system on the same business account, ignore. |
 | **The order could not be expired** (`expiry_failed`) | A technical error while expiring. | — | Tell the developer; the order stays flagged. |
+| **PayPal money arrived after the counter sale's time was over** (`store_paid_late`) | A counter QR was paid more than 10 minutes after its hold ended. The money is recorded; the sale is still open and the goods are **not** marked as given. | The capture time. | Ask the shop: does the customer want the goods, or did they leave? Goods given or to be given: **Clear** (the sale completes: Delivered, stock sold). Otherwise **Cancel order** on the order page, then **Refund** in the money panel. |
+| **A paid counter sale could not be completed** (`store_completion_failed`) | The money is recorded, but the sale could not be delivered (for example the stock figures no longer allow it). | The capture matches the order total. | Check the stock of the items. Fix the cause, then **Clear** (the sale completes). If the goods cannot be given: **Cancel order**, then **Refund**. |
+
+On a counter sale that is already **Expired** or **Cancelled** and holds money, **Clear** is refused: refund it first (reason `late`).
 
 ## 8. Key rotation
 
@@ -179,3 +183,28 @@ Each is marked `PAYPAL-ASSUMPTION` in the code. Until confirmed, the code is wri
 Also open from the plan: the exact shape of `PAYMENT.CAPTURE.REVERSED` and the dispute events (save real ones as fixtures in `tests/fixtures/paypal/`), and whether PayPal sends any "reinstated" event after a won dispute (R7: none is booked automatically until the shape is known).
 
 PayPal facts confirmed from the PayPal developer documentation on 2026-12-16: the OAuth call is `POST /v1/oauth2/token` with the client id and secret; the Apps & Credentials page holds client id and secret; sandbox accounts are under Testing Tools → Sandbox Accounts (one personal and one business by default); webhooks are subscribed per URL, get a Webhook ID, need HTTPS on 443, and are retried up to 25 times over 3 days; `PayPal-Request-Id` is kept 6 hours by default in v2; a refund's `description` is `note_to_payer` in v2, and the parent capture is the `links[rel=up]` link.
+
+## 12. PayPal QR at the counter (plan-024)
+
+The portal counter sale has a fourth way to pay, **PayPal QR**. It is offered only when PayPal is fully configured (client id, secret and merchant id). PayPal charges its usual fee on these sales.
+
+### What staff do and see
+
+1. Pick the items, choose **PayPal QR**, press **Show PayPal QR**. The items are held (not sold) for 15 minutes.
+2. The customer scans the QR with their own phone and pays. Their page shows only the logo, order number and amount.
+3. The till turns green by itself: **Paid. Give the goods.** Do not give the goods before that. A "paid" screen on the customer's phone is not proof.
+
+| The till shows | Meaning | What to do |
+|---|---|---|
+| Waiting for payment, Valid until hh:mm | Not paid yet | Wait. **Check payment** asks PayPal now. |
+| QR already shown | The page was opened again, or another tab or till made a new QR | The old QR may still work. **New QR** makes a new one and stops the old one (15 more minutes, at most 60 minutes after the sale). |
+| PayPal is checking the payment (amber) | Money may be on its way | Do not give the goods and do not take other money. Wait. |
+| Time is over / Sale cancelled | Nothing was paid; the items are back in stock | **Start again with the same items** if the customer still wants them. |
+| The owner must check this sale (red) | See section 7 | Do not give the goods. Call the owner. |
+
+- **Pay another way** finishes the same sale with cash, card terminal or bank transfer (same number, same prices). The QR stops working.
+- **Cancel sale** frees the items. Neither is possible while PayPal is checking a payment. A sale the owner must check can be cancelled by the owner only.
+- **No customer mail:** a counter sale sends no payment or refund mail to the customer. When you refund one, tell the customer yourself.
+- The counter page lists **PayPal sales**: waiting ones, ones the owner must check, and ones paid in the last 30 minutes ("Were the goods given?").
+- While your own sale is waiting, a new sale asks you to confirm **This is another customer**.
+- The phone must be able to reach the shop's public HTTPS address: a QR made on `localhost` cannot be opened by a phone.

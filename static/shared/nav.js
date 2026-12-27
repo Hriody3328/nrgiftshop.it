@@ -399,7 +399,16 @@
 
   document.addEventListener("htmx:sendError", (e) => onNoAnswer(e.detail));
   document.addEventListener("htmx:timeout", (e) => onNoAnswer(e.detail));
+  // hx-post buttons that are not boosted opt in with data-nav-problem (never a poll): a tap that
+  // gets no answer, or an error answer, shows the same banner
+  function asksForBanner(d) {
+    return !!(d && !d.boosted && d.elt && d.elt.hasAttribute && d.elt.hasAttribute("data-nav-problem"));
+  }
+  document.addEventListener("htmx:responseError", (e) => {
+    if (asksForBanner(e.detail) && !leaving) showProblem("error", e.detail.xhr && e.detail.xhr.status);
+  });
   function onNoAnswer(d) {
+    if (asksForBanner(d) && !leaving) showProblem("offline");
     if (!d || !d.boosted || leaving) return;
     if (verbOf(d) === "get") hardLoad(absolute(requestPath(d)));
     else showProblem("offline"); // it may have been saved: never sent again on its own

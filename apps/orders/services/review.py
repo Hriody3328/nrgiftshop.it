@@ -9,7 +9,7 @@ from apps.accounts.models import CustomerProfile, Role, User
 from apps.accounts.services import revoke_verified
 
 from ..emails import portal_order_url
-from ..errors import Msg, StaleOrder, ValidationFailed
+from ..errors import Msg, StaleOrder, TransitionRefused, ValidationFailed
 from ..models import Channel, Order, OrderStatus
 from ..selectors import balance, latest_flag_event_id
 from ._common import (
@@ -53,7 +53,10 @@ def clear_review(
     order: Order | int, *, actor: Actor, reason: str, expected_flag_event_id: int | None = None
 ) -> Order:
     """Owner only. Clears the flag, then tries the automatic confirm (a fully paid A order that
-    was held back confirms now). Writes no money. `expected_flag_event_id` is the id of the newest
+    was held back confirms now). A held counter sale goes to `complete_after_review` (plan-024:
+    completed when paid in full), and an expired or cancelled one that holds money keeps its
+    flag until the money is refunded. Writes no money.
+    `expected_flag_event_id` is the id of the newest
     `review_flagged` event the owner saw (`latest_flag_event_id`, 0 for none): when the order now
     carries another flag, even one with the same code, `StaleOrder` is raised and nothing is
     cleared."""
@@ -74,11 +77,21 @@ def clear_review(
             latest_flag_event_id(locked) != expected_flag_event_id
         ):
             raise StaleOrder()
+        store = locked.channel == Channel.STORE
+        ended = locked.status in (OrderStatus.EXPIRED, OrderStatus.CANCELLED)
+        if store and ended and balance(locked).paid != 0:
+            raise TransitionRefused(
+                Msg(gettext_noop("This sale has money on it. Refund it before clearing."))
+            )
         locked.needs_review = False
         locked.review_reason = ""
         locked.save(update_fields=["needs_review", "review_reason"])
         add_event(locked, "review_cleared", actor=who, reason=reason)
         log(who, "order.review_cleared", locked, {})
+        if store and locked.status == OrderStatus.NEW:
+            from .counter_paypal import complete_after_review  # it imports this module
+
+            return complete_after_review(locked, actor=who, reason=reason)
         try_auto_confirm(locked)
         return locked
 

@@ -17,7 +17,7 @@ from django.utils.translation import get_language
 from apps.catalogue.models import ProductImage
 from apps.shop import selectors as shop_selectors
 
-from .models import Order, OrderCredit, OrderLine, OrderStatus, Payment
+from .models import Channel, Order, OrderCredit, OrderLine, OrderStatus, Payment
 from .selectors import SIGNED_AMOUNT, balance
 
 PAGE_SIZE = 10
@@ -99,8 +99,11 @@ def _thumbs(order_ids: list[int]) -> dict[int, list[str]]:
 
 
 def customer_orders(user_id: int, page: int = 1) -> OrdersPage:
-    """The account's orders, newest first, 10 per page. Four queries however many rows."""
-    mine = Order.objects.filter(user_id=user_id)
+    """The account's orders, newest first, 10 per page. Four queries however many rows.
+    A counter sale that was never delivered (plan-024) is not listed."""
+    mine = Order.objects.filter(user_id=user_id).exclude(
+        channel=Channel.STORE, delivered_at__isnull=True
+    )
     total = mine.count()
     num_pages = max(1, -(-total // PAGE_SIZE))
     if page < 1 or page > num_pages:

@@ -35,6 +35,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db.models import (
+    Case,
     CharField,
     Count,
     DecimalField,
@@ -47,6 +48,7 @@ from django.db.models import (
     Subquery,
     Sum,
     Value,
+    When,
 )
 from django.db.models.functions import Coalesce, Replace
 from django.utils import timezone
@@ -96,7 +98,7 @@ FILTERS = (
 )
 METHODS = ("standard", "express", "pickup")
 CHANNELS = ("online", "store")
-PAY_METHODS = ("cash", "card_terminal", "bank_transfer")  # the counter's payment filter (`pm`)
+PAY_METHODS = ("cash", "card_terminal", "bank_transfer", "paypal")  # the counter's filter (`pm`)
 _COLLECTABLE = (S.CONFIRMED, S.SHIPPED, S.READY_FOR_PICKUP)
 _SOLD = (S.DELIVERED, S.PARTIALLY_RETURNED)
 RATE_JUMP_DAYS = 7
@@ -307,6 +309,63 @@ def home_counts(*, day: date, owner: bool = False, now: datetime | None = None) 
         needs_review=counts["needs_review"],
         rate_jumps=jumps,
     )
+
+
+# --- the counter's PayPal sales (plan-024 §8) ----------------------------------------------------
+STRIP_LIMIT = 20
+STRIP_PAID_WINDOW = timedelta(minutes=30)
+
+
+@dataclass(frozen=True)
+class CounterStripRow:
+    number: str
+    total: Decimal
+    state: str  # "waiting" | "review" (the owner must look) | "paid" (were the goods given?)
+    expires_at: datetime | None  # "waiting" only
+    minutes_left: int  # "waiting" only, rounded up, never below 0
+    paid_at: datetime | None  # "paid" only
+
+
+def waiting_counter_sales(*, now: datetime | None = None) -> list[CounterStripRow]:
+    """The "PayPal sales" strip of the counter page, one query: held sales, sales that need the
+    owner (flagged, or cancelled with money still on them), and sales paid by PayPal in the last
+    30 minutes. Paid ones come last (so the limit never drops one that needs attention), then
+    newest first. Only a PayPal hold gives a store order a payment option."""
+    now = now or timezone.now()
+    unfinished = (S.NEW, S.CANCELLING, S.EXPIRED, S.CANCELLED)
+    paypal = Payment.objects.filter(order_id=OuterRef("pk"), kind="payment", method="paypal")
+    rows = (
+        annotate_balance(Order.objects.filter(channel=Channel.STORE, payment_option="A"))
+        .filter(
+            Q(status=S.NEW)
+            | Q(needs_review=True, status__in=unfinished)
+            | Q(status=S.CANCELLING, paid_sum__gt=0)  # the owner still has to refund it
+            | (Q(delivered_at__gte=now - STRIP_PAID_WINDOW) & Q(Exists(paypal)))
+        )
+        .order_by(Case(When(delivered_at__isnull=False, then=1), default=0), "-pk")
+        .values("number", "total", "status", "needs_review", "expires_at", "delivered_at")
+    )[:STRIP_LIMIT]
+    out: list[CounterStripRow] = []
+    for r in rows:
+        if r["status"] == S.CANCELLING or (r["needs_review"] and r["status"] in unfinished):
+            state = "review"
+        elif r["status"] == S.NEW:
+            state = "waiting"
+        else:
+            state = "paid"
+        expires = r["expires_at"] if state == "waiting" else None
+        seconds = max(0.0, (expires - now).total_seconds()) if expires else 0.0
+        out.append(
+            CounterStripRow(
+                number=r["number"],
+                total=r["total"],
+                state=state,
+                expires_at=expires,
+                minutes_left=int(-(-seconds // 60)),
+                paid_at=r["delivered_at"] if state == "paid" else None,
+            )
+        )
+    return out
 
 
 # --- today's deliveries (F11) -------------------------------------------------------------------

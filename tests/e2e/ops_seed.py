@@ -16,6 +16,7 @@ States made:
   cancelling    pickup, paid 25.00 in cash, then cancelled by the owner: status Cancelling
   counter       a finished counter sale (receipt page)
   tax_free      a finished counter sale with a Tax Free record (the monthly list)
+  pp_held / pp_cancelled  PayPal QR counter sales (plan-024): waiting, and cancelled
 
 Also `supplier_id` / `supplier`: a supplier with one purchase (its ledger).
 """
@@ -24,6 +25,7 @@ import json
 import os
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -55,7 +57,14 @@ from apps.core.models import RateBucket
 from apps.orders import tokens
 from apps.orders.models import Order
 from apps.orders.pin import pin_for
-from apps.orders.services import cancel_request, counter, ledger, lifecycle, tax_free
+from apps.orders.services import (
+    cancel_request,
+    counter,
+    counter_paypal,
+    ledger,
+    lifecycle,
+    tax_free,
+)
 from apps.orders.tests.svc import place, stock_up
 from apps.shop import selectors as shop_selectors
 from apps.stock.services import purchases, suppliers
@@ -168,6 +177,18 @@ tax_free.add_tax_free(
     form_number=f"P8-{{tag}}")
 out["tax_free"] = tf_sale.number
 
+# held by its own staff member: a waiting PayPal sale blocks that person's next counter sale
+holder = acc.create_staff(
+    f"e2e-pp-holder-{{tag}}@example.it", STAFF[1], full_name="E2E PP Holder", language="en")
+held = counter_paypal.hold_counter_sale(
+    [counter.QuoteItem(v_vaso.pk, 1)], actor=holder, sale_key=uuid.uuid4().hex).order
+out["pp_held"] = held.number
+dropped = counter_paypal.hold_counter_sale(
+    [counter.QuoteItem(v_vaso.pk, 1)], actor=holder, sale_key=uuid.uuid4().hex,
+    other_customer=True).order
+counter_paypal.cancel_held(dropped, actor=holder)
+out["pp_cancelled"] = dropped.number
+
 supplier = suppliers.create_supplier(actor=owner, name=f"P8 Fornitore {{tag}}")
 purchases.receive_purchase(
     actor=owner, entry_key=uuid.uuid4(), supplier_id=supplier.pk, date=timezone.localdate(),
@@ -255,3 +276,141 @@ def set_owner_language(code: str) -> str:
         check=True,
     )
     return next(ln for ln in done.stdout.splitlines() if ln.startswith("PREV="))[5:]
+
+
+_PAYPAL_PRELUDE = r"""
+import json
+import uuid
+from datetime import timedelta
+from decimal import Decimal
+
+import django
+
+django.setup()
+
+from django.utils import timezone
+
+from apps.accounts import services as acc
+from apps.accounts.models import Role, User
+from apps.catalogue.models import Category
+from apps.catalogue.services import products
+from apps.core.models import RateBucket
+from apps.orders.models import Order
+from apps.orders.tests.svc import stock_up
+from apps.stock.models import VariantStock
+"""
+
+
+def run_orm(code: str) -> Any:
+    """Run `code` on the e2e database; its last printed line (JSON) is the result."""
+    env = {
+        **os.environ,
+        "DJANGO_SETTINGS_MODULE": "e2e_settings",
+        "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
+    }
+    done = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", _PAYPAL_PRELUDE + code],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+    assert done.returncode == 0, (done.stderr or done.stdout)[-2500:]
+    lines = [ln for ln in done.stdout.splitlines() if ln.strip()]
+    return json.loads(lines[-1]) if lines else None
+
+
+def seed_counter_product(tag: str) -> dict[str, Any]:
+    """One product (25.00, 200 in stock) for the counter PayPal tests."""
+    return run_orm(f"""
+owner = User.objects.filter(role=Role.OWNER, is_active=True).order_by("id").first()
+product = products.create_product(
+    actor=owner, category=Category.objects.order_by("id").first(),
+    name_it="PP24 Vaso {tag}", price=Decimal("25.00"))
+variant = product.variants.get()
+stock_up(owner, variant, 200)
+print(json.dumps({{"name": "PP24 Vaso {tag}", "variant": variant.pk}}))
+""")
+
+
+def seed_desk() -> str:
+    """A new English staff member (so no earlier waiting sale blocks them); returns the email."""
+    email = f"e2e-pp-{uuid.uuid4().hex[:8]}@example.it"
+    run_orm(f"""
+from django.core.cache import cache
+RateBucket.objects.all().delete()
+cache.clear()
+acc.create_staff("{email}", "{STAFF_PASSWORD}", full_name="E2E PayPal Desk", language="en")
+""")
+    return email
+
+
+def paypal_capture(number: str, status: str = "COMPLETED") -> str:
+    """What a paying phone does to the database: a PayPal attempt and its capture through the
+    real services and the gate, with the FAKE client scripted (never a real PayPal call).
+    `status` "PENDING" leaves the payment in process."""
+    return run_orm(f"""
+from django.conf import settings
+from apps.payments.models import PaymentAttempt
+from apps.payments.services import attempts
+from integrations.paypal import fake
+
+settings.PAYPAL_MERCHANT_ID = fake.DEFAULT_MERCHANT_ID
+client = fake.FakePayPalClient
+pp_id = "E2E" + uuid.uuid4().hex[:14].upper()
+capture_id = "CAP" + uuid.uuid4().hex[:14].upper()
+client.script("create_order", lambda **kw: fake.order_json(
+    id=pp_id, status="CREATED", amount=f"{{kw['amount']:.2f}}", currency=kw["currency"],
+    custom_id=kw["custom_id"], invoice_id=kw["invoice_id"]))
+attempts.create_attempt("{number}", "full", access=attempts.Access.VIEW)
+att = PaymentAttempt.objects.get(paypal_order_id=pp_id)
+att.via_pay_token = True  # as from the phone: the capture spends the QR's token
+att.save(update_fields=["via_pay_token"])
+ids = dict(amount=f"{{att.amount:.2f}}", custom_id=str(att.public_id), invoice_id=att.invoice_id)
+make = fake.pending_capture if "{status}" == "PENDING" else fake.completed_capture
+capture = make(id=capture_id, order_id=pp_id, **ids)
+client.script("capture_order", fake.completed_order(order_id=pp_id, capture=capture, **ids))
+client.script("get_capture", capture)
+print(json.dumps(attempts.capture_attempt(pp_id, access=attempts.Access.VIEW).result))
+""")
+
+
+def paypal_deny(number: str) -> None:
+    """PayPal refuses the pending payment in the end: the attempt is released, nothing booked."""
+    run_orm(f"""
+from django.conf import settings
+from apps.payments.models import PaymentAttempt
+from apps.payments.services import reconcile
+from integrations.paypal import fake
+
+settings.PAYPAL_MERCHANT_ID = fake.DEFAULT_MERCHANT_ID
+att = PaymentAttempt.objects.get(order__number="{number}")
+denied = fake.declined_capture(
+    id=att.paypal_capture_id, order_id=att.paypal_order_id,
+    amount=f"{{att.amount:.2f}}", custom_id=str(att.public_id), invoice_id=att.invoice_id)
+fake.FakePayPalClient.script("get_capture", denied)
+reconcile.check_order(att.order_id)
+att.refresh_from_db()
+assert att.status == "declined", att.status
+""")
+
+
+def expire_counter_sale(number: str) -> None:
+    """The hold of one sale ran out, and the tick ran."""
+    run_orm(f"""
+from apps.orders.services.expiry import expire_due
+Order.objects.filter(number="{number}").update(expires_at=timezone.now() - timedelta(minutes=1))
+expire_due()
+""")
+
+
+def counter_sale_facts(number: str) -> dict[str, Any]:
+    return run_orm(f"""
+order = Order.objects.get(number="{number}")
+variant = order.lines.get().variant_id
+stock = VariantStock.objects.get(variant_id=variant)
+print(json.dumps({{"status": order.status, "on_hand": stock.on_hand,
+                  "reserved": stock.reserved}}))
+""")

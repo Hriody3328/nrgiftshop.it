@@ -22,7 +22,7 @@ from django.views.decorators.http import require_POST
 
 from apps.audit.context import ip_key as make_ip_key
 from apps.core import ratelimit
-from apps.orders.models import Order
+from apps.orders.models import Channel, Order
 from apps.orders.selectors import can_view
 from apps.orders.services import pay_token
 from integrations.paypal import is_configured
@@ -102,8 +102,10 @@ def _order_limited(prefix: str, shared_key: str) -> ratelimit.Result | None:
 
 
 def _access(request: HttpRequest, order: Order) -> tuple[Access, datetime | None] | None:
-    """What the caller proved for this order, or None (then the answer is 404). Reads only."""
-    if can_view(request, order):
+    """What the caller proved for this order, or None (then the answer is 404). Reads only.
+    A counter sale that is not delivered is paid through the pay grant only (plan-024)."""
+    held = order.channel == Channel.STORE and order.delivered_at is None
+    if not held and can_view(request, order):
         return Access.VIEW, None
     expires = pay_token.pay_grant_expiry(request.session, order)
     if expires is not None:
@@ -127,10 +129,13 @@ def create_attempt(request: HttpRequest) -> HttpResponse:
     granted = _access(request, order) if order is not None else None
     if granted is None:
         return _not_found()
-    verdict = _order_limited("pay:new", number)
+    access, grant_expires_at = granted
+    bucket = number
+    if access == Access.PAY:  # a new QR starts with a clean bucket
+        bucket = f"{number}:{order.pay_token_hash[:16]}"
+    verdict = _order_limited("pay:new", bucket)
     if verdict is not None:
         return _too_many(verdict)
-    access, grant_expires_at = granted
     user = request.user if request.user.is_authenticated else None
     session_key = request.session.session_key or ""
     try:

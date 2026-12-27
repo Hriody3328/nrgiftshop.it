@@ -1,0 +1,14 @@
+{% extends "storefront/base.html" %}
+{% load static i18n %}
+{# 404 of a pay QR that no longer works (plan-024). Nothing about the order. #}
+{% block title %}{% translate "Pay your order" %} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}checkout{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/payments.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap">
+  <section class="co-card co-center pp-head">
+    <img class="pp-logo" src="{% static 'storefront/img/logo-120.webp' %}" alt="NR Gift Shop" width="60" height="60">
+    <p role="status">{% translate "This QR is no longer valid. Ask the shop." %}</p>
+  </section>
+</div>
+{% endblock %}

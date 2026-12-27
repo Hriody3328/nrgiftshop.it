@@ -3,8 +3,10 @@
 
 Actors are roles: `system` (a job or a ledger hook), `staff`, `owner`, `customer` (customers only
 start orders and ask for a cancel; neither is a status change here). Store (counter-sale) orders
-are created already Delivered by `create_counter_sale`; their only transitions are the return
-ones (plan-012). Every rule names its channels, online only unless it says otherwise.
+are created already Delivered by `create_counter_sale`, except a PayPal QR sale (plan-024), which
+waits in New with its stock held and then is Delivered, Expired or Cancelled. Besides those, store
+orders have only the return rules (plan-012). Every rule names its channels, online only unless it
+says otherwise.
 
 Partially returned / Returned are set by the system when a return is finished: the units that
 came back in every finished (refunded or closed) return against the units of the order.
@@ -70,14 +72,17 @@ def _rule(
 
 
 _STAFF = ("staff", "owner")
-_ANY = (ONLINE, "store")  # returns work for counter sales too
+_ANY = (ONLINE, "store")  # returns, and how a held counter sale ends
 TABLE: tuple[Rule, ...] = (
     # V10: A is confirmed by the system (full verified PayPal money); B and C by staff.
     _rule(S.NEW, S.CONFIRMED, ("system", *_STAFF), "no_review", "confirm_money"),
     _rule(S.NEW, S.REJECTED, _STAFF, "option_c"),
-    _rule(S.NEW, S.EXPIRED, ("system",)),
+    _rule(S.NEW, S.EXPIRED, ("system",), channels=_ANY),
+    # plan-024: a held PayPal counter sale. System: verified PayPal money. Staff / owner: only
+    # through a switch to cash / card / bank or a cleared review.
+    _rule(S.NEW, S.DELIVERED, ("system", *_STAFF), "no_review", "store_money", channels=("store",)),
     # D2 / V17: staff only while nothing is paid; owner always. Never while a payment is in flight.
-    _rule(S.NEW, S.CANCELLING, _STAFF, "no_in_flight", "staff_only_unpaid"),
+    _rule(S.NEW, S.CANCELLING, _STAFF, "no_in_flight", "staff_only_unpaid", channels=_ANY),
     _rule(S.CONFIRMED, S.CANCELLING, _STAFF, "no_in_flight", "staff_only_unpaid"),
     _rule(S.CONFIRMED, S.SHIPPED, _STAFF, "no_review"),
     _rule(S.CONFIRMED, S.READY_FOR_PICKUP, _STAFF, "no_review"),
@@ -86,7 +91,7 @@ TABLE: tuple[Rule, ...] = (
     _rule(S.SHIPPED, S.DELIVERY_REFUSED, _STAFF),
     _rule(S.READY_FOR_PICKUP, S.DELIVERY_REFUSED, _STAFF),
     # V15: finished by the system once nothing is paid. V12: the owner may abort.
-    _rule(S.CANCELLING, S.CANCELLED, ("system",), "paid_zero_no_pending"),
+    _rule(S.CANCELLING, S.CANCELLED, ("system",), "paid_zero_no_pending", channels=_ANY),
     _rule(S.CANCELLING, S.NEW, ("owner",), "abort_allowed"),
     _rule(S.CANCELLING, S.CONFIRMED, ("owner",), "abort_allowed"),
     # plan-012: set by the system when a return is finished
@@ -111,8 +116,7 @@ TIMESTAMP = {
 
 
 def assert_transition(from_status: str, to_status: str, role: str, channel: str = ONLINE) -> Rule:
-    """The rule for this (from, to, role, channel), or TransitionRefused. Store orders have only
-    the return rules."""
+    """The rule for this (from, to, role, channel), or TransitionRefused."""
     rule = _INDEX.get((from_status, to_status))
     if rule is None or channel not in rule.channels or role not in rule.actors:
         raise TransitionRefused(
@@ -153,6 +157,15 @@ def _confirm_money(order: Order, role: str) -> None:
             raise _refuse(gettext_noop("This order has expired."))
         return
     raise _refuse(gettext_noop("This status change is not allowed."))
+
+
+def _store_money(order: Order, role: str) -> None:
+    b = balance(order)
+    if role == "system":
+        if not (b.paypal_net > 0 and b.paypal_net >= order.total):
+            raise _refuse(gettext_noop("The verified PayPal payment does not cover the order."))
+    elif b.balance != 0 or b.paid <= 0:
+        raise _refuse(gettext_noop("The order still has a balance to pay."))
 
 
 def _option_c(order: Order, role: str) -> None:
@@ -221,6 +234,7 @@ def _returns_all(order: Order, role: str) -> None:
 GUARDS: dict[str, Guard] = {
     "no_review": _no_review,
     "confirm_money": _confirm_money,
+    "store_money": _store_money,
     "option_c": _option_c,
     "no_in_flight": _no_in_flight,
     "staff_only_unpaid": _staff_only_unpaid,
@@ -307,7 +321,10 @@ def expiry_window(order: Order, *, now: datetime | None = None) -> datetime:
 
 def try_auto_confirm(order: Order) -> bool:
     """V10: the ONLY automatic confirm. Option A, New, no review flag, verified PayPal money
-    covering the whole total (> 0). B and C are never confirmed here."""
+    covering the whole total (> 0). B and C are never confirmed here, and neither is a counter
+    sale (plan-024: it is completed by `counter_paypal.complete_if_paid`)."""
+    if order.channel == "store":
+        return False
     if order.status != S.NEW or order.payment_option != "A" or order.needs_review:
         return False
     b = balance(order)

@@ -5,13 +5,14 @@ from collections.abc import Callable
 from typing import Any
 
 from django.http import Http404, HttpRequest, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET
 
 from apps.accounts.permissions import require_role
 from apps.core.xlsx_export import Sheet, workbook_bytes
+from apps.orders.models import Order
 from apps.portal.reports.http import (
     doc_response,
     no_store,
@@ -24,7 +25,7 @@ from apps.portal.reports.http import (
 from apps.portal.views import PORTAL_ROLES
 
 from . import present, reports
-from .views import detail_url, order_id_of
+from .views import detail_url
 
 SLIP_DOC = "portal/reports/docs/slip.html"
 RECEIPT_DOC = "portal/reports/docs/receipt.html"
@@ -37,7 +38,10 @@ def _found(data: dict[str, Any] | None) -> dict[str, Any]:
 
 
 def _viewer(request: HttpRequest, number: str, name: str, kind: str) -> HttpResponse:
-    order_id_of(number)  # an unknown order is a 404 here too, not an error inside the frame
+    # an unknown order, or a sale whose goods were never given, is a 404 here too, not an error
+    # inside the frame
+    if present.never_delivered(get_object_or_404(Order, number=number)):
+        raise Http404("No such document")
     kwargs = {"number": number}
     context = viewer_context(
         kind=kind,

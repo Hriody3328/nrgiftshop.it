@@ -1,0 +1,27 @@
+{% load i18n %}<div id="cp-qr" class="sa-pp-qrcol is-{{ qr_state }}"{% if oob_qr %} hx-swap-oob="true"{% endif %}>
+{% if qr_state == "image" %}
+  <div class="sa-pp-qr" role="img" aria-label="{% translate 'QR code to pay' %}">{{ qr|safe }}</div>
+  <form method="post" action="{{ qr_url }}" hx-post="{{ qr_url }}" hx-target="#cp-qr" hx-swap="outerHTML" hx-sync="closest .sa-pp:queue first" hx-disabled-elt="find button" data-nav-problem>{% csrf_token %}
+    <button class="btn btn-line" type="submit">{% translate "New QR" %}</button>
+    <p class="sa-hint">{% translate "The old QR stops working" %}</p>
+  </form>
+  <details class="sa-pp-link"><summary>{% translate "Show the payment link" %}</summary><p>{{ link }}</p></details>
+{% elif qr_state == "load" %}
+  {# `load` asks for the first QR; the button is for a browser without JavaScript #}
+  <div class="sa-pp-qr is-empty">
+    <p>{% translate "Preparing the QR" %}</p>
+    <form method="post" action="{{ qr_url }}" hx-post="{{ qr_url }}" hx-trigger="load, submit" hx-target="#cp-qr" hx-swap="outerHTML" hx-sync="closest .sa-pp:queue first" hx-disabled-elt="find button" data-nav-problem>{% csrf_token %}
+      <input type="hidden" name="first" value="1">
+      <button class="btn btn-line" type="submit">{% translate "Show QR" %}</button>
+    </form>
+  </div>
+{% elif qr_state == "shown" or qr_state == "closing" or qr_state == "dead" or qr_state == "error" %}
+  <div class="sa-pp-qr is-empty">
+    <p>{% if qr_state == "shown" %}{% translate "QR already shown" %}{% elif qr_state == "closing" %}{% translate "Less than 2 minutes left. A new QR is needed." %}{% elif qr_state == "dead" %}{% translate "A new QR is needed." %}{% else %}{{ qr_error }}{% endif %}</p>
+    <form method="post" action="{{ qr_url }}" hx-post="{{ qr_url }}" hx-target="#cp-qr" hx-swap="outerHTML" hx-sync="closest .sa-pp:queue first" hx-disabled-elt="find button" data-nav-problem>{% csrf_token %}
+      <button class="btn btn-primary" type="submit">{% translate "New QR" %}</button>
+    </form>
+    <p class="sa-hint">{% translate "The old QR stops working" %}</p>
+  </div>
+{% endif %}
+</div>

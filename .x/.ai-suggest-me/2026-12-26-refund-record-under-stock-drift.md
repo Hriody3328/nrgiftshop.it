@@ -1,0 +1,4 @@
+# Refund record can roll back when the stock trigger fails (existing, all orders)
+Found by the plan-024 code review (A3). `refunds.py` -> `gate.record_refund` -> ledger hook -> `try_finish_cancel` (`apps/orders/transitions.py`) releases stock without a savepoint. If a variant already has counter / lot drift, the deferred stock trigger fails at COMMIT: PayPal has refunded, our refund row is lost, reconcile repeats the failure and later marks the attempt `unknown`.
+Needs drift that the DB triggers normally prevent (a code bug or manual DB work), so the risk is low.
+Suggested fix: run `try_finish_cancel` from the ledger hook in a savepoint with the named constraints set IMMEDIATE (as `counter_paypal.complete_if_paid` does); on failure keep Cancelling, flag, alert the owner. Test: drift + cancel + refund keeps the refund row.

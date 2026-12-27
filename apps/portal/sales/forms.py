@@ -17,6 +17,7 @@ from apps.orders.services.ledger import StaffMethod
 
 MAX_TICKET_LINES = 40  # more distinct items than any shop sale; keeps a forged POST small
 MAX_BULK_ORDERS = 100
+PAYPAL_QR = "paypal"  # the counter sale's fourth way to pay (plan-024)
 
 
 def private_page(view: Callable[..., HttpResponse]) -> Callable[..., HttpResponse]:
@@ -46,6 +47,15 @@ class CounterSaleForm(MethodChoices):
     sale_key = forms.UUIDField()
     expected_total = forms.DecimalField(max_digits=12, decimal_places=2)
     coupon_code = forms.CharField(max_length=40, required=False)  # the code the screen priced
+    other_customer = forms.BooleanField(required=False)  # plan-024 3.4: a PayPal sale is waiting
+
+    def __init__(self, *args: Any, paypal: bool = False, **kwargs: Any) -> None:
+        """`paypal`: PayPal QR is ready, so it is a choice (the counter sale only, never the
+        shared `MethodChoices`)."""
+        super().__init__(*args, **kwargs)
+        if paypal:
+            field: forms.ChoiceField = self.fields["method"]  # type: ignore[assignment]
+            field.choices = [*field.choices, (PAYPAL_QR, PAYPAL_QR)]
 
 
 class ContactFields(forms.Form):

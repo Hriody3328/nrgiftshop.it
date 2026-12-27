@@ -21,6 +21,7 @@ class OrdersConfig(AppConfig):
         from .cart.services import prune_stale
         from .catalogue_hooks import variants_on_orders
         from .privacy import OrdersSection
+        from .services.counter_paypal import complete_if_paid
         from .services.expiry import expire_due
         from .services.handlers import grant_verified_on_delivery, revoke_verified_on_reversal
         from .services.maintenance import blank_hashes, redact_sent_order_links
@@ -32,6 +33,7 @@ class OrdersConfig(AppConfig):
         shop_hooks.register_payments_guard(guard_manual_confirm_off)
         hooks.register_on_ledger_changed(on_ledger_changed)
         hooks.register_on_ledger_changed(review_on_ledger_change)
+        hooks.register_on_ledger_changed(complete_if_paid)  # plan-024: last, after any flag
         hooks.register_on_delivered(grant_verified_on_delivery)
         hooks.register_on_reversal(revoke_verified_on_reversal)
         hooks.register_on_event(emails.on_event)

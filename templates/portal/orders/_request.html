@@ -33,10 +33,15 @@ flight, blocked PIN, counter sale. Every button is shown only when its action is
   {% if is_owner and money_url %}<a class="btn btn-line" href="{{ money_url }}" hx-boost="false">{% translate "Open the money panel" %}</a>{% endif %}
 </section>
 {% endif %}
-{% if overpaid %}
-<section class="o-banner bad" id="overpaid" role="alert">
+{% if refund_due or overpaid %}
+<section class="o-banner bad" id="{% if refund_due %}refund-due{% else %}overpaid{% endif %}" role="alert">
+  {% if refund_due %}
+  <h2>{% translate "Money was paid, but the goods were not given" %}</h2>
+  <p>{% translate "The owner must refund this money." %}</p>
+  {% else %}
   <h2>{% translate "More money than the order costs" %}</h2>
   <p>{% translate "The owner must correct this (refund or reversal) before the order can go on." %}</p>
+  {% endif %}
   {% if is_owner and money_url %}<a class="btn btn-line" href="{{ money_url }}" hx-boost="false">{% translate "Open the money panel" %}</a>{% endif %}
 </section>
 {% endif %}
@@ -50,7 +55,13 @@ flight, blocked PIN, counter sale. Every button is shown only when its action is
   <p>{% translate "Too many wrong pickup PINs. The owner must reset the PIN." %}</p>
 </section>
 {% endif %}
-{% if store %}
+{% if paypal_url %}
+<section class="o-banner warn" id="store-note">
+  <h2>{% translate "Waiting for PayPal" %}</h2>
+  <p>{% translate "The goods are held. Do not give them until the payment is confirmed." %}</p>
+  <a class="btn btn-line" href="{{ paypal_url }}">{% translate "Open the PayPal page" %}</a>
+</section>
+{% elif store and not held %}
 <section class="o-banner" id="store-note">
   <p>{% translate "This is a counter sale. It is already paid and delivered, so it is read-only." %}</p>
   {% if undo_note %}<p id="store-undo-note">{{ undo_note }}</p>{% endif %}

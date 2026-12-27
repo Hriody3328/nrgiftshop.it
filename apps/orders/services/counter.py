@@ -5,17 +5,21 @@ other orders are never touched), the cost rows, exactly one non-PayPal payment e
 total, `on_delivered`. An optional coupon code is priced by the registered coupon provider and
 reserved + consumed in the same transaction (plan-011 K20); offers apply through the
 registered offer provider, reserved + consumed in the same transaction.
+
+plan-024: the shared steps (key, replay, waiting-sale guard, quote, order and lines) are private
+helpers that `counter_paypal.hold_counter_sale` uses too. While a staff member has a PayPal sale
+waiting, a new sale of theirs (any method) needs `other_customer=True`.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
-from typing import NamedTuple
+from typing import Any, NamedTuple
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 from django.utils.translation import gettext_noop
 
@@ -28,12 +32,13 @@ from .. import hooks, pricing_providers
 from ..errors import (
     CouponRefused,
     Msg,
+    OrderError,
     PermissionDeniedError,
     PriceChanged,
     QuoteRefused,
     ValidationFailed,
 )
-from ..models import MAX_LINE_UNITS, MAX_MONEY, Order, OrderStatus
+from ..models import MAX_LINE_UNITS, MAX_MONEY, Channel, Order, OrderStatus
 from ..pricing import CustomerRef, Quote, QuoteItem, quote
 from ..selectors import build_context
 from ._common import actor_role, add_event, fresh_actor, log, stock_for
@@ -141,6 +146,32 @@ def _check_customer(customer: User) -> None:
         )
 
 
+class SaleWaiting(OrderError):
+    """This staff member has a PayPal sale waiting: open or cancel it, or confirm that the new
+    sale is for another customer. 409. `number` is the waiting order."""
+
+    def __init__(self, number: str) -> None:
+        super().__init__(
+            Msg(
+                gettext_noop(
+                    "PayPal sale %(number)s is still waiting. Open or cancel it, or confirm that "
+                    "this is another customer."
+                ),
+                number=number,
+            )
+        )
+        self.number = number
+
+
+def waiting_sale_of(actor: User) -> Order | None:
+    """This staff member's newest unfinished PayPal counter sale, or None (plan-024 3.4)."""
+    return (
+        Order.objects.filter(channel=Channel.STORE, status=OrderStatus.NEW, created_by_id=actor.pk)
+        .order_by("-pk")
+        .first()
+    )
+
+
 class CounterSale(NamedTuple):
     order: Order
     replayed: bool  # True: the `sale_key` had already made this order, nothing was written
@@ -156,6 +187,7 @@ def create_counter_sale(
     coupon_code: str = "",
     sale_key: str = "",
     expected_total: Decimal | None = None,
+    other_customer: bool = False,
 ) -> Order:
     """`place_counter_sale` for callers that only need the order."""
     return place_counter_sale(
@@ -167,7 +199,124 @@ def create_counter_sale(
         coupon_code=coupon_code,
         sale_key=sale_key,
         expected_total=expected_total,
+        other_customer=other_customer,
     ).order
+
+
+def check_seller(actor: User) -> None:
+    if actor_role(actor) not in ("staff", "owner"):
+        raise ValueError("a counter sale needs a staff or owner user")
+
+
+def clean_sale_key(sale_key: str) -> str:
+    if not sale_key:
+        return ""
+    try:
+        return UUID(sale_key).hex
+    except ValueError:
+        raise ValidationFailed(
+            errors={"sale_key": [Msg(gettext_noop("This sale key is not valid."))]}
+        ) from None
+
+
+def clean_contact(customer: User | None, contact: CounterContact | None) -> tuple[str, str, str]:
+    """A linked account overrides the typed contact (the typed values are then not checked)."""
+    return _clean_contact(contact if customer is None else None)
+
+
+def _lock_seller(actor: User) -> None:
+    """One lock per staff member (after the `sk:` lock, before any row lock), so two posts at
+    once cannot both pass the waiting-sale guard."""
+    with connection.cursor() as cur:
+        cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", [f"cs:{actor.pk}"])
+
+
+def replay_or_guard(actor: User, key: str, email: str, *, other_customer: bool) -> Order | None:
+    """The first steps of a sale, inside its transaction: the order this key already made (R3),
+    or None after the waiting-sale guard passed."""
+    if email:  # step 0: serialise with a privacy erase of this email, before the key lookup
+        lock_placement_keys(emails=[email])
+    if key:
+        _advisory_locks([key], prefix="sk:")  # lock step 0; `sk:` never meets checkout `ck:`
+        done = Order.objects.filter(checkout_key=f"store:{actor.pk}:{key}").first()
+        if done is not None:
+            return done
+    _lock_seller(actor)
+    if not other_customer:
+        waiting = waiting_sale_of(actor)
+        if waiting is not None:
+            raise SaleWaiting(waiting.number)
+    return None
+
+
+def priced_sale(
+    items: tuple[QuoteItem, ...],
+    *,
+    actor: User,
+    customer: User | None,
+    coupon_code: str,
+    expected_total: Decimal | None,
+) -> tuple[User, Quote]:
+    """(the seller re-read, the quote): every refusal of a counter sale, nothing written."""
+    who = fresh_actor(actor)
+    if customer is not None:
+        fresh_actor(actor, owner_only=True, what="Linking a counter sale to a customer")
+        same_email = (customer.email or "").lower() == (actor.email or "").lower()
+        if customer.pk == actor.pk or same_email:
+            raise PermissionDeniedError(
+                Msg(gettext_noop("You cannot do this on your own order; ask a colleague."))
+            )
+        _check_customer(customer)
+    ref = (
+        CustomerRef(
+            user_id=customer.pk,
+            emails=tuple(e for e in {(customer.email or "").strip().lower()} if e),
+        )
+        if customer is not None
+        else None
+    )
+    q = counter_quote(items, coupon_code=coupon_code, customer=ref)
+    if coupon_code.strip() and not q.coupon_code:  # K20: a code that did not apply is refused
+        raise CouponRefused(code=q.coupon_error or "invalid")
+    codes = refusal_codes(q)
+    if codes is not None:
+        raise QuoteRefused(Msg(gettext_noop("These items cannot be sold.")), codes=codes)
+    if expected_total is not None and q.total != expected_total:
+        raise PriceChanged(Msg(gettext_noop("The price changed. Check the new total.")), quote=q)
+    return who, q  # type: ignore[return-value]
+
+
+def create_store_order(
+    q: Quote,
+    *,
+    actor: User,
+    who: User,
+    customer: User | None,
+    typed: tuple[str, str, str],
+    key: str,
+    **fields: Any,
+) -> Order:
+    """The store Order row and its lines; `fields` are status, `delivered_at` and so on."""
+    name, phone, email = _linked_contact(customer) if customer is not None else typed
+    order = Order.objects.create(
+        channel="store",
+        user=customer,
+        name=name,
+        phone=phone,
+        email=email or None,
+        subtotal=q.subtotal,
+        savings=q.savings,
+        coupon_code=q.coupon_code,
+        coupon_discount=q.coupon_discount,
+        shipping_fee=Decimal("0.00"),
+        total=q.total,
+        deposit_amount=Decimal("0.00"),
+        created_by=who if isinstance(who, User) else None,
+        checkout_key=f"store:{actor.pk}:{key}" if key else None,
+        **fields,
+    )
+    create_lines(order, q.lines)
+    return order
 
 
 def place_counter_sale(
@@ -180,83 +329,41 @@ def place_counter_sale(
     coupon_code: str = "",
     sale_key: str = "",
     expected_total: Decimal | None = None,
+    other_customer: bool = False,
 ) -> CounterSale:
     """With a `sale_key` (UUID hex) a replay returns the first order unchanged (R3), flagged
     `replayed`: the advisory
     lock and the key lookup come BEFORE the quote, so an offer that ended in between cannot make
     a replay fail or create a second sale. `expected_total` (what the screen showed) is compared
-    with the fresh quote: a mismatch raises `PriceChanged` and nothing is written."""
-    if actor_role(actor) not in ("staff", "owner"):
-        raise ValueError("a counter sale needs a staff or owner user")
-    key = ""
-    if sale_key:
-        try:
-            key = UUID(sale_key).hex
-        except ValueError:
-            raise ValidationFailed(
-                errors={"sale_key": [Msg(gettext_noop("This sale key is not valid."))]}
-            ) from None
+    with the fresh quote: a mismatch raises `PriceChanged` and nothing is written. While this
+    staff member has a PayPal sale waiting, `SaleWaiting` unless `other_customer`."""
+    check_seller(actor)
+    key = clean_sale_key(sale_key)
     staff_method = parse_method(payment.method)
     reference = parse_reference(staff_method, payment.reference)
     items = tuple(lines)
-    # A linked account overrides the typed contact (and the typed values are then not even checked).
-    typed = _clean_contact(contact if customer is None else None)
+    typed = clean_contact(customer, contact)
     with transaction.atomic():
-        if typed[2]:  # step 0: serialise with a privacy erase of this email, before the key lookup
-            lock_placement_keys(emails=[typed[2]])
-        if key:
-            _advisory_locks([key], prefix="sk:")  # lock step 0; `sk:` never meets checkout `ck:`
-            done = Order.objects.filter(checkout_key=f"store:{actor.pk}:{key}").first()
-            if done is not None:
-                return CounterSale(done, replayed=True)
-        who = fresh_actor(actor)
-        if customer is not None:
-            fresh_actor(actor, owner_only=True, what="Linking a counter sale to a customer")
-            same_email = (customer.email or "").lower() == (actor.email or "").lower()
-            if customer.pk == actor.pk or same_email:
-                raise PermissionDeniedError(
-                    Msg(gettext_noop("You cannot do this on your own order; ask a colleague."))
-                )
-            _check_customer(customer)
-        ref = (
-            CustomerRef(
-                user_id=customer.pk,
-                emails=tuple(e for e in {(customer.email or "").strip().lower()} if e),
-            )
-            if customer is not None
-            else None
+        done = replay_or_guard(actor, key, typed[2], other_customer=other_customer)
+        if done is not None:
+            return CounterSale(done, replayed=True)
+        who, q = priced_sale(
+            items,
+            actor=actor,
+            customer=customer,
+            coupon_code=coupon_code,
+            expected_total=expected_total,
         )
-        q = counter_quote(items, coupon_code=coupon_code, customer=ref)
-        if coupon_code.strip() and not q.coupon_code:  # K20: a code that did not apply is refused
-            raise CouponRefused(code=q.coupon_error or "invalid")
-        codes = refusal_codes(q)
-        if codes is not None:
-            raise QuoteRefused(Msg(gettext_noop("These items cannot be sold.")), codes=codes)
-        if expected_total is not None and q.total != expected_total:
-            raise PriceChanged(
-                Msg(gettext_noop("The price changed. Check the new total.")), quote=q
-            )
-        now = timezone.now()
-        name, phone, email = _linked_contact(customer) if customer is not None else typed
-        order = Order.objects.create(
-            channel="store",
+        order = create_store_order(
+            q,
+            actor=actor,
+            who=who,
+            customer=customer,
+            typed=typed,
+            key=key,
             status=OrderStatus.DELIVERED,
-            user=customer,
-            name=name,
-            phone=phone,
-            email=email or None,
-            subtotal=q.subtotal,
-            savings=q.savings,
-            coupon_code=q.coupon_code,
-            coupon_discount=q.coupon_discount,
-            shipping_fee=Decimal("0.00"),
-            total=q.total,
-            deposit_amount=Decimal("0.00"),
-            delivered_at=now,
-            created_by=who if isinstance(who, User) else None,
-            checkout_key=f"store:{actor.pk}:{key}" if key else None,
+            delivered_at=timezone.now(),
         )
-        create_lines(order, q.lines)
         stocks = stock_for(order)
         taken = reservations.sell_unreserved(
             [reservations.LineQty(ln.pk, ln.variant_id, ln.qty) for ln in order.lines.all()],

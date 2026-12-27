@@ -9,6 +9,11 @@ uuid4 rendered on GET: a double tap or a replay returns the same sale) and `expe
 nothing). An optional discount code (plan-011 K20, D9) is priced by the live quote and by the
 sale with the same code and the same linked customer, so the totals agree; a code that does not
 apply makes the sale a 409 with the reason and writes nothing.
+
+plan-024: with "PayPal QR" the same POST holds the goods (`counter_paypal.hold_counter_sale`) and
+opens the QR page (`views_counter_paypal`). The counter page lists the PayPal sales, warns this
+staff member about an unfinished one of theirs, and `?from=<number>` fills the ticket with the
+items of an expired or cancelled one.
 """
 
 from dataclasses import dataclass
@@ -35,6 +40,7 @@ from apps.catalogue.models import Variant
 from apps.marketing.identity import customer_for_user
 from apps.marketing.messages import message_for
 from apps.marketing.presenter import coupon_line
+from apps.marketing.selectors import order_code_for_viewer
 from apps.orders import pricing
 from apps.orders.errors import (
     CouponRefused,
@@ -44,8 +50,8 @@ from apps.orders.errors import (
     QuoteRefused,
     ValidationFailed,
 )
-from apps.orders.models import Order, PaymentKind
-from apps.orders.portal_selectors import counter_variants
+from apps.orders.models import MAX_LINE_UNITS, Channel, Order, OrderStatus, PaymentKind
+from apps.orders.portal_selectors import counter_variants, waiting_counter_sales
 from apps.orders.pricing import Quote, QuoteItem, QuoteLine
 from apps.orders.services.counter import (
     CounterContact,
@@ -54,8 +60,10 @@ from apps.orders.services.counter import (
     place_counter_sale,
     refusal_codes,
 )
+from apps.orders.services.counter_paypal import hold_counter_sale, waiting_sale_of
 from apps.orders.services.ledger import StaffMethod
-from apps.portal.orders.present import customer_label
+from apps.payments import selectors as payment_selectors
+from apps.portal.orders.present import customer_label, never_delivered
 from apps.portal.orders.texts import method_label
 from apps.portal.orders.views import see_other
 from apps.portal.reports.http import report_link
@@ -65,6 +73,7 @@ from apps.stock.errors import StockError
 from apps.stock.selectors.stock import available_for
 
 from .forms import (
+    PAYPAL_QR,
     ContactFields,
     CounterSaleForm,
     CustomerPick,
@@ -272,15 +281,24 @@ def _posted_contact(request: HttpRequest) -> dict[str, str]:
     }
 
 
+def staff_methods() -> list[tuple[str, str]]:
+    return [
+        (StaffMethod.CASH.value, _("Cash")),
+        (StaffMethod.CARD_TERMINAL.value, _("Card terminal")),
+        (StaffMethod.BANK_TRANSFER.value, _("Bank transfer")),
+    ]
+
+
 def _sale_context(request: HttpRequest, ticket: dict[str, Any], key: Any) -> dict[str, Any]:
+    paypal = payment_selectors.paypal_ready()
     return {
         **ticket,
         "sale_key": key,
-        "methods": [
-            (StaffMethod.CASH.value, _("Cash")),
-            (StaffMethod.CARD_TERMINAL.value, _("Card terminal")),
-            (StaffMethod.BANK_TRANSFER.value, _("Bank transfer")),
-        ],
+        "methods": staff_methods() + ([(PAYPAL_QR, _("PayPal QR"))] if paypal else []),
+        "paypal": paypal,
+        "strip": waiting_counter_sales(),
+        "waiting_sale": waiting_sale_of(request.user),  # type: ignore[arg-type]
+        "other_customer": bool(request.POST.get("other_customer")),
         "coupon_value": ticket.get("coupon_code", ""),
         "method": request.POST.get("method", StaffMethod.CASH.value),
         "reference": request.POST.get("reference", ""),
@@ -296,9 +314,33 @@ def _sale_context(request: HttpRequest, ticket: dict[str, Any], key: Any) -> dic
 @private_page
 def counter_sale(request: HttpRequest) -> HttpResponse:
     if request.method == "GET":
-        ticket = _ticket_context(request, [], customer=None)
+        items, code = _start_again(request)
+        ticket = _ticket_context(request, items, customer=None, coupon_code=code)
         return render(request, "portal/counter/sale.html", _sale_context(request, ticket, uuid4()))
     return _complete_sale(request)
+
+
+def _start_again(request: HttpRequest) -> tuple[list[QuoteItem], str]:
+    """`?from=<number>`: the items and code of an expired or cancelled PayPal sale, priced fresh.
+    The customer is never copied; a code this person may not see is left out."""
+    number = request.GET.get("from", "")[:40]
+    if not number:
+        return [], ""
+    order = Order.objects.filter(
+        number=number,
+        channel=Channel.STORE,
+        payment_option="A",
+        status__in=(OrderStatus.EXPIRED, OrderStatus.CANCELLED),
+    ).first()
+    if order is None:
+        return [], ""
+    merged: dict[int, int] = {}
+    for variant_id, qty in order.lines.order_by("pk").values_list("variant_id", "qty"):
+        merged[variant_id] = min(MAX_LINE_UNITS, merged.get(variant_id, 0) + qty)
+    code = order.coupon_code
+    if code and order_code_for_viewer(code, owner=_is_owner(request)) != code:
+        code = ""
+    return [QuoteItem(v, q) for v, q in merged.items()], code
 
 
 def _complete_sale(request: HttpRequest) -> HttpResponse:
@@ -308,7 +350,9 @@ def _complete_sale(request: HttpRequest) -> HttpResponse:
         customer, customer_ok = _picked_customer(request)
     except LinkNeedsPassword:
         customer, customer_ok, needs_password = None, True, True
-    form = CounterSaleForm(request.POST)
+    # a forged "paypal" without configuration is just an unknown choice: nothing is created
+    paypal = request.POST.get("method") == PAYPAL_QR and payment_selectors.paypal_ready()
+    form = CounterSaleForm(request.POST, paypal=paypal)
     key = form.cleaned_data["sale_key"] if form.is_valid() else uuid4()
     code = posted_coupon(request.POST)
 
@@ -340,17 +384,21 @@ def _complete_sale(request: HttpRequest) -> HttpResponse:
         phone=typed.cleaned_data["contact_phone"],
         email=typed.cleaned_data["contact_email"],
     )
+    sale_args: dict[str, Any] = {
+        "actor": request.user,
+        "customer": customer,
+        "contact": contact,
+        "coupon_code": code,
+        "sale_key": str(key),
+        "expected_total": data["expected_total"],
+        "other_customer": data["other_customer"],
+    }
     try:
-        sale = place_counter_sale(
-            items,
-            CounterPayment(data["method"], data["reference"]),
-            actor=request.user,  # type: ignore[arg-type]
-            customer=customer,
-            contact=contact,
-            coupon_code=code,
-            sale_key=str(key),
-            expected_total=data["expected_total"],
-        )
+        if data["method"] == PAYPAL_QR:
+            sale = hold_counter_sale(items, **sale_args)
+        else:
+            payment = CounterPayment(data["method"], data["reference"])
+            sale = place_counter_sale(items, payment, **sale_args)
     except PriceChanged as exc:
         messages.error(
             request, _("The price changed. Check the new total, then complete the sale.")
@@ -375,11 +423,35 @@ def _complete_sale(request: HttpRequest) -> HttpResponse:
     except OrderError as exc:
         messages.error(request, translate(exc.reasons[0]) if exc.reasons else _("Not allowed now."))
         return again(409)
+    if never_delivered(sale.order):  # a PayPal sale: its page shows where it stands
+        if data["method"] != PAYPAL_QR:  # a replay with other money: say nothing was taken
+            messages.warning(request, _not_recorded(sale.order))
+        return see_other(
+            reverse("portal:counter_paypal", kwargs={"number": sale.order.number}),
+        )
     done_url = reverse("portal:counter_done", kwargs={"number": sale.order.number})
     if sale.replayed:
         # the sale key already made a sale (maybe with another ticket): say so, do not pretend
         done_url += "?replay=1"
     return see_other(done_url)
+
+
+def _not_recorded(order: Order) -> str:
+    """The sale key belongs to a PayPal sale whose goods were not given."""
+    if order.status != OrderStatus.NEW:
+        return _(
+            "This sale was already started with PayPal. No cash or card was recorded. "
+            "Start a new sale."
+        )
+    if order.needs_review:
+        return _(
+            "This sale was already started with PayPal. No cash or card was recorded. "
+            "The owner must check this sale."
+        )
+    return _(
+        "This sale was already started with PayPal. No cash or card was recorded. "
+        "To take cash, card or bank transfer, use the buttons on this page."
+    )
 
 
 def _stock_text(exc: StockError, items: list[QuoteItem]) -> str:
@@ -459,6 +531,8 @@ def counter_done(request: HttpRequest, number: str) -> HttpResponse:
     order = Order.objects.select_related("user").filter(number=number, channel="store").first()
     if order is None:
         raise Http404
+    if never_delivered(order):  # never "Sale done" for goods that are only held
+        return see_other(reverse("portal:counter_paypal", kwargs={"number": order.number}))
     first_method = (
         order.payments.filter(kind=PaymentKind.PAYMENT)
         .order_by("pk")
@@ -478,6 +552,7 @@ def counter_done(request: HttpRequest, number: str) -> HttpResponse:
             ),
             "replay": request.GET.get("replay") == "1",
             "method_label": method_label(first_method) if first_method else "",
+            "paid_by_paypal": first_method == PAYPAL_QR,
             "customer_name": customer_label(order),
         },
     )

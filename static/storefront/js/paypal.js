@@ -33,6 +33,7 @@
     return res.json().catch(() => ({}));
   }
   function failText(res, body) {
+    if (res.status === 404 && d.msgGone) return d.msgGone; // a counter sale's QR is dead
     if (res.status === 429) return d.msgLimit;
     if (res.status === 503) return d.msgUnavailable;
     if (res.status === 409) {
@@ -46,6 +47,8 @@
 
   function createOrder() {
     shown = false;
+    status.textContent = ""; // drop the message of the previous attempt
+    status.className = "pp-status";
     return post(d.createUrl, { order_number: d.order, purpose: d.purpose })
       .then((res) => json(res).then((body) => ({ res, body })))
       .then(({ res, body }) => {
@@ -85,7 +88,8 @@
           actions.restart();
           return;
         }
-        say(failText(res, body), "error");
+        // a counter sale: the till may have captured first, so never call the QR dead here
+        say(res.status === 404 && d.msgCheck ? d.msgCheck : failText(res, body), "error");
         if (res.status === 409) reloadSoon();
       }, () => {
         say(d.msgNetwork, "error"); // the capture may have run: never invite a second payment

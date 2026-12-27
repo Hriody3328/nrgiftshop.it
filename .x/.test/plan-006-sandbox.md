@@ -71,6 +71,18 @@ Expected: A7: `custom_id` equals our refund attempt's `request_id` (so a fast we
 
 ---
 
+## 11. PayPal QR at the counter (plan-024) **[phone, public HTTPS]**
+Steps: on a public HTTPS host (tunnel or staging), portal Counter sale, pick an item, **Show PayPal QR**, scan it with a real phone on the sandbox buyer. Do each case with a new sale.
+Expected: the phone page shows only logo, number and amount, in the phone's language. The till follows within about 3 seconds.
+- [ ] Paid sale: till "Paid. Give the goods.", order Delivered, one `paypal` payment row, stock sold. Order no. ____
+- [ ] Cancel on the till, then pay on the phone: refused ("This QR is no longer valid"), no money taken. ____
+- [ ] Expiry: leave a sale 15 minutes: till "Time is over", stock free again, the phone cannot pay. ____
+- [ ] Card payment with 3-D Secure on the phone browser: completes the sale. ____
+- [ ] "Pay another way" (cash) while the phone is open: the phone is refused. ____
+- [ ] Refund of a paid counter sale from the money panel. ____
+
+---
+
 ## Open `PAYPAL-ASSUMPTION` items (each one: confirm, write the result, then change the code comment)
 
 - [ ] `integrations/paypal/client.py:55`: the declined-payment issue names in `DECLINE_ISSUES` match what PayPal returns (item 4). Found: ____

@@ -1,0 +1,24 @@
+{% extends "portal/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "PayPal QR" %} {{ order.number }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/sales.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+{% comment %}One held PayPal counter sale (plan-024 §8). Phones: amount, QR, status, actions in one column; from
+1024 px the QR on the left, the rest on the right. The status (_paypal_status.html) polls and replaces the
+actions and the QR column only when the state changes, so a shown QR and a half-typed reference stay.{% endcomment %}
+<div class="s-page sa-pp">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{% url 'portal:counter_sale' %}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title s-head-title"><h1 class="p-h1 s-ptitle"><span class="s-ptitle-k">{% translate "PayPal QR" %}</span> <span class="s-pno">{{ order.number }}</span></h1></div>
+  </header>
+  <div class="sa-pp-grid">
+    <p class="sa-pp-amount"><span>{% translate "Total" %}</span> <strong>{{ order.total|money }}</strong></p>
+    {% include "portal/counter/_paypal_qr.html" %}
+    <div class="sa-pp-side">
+      <div role="status" aria-live="polite">{% include "portal/counter/_paypal_status.html" %}</div>
+      <div id="cp-msg" class="sa-pp-msg" role="alert"></div>
+      {% include "portal/counter/_paypal_actions.html" %}
+    </div>
+  </div>
+</div>
+{% endblock %}

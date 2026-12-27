@@ -409,12 +409,12 @@ def collect(request: HttpRequest, number: str) -> HttpResponse:
         else:
             order.refresh_from_db()
             link = pay_url(request, order, token)
-            context.update(state="waiting", qr=_qr_svg(link), link=link, issued=True)
+            context.update(state="waiting", qr=qr_svg(link), link=link, issued=True)
             status = 200
     return _collect_response(request, order, "portal/payments/collect.html", context, status)
 
 
-def _qr_svg(link: str) -> str:
+def qr_svg(link: str) -> str:
     import segno
 
     code = segno.make(link, error="m", micro=False)

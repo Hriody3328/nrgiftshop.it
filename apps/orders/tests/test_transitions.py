@@ -48,12 +48,24 @@ RETURNS = {
     ("partially_returned", "returned", "system"),
 }
 
+# plan-024: how a held PayPal counter sale ends (store orders)
+HELD = {
+    ("new", "delivered", "system"),
+    ("new", "delivered", "staff"),
+    ("new", "delivered", "owner"),
+    ("new", "expired", "system"),
+    ("new", "cancelling", "staff"),
+    ("new", "cancelling", "owner"),
+    ("cancelling", "cancelled", "system"),
+}
+
 CASES = list(itertools.product(STATUSES, STATUSES, ROLES, CHANNELS))
 
 
 @pytest.mark.parametrize(("src", "dst", "role", "channel"), CASES)
 def test_t11_every_triple_not_in_the_table_is_refused(src, dst, role, channel):
-    if (channel == "online" and (src, dst, role) in ALLOWED) or (src, dst, role) in RETURNS:
+    table = ALLOWED if channel == "online" else HELD
+    if (src, dst, role) in table | RETURNS:
         assert transitions.assert_transition(src, dst, role, channel).to_status == dst
     else:
         with pytest.raises(TransitionRefused):
@@ -62,10 +74,15 @@ def test_t11_every_triple_not_in_the_table_is_refused(src, dst, role, channel):
 
 def test_table_has_exactly_the_written_out_rows():
     rows = {(r.from_status, r.to_status, a) for r in transitions.TABLE for a in r.actors}
-    assert rows == ALLOWED | RETURNS
-    both = {(r.from_status, r.to_status) for r in transitions.TABLE if len(r.channels) == 2}
-    assert both == {(a, b) for a, b, _ in RETURNS}
-    assert all(r.channels == {"online"} for r in transitions.TABLE if len(r.channels) == 1)
+    assert rows == ALLOWED | HELD | RETURNS
+    pairs = {(a, b) for a, b, _ in ALLOWED}
+    held = {(a, b) for a, b, _ in HELD}
+    returns = {(a, b) for a, b, _ in RETURNS}
+    for r in transitions.TABLE:
+        key = (r.from_status, r.to_status)
+        online = {"online"} if key in pairs | returns else set()
+        store = {"store"} if key in held | returns else set()
+        assert r.channels == online | store, key
 
 
 def test_final_statuses_have_no_way_out():

@@ -33,6 +33,7 @@ from ..errors import (
 )
 from ..models import (
     CancelRequestOutcome,
+    Channel,
     Order,
     OrderCost,
     OrderLine,
@@ -257,14 +258,18 @@ def record_costs(order: Order, taken: list[reservations.LotTaken]) -> None:
     )
 
 
-def _deliver_locked(order: Order, who: Actor) -> None:
-    """Open PayPal attempts and the pay token end (R9), then status, then stock (ONE lock_stock),
-    then the cost rows, then the hook."""
-    hooks.fire_void_open_attempts(order, "delivered")
+def _end_pay_token(order: Order) -> None:
     if pay_token_live(order):
         order.pay_token_expires_at = timezone.now()
         order.save(update_fields=["pay_token_expires_at"])
-    apply_transition(order, S.DELIVERED, who)
+
+
+def deliver_locked(order: Order, who: Actor, *, event_type: str | None = None) -> None:
+    """Deliver the reserved stock of a LOCKED order: open PayPal attempts and the pay token end
+    (R9), then status, then stock (ONE lock_stock), then the cost rows, then the hook."""
+    hooks.fire_void_open_attempts(order, "delivered")
+    _end_pay_token(order)
+    apply_transition(order, S.DELIVERED, who, event_type=event_type)
     stocks = stock_for(order)
     taken = reservations.consume(line_ids(order), stocks, user=who)
     for provider in pricing_providers.get_providers():
@@ -292,7 +297,7 @@ def deliver(order: Order | int, *, actor: Actor, pin: str = "") -> Order:
             raise PaymentInFlight(Msg(gettext_noop("A payment is being processed.")))
         failure = _check_pin(locked, pin)
         if failure is None:
-            _deliver_locked(locked, who)
+            deliver_locked(locked, who)
     if failure is not None:
         raise failure
     return locked
@@ -329,7 +334,7 @@ def collect_and_deliver(
             add_event(locked, "payment_recorded", actor=who, data={"payment_id": row.pk})
             log(who, "order.payment_recorded", locked, {"payment_id": row.pk, "method": method})
             hooks.fire_on_ledger_changed(locked)
-            _deliver_locked(locked, who)
+            deliver_locked(locked, who)
     if failure is not None:
         raise failure
     return locked
@@ -414,6 +419,9 @@ def start_cancel(
     with _flag_if_overpaid(order_id), transaction.atomic():
         locked = lock_order(order_id)
         who = fresh_actor(actor)
+        if locked.channel == Channel.STORE and locked.status == S.NEW and locked.needs_review:
+            # plan-024: PayPal may hold money for a flagged counter sale
+            fresh_actor(who, owner_only=True, what="Cancelling a flagged counter sale")
         _check_still(locked, status=expected_status, paid=expected_paid)
         was_open = cancel_request_is_open(locked)
         if from_request and not was_open:
@@ -423,6 +431,8 @@ def start_cancel(
             _close_request(locked, CancelRequestOutcome.APPROVED)
             add_event(locked, "cancel_request_approved", actor=who)
         hooks.fire_void_open_attempts(locked, "cancelling")
+        if locked.channel == Channel.STORE:  # plan-024: the counter QR dies with the sale
+            _end_pay_token(locked)
         log(who, "order.cancelling", locked, {"note": note.strip()[:300]} if note.strip() else {})
         try_finish_cancel(locked)
         return locked
@@ -490,7 +500,11 @@ def switch_to_c(
         who = fresh_actor(actor, owner_only=True, what="Switching to pay-later")
         _check_still(locked, status=expected_status, paid=expected_paid)
         forbid_own_order(locked, who)
-        if locked.status != S.NEW or locked.payment_option not in ("A", "B"):
+        if (
+            locked.channel == Channel.STORE
+            or locked.status != S.NEW
+            or locked.payment_option not in ("A", "B")
+        ):
             raise TransitionRefused(Msg(gettext_noop("This status change is not allowed.")))
         live = shop_selectors.get_settings()
         if not (live.option_c_enabled and live.manual_confirm_enabled):

@@ -16,6 +16,8 @@
     {% include "storefront/payments/_paypal.html" %}
   {% elif state == "in_progress" %}
     <section class="co-card" role="status"><p>{% translate "A payment for this order is being processed. Check again in a few minutes." %}</p><a class="btn btn-line" href="">{% translate "Check again" %}</a></section>
+  {% elif state == "qr_dead" %}
+    <section class="co-card" role="status"><p>{% translate "This QR is no longer valid. Ask the shop." %}</p></section>
   {% elif state == "nothing" %}
     <section class="co-card" role="status"><p>{% translate "Nothing to pay for this order." %}</p></section>
   {% else %}

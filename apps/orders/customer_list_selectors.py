@@ -17,7 +17,7 @@ from apps.accounts.models import Address, CustomerProfile, Role, User
 from apps.accounts.selectors import CustomerLevel, level_of
 from apps.audit.models import ActivityLog
 
-from .models import Order
+from .models import Channel, Order, OrderStatus
 from .portal_selectors import annotate_list_extras
 from .selectors import annotate_balance
 from .tokens import DONE_STATUSES
@@ -118,12 +118,17 @@ def with_money(users: list[Any]) -> list[CustomerRow]:
     if ids:
         base: QuerySet[Any] = annotate_balance(Order.objects.filter(user_id__in=ids))
         orders = base.exclude(status__in=_NOT_COUNTED).values_list(
-            "user_id", "status", "paid_sum", "balance_due"
+            "user_id", "status", "channel", "paid_sum", "balance_due"
         )
-        for user_id, status, paid_sum, due in orders:
+        for user_id, status, channel, paid_sum, due in orders:
             if status in ("delivered", "partially_returned"):
                 paid[user_id] = paid.get(user_id, ZERO) + paid_sum
-            if status not in DONE_STATUSES and due > 0:
+            # plan-024: an unfinished counter sale is not money the customer owes
+            held = channel == Channel.STORE and status in (
+                OrderStatus.NEW,
+                OrderStatus.CANCELLING,
+            )
+            if status not in DONE_STATUSES and due > 0 and not held:
                 open_[user_id] = open_.get(user_id, ZERO) + due
     return [
         CustomerRow(

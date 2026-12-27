@@ -19,3 +19,6 @@ Payment bypass is the highest business risk: an order marked paid or confirmed w
 ## Consequences
 - A little more code (attempt model, reconcile job) in exchange for one small, auditable place where money enters the system.
 - Every rule has an automated test (plan-006 T01–T36). CI must stay green before deploy.
+
+## Note 2026-12-26 (plan-024, PayPal QR at the counter)
+The gate is unchanged. A counter sale is held as a store order in New (option A) and is delivered by an `on_ledger_changed` handler that runs after the gate has written the verified payment, inside a savepoint: a delivery error flags the order (`store_completion_failed`) and never removes the payment row. A pay grant from the QR may pay `full` for such a held sale only; every other order still allows `balance` only.

@@ -135,7 +135,12 @@
 
 /* payment: the method as a segmented control; the reference only for card and bank */
 .sa-paycard .s-seg, .sa-paycard .fld { margin: 0; }
-.sa-paycard:has(input[name=method][value=cash]:checked) .sa-ref { display: none; }
+.sa-paycard:has(input[name=method][value=cash]:checked) .sa-ref,
+.sa-paycard:has(input[name=method][value=paypal]:checked) .sa-ref { display: none; }
+/* PayPal QR (plan-024), only when it is offered: four choices two by two on a phone, its own button text */
+.sa-method .s-seg-opts:has(input[value=paypal]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sa-go-qr, .sa-payform:has(input[value=paypal]:checked) .sa-go { display: none; }
+.sa-payform:has(input[value=paypal]:checked) .sa-go-qr { display: inline; }
 .sa-bar { position: sticky; bottom: calc(var(--bottom-h) + var(--safe-b)); z-index: 24; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 0 -16px; padding: 10px 16px; background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(28, 27, 26, .08); }
 .sa-total { margin: 0; display: grid; min-width: 0; line-height: 1.15; }
 .sa-total span { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
@@ -154,6 +159,67 @@
 .sa-done .p-actions { justify-content: center; }
 .sa-done .p-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 20px; }
 .sa-done .p-actions .pi { width: 18px; height: 18px; }
+
+/* PayPal QR at the counter (plan-024 §8). Counter page: the waiting-sale notice and the strip */
+.sa-pp-waiting { margin-bottom: 12px; border-color: #e6c26b; }
+.sa-pp-waiting p { margin: 0; }
+.sa-pp-check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 600; }
+.sa-pp-check input { flex: none; width: 24px; height: 24px; accent-color: var(--red); }
+.sa-pp-strip { margin-bottom: 12px; }
+.sa-pp-strip ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sa-pp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.sa-pp-row .sa-pp-note { flex: 1 1 100%; color: var(--muted); font-size: 14px; }
+.sa-pp-row.is-review .sa-pp-note { color: var(--danger); font-weight: 600; }
+
+/* the page of one PayPal sale: one column; from 1024 px the QR left, amount, status and actions right */
+.sa-pp { max-width: 560px; margin: 0 auto; }
+.sa-pp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; text-align: center; }
+.sa-pp-grid > * { min-width: 0; }
+.sa-pp-amount { margin: 0; display: grid; }
+.sa-pp-amount span { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+.sa-pp-amount strong { font-size: 34px; font-variant-numeric: tabular-nums; }
+.sa-pp-qrcol { display: grid; justify-items: center; gap: 8px; }
+.sa-pp-qrcol.is-none { display: none; }
+.sa-pp-qrcol form, .sa-pp-qrcol p { margin: 0; }
+.sa-pp-qrcol .btn, .sa-pp-actions .btn { min-height: 48px; }
+.sa-pp-qr { width: min(86vw, 360px); aspect-ratio: 1 / 1; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+.sa-pp-qr svg { display: block; width: 100%; height: 100%; }
+.sa-pp-qr.is-empty { display: grid; align-content: center; justify-items: center; gap: 12px; padding: 16px; background: var(--card); }
+.sa-pp-link summary { display: flex; align-items: center; justify-content: center; min-height: 44px; cursor: pointer; font-size: 14px; color: var(--muted); }
+.sa-pp-link p { max-width: min(86vw, 360px); font-size: 13px; overflow-wrap: anywhere; }
+.sa-pp-side { display: grid; gap: 12px; align-content: start; }
+.sa-pp-status { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.sa-pp-status p { margin: 0; }
+.sa-pp-state { font-size: 18px; font-weight: 600; }
+.sa-pp-warn { font-weight: 600; color: #7a5b17; }
+.sa-pp-status.is-process { background: #fdf3dc; border-color: #e6c26b; color: #7a5b17; }
+.sa-pp-status.is-review, .sa-pp-status.is-refund { background: #fdeceb; border-color: #f2c1be; color: var(--danger); }
+/* while PayPal works the QR is only hidden, so it is still there if PayPal lets go */
+.sa-pp-grid:has(.sa-pp-status.is-process) .sa-pp-qrcol { display: none; }
+.sa-pp-msg { font-weight: 600; }
+.sa-pp-msg:empty { display: none; }
+.sa-pp-actions { display: grid; gap: 10px; }
+.sa-pp-actions form { margin: 0; }
+.sa-pp-actions .btn { display: flex; align-items: center; justify-content: center; width: 100%; }
+.sa-pp-more > summary { list-style: none; cursor: pointer; }
+.sa-pp-more > summary::-webkit-details-marker { display: none; }
+.sa-pp-form { display: grid; gap: 10px; padding-top: 10px; text-align: left; }
+.sa-pp-form .s-seg, .sa-pp-form .fld { margin: 0; }
+.sa-pp-form input[type=text] { width: 100%; min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--ink); background: var(--field); border: 1px solid var(--bd); border-radius: 11px; }
+.sa-pp-other:has(input[name=method][value=cash]:checked) .sa-ref { display: none; }
+.sa-pp-paid { margin: 0 0 10px; padding: 12px; background: #eaf5ee; color: #1d5b36; border-radius: 12px; font-size: 20px; font-weight: 700; }
+html[data-theme=dark] .sa-pp-paid { background: #1f3a2a; color: #9bd8b3; }
+html[data-theme=dark] .sa-pp-warn { color: #e8c779; }
+html[data-theme=dark] .sa-pp-status.is-process { background: #3b3320; color: #e8c779; }
+html[data-theme=dark] .sa-pp-status.is-review, html[data-theme=dark] .sa-pp-status.is-refund { background: #4a2724; border-color: #7a3a36; color: #ffb4ab; }
+@media (min-width: 1024px) {
+  .sa-pp { max-width: 900px; }
+  .sa-pp-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "qr amount" "qr side"; grid-template-rows: auto 1fr; column-gap: 24px; align-items: start; }
+  .sa-pp-amount { grid-area: amount; }
+  .sa-pp-qrcol { grid-area: qr; }
+  .sa-pp-qrcol.is-none { display: grid; }
+  .sa-pp-side { grid-area: side; }
+}
 
 /* money panel additions (credit, manual refund, reversal) */
 .pm-more { border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; background: var(--card); }
@@ -236,3 +302,12 @@ html[data-theme=dark] .sa-check, html[data-theme=dark] .sa-saved { background: #
 .sa-contact-ro dt { color: var(--muted); font-size: 13px; }
 .sa-contact-ro dd { margin: 0; overflow-wrap: anywhere; }
 .sa-done-who { margin: 0; color: var(--muted); }
+
+/* counter sale: a toast never covers Complete sale / Show PayPal QR (plan-024). Phones and tablets: above
+   the bar (also where it rests at the page end); desktop: at the left, as the button is in the right column. */
+@media (max-width: 1023.98px) {
+  body:has(.sa-counter .sa-bar) .p-toasts { bottom: calc(var(--bottom-h) + var(--safe-b) + 112px); }
+}
+@media (min-width: 1024px) {
+  body:has(.sa-counter .sa-bar) .p-toasts { right: auto; left: calc(var(--side-w) + var(--gap, 0px) + 20px); }
+}

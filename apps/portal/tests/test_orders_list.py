@@ -338,7 +338,7 @@ def test_pm_filter_toggles_and_is_validated(staff_client):
     }
     assert on["cash"]["on"] and on["cash"]["url"] == "/portal/orders/?ch=store"
     assert numbers(staff_client.get(LIST + "?ch=store&pm=card_terminal")) == [other.number]
-    assert set(numbers(staff_client.get(LIST + "?ch=store&pm=paypal"))) == {
+    assert set(numbers(staff_client.get(LIST + "?ch=store&pm=bitcoin"))) == {
         one.number,
         other.number,
     }

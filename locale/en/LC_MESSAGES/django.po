@@ -7844,3 +7844,266 @@ msgstr ""
 #: templates/portal/counter/_contact.html
 msgid "The linked customer account is used for this sale."
 msgstr ""
+
+#: apps/orders/services/counter.py
+#, python-format
+msgid "PayPal sale %(number)s is still waiting. Open or cancel it, or confirm that this is another customer."
+msgstr ""
+
+#: apps/orders/services/pay_token.py
+msgid "This sale cannot be paid now."
+msgstr ""
+
+#: apps/orders/services/review.py
+msgid "This sale has money on it. Refund it before clearing."
+msgstr ""
+
+#: apps/orders/services/counter_paypal.py
+msgid "This sale is too old for a new QR. Cancel it and start again."
+msgstr ""
+
+#: apps/orders/services/counter_paypal.py
+msgid "This sale already has money on it."
+msgstr ""
+
+#: apps/orders/services/counter_paypal.py
+msgid "The money does not match the total. Cancel the order and refund it."
+msgstr ""
+
+#: apps/orders/services/counter_paypal.py
+msgid "The QR was already shown."
+msgstr ""
+
+#: apps/orders/services/counter_paypal.py
+msgid "This sale is not waiting for payment."
+msgstr ""
+
+#: apps/orders/services/counter_paypal.py
+msgid "This sale has expired."
+msgstr ""
+
+#: apps/portal/orders/texts.py
+msgid "Waiting for PayPal"
+msgstr ""
+
+#: apps/portal/orders/texts.py
+msgid "Paid another way instead of PayPal"
+msgstr ""
+
+#: apps/portal/orders/texts.py
+msgid "PayPal QR sale completed"
+msgstr ""
+
+#: apps/portal/orders/texts.py
+msgid "PayPal QR sale started"
+msgstr ""
+
+#: apps/portal/payments/selectors.py
+msgid "A paid counter sale could not be completed"
+msgstr ""
+
+#: apps/portal/payments/selectors.py
+msgid "PayPal money arrived after the counter sale's time was over"
+msgstr ""
+
+#: apps/portal/sales/views_counter.py
+msgid "PayPal QR"
+msgstr ""
+
+#: apps/portal/sales/views_counter_paypal.py
+msgid "Not paid yet."
+msgstr ""
+
+#: apps/portal/sales/views_counter_paypal.py
+msgid "This sale already has money on it. The owner cancels it on the order page."
+msgstr ""
+
+#: apps/portal/sales/views_counter_paypal.py
+msgid "Too many checks. Wait a moment."
+msgstr ""
+
+#: apps/portal/sales/views_counter_paypal.py
+msgid "PayPal is not available. Choose cash, card or bank transfer."
+msgstr ""
+
+#: apps/portal/sales/views_counter_paypal.py
+msgid "PayPal is checking the payment. Do not give the goods. Do not take other money yet."
+msgstr ""
+
+#: apps/portal/sales/views_counter_paypal.py
+msgid "The payment was declined. The customer can try again."
+msgstr ""
+
+#: apps/portal/sales/views_counter_paypal.py
+msgid "PayPal is not reachable. Try again, or take cash, card or bank transfer."
+msgstr ""
+
+#: templates/portal/counter/done.html
+msgid "Paid. Give the goods."
+msgstr ""
+
+#: templates/portal/counter/sale.html
+#, python-format
+msgid "Paid %(t)s. Were the goods given?"
+msgstr ""
+
+#: templates/portal/counter/sale.html
+msgid "Show PayPal QR"
+msgstr ""
+
+#: templates/portal/counter/sale.html
+#, python-format
+msgid "Waiting · %(n)s min left"
+msgstr ""
+
+#: templates/portal/counter/sale.html
+msgid "You have a sale waiting for PayPal"
+msgstr ""
+
+#: templates/portal/counter/sale.html
+msgid "The owner must check it"
+msgstr ""
+
+#: templates/portal/counter/sale.html
+msgid "This is another customer"
+msgstr ""
+
+#: templates/portal/counter/sale.html
+msgid "Cancel it"
+msgstr ""
+
+#: templates/portal/counter/sale.html
+msgid "Open it"
+msgstr ""
+
+#: templates/portal/counter/sale.html
+msgid "PayPal sales"
+msgstr ""
+
+#: templates/portal/orders/_request.html
+msgid "Money was paid, but the goods were not given"
+msgstr ""
+
+#: templates/portal/orders/_request.html
+msgid "The owner must refund this money."
+msgstr ""
+
+#: templates/portal/orders/_request.html
+msgid "Open the PayPal page"
+msgstr ""
+
+#: templates/portal/orders/_request.html
+msgid "The goods are held. Do not give them until the payment is confirmed."
+msgstr ""
+
+#: templates/storefront/payments/_paypal.html
+msgid "Paid. Show this to the shop."
+msgstr ""
+
+#: templates/storefront/payments/_paypal.html
+msgid "Payment under verification. Show this to the shop."
+msgstr ""
+
+#: templates/storefront/payments/_paypal.html
+msgid "This QR is no longer valid. Ask the shop."
+msgstr ""
+
+#: templates/portal/counter/_paypal_actions.html
+msgid "Yes, cancel the sale"
+msgstr ""
+
+#: templates/portal/counter/_paypal_actions.html
+msgid "Check payment"
+msgstr ""
+
+#: templates/portal/counter/_paypal_actions.html
+msgid "Open the order"
+msgstr ""
+
+#: templates/portal/counter/_paypal_actions.html
+msgid "Pay another way"
+msgstr ""
+
+#: templates/portal/counter/_paypal_actions.html
+msgid "Start again with the same items"
+msgstr ""
+
+#: templates/portal/counter/_paypal_actions.html
+msgid "Cancel sale"
+msgstr ""
+
+#: templates/portal/counter/_paypal_actions.html
+msgid "The items go back to stock and the QR stops working."
+msgstr ""
+
+#: templates/portal/counter/_paypal_qr.html
+msgid "The old QR stops working"
+msgstr ""
+
+#: templates/portal/counter/_paypal_qr.html
+msgid "Preparing the QR"
+msgstr ""
+
+#: templates/portal/counter/_paypal_qr.html
+msgid "Show the payment link"
+msgstr ""
+
+#: templates/portal/counter/_paypal_qr.html
+msgid "Less than 2 minutes left. A new QR is needed."
+msgstr ""
+
+#: templates/portal/counter/_paypal_qr.html
+msgid "QR already shown"
+msgstr ""
+
+#: templates/portal/counter/_paypal_status.html
+msgid "Sale cancelled. The items are back in stock."
+msgstr ""
+
+#: templates/portal/counter/_paypal_status.html
+msgid "Do not give the goods yet."
+msgstr ""
+
+#: templates/portal/counter/_paypal_status.html
+msgid "Time is over. Nothing was paid."
+msgstr ""
+
+#: templates/portal/counter/_paypal_status.html
+msgid "Money arrived, but the owner must check this sale."
+msgstr ""
+
+#: templates/portal/counter/_paypal_status.html
+msgid "The owner must check this sale."
+msgstr ""
+
+#: apps/orders/services/counter_paypal.py
+msgid "The sale could not be completed because the stock records are wrong. Nothing was saved. Do not give the goods. Give back any money you just took and ask the owner to check the stock."
+msgstr ""
+
+#: apps/portal/sales/views_counter.py
+msgid "This sale was already started with PayPal. No cash or card was recorded. Start a new sale."
+msgstr ""
+
+#: apps/portal/sales/views_counter.py
+msgid "This sale was already started with PayPal. No cash or card was recorded. The owner must check this sale."
+msgstr ""
+
+#: apps/portal/sales/views_counter.py
+msgid "This sale was already started with PayPal. No cash or card was recorded. To take cash, card or bank transfer, use the buttons on this page."
+msgstr ""
+
+#: templates/portal/counter/_paypal_status.html
+msgid "A refund is in progress."
+msgstr ""
+
+#: templates/storefront/payments/_paypal.html
+msgid "Ask the shop to check the payment. Do not pay again."
+msgstr ""
+
+#: templates/portal/counter/_paypal_qr.html
+msgid "A new QR is needed."
+msgstr ""
+
+#: templates/portal/counter/sale.html
+msgid "Time is over"
+msgstr ""

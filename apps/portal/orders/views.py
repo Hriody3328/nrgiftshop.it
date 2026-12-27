@@ -404,10 +404,15 @@ def order_detail(request: HttpRequest, number: str) -> HttpResponse:
             "slip_url": reverse("portal:order_slip", kwargs={"number": number}),
             "receipt_url": reverse("portal:order_receipt", kwargs={"number": number}),
             # opened in the report modal (plan-025 change 1); the urls above are their pages
-            "slip_report": report_link(
+            # none for a counter sale whose goods were never given (their URLs are 404)
+            "slip_report": None
+            if context["held"]
+            else report_link(
                 kind=_("Packing slip"), ref=number, name="order_slip", kwargs={"number": number}
             ),
-            "receipt_report": report_link(
+            "receipt_report": None
+            if context["held"]
+            else report_link(
                 kind=_("Receipt"), ref=number, name="order_receipt", kwargs={"number": number}
             ),
             "collect_url": reverse("portal:payments_collect", kwargs={"number": number}),

@@ -32,7 +32,9 @@ PDF_MAX_ROWS = 500
 def slip_data(number: str) -> dict[str, Any] | None:
     """What to put in the box: no prices, the gift notes. None when there is no such order."""
     obj = Order.objects.select_related("user").filter(number=number).first()
-    view = staff_order_view(obj.pk) if obj is not None else None
+    if obj is None or present.never_delivered(obj):
+        return None
+    view = staff_order_view(obj.pk)
     if view is None:
         return None
     order = view.order
@@ -94,7 +96,7 @@ def receipt_data(number: str, *, owner: bool) -> dict[str, Any] | None:
     """The "documento non fiscale" of any order. A personal coupon code is masked for everyone but
     the owner. None when there is no such order."""
     order = Order.objects.filter(number=number).first()
-    if order is None:
+    if order is None or present.never_delivered(order):
         return None
     receipt = customer_selectors.receipt_view(order)
     receipt["shop_name"] = receipt["shop"]["name"]

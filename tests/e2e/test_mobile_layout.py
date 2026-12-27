@@ -252,6 +252,9 @@ def _ops_pages(day: dict, *, owner: bool) -> list[str]:
         "/portal/counter-sale/",
         "/portal/record-payment/",
         f"/portal/counter-sale/done/{n['counter']}/",
+        f"/portal/counter-sale/paypal/{n['pp_held']}/",  # plan-024
+        f"/portal/counter-sale/paypal/{n['pp_cancelled']}/",
+        f"/portal/orders/{n['pp_held']}/",
         f"/portal/orders/{n['c_new']}/",
         f"/portal/orders/{n['express_conf']}/",
         f"/portal/orders/{n['standard_conf']}/",

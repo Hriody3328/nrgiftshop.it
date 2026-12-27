@@ -79,6 +79,8 @@ class OrdersSection:
         orders = list(subject_orders(s))
         for order in orders:
             if _typed_only(order):  # no open money: the erase still blanks it
+                if order.status not in _DONE:  # plan-024: but not while the sale is open
+                    found.add("open_order")
                 continue
             if order.status not in _DONE:
                 found.add("open_order")

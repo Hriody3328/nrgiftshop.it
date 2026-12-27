@@ -50,7 +50,7 @@ from apps.orders.errors import (
     ValidationFailed,
 )
 from apps.orders.fingerprint import make_fingerprint
-from apps.orders.models import Cart, Order
+from apps.orders.models import Cart, Channel, Order
 from apps.orders.pricing import QuoteItem
 from apps.orders.rules import NEEDS_ACCOUNT, NEEDS_VERIFIED, OPTION_REASONS, Denied
 from apps.orders.selectors import can_view
@@ -78,6 +78,12 @@ def harden(response: HttpResponse, *, referrer: str = "same-origin") -> HttpResp
     response["Referrer-Policy"] = referrer
     response["X-Robots-Tag"] = "noindex"
     return response
+
+
+def unfinished_sale(order: Order) -> bool:
+    """A counter sale that was never delivered (held or given up, plan-024): customers get no
+    order pages for it, as "My orders" does not list it."""
+    return order.channel == Channel.STORE and order.delivered_at is None
 
 
 def client_ip(request: HttpRequest) -> str:
@@ -623,7 +629,7 @@ def _order_or_404(request: HttpRequest, number: str) -> Order:
     if not ORDER_NUMBER.match(number):
         raise Http404
     order = Order.objects.filter(number=number).first()
-    if order is None or not can_view(request, order):
+    if order is None or not can_view(request, order) or unfinished_sale(order):
         raise Http404
     return order
 

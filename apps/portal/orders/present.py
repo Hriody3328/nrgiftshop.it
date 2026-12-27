@@ -43,6 +43,30 @@ BADGE_LABELS = {
 }
 
 
+# the only statuses a held sale can be in before (or instead of) its delivery
+_NOT_GIVEN = (
+    OrderStatus.NEW,
+    OrderStatus.CANCELLING,
+    OrderStatus.CANCELLED,
+    OrderStatus.EXPIRED,
+)
+
+
+def never_delivered(order: Order) -> bool:
+    """A PayPal counter sale whose goods were never given (plan-024): held, expired or cancelled.
+    Only a PayPal hold gives a store order a payment option."""
+    return (
+        order.channel == Channel.STORE
+        and order.payment_option == "A"
+        and order.delivered_at is None
+        and order.status in _NOT_GIVEN
+    )
+
+
+def paypal_url(number: str) -> str:
+    return reverse("portal:counter_paypal", kwargs={"number": number})
+
+
 def current_user(request: HttpRequest) -> User:
     return request.user  # type: ignore[return-value]
 
@@ -101,7 +125,9 @@ def list_row(order: Order) -> dict[str, Any]:
     paid = getattr(order, "paid_sum", ZERO)
     credits = getattr(order, "credit_sum", ZERO)
     store = order.channel == Channel.STORE
+    waiting = order.status == S.NEW and never_delivered(order)
     return {
+        "paypal_url": paypal_url(order.number) if waiting else "",
         "number": order.number,
         "url": reverse("portal:order_detail", kwargs={"number": order.number}),
         "name": customer_label(order),
@@ -111,7 +137,7 @@ def list_row(order: Order) -> dict[str, Any]:
         "badge": payment_badge(order.total, credits, paid),
         "created_at": order.created_at,
         "status": order.status,
-        "status_label": texts.status_label(order.status),
+        "status_label": str(texts.WAITING_PAYPAL) if waiting else texts.status_label(order.status),
         "status_class": texts.STATUS_CLASS.get(order.status, ""),
         "needs_review": order.needs_review,
         "request_open": cancel_request_is_open(order),
@@ -283,17 +309,28 @@ def detail_context(
         or (primary == actions.DELIVER and pickup)
     )
     owner_view = role == Role.OWNER
+    store = order["channel"] == Channel.STORE
+    held = never_delivered(obj)
+    waiting = held and order["status"] == S.NEW
     return {
+        "held": held,
+        "paypal_url": paypal_url(order["number"]) if waiting else "",
+        # money on a sale that ended without the goods (balance can read 0): only a refund ends it
+        "refund_due": held
+        and order["status"] in (S.CANCELLING, S.CANCELLED, S.EXPIRED)
+        and bal.paid > ZERO,
         "number": order["number"],
         "order": order,
-        "status_label": texts.status_label(order["status"]),
+        "status_label": str(texts.WAITING_PAYPAL)
+        if waiting
+        else texts.status_label(order["status"]),
         "status_class": texts.STATUS_CLASS.get(order["status"], ""),
         "badge": payment_badge(bal.total, bal.credits, bal.paid),
         "delivery_label": texts.delivery_label(order["delivery_method"] or ""),
-        "option_label": texts.option_label(order["payment_option"] or ""),
-        "store": order["channel"] == Channel.STORE,
+        "option_label": "" if store else texts.option_label(order["payment_option"] or ""),
+        "store": store,
         "customer": customer_card(order, obj),
-        "undo_note": texts.COUNTER_UNDO_NOTE if order["channel"] == Channel.STORE else "",
+        "undo_note": texts.COUNTER_UNDO_NOTE if store and not held else "",
         "verified": page.customer_verified,
         "lines": [_line(r) for r in view.lines],
         "has_gift": any(r["gift_wrap"] or r["gift_note"] for r in view.lines),

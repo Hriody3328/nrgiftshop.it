@@ -17,6 +17,34 @@ completes the sale.{% endcomment %}
     <div class="p-edithead-title s-head-title"><h1 class="p-h1">{% translate "Counter sale" %}</h1></div>
   </header>
 
+  {% if waiting_sale %}
+  <section class="p-section s-card sa-pp-waiting" role="alert" aria-labelledby="sa-wait-h">
+    <h2 class="p-h2" id="sa-wait-h">{% translate "You have a sale waiting for PayPal" %}</h2>
+    <p><span class="s-pno">{{ waiting_sale.number }}</span> · <strong>{{ waiting_sale.total|money }}</strong></p>
+    <div class="sa-acts">
+      <a class="btn btn-primary" href="{% url 'portal:counter_paypal' number=waiting_sale.number %}">{% translate "Open it" %}</a>
+      {% if is_owner or not waiting_sale.needs_review %}<form method="post" action="{% url 'portal:counter_paypal_cancel' number=waiting_sale.number %}">{% csrf_token %}<button class="btn btn-line s-danger" type="submit">{% translate "Cancel it" %}</button></form>{% endif %}
+    </div>
+    {% if waiting_sale.needs_review and not is_owner %}<p class="sa-hint">{% translate "The owner must check this sale." %}</p>{% endif %}
+    <label class="sa-pp-check"><input type="checkbox" form="sale-form" name="other_customer" value="1"{% if other_customer %} checked{% endif %}><span>{% translate "This is another customer" %}</span></label>
+  </section>
+  {% endif %}
+
+  {% if strip %}
+  <section class="p-section s-card sa-pp-strip" aria-labelledby="sa-strip-h">
+    <h2 class="p-h2" id="sa-strip-h">{% translate "PayPal sales" %}</h2>
+    <ul>
+      {% for s in strip %}
+      <li><a class="sa-pp-row is-{{ s.state }}" href="{% if s.state == 'paid' %}{% url 'portal:counter_done' number=s.number %}{% else %}{% url 'portal:counter_paypal' number=s.number %}{% endif %}">
+        <span class="s-pno">{{ s.number }}</span>
+        <strong>{{ s.total|money }}</strong>
+        <span class="sa-pp-note">{% if s.state == "waiting" and not s.minutes_left %}{% translate "Time is over" %}{% elif s.state == "waiting" %}{% blocktranslate with n=s.minutes_left %}Waiting · {{ n }} min left{% endblocktranslate %}{% elif s.state == "review" %}{% translate "The owner must check it" %}{% else %}{% blocktranslate with t=s.paid_at|time:"H:i" %}Paid {{ t }}. Were the goods given?{% endblocktranslate %}{% endif %}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   <div class="sa-cols">
     <div class="sa-main">
       <section class="p-section s-card sa-prodcard" aria-labelledby="sa-prod-h">
@@ -71,7 +99,7 @@ completes the sale.{% endcomment %}
         </section>
         <div class="sa-bar">
           <p class="sa-total"><span>{% translate "Total" %}</span> <strong id="sale-total">{{ total|money }}</strong></p>
-          <button class="btn btn-primary sa-complete" type="submit">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Complete sale" %}</span></button>
+          <button class="btn btn-primary sa-complete" type="submit">{% include "portal/partials/icon.html" with name="check" %}<span class="sa-go">{% translate "Complete sale" %}</span>{% if paypal %}<span class="sa-go-qr">{% translate "Show PayPal QR" %}</span>{% endif %}</button>
         </div>
       </form>
     </div>

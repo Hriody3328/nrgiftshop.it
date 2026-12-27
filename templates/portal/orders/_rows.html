@@ -29,6 +29,9 @@ also the HTMX partial of the list search, the "Latest orders" block of Home and 
             <span class="s-pf s-pdue"><small class="s-pf-l">{% translate "Status" %}</small><span class="s-pf-v"><span class="p-pill {{ r.status_class }}">{{ r.status_label }}</span></span></span>
           </span>
         </a>
+        {% if r.paypal_url %}
+        <div class="o-row-act"><a class="btn btn-line" href="{{ r.paypal_url }}">{% translate "Open the PayPal page" %}</a></div>
+        {% endif %}
         {% if deliver_in_rows %}
         <div class="o-row-act">
           {% if r.can_deliver %}

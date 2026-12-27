@@ -7,12 +7,9 @@ Hosts checked 2026-12-16 on PayPal's JS SDK v5 "Best practices" page (plan-006 R
 """
 
 import copy
-from collections.abc import Callable
-from functools import wraps
 from typing import Any
 
 from django.conf import settings
-from django.http import HttpRequest, HttpResponse
 from django.utils.csp import CSP
 
 PAYPAL_HOSTS = ("https://*.paypal.com", "https://*.paypalobjects.com")
@@ -34,18 +31,3 @@ def paypal_csp() -> dict[str, Any]:
         if CSP.NONCE not in base[name]:
             base[name].append(CSP.NONCE)
     return base
-
-
-def with_paypal_csp(view: Callable[..., HttpResponse]) -> Callable[..., HttpResponse]:
-    """Decorator for the A/B done page and the pay page ONLY: the PayPal policy and COOP
-    `same-origin-allow-popups` (the popup keeps a handle on this window). Same mechanism as
-    `django.views.decorators.csp.csp_override`, but the dict is built per request."""
-
-    @wraps(view)
-    def wrapped(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
-        response = view(request, *args, **kwargs)
-        response._csp_config = paypal_csp()  # type: ignore[attr-defined]
-        response["Cross-Origin-Opener-Policy"] = COOP
-        return response
-
-    return wrapped

@@ -1,0 +1,21 @@
+{% load i18n %}<div id="cp-status" class="sa-pp-status is-{{ state }}" data-state="{{ state }}"{% if oob_status %} hx-swap-oob="true"{% endif %}{% if polling %} hx-get="{{ status_url }}?s={{ poll_key }}&v={{ qr_version }}" hx-trigger="every {{ poll_seconds }}s" hx-swap="outerHTML" hx-sync="closest .sa-pp:drop"{% endif %}>
+{% if state == "waiting" or state == "closing" %}
+  <p class="sa-pp-state">{% translate "Waiting for payment…" %}</p>
+  <p class="sa-pp-warn">{% translate "Do not give the goods yet." %}</p>
+  {% if order.expires_at %}<p class="sa-hint">{% blocktranslate with t=order.expires_at|time:"H:i" %}Valid until {{ t }}{% endblocktranslate %}</p>{% endif %}
+{% elif state == "process" %}
+  <p class="sa-pp-state">{% translate "PayPal is checking the payment. Do not give the goods. Do not take other money yet." %}</p>
+{% elif state == "over" %}
+  <p class="sa-pp-state">{% translate "Time is over. Nothing was paid." %}</p>
+{% elif state == "expired" %}
+  <p class="sa-pp-state">{% translate "Time is over. Nothing was paid." %}</p>
+{% elif state == "cancelled" %}
+  <p class="sa-pp-state">{% translate "Sale cancelled. The items are back in stock." %}</p>
+{% elif state == "refund" %}
+  <p class="sa-pp-state">{% translate "Money was paid, but the goods were not given" %}</p>
+  <p>{% if refund_pending %}{% translate "A refund is in progress." %}{% else %}{% translate "The owner must refund this money." %}{% endif %}</p>
+{% elif state == "review" %}
+  <p class="sa-pp-state">{% if paid_money %}{% translate "Money arrived, but the owner must check this sale." %}{% else %}{% translate "The owner must check this sale." %}{% endif %}</p>
+  <p class="sa-pp-warn">{% translate "Do not give the goods yet." %}</p>
+{% endif %}
+</div>

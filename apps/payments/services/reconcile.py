@@ -4,6 +4,8 @@ attempts and 60 s per run, so one slow PayPal call cannot starve the rest.
 
 The run also looks after return refunds (plan-012, `resync_return_parts`; local data only).
 
+`check_order` is the same work for one order, on demand, within a web request (plan-024).
+
 Reads PayPal by id (GET order / capture / refund) and acts through `attempts.resume_capture`,
 `attempts.finish_from_order`, `gate.record_capture` and `refunds.retry_refund`. It never writes a
 ledger row itself. Every status change of an in-flight item goes through `release_attempt` /
@@ -14,6 +16,7 @@ import logging
 import time
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from enum import StrEnum
 from functools import partial
 from typing import Any
 
@@ -31,12 +34,19 @@ from apps.orders.models import (
     ReturnRefund,
     ReturnStatus,
 )
+from apps.orders.selectors import balance
 from apps.orders.services._common import lock_order
 from integrations.paypal import NotFound, PayPalError, get_paypal_client
 
-from ..errors import AttemptRefused, PaymentsError
-from ..hooks import release_attempt
-from ..models import AttemptStatus, PaymentAttempt, RefundAttempt, RefundStatus
+from ..errors import AttemptConflict, AttemptRefused, PaymentDeclined, PaymentsError
+from ..hooks import has_payment_in_flight, release_attempt
+from ..models import (
+    OPEN_ATTEMPT_STATUSES,
+    AttemptStatus,
+    PaymentAttempt,
+    RefundAttempt,
+    RefundStatus,
+)
 from . import alerts, attempts, gate, refunds, return_refunds
 
 logger = logging.getLogger(__name__)
@@ -54,6 +64,10 @@ FINAL_RESERVE_DIVISOR = 4  # at least limit // 4 of each run (5 of 20) go to fin
 RETURN_PART_PENDING_MAX = timedelta(minutes=15)  # pending with nothing sent for it
 RETURN_RECEIVE_MAX = timedelta(days=30)  # approved, the goods never came
 RETURN_ALERT_LIMIT = 200
+# `check_order`: one deadline for the whole web request (gunicorn kills a worker at 30 s)
+CHECK_BUDGET = 24.0
+CHECK_GET_TIMEOUT = 8.0  # one PayPal GET
+CHECK_CAPTURE_NEEDS = 15.0  # the client's bound for the capture call: do not start it with less
 
 CLOSED_WITHOUT_MONEY = (
     AttemptStatus.DECLINED,
@@ -553,3 +567,82 @@ def _final(attempt_id: int, now: datetime, stats: Stats) -> None:
     attempt = PaymentAttempt.objects.get(pk=attempt_id)
     if attempt.status in (*CLOSED_WITHOUT_MONEY, AttemptStatus.NEEDS_OWNER):
         _final_check(attempt, now, stats)
+
+
+# --- one order, on demand (plan-024 "Check payment") --------------------------------------------
+class CheckResult(StrEnum):
+    PAID = "paid"  # PayPal money is in the ledger (the order may be delivered or flagged)
+    IN_PROCESS = "in_process"  # running, pending or approved: do not take other money
+    DECLINED = "declined"  # the capture was declined: the customer may try again
+    WAITING = "waiting"  # nothing to do: no open attempt, or not approved yet
+    UNAVAILABLE = "unavailable"  # PayPal did not answer and nothing is known to be in flight
+
+
+def check_order(order_id: int) -> CheckResult:
+    """Ask PayPal about the order's open attempt now: no `SETTLE` wait, but the `GRACE` of a
+    capture call stays. All PayPal calls share one deadline (`CHECK_BUDGET`) and none is made
+    under the Order lock: call it outside any transaction. What is left undone (no time, no
+    answer) stays for the reconcile tick. The answer is read from the database afterwards."""
+    deadline = attempts._monotonic() + CHECK_BUDGET
+    attempt = (
+        PaymentAttempt.objects.filter(
+            order_id=order_id,
+            status__in=OPEN_ATTEMPT_STATUSES,
+            paypal_order_id__isnull=False,
+        )
+        .order_by("-seq")
+        .first()
+    )
+    found = CheckResult.WAITING
+    if attempt is not None:
+        try:
+            found = _check_attempt(attempt, deadline)
+        except PaymentDeclined:
+            found = CheckResult.DECLINED
+        except AttemptConflict:  # PayPal says "not approved"
+            found = CheckResult.WAITING
+        except PayPalError as exc:
+            logger.warning("check order#%s: %s", order_id, type(exc).__name__)
+            found = CheckResult.UNAVAILABLE
+    order = Order.objects.filter(pk=order_id).first()
+    if order is None:
+        return found
+    if balance(order).paypal_net > 0:
+        return CheckResult.PAID
+    return CheckResult.IN_PROCESS if has_payment_in_flight(order) else found
+
+
+def _check_attempt(attempt: PaymentAttempt, deadline: float) -> CheckResult:
+    """What PayPal knows about one open attempt, acted on. PayPal errors of our own GETs are
+    raised. The caller lets the database overrule the answer."""
+    started = attempt.capture_started_at
+    if (
+        attempt.status != AttemptStatus.PENDING
+        and started is not None
+        and timezone.now() - started < GRACE
+    ):
+        return CheckResult.WAITING  # a capture request (or a retry) owns it right now
+
+    def timeout() -> float:
+        return min(CHECK_GET_TIMEOUT, deadline - attempts._monotonic())
+
+    if attempt.status == AttemptStatus.PENDING and attempt.paypal_capture_id:
+        capture = get_paypal_client().get_capture(attempt.paypal_capture_id, timeout=timeout())
+        gate.record_capture(capture, attempt=attempt)
+        return CheckResult.WAITING
+    response = get_paypal_client().get_order(attempt.paypal_order_id or "", timeout=timeout())
+    if response.captures or response.status == "COMPLETED":
+        attempts.finish_order(attempt.pk, response, deadline=deadline)
+        return CheckResult.IN_PROCESS  # money may exist even when we could not verify it yet
+    if (
+        response.status != "APPROVED"
+        or attempt.status == AttemptStatus.PENDING
+        or attempt.status_reason == "instrument_declined"  # the buyer must pick another source
+    ):
+        return CheckResult.WAITING
+    if deadline - attempts._monotonic() < CHECK_CAPTURE_NEEDS:
+        return CheckResult.IN_PROCESS  # no time to capture: the tick does it
+    result = attempts.resume_capture(attempt.pk, deadline=deadline)
+    if result is None:  # expired, no longer payable, or another worker has it
+        return CheckResult.WAITING
+    return CheckResult.IN_PROCESS if result.result == "pending" else CheckResult.WAITING

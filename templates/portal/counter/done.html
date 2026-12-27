@@ -6,6 +6,7 @@
 <div class="p-confirm s-paypage sa-done">
   <p class="sa-check" aria-hidden="true">{% include "portal/partials/icon.html" with name="check" %}</p>
   <h1 class="p-h1">{% translate "Sale done" %}</h1>
+  {% if paid_by_paypal %}<p class="sa-pp-paid" role="status">{% translate "Paid. Give the goods." %}</p>{% endif %}
   {% if replay %}<p class="p-alert" role="status">{% blocktranslate with n=order.number %}This sale was already completed as {{ n }}.{% endblocktranslate %}</p>{% endif %}
   <p class="s-paywho"><span class="s-pno sa-done-num">{{ order.number }}</span>{% if method_label %} · <span class="sa-done-method">{% blocktranslate with m=method_label %}Paid by {{ m }}{% endblocktranslate %}</span>{% endif %}</p>
   <p class="sa-done-who">{% if customer_name %}{{ customer_name }}{% else %}{% translate "Walk-in customer" %}{% endif %}</p>

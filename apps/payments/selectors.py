@@ -15,7 +15,14 @@ from django.http import HttpRequest
 from django.utils import timezone
 from django.utils.translation import get_language
 
-from apps.orders.models import Order, OrderStatus, Payment, PaymentKind, PaymentMethod
+from apps.orders.models import (
+    Channel,
+    Order,
+    OrderStatus,
+    Payment,
+    PaymentKind,
+    PaymentMethod,
+)
 from apps.orders.selectors import balance
 from apps.orders.services import ledger
 from integrations.paypal import is_configured
@@ -53,6 +60,12 @@ class PayLink:
     order_number: str
 
 
+def paypal_ready() -> bool:
+    """PayPal can take money AND the gate can book it (without our merchant id every capture
+    is refused as foreign)."""
+    return is_configured() and bool(getattr(settings, "PAYPAL_MERCHANT_ID", ""))
+
+
 def order_by_number(number: str) -> Order | None:
     """The order with this number, or None. Reads only."""
     return Order.objects.filter(number=number).first()
@@ -74,7 +87,10 @@ def _amount_or_none(order: Order, purpose: str) -> Decimal | None:
 
 def pay_slot(order: Order, request: HttpRequest) -> PaySlot | None:
     """A / B done page: `full` for New A, `deposit` for New B, nothing otherwise (not configured,
-    flagged, in flight, terminal, paid, or less than 2 minutes to expiry)."""
+    flagged, in flight, terminal, paid, or less than 2 minutes to expiry). Never for a counter
+    sale (plan-024): only the phone that opened its QR pays it."""
+    if order.channel == Channel.STORE:
+        return None
     purpose = {"A": AttemptPurpose.FULL, "B": AttemptPurpose.DEPOSIT}.get(
         order.payment_option or ""
     )
@@ -112,18 +128,30 @@ def pay_link(order: Order, request: HttpRequest) -> PayLink | None:
 
 
 def pay_page_context(order: Order, request: HttpRequest) -> dict[str, Any]:
-    """The pay page (purpose `balance`). `state`: pay | in_progress | nothing | unavailable."""
-    base: dict[str, Any] = {"order_number": order.number, "slot": None, "amount": None}
+    """The pay page. `state`: pay | in_progress | nothing | unavailable | qr_dead.
+
+    Purpose `balance`, except a counter sale held in New (plan-024): `full`, judged like a
+    create (so no buttons in the last 2 minutes, when the create would refuse them)."""
+    counter = order.channel == Channel.STORE
+    held = counter and order.status == OrderStatus.NEW
+    purpose = AttemptPurpose.FULL if held else AttemptPurpose.BALANCE
+    base: dict[str, Any] = {
+        "order_number": order.number,
+        "slot": None,
+        "amount": None,
+        "counter": counter,
+    }
     if has_payment_in_flight(order):
         return {**base, "state": "in_progress"}
     try:
-        amount = expected_amount(order, AttemptPurpose.BALANCE, timezone.now(), creating=False)
+        amount = expected_amount(order, purpose, timezone.now(), creating=held)
     except AttemptRefused as exc:
-        state = "unavailable" if exc.code == "review" else "nothing"
-        return {**base, "state": state}
+        if exc.code == "review":
+            return {**base, "state": "unavailable"}
+        return {**base, "state": "qr_dead" if held else "nothing"}
     if not is_configured():
         return {**base, "state": "unavailable", "amount": amount}
-    slot = PaySlot(order.number, AttemptPurpose.BALANCE, amount)
+    slot = PaySlot(order.number, purpose, amount)
     return {**base, "state": "pay", "slot": slot, "amount": amount}
 
 

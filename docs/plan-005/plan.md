@@ -407,3 +407,6 @@ Setting `ORDERS_CHECKOUT_OPEN`, default **False**: cart add and `/checkout/` sho
 - Header: `templates/storefront/partials/header.html` has a cart icon slot. It shows only when `sf.cart_enabled` is true. Build B fills the link and the count.
 - Product card: the `.pc-add` button style exists in `static/storefront/css/cards.css` (44 px tap target). The card template `templates/catalogue/partials/product_card.html` has no `.pc-add` button yet. Build B adds it behind `sf.cart_enabled`.
 - All new storefront strings are in `locale/it` and `locale/en` already. Build B adds only its own.
+
+## Note 2026-12-26 (plan-024): store rows
+"Store orders have no other transition except plan-012 returns" no longer holds for a PayPal QR counter sale. It starts in New (stock reserved, not sold) and can go: New → Delivered (system on a verified PayPal payment in full; staff or owner through "Pay another way" or Clear review), New → Expired (system), New → Cancelling → Cancelled. New → Confirmed stays online only. Cash, card and bank counter sales are still created already Delivered. See [plan-024](../plan-024/plan.md) section 4.

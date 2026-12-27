@@ -38,6 +38,8 @@ REASON_LABELS = {
     "foreign_currency_capture": gettext_lazy("PayPal captured a currency other than EUR"),
     "expired_with_money": gettext_lazy("The order expired while it held money"),
     "expiry_failed": gettext_lazy("The order could not be expired"),
+    "store_paid_late": gettext_lazy("PayPal money arrived after the counter sale's time was over"),
+    "store_completion_failed": gettext_lazy("A paid counter sale could not be completed"),
     "paypal_invalid_amount": gettext_lazy("A PayPal payment had an amount we cannot book"),
     "paypal_capture_unlocated": gettext_lazy("A PayPal payment could not be matched to an order"),
     "paypal_refund_currency": gettext_lazy("A PayPal refund is not in euro"),

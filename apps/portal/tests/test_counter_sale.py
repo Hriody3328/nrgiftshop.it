@@ -71,7 +71,8 @@ def test_roles(client, customer, staff):
     assert client.get(SALE).status_code == 200
 
 
-def test_page_has_a_key_a_method_select_and_an_optional_code_box(client, staff):
+def test_page_has_a_key_a_method_select_and_an_optional_code_box(client, staff, settings):
+    settings.PAYPAL_MERCHANT_ID = ""  # plan-024: PayPal QR is offered only when configured
     client.force_login(staff)
     response = client.get(SALE)
     html = response.content.decode()
@@ -137,7 +138,8 @@ def test_cash_sale_creates_a_delivered_store_order_and_shows_the_done_page(clien
     assert "no-store" in done["Cache-Control"]
 
 
-def test_card_sale_needs_a_reference_and_paypal_is_not_a_method(client, staff, stocked):
+def test_card_sale_needs_a_reference_and_paypal_is_not_a_method(client, staff, stocked, settings):
+    settings.PAYPAL_MERCHANT_ID = ""  # plan-024: PayPal QR is offered only when configured
     client.force_login(staff)
     r = client.post(SALE, sale_post(stocked, method="card_terminal"))
     assert r.status_code == 422 and "A reference is required for this method." in r.content.decode()

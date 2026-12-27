@@ -26,7 +26,7 @@ from apps.storefront.decorators import is_customer
 from apps.storefront.forms_account import CancelRequestForm
 from apps.storefront.forms_checkout import ORDER_NUMBER, ResendLinkForm
 
-from .checkout import client_ip, harden, too_many
+from .checkout import client_ip, harden, too_many, unfinished_sale
 
 HOUR = 3600
 WINDOW = 600
@@ -87,8 +87,10 @@ def order(request: HttpRequest, number: str) -> HttpResponse:
         if not verdict.allowed:
             return too_many(verdict)
         found = Order.objects.filter(number=number).first()
-        if found is None or not tokens.verify_token(
-            found.access_token_hash, found.token_expires_at, token
+        if (
+            found is None
+            or unfinished_sale(found)
+            or not tokens.verify_token(found.access_token_hash, found.token_expires_at, token)
         ):
             raise Http404
         tokens.set_grant(request.session, found.pk, found.access_token_hash)
@@ -96,7 +98,7 @@ def order(request: HttpRequest, number: str) -> HttpResponse:
             HttpResponseRedirect(request.path), referrer="no-referrer"
         )  # 302, token stripped
     found = Order.objects.filter(number=number).first()
-    if found is None or not can_view(request, found):
+    if found is None or not can_view(request, found) or unfinished_sale(found):
         raise Http404
     return render_order(request, found)
 

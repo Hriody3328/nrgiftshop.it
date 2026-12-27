@@ -25,7 +25,7 @@ from apps.storefront.forms_account import CancelRequestForm
 from apps.storefront.forms_checkout import ORDER_NUMBER
 
 from .account import _user, page, see_other, write_limited
-from .checkout import harden
+from .checkout import harden, unfinished_sale
 from .tracking import STATUS_LABELS, _label, render_order
 
 HOUR = 3600
@@ -36,7 +36,7 @@ def _own_order(request: HttpRequest, number: str) -> Order:
     if not ORDER_NUMBER.match(number):
         raise Http404
     found = Order.objects.filter(number=number, user_id=request.user.pk).first()
-    if found is None:
+    if found is None or unfinished_sale(found):
         raise Http404
     return found
 
@@ -129,7 +129,7 @@ def receipt(request: HttpRequest, number: str) -> HttpResponse:
     if not ORDER_NUMBER.match(number):
         raise Http404
     found = Order.objects.filter(number=number).first()
-    if found is None or not can_view(request, found):
+    if found is None or not can_view(request, found) or unfinished_sale(found):
         raise Http404
     ctx = {"page_key": "tracking", "r": receipt_view(found)}
     return harden(render(request, "storefront/orders/receipt.html", ctx))

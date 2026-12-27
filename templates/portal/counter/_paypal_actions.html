@@ -1,0 +1,42 @@
+{% load i18n %}<div id="cp-actions" class="sa-pp-actions"{% if oob_actions %} hx-swap-oob="true"{% endif %}>
+{% if state == "waiting" or state == "closing" or state == "process" or state == "over" %}
+  <form method="post" action="{{ check_url }}" hx-post="{{ check_url }}" hx-target="#cp-msg" hx-swap="innerHTML" hx-disabled-elt="find button" data-nav-problem>{% csrf_token %}
+    <input type="hidden" name="s" value="{{ state }}">
+    <button class="btn btn-primary" type="submit">{% translate "Check payment" %}</button>
+  </form>
+{% endif %}
+{% if state == "waiting" or state == "closing" %}
+  <details class="sa-pp-more sa-pp-other">
+    <summary class="btn btn-line">{% translate "Pay another way" %}</summary>
+    <form class="sa-pp-form" method="post" action="{{ switch_url }}">{% csrf_token %}
+      <fieldset class="s-seg sa-method">
+        <legend class="s-seg-legend lbl">{% translate "Payment method" %}</legend>
+        <div class="s-seg-opts">{% for value, label in methods %}<label class="s-seg-opt"><input type="radio" name="method" value="{{ value }}" required{% if forloop.first %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
+      </fieldset>
+      <div class="fld sa-ref">
+        <label for="cp-ref">{% translate "Reference (card / bank)" %}</label>
+        <input id="cp-ref" type="text" name="reference" maxlength="100" autocomplete="off">
+      </div>
+      <button class="btn btn-primary" type="submit">{% translate "Complete sale" %}</button>
+    </form>
+  </details>
+{% endif %}
+{% if state == "expired" or state == "cancelled" %}
+  <a class="btn btn-primary" href="{% url 'portal:counter_sale' %}?from={{ order.number }}">{% translate "Start again with the same items" %}</a>
+{% endif %}
+{% if state == "review" or state == "refund" %}
+  {% if is_owner %}
+  <a class="btn btn-line" href="{% url 'portal:order_detail' number=order.number %}">{% translate "Open the order" %}</a>
+  <a class="btn btn-line" href="{% url 'portal:payments_order' number=order.number %}" hx-boost="false">{% translate "Open the money panel" %}</a>
+  {% endif %}
+{% endif %}
+{% if can_cancel and state == "waiting" or can_cancel and state == "closing" or can_cancel and state == "over" or can_cancel and state == "review" %}
+  <details class="sa-pp-more">
+    <summary class="btn btn-line s-danger">{% translate "Cancel sale" %}</summary>
+    <form class="sa-pp-form" method="post" action="{{ cancel_url }}">{% csrf_token %}
+      <p class="sa-hint">{% translate "The items go back to stock and the QR stops working." %}</p>
+      <button class="btn btn-danger" type="submit">{% translate "Yes, cancel the sale" %}</button>
+    </form>
+  </details>
+{% endif %}
+</div>

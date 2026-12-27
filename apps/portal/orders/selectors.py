@@ -92,7 +92,8 @@ def counter_summary(orders: "QuerySet[Any]", *, today: date) -> CounterSummary:
     """The Counter tab's cards over `orders` (store orders with the search, never the `pm`
     filter, so a card does not read 0 while the other one is selected). Two queries.
 
-    - counts: sales created in the window, cancelled / returned ones left out (`NO_SALE`);
+    - counts: sales created in the window, cancelled / returned ones left out (`NO_SALE`), and
+      PayPal sales still waiting (New, plan-024): they are not sales yet;
     - money: net takings, Σ `SIGNED_AMOUNT` of the payment rows dated in the window (a refund,
       reversal or reinstatement counts when it is booked), so the cards match the ledger. Cash and
       Card are the month's net by method (`cash` / `card_terminal`)."""
@@ -100,7 +101,7 @@ def counter_summary(orders: "QuerySet[Any]", *, today: date) -> CounterSummary:
     next_day = _local_start(today + timedelta(days=1))
     month_start = _local_start(today.replace(day=1))
     ids = orders.order_by().values("pk")
-    sold = Order.objects.filter(pk__in=ids).exclude(status__in=NO_SALE)
+    sold = Order.objects.filter(pk__in=ids).exclude(status__in=(*NO_SALE, S.NEW))
     counts = sold.aggregate(
         today=Count("pk", filter=Q(created_at__gte=day_start, created_at__lt=next_day)),
         month=Count("pk", filter=Q(created_at__gte=month_start, created_at__lt=next_day)),
