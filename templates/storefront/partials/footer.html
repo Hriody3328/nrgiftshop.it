@@ -23,10 +23,15 @@
     {% endif %}
     <details class="fg" open><summary><h5>{% translate "Help" %}</h5></summary><ul>
       <li><a href="{% url 'storefront:contact' %}">{% translate "Contact" %}</a></li>
-      <li><a href="{% url 'storefront:contact' %}">{% translate "Corporate gifts" %}</a></li>
+      <li><a href="{{ sf.pages.corporate }}">{% translate "Corporate gifts" %}</a></li>
       <li><a href="{% url 'storefront:about' %}">{% translate "About us" %}</a></li>
       <li><a href="{% url 'storefront:wishlist' %}">{% translate "Wishlist" %}</a></li>
     </ul></details>
+    {% if sf.pages.info %}
+    <details class="fg" open><summary><h5>{% translate "Information" %}</h5></summary><ul>
+      {% for link in sf.pages.info_shown %}<li><a href="{{ link.href }}"{% if link.lang %} lang="{{ link.lang }}"{% endif %}>{{ link.title }}</a></li>{% endfor %}
+    </ul></details>
+    {% endif %}
     {% with hours=sf.shop|tr:"opening_hours" %}{% if sf.address_lines or hours or sf.shop.phone or sf.whatsapp_digits or sf.shop.email %}
     <details class="fg" open><summary><h5>{% translate "The shop" %}</h5></summary><ul>
       {% for line in sf.address_lines %}<li>{{ line }}</li>{% endfor %}
@@ -39,6 +44,6 @@
   </div>
   <div class="f-legal">
     <span>© {% now "Y" %} {{ sf.shop.shop_name }}{% if sf.shop.vat_number %} · P.IVA {{ sf.shop.vat_number }}{% endif %}</span>
-    <span><a href="{% url 'storefront:terms' %}">{% translate "Terms of sale" %}</a> · <a href="{% url 'storefront:privacy' %}">Privacy</a></span>
+    <span><a href="{% url 'storefront:terms' %}">{% translate "Terms of sale" %}</a> · <a href="{% url 'storefront:privacy' %}">Privacy</a>{% if sf.pages.cookie %} · <a href="{{ sf.pages.cookie }}">Cookie</a>{% endif %}</span>
   </div>
 </div></footer>

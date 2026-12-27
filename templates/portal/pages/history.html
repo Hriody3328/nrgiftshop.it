@@ -1,0 +1,29 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "History" %} – {{ label }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/pages.css' %}">{% endblock %}
+{% block content %}
+<div class="pg-history">
+  <header class="p-edithead">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{% translate "History" %} – {{ label }}</h1></div>
+  </header>
+  {% if rows or builtin %}
+  <ul class="s-rows">
+    {% for r in rows %}<li class="s-row pg-version-row">
+      <a class="pg-version-link" href="{{ r.url }}">
+        <strong>v{{ r.v.number }}</strong> <span>{{ r.v.code }}</span> <span class="p-pill{{ r.pill }}">{{ r.status_label }}</span>
+        <span class="pg-meta">{% translate "Effective" %} {{ r.v.effective_from|date:"j M Y H:i" }}</span>
+        <span class="pg-meta">{% translate "Published" %}{% if r.v.published_by %} {% translate "by" %} {{ r.v.published_by.full_name|default:r.v.published_by.email }}{% endif %}, {{ r.v.published_at|date:"j M Y H:i" }}</span>
+      </a>
+      {% if r.state == "scheduled" %}<a class="btn btn-line pg-withdraw" href="{{ r.withdraw_url }}">{% translate "Withdraw" %}</a>{% endif %}
+    </li>{% endfor %}
+    {% if builtin %}<li class="s-row pg-version-row"><div class="pg-version-link">
+      <strong>{% translate "Built-in text" %}</strong> <span>{{ builtin|join:", " }}</span>
+    </div></li>{% endif %}
+  </ul>
+  {% else %}
+  <div class="p-empty"><h2 class="p-h2">{% translate "Not published yet" %}</h2></div>
+  {% endif %}
+</div>
+{% endblock %}

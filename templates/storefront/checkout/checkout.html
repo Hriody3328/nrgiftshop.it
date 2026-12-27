@@ -18,6 +18,8 @@
   <form class="co" id="co-form" method="post" action="{% url 'storefront:checkout' %}" data-quote-url="{% url 'storefront:checkout_quote' %}">
     {% csrf_token %}
     <input type="hidden" name="checkout_key" value="{{ checkout_key }}">
+    <input type="hidden" name="terms_version" value="{{ legal.terms }}">
+    <input type="hidden" name="privacy_version" value="{{ legal.privacy }}">
     <input type="hidden" name="quote_fingerprint" id="id_quote_fingerprint" value="{{ fingerprint }}">
     {% if sf.account_enabled and not request.user.is_authenticated %}<p class="cbanner ok co-login">{% translate "Have an account?" %} <a href="{{ login_url }}">{% translate "Log in" %}</a></p>{% endif %}
     {% for n in notices %}<p class="cbanner err" role="alert">{{ n }}</p>{% endfor %}
@@ -122,7 +124,7 @@
 
     <section class="co-card">
       <div class="f{% if form.accept_terms.errors %} err{% endif %}">
-        <label class="opt" for="id_accept_terms"><input type="checkbox" id="id_accept_terms" name="accept_terms" required{% if form.accept_terms.value %} checked{% endif %}{% if form.accept_terms.errors %} aria-invalid="true" aria-describedby="err_terms"{% endif %}><span>{% blocktranslate with url=privacy_url terms=terms_url %}I accept the <a href="{{ terms }}">terms of sale</a> and have read the <a href="{{ url }}">privacy notice</a>. *{% endblocktranslate %}</span></label>
+        <label class="opt" for="id_accept_terms"><input type="checkbox" id="id_accept_terms" name="accept_terms" required{% if form.accept_terms.value and not legal_changed %} checked{% endif %}{% if form.accept_terms.errors %} aria-invalid="true" aria-describedby="err_terms"{% endif %}><span>{% blocktranslate with url=privacy_url terms=terms_url %}I accept the <a href="{{ terms }}">terms of sale</a> and have read the <a href="{{ url }}">privacy notice</a>. *{% endblocktranslate %}</span></label>
         {% if form.accept_terms.errors %}<p class="fmsg" id="err_terms">{{ form.accept_terms.errors.0 }}</p>{% endif %}
       </div>
     </section>

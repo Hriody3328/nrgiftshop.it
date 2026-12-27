@@ -1,0 +1,38 @@
+{% load i18n %}{% comment %}One question. Context: `row` (n, q_it, q_en, a_it, a_en, blank). A textarea's first newline is
+dropped by the browser, so one is written before each value.{% endcomment %}<li class="pg-faq-item"{% if row.blank %} data-pg-blank{% endif %}>
+  <div class="pg-faq-tools">
+    <button type="button" data-pg-faq-act="up" aria-label="{% translate 'Move question up' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+    <button type="button" data-pg-faq-act="down" aria-label="{% translate 'Move question down' %}">{% include "portal/partials/icon.html" with name="chev-down" %}</button>
+    <button type="button" data-pg-faq-act="delete" aria-label="{% translate 'Delete question' %}">{% include "portal/partials/icon.html" with name="close" %}</button>
+  </div>
+  <div class="fld pg-pos">
+    <label for="faq_pos_{{ row.n }}">{% translate "Position" %}</label>
+    <input type="number" id="faq_pos_{{ row.n }}" name="faq_pos" value="{{ row.n }}" min="1" max="999" inputmode="numeric">
+  </div>
+  <div data-pg-panel="it">
+    <div class="fld">
+      <label for="faq_q_it_{{ row.n }}">{% if row.blank %}{% translate "New question (Italian)" %}{% else %}{% translate "Question (Italian)" %}{% endif %}</label>
+      <input type="text" id="faq_q_it_{{ row.n }}" name="faq_q_it" value="{{ row.q_it }}" maxlength="200" autocomplete="off" lang="it">
+    </div>
+    <div class="fld pg-rte" data-pg-rte data-mini>
+      <label for="faq_a_it_{{ row.n }}">{% translate "Answer (Italian)" %}</label>
+      {% include "portal/pages/_toolbar.html" with mini=True %}
+      <textarea class="pg-text" id="faq_a_it_{{ row.n }}" name="faq_a_it" rows="8" lang="it">
+{{ row.a_it }}</textarea>
+      <p class="pg-status" role="status" aria-live="polite" data-pg-status></p>
+    </div>
+  </div>
+  <div data-pg-panel="en">
+    <div class="fld">
+      <label for="faq_q_en_{{ row.n }}">{% if row.blank %}{% translate "New question (English)" %}{% else %}{% translate "Question (English)" %}{% endif %}</label>
+      <input type="text" id="faq_q_en_{{ row.n }}" name="faq_q_en" value="{{ row.q_en }}" maxlength="200" autocomplete="off" lang="en">
+    </div>
+    <div class="fld pg-rte" data-pg-rte data-mini>
+      <label for="faq_a_en_{{ row.n }}">{% translate "Answer (English)" %}</label>
+      {% include "portal/pages/_toolbar.html" with mini=True %}
+      <textarea class="pg-text" id="faq_a_en_{{ row.n }}" name="faq_a_en" rows="8" lang="en">
+{{ row.a_en }}</textarea>
+      <p class="pg-status" role="status" aria-live="polite" data-pg-status></p>
+    </div>
+  </div>
+</li>

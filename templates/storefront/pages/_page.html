@@ -1,0 +1,14 @@
+{% load i18n %}{% comment %}
+One content page (plan-009): the storefront page and the portal preview frame both render this.
+Context: `pg` (content.page_presenter.PageView) and `sf`. Labels and links follow `pg.lang`.
+{% endcomment %}{% language pg.lang %}{% if pg.shape == "about" %}{% include "storefront/pages/_about.html" %}{% else %}
+<section class="sec pg-pt-36">
+  <div class="wrap prose">
+    <nav class="crumbs" aria-label="{% translate 'Breadcrumb' %}"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span aria-hidden="true">/</span><span{% if pg.title_lang %} lang="{{ pg.title_lang }}"{% endif %}>{{ pg.title }}</span></nav>
+    <h1{% if pg.title_lang %} lang="{{ pg.title_lang }}"{% endif %}>{{ pg.title }}</h1>
+    {% if pg.shape == "legal" %}{% include "storefront/pages/_legal_head.html" %}{% endif %}
+    {% if pg.shape == "faq" %}{% include "storefront/pages/_faq.html" %}{% else %}{% include "storefront/pages/_body.html" %}{% endif %}
+    {% if pg.key == "corporate" %}<p><a class="btn btn-red" href="{% url 'storefront:contact' %}">{% translate "Write to us" %}</a></p>{% endif %}
+  </div>
+</section>
+{% endif %}{% endlanguage %}

@@ -1,0 +1,33 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{{ question }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/pages.css' %}">{% endblock %}
+{% block content %}
+<div class="p-confirm pg-confirm" data-pg-editor>
+  <h1 class="p-h1">{{ question }}</h1>
+  {% if errors %}<div class="p-alert" role="alert">{% for line in errors %}<p>{{ line }}</p>{% endfor %}<p><a href="{{ back_url }}" data-back-step>{% translate "Go back" %}</a></p></div>{% endif %}
+  <dl class="pg-dl">
+    <dt>{% translate "Page" %}</dt><dd>{{ label }}</dd>
+    {% if kind == "publish" %}<dt>{% translate "Status" %}</dt><dd><span class="p-pill{{ pill }}">{{ status.label }}</span></dd>
+    <dt>{% translate "New version" %}</dt><dd>{% translate "Version" %} {{ number }} ({{ code }})</dd>{% endif %}
+    {% if kind == "withdraw" %}<dt>{% translate "Version" %}</dt><dd>{{ v.number }} ({{ v.code }})</dd>
+    <dt>{% translate "Effective from" %}</dt><dd>{{ v.effective_from|date:"j M Y H:i" }}</dd>{% endif %}
+  </dl>
+  {% if kind == "publish" %}
+    {% if warnings %}<div class="pg-warns" role="status">{% for w in warnings %}<p class="pg-warn">{{ w }}</p>{% endfor %}</div>{% endif %}
+    {% if stamped %}<p class="pg-note">{% blocktranslate %}From then on, customers must accept version {{ number }} at checkout. Anyone who is on the checkout page at that moment is asked to tick the box again.{% endblocktranslate %}</p>{% endif %}
+    <details class="cp-preview pg-confirm-pv"><summary class="p-h2">{% translate "Preview" %}</summary>{% include "portal/pages/_preview.html" %}</details>
+  {% elif kind == "delete" %}<p>{% translate "The page and all its versions are removed for good. Its address stops working." %}</p>
+  {% else %}<p>{% translate "It will not go live. The version stays in History." %}</p>{% endif %}
+  <form method="post" action="{{ action }}" class="p-form">
+    {% csrf_token %}
+    {% if kind == "publish" %}<input type="hidden" name="loaded_at" value="{{ loaded_at }}">
+    {% include "portal/products/_field.html" with field=form.effective_from %}{% endif %}
+    <div class="p-actions">
+      {% if review_url %}<a class="btn btn-primary" href="{{ review_url }}">{% translate "Review the new draft" %}</a>
+      {% else %}<button type="submit" class="btn {{ button_class }}">{{ button }}</button>{% endif %}
+      <a class="btn btn-line" href="{{ back_url }}" data-back-step>{% translate "Back" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

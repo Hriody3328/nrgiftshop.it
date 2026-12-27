@@ -11,6 +11,8 @@ from django.utils.translation import get_language
 from django.views.decorators.http import require_http_methods
 
 from apps.accounts.adapters import LANGUAGE_SESSION_KEY
+from apps.accounts.legal_hooks import remember_privacy_code
+from apps.storefront.context_processors import shell_for
 from apps.storefront.decorators import customer_required
 
 from .account import page
@@ -30,6 +32,8 @@ class CustomerLoginView(LoginView):
         if request.method in ("GET", "HEAD"):
             # the Google callback and the reset pages live under /accounts/ (no language prefix)
             request.session[LANGUAGE_SESSION_KEY] = get_language()
+            # a Google sign-up from here stores the privacy text shown on this page
+            remember_privacy_code(request.session, shell_for(request).pages.codes.privacy)
         return harden(super().dispatch(request, *args, **kwargs))
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:

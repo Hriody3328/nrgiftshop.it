@@ -22,6 +22,7 @@ from apps.core.validators import (
     normalize_province,
 )
 
+from .legal_hooks import current_privacy_code
 from .models import (
     Address,
     ConsentKind,
@@ -326,7 +327,7 @@ def set_newsletter(user: User, on: bool) -> bool:
         user=user,
         kind=ConsentKind.NEWSLETTER,
         granted=on,
-        version=settings.LEGAL_VERSION,
+        version=current_privacy_code(),
         source="settings",
         created_at=now,
     )
@@ -347,14 +348,15 @@ def sign_out_everywhere(user: User) -> int:
 
 
 @transaction.atomic
-def on_google_signup(user: User) -> None:
-    """A new Google customer: profile row, privacy acknowledgement, log."""
+def on_google_signup(user: User, *, privacy_version: str = "") -> None:
+    """A new Google customer: profile row, privacy acknowledgement, log. `privacy_version` is
+    the text the login page showed ("" = the live one)."""
     _lock(user)
     ConsentRecord.objects.create(
         user=user,
         kind=ConsentKind.PRIVACY_ACK,
         granted=True,
-        version=settings.LEGAL_VERSION,
+        version=privacy_version or current_privacy_code(),
         source="google_signup",
     )
     log_activity("customer.signed_up", actor=user, obj=user, data={"method": "google"})

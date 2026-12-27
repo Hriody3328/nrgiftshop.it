@@ -1,0 +1,11 @@
+{% load i18n %}{% comment %}The picture beside the About text; its id is the hidden `lead_image` field. Context:
+`lead` (LeadImage or None), `form`.{% endcomment %}
+<section class="p-section pg-lead" data-pg-lead>
+  <h2 class="p-h2">{% translate "Image" %}</h2>
+  <img class="pg-thumb" data-pg-thumb alt="{% translate 'Current image' %}"{% if lead %} src="{{ lead.url }}" width="{{ lead.width }}" height="{{ lead.height }}"{% else %} hidden{% endif %}>
+  <div class="pg-lead-actions">
+    <button type="button" class="btn btn-line" data-pg-lead-pick>{% translate "Choose image" %}</button>
+    <button type="button" class="btn btn-line" data-pg-lead-remove{% if not lead and not form.lead_gone %} hidden{% endif %}>{% translate "Remove" %}</button>
+  </div>
+  <p class="pg-status" role="status" aria-live="polite" data-pg-status></p>
+</section>

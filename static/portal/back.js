@@ -15,6 +15,9 @@
  *  - the same page with other filters (?q=, ?show=) is one place: only its address is updated;
  *  - the arrow, or the browser's back button, to a page on the trail cuts the trail there and brings
  *    back the scroll position that page had; the browser's forward button is like a link;
+ *  - a link marked data-back-step (a confirm page's Back to the form that opened it) keeps its own
+ *    address; the page left does not go on the trail, and when the trail ends with the page it
+ *    opens, that entry is taken off (a step back, with its scroll position);
  *  - a page outside /portal/ (the login page) clears the trail.
  * Addresses are read from `location` only (never from the page) and must start with /portal/.
  * Loaded once by the portal base; works with nav.js (`nav:done` = the new page is in and styled).
@@ -43,7 +46,7 @@
 
   /* ---------- storage (one trail per tab) ---------- */
   function fresh() {
-    return { stack: [], cur: null, arrow: null, restore: null };
+    return { stack: [], cur: null, arrow: null, step: null, restore: null };
   }
   function load() {
     try {
@@ -94,7 +97,9 @@
     const s = load();
     const prev = s.cur;
     const arrow = s.arrow;
+    const step = s.step;
     s.arrow = null;
+    s.step = null;
     s.restore = null;
     if (prev && prev.u === url) {
       // the same address again: a reload, or a form shown again with its errors
@@ -104,7 +109,14 @@
       s.cur = { u: url }; // the same page with other filters
     } else {
       const path = pathOf(url);
-      if (prev && (kind === "pop" || (arrow && pathOf(arrow) === path))) {
+      if (prev && kind !== "pop" && step && pathOf(step) === path) {
+        // a confirm page's Back: the confirm page is not kept; the opener on top is a step back
+        const top = s.stack[s.stack.length - 1];
+        if (top && pathOf(top.u) === path) {
+          s.restore = { u: url, y: top.y || 0 };
+          s.stack.pop();
+        }
+      } else if (prev && (kind === "pop" || (arrow && pathOf(arrow) === path))) {
         const i = lastIndexOf(s.stack, path);
         if (i !== -1) {
           s.restore = { u: url, y: s.stack[i].y || 0 };
@@ -232,16 +244,17 @@
     if (String(form.getAttribute("method") || "get").toLowerCase() === "post") markSent();
   });
 
-  /* ---------- the arrow (or a Cancel marked data-back) is used ---------- */
+  /* ---------- the arrow (or a Cancel marked data-back, or a data-back-step link) is used ---------- */
   document.addEventListener(
     "click",
     (e) => {
-      const a = e.target instanceof Element ? e.target.closest(LINKS) : null;
+      const a = e.target instanceof Element ? e.target.closest(LINKS + ", a[data-back-step]") : null;
       if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const to = a.getAttribute("href") || "";
       if (!inPortal(to)) return;
       const s = load();
-      s.arrow = to;
+      if (a.matches(LINKS)) s.arrow = to;
+      else s.step = to;
       save(s);
     },
     true

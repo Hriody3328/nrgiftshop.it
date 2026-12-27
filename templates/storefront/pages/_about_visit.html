@@ -1,0 +1,12 @@
+{% load static i18n shop_format %}<section class="sec">
+  <div class="wrap about">
+    <div class="ph about-logo"><img src="{% static 'storefront/img/logo-640.webp' %}" alt="" width="320" height="320" loading="lazy"></div>
+    <div>
+      <h2>{% translate "Come and see us" %}</h2>
+      <p>{% translate "Visit the shop to choose a gift with us, or write to us for advice." %}</p>
+      {% if sf.address_lines %}<p>{% for line in sf.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</p>{% endif %}
+      {% with hours=sf.shop|tr:"opening_hours" %}{% if hours %}<p>{{ hours|linebreaksbr }}</p>{% endif %}{% endwith %}
+      <a class="btn btn-dark" href="{% url 'storefront:contact' %}">{% translate "Contact and opening hours" %}</a>
+    </div>
+  </div>
+</section>

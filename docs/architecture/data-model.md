@@ -28,7 +28,7 @@ _Links: [D0003 FIFO](../decisions/0003-inventory-costing-fifo.md) · [D0004 ledg
 | `orders` | 005, 008 | Order, OrderLine, **OrderLineCost** (owner-only), OrderEvent, **MoneyFormKey** (plan-008) |
 | `payments` | 005 (base), 006 (PayPal) | Payment, OrderCredit, PaymentAttempt, RefundAttempt, PayPalWebhookEvent |
 | `fulfilment` | 008 (A: Shipment; B: SendcloudWebhookEvent) | Shipment, SendcloudWebhookEvent |
-| `content` | 003 (ContactMessage), 009 (rest) | ContactMessage (plan-003); Page, PageVersion, FaqItem, Banner (plan-009) |
+| `content` | 003 (ContactMessage), 009 (rest) | ContactMessage (plan-003); Banner, Page, PageVersion, PageImage (plan-009; FAQ items live in the FAQ page JSON) |
 | `offers` | 010 | Offer, OfferLine, OfferUse |
 | `coupons` | 011 | Coupon, CouponTarget, CouponAllowedCustomer, CouponUse |
 | `returns` | 012 | ReturnRequest, ReturnLine |
@@ -170,9 +170,9 @@ The `content` app starts in plan-003 with one table. plan-009 adds the rest.
 | **CouponTarget** | coupon, mode `include\|exclude`, category (null), product (null) | CHECK exactly one of category / product. A product includes all its variants. |
 | **CouponAllowedCustomer** | coupon, user | For personal coupons. |
 | **CouponUse** | coupon, order (**unique**), user (null), email_norm, status `active\|released\|consumed` | Reserved at placement; released on cancel, expire, reject and delivery refused. |
-| **Page** | key, slug_it, slug_en, kind `legal\|info\|faq`, in_footer, sort | |
-| **PageVersion** | page, version_no, title_it/en, body_it/en (sanitised HTML), status `draft\|published`, effective_from, published_by, published_at | Old versions are kept; orders and consents point at a version. |
-| **FaqItem** | page_version, question_it/en, answer_it/en, sort | Also feeds the AI chat bot. |
+| **Page** (plan-009 slice B, built 2026-12-27) | kind `system\|custom`, key (system: privacy, cookie, terms, returns, shipping, faq, about, corporate; "" for custom), slug (custom only), in_footer, the **draft**: title_it/en, meta_it/en, body_it/en (sanitised HTML), faq (JSON, FAQ page only), lead_image (FK PageImage, PROTECT, About only), draft_image_ids (array), draft_digest, published_digest, first_published_at, created_by, created_at, updated_at | The draft lives on the page. Migration `content.0003_pages` seeds the 8 system pages. Trigger `content_page_guard`: a system page cannot be deleted and its kind/key cannot change. CHECK kind, shape (system has a key and no slug, custom the reverse), faq only on the FAQ page, lead image only on About; partial uniques on key (system) and slug (custom). |
+| **PageVersion** (plan-009 slice B) | page (FK, PROTECT), number (≥ 1, unique per page), **code** (≤ 20, unique: `<key>-v<n>`, custom `p<id>-v<n>`), title_it/en, meta_it/en, body_it/en, faq, lead_image, image_ids, digest, effective_from, published_at, published_by, withdrawn_at | **Immutable** (trigger `content_pageversion_guard`: only `withdrawn_at` NULL → a value may change; a system page's versions cannot be deleted). The live version = the latest `effective_from ≤ now`, not withdrawn (tie: the higher number). Orders store `terms_version` / `privacy_version`, contact messages and Google sign-up consents store the privacy code: the live code at that moment. No built-in version yet = `settings.LEGAL_VERSION` (`legal-2026-12-v0`) / `contact-2026-12-v0`. **Legal evidence** = the version code + the `shop.settings_changed` audit at that time, because live fields (`[pay_later_limit]`…) render from the current shop settings. |
+| **PageImage** (plan-009 slice B) | file (`pages/<uuid>.webp`, long side ≤ 1600 px), width, height, created_by, created_at | Uploaded by the owner from the editor. Daily task `content.purge_page_images` deletes images older than 2 days that no draft or version uses (advisory lock `IMAGE_LOCK`, also taken by every write that references images). |
 | **Banner** (plan-009 slice A, built 2026-12-26) | slot `hero\|promo_a\|promo_b`, name, status `draft\|published`, starts_at, ends_at, published_at, eyebrow_it/en, headline_it/en, accent_it/en, text_it/en, cta_text_it/en, cta_kind, cta_ref, cta2_* (hero only), position, tone, focus (3x3 grid), image, image_small, image_mobile, image_w/h, mobile_w/h, image_luma, mobile_luma, created_by, created_at, updated_at | Status (live / scheduled / waiting / ended) is derived. Per slot the latest start in window wins; no live banner = the built-in default. Offers keep their own banner images (plan-010), so there is no offer_strip / offer_shop kind and no FK from Offer. Previewed with the real partials in an iframe. |
 | **ContactMessage** | name, email, phone, message, privacy_version, created_at, handled_by, handled_at | |
 
@@ -251,7 +251,7 @@ erDiagram
   Product ||--o{ Review : reviews
   Review ||--o| ReviewReply : reply
   Page ||--|{ PageVersion : versions
-  Order }o--|| PageVersion : "terms accepted"
+  Order }o..|| PageVersion : "terms_version code"
 ```
 
 ## 13. Open points for the plans

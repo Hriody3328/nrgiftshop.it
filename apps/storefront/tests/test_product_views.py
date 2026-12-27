@@ -192,8 +192,8 @@ def test_query_count_is_fixed(client, cat, django_assert_max_num_queries):
     # (settings, categories, occasions). Plan Q2 says 12: needs find_public_product to drop its
     # occasions / recipients prefetches (related reads the terms in SQL) -> 11.
     with django_assert_max_num_queries(
-        16
-    ):  # plan Q2 was 12; plan-010 A9: + offer_prices, hidden ids, related variants + offer_prices
+        17
+    ):  # Q2 was 12; plan-010: offers, hidden ids, related variants; plan-009: page links
         assert client.get(url("it", "p30-0")).status_code == 200
 
 

@@ -1,0 +1,76 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{{ label }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><link rel="stylesheet" href="{% static 'portal/pages.css' %}">{% endblock %}
+{% block content %}
+<div class="cp-page cp-edit pg-edit" data-pg-editor data-lang="{{ lang }}" data-upload="{% url 'portal:page_image_upload' %}">
+  <header class="p-edithead">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{{ label }}</h1><span class="p-pill{{ pill }}">{{ status.label }}</span>{% if status.draft_changes %}<span class="p-pill warn">{% translate "Draft changes" %}</span>{% endif %}</div>
+  </header>
+  {% if alert %}<div class="p-alert" role="alert"><p>{{ alert }}{% if stale %} <a href="{{ action }}">{% translate "Reload the latest version" %}</a>{% endif %}</p></div>
+  {% elif form.errors %}<div class="p-alert" role="alert"><p>{% translate "Please check the fields marked in red." %}</p>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  {% if legal %}<div class="pg-note" role="note"><p>{% translate "This text is your legal responsibility: have it checked by your consultant or lawyer before you publish." %}</p></div>{% endif %}
+  {% if starter %}<form class="pg-note pg-starter" method="post" action="{% url 'portal:page_starter' page_id=o.pk %}">
+    {% csrf_token %}<input type="hidden" name="loaded_at" value="{{ o.updated_at.isoformat }}">
+    <p>{% translate "Start from the suggested text" %}</p>
+    <button type="submit" class="btn btn-line">{% translate "Load suggested text" %}</button>
+  </form>{% endif %}
+  <div class="cp-cols pg-cols">
+    <aside class="cp-side" aria-label="{% translate 'Preview' %}">
+      <details class="cp-preview" id="pg-preview-box">
+        <summary class="p-h2">{% translate "Preview" %}</summary>
+        <div id="pg-warns" class="pg-warns" role="status" aria-live="polite">{% include "portal/pages/_warns.html" %}</div>
+        <div id="pg-preview" class="pg-preview" hx-disinherit="*" hx-post="{% url 'portal:page_preview' %}" hx-trigger="input from:#pg-form delay:400ms, change from:#pg-form delay:400ms" hx-include="#pg-form" hx-swap="innerHTML" hx-sync="this:replace">
+          {% include "portal/pages/_preview.html" %}
+        </div>
+      </details>
+    </aside>
+    <div class="pg-main">
+      <form id="pg-form" class="p-form cp-form pg-form" method="post" action="{{ action }}" novalidate>
+        {% csrf_token %}
+        {{ form.loaded_at }}
+        {% if o %}<input type="hidden" name="page" value="{{ o.pk }}">{% endif %}
+        {% if is_about %}{{ form.lead_image }}{% endif %}
+        <input type="hidden" name="pv_lang" value="{{ lang }}">
+        {% if custom %}
+        <section class="p-section">
+          <h2 class="p-h2">{% translate "Page settings" %}</h2>
+          <div class="fld{% if form.slug.errors %} has-error{% endif %}">
+            <label for="{{ form.slug.id_for_label }}">{{ form.slug.label }}</label>
+            <div class="pg-slug"><span aria-hidden="true">/it/pagine/</span><input type="text" id="{{ form.slug.id_for_label }}" name="slug" value="{{ form.slug.value|default_if_none:'' }}" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false"{% if slug_locked %} readonly{% endif %}></div>
+            <p class="help">{{ form.slug.help_text }}</p>
+            {% for e in form.slug.errors %}<p class="err">{{ e }}</p>{% endfor %}
+          </div>
+          {% include "portal/products/_field.html" with field=form.in_footer %}
+        </section>
+        {% endif %}
+        {% include "portal/pages/_fields.html" %}
+        {% if is_about %}{% include "portal/pages/_lead.html" %}{% endif %}
+        {% if is_faq %}{% include "portal/pages/_faq.html" %}{% endif %}
+        <details class="p-section pg-tokens">
+          <summary class="p-h2">{% translate "Live fields" %}</summary>
+          <p class="help">{% translate "Type a field in the text: the page shows the current shop setting." %}</p>
+          <dl class="pg-dl">
+            {% for t in tokens %}<dt><code>[{{ t.name }}]</code> {{ t.label }}</dt><dd>{{ t.value|default:"(not set)" }}</dd>{% endfor %}
+          </dl>
+        </details>
+        <div class="p-savebar pg-savebar">
+          <button type="submit" class="btn btn-line" name="intent" value="save">{% translate "Save draft" %}</button>
+          <button type="submit" class="btn btn-primary" name="intent" value="publish">{% translate "Publish…" %}</button>
+          <button type="button" class="btn btn-line pg-open" data-pg-open aria-label="{% translate 'Preview' %}">{% include "portal/partials/icon.html" with name="file" %}</button>
+        </div>
+      </form>
+      {% if o %}
+      <div class="pg-more" role="group" aria-label="{% translate 'More actions' %}">
+        <a class="btn btn-line" href="{% url 'portal:page_history' page_id=o.pk %}">{% translate "History" %}</a>
+        {% if site_url %}<a class="btn btn-line" href="{{ site_url }}" hx-boost="false" target="_blank" rel="noopener">{% translate "Open on the site" %}</a>{% endif %}
+        {% if custom %}<a class="btn btn-line pg-danger" href="{% url 'portal:page_delete' page_id=o.pk %}">{% translate "Delete" %}</a>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% include "portal/pages/_linkpop.html" %}
+  {% include "portal/pages/_imgpop.html" %}
+</div>
+{% endblock %}

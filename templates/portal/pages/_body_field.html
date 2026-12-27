@@ -1,0 +1,9 @@
+{% load i18n %}{% comment %}The text of one language: the textarea is the posted field; pages.js puts an editor over
+it (the toolbar and the status line show only then). Context: `field` (a BoundField).{% endcomment %}<div class="fld pg-rte{% if field.errors %} has-error{% endif %}" data-pg-rte>
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {% include "portal/pages/_toolbar.html" %}
+  {{ field }}
+  <p class="pg-status" role="status" aria-live="polite" data-pg-status></p>
+  {% if field.help_text %}<p class="help pg-nojs">{{ field.help_text }}</p>{% endif %}
+  {% for error in field.errors %}<p class="err">{{ error }}</p>{% endfor %}
+</div>

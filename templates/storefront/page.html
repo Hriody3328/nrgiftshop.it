@@ -1,0 +1,7 @@
+{% extends "storefront/base.html" %}
+{% load static %}
+{% block title %}{{ pg.title }} — NR Gift Shop Firenze{% endblock %}
+{% block meta_description %}{% if pg.meta %}{{ pg.meta }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/pages.css' %}">{% endblock %}
+{% block page_key %}{{ page_key }}{% endblock %}
+{% block content %}{% include "storefront/pages/_page.html" %}{% endblock %}

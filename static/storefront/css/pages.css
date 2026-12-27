@@ -118,3 +118,33 @@
 .ostrip:hover { background: var(--red-d); }
 .ostrip:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
 .ho-all { display: flex; align-items: center; min-height: 44px; margin-top: 8px; font-weight: 600; color: var(--red); }
+
+/* ---------- content pages (plan-009): owner-written text, version line, seller box, FAQ ---------- */
+.prose { font-size: 16px; overflow-wrap: anywhere; }
+.prose h3 { font-size: 18px; margin: 20px 0 6px; }
+.prose ul, .prose ol { margin: 0 0 12px; padding-left: 22px; }
+.prose li { margin: 0 0 6px; }
+.prose li ul, .prose li ol { margin: 6px 0 0; }
+.prose strong { font-weight: 600; }
+.prose blockquote { margin: 0 0 12px; padding: 4px 0 4px 14px; border-left: 3px solid var(--gold); }
+.prose blockquote p { color: var(--muted); }
+.prose img { max-width: 100%; height: auto; border-radius: var(--r); margin: 8px 0 16px; }
+.prose p.pg-version { color: var(--muted); font-size: 14px; }
+.pg-seller { border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin: 0 0 20px; }
+.prose .pg-seller h2 { font-size: 18px; margin: 0 0 6px; }
+.pg-seller p { margin: 0; }
+.pg-seller a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+.intro .pg-body.prose { padding-bottom: 0; margin-bottom: 8px; }
+.intro .pg-body.prose p { color: var(--muted); }
+.pg-lead { justify-self: center; min-width: 0; }
+.pg-lead img { width: auto; max-width: min(380px, 100%); height: auto; border-radius: 24px; box-shadow: var(--shadow); }
+@media (max-width: 960px) { .pg-lead { order: -1; } .pg-lead img { max-width: min(320px, 100%); } }
+.faq-list { margin: 8px 0 16px; border-top: 1px solid var(--line); }
+.faq-item { border-bottom: 1px solid var(--line); }
+.faq-item summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; list-style: none; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: "+"; flex: none; font-size: 20px; color: var(--muted); }
+.faq-item[open] summary::after { content: "−"; }
+.faq-item summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.faq-q { min-width: 0; }
+.prose.faq-a { padding-bottom: 8px; }

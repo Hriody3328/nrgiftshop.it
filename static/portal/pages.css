@@ -1,0 +1,150 @@
+/* Content pages (plan-009 slice B). Mobile first: 360 px, one column, taps >= 44 px, inputs
+   >= 16 px. No inline style. */
+
+/* ---- list ---- */
+.s-table.pg-table .s-link { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name state" "chips chips" "address address"; align-items: center; gap: 4px 12px; min-height: 56px; }
+.pg-name { grid-area: name; min-width: 0; overflow-wrap: anywhere; }
+.pg-state { grid-area: state; justify-self: end; }
+.pg-chips { grid-area: chips; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pg-chips:empty { display: none; }
+.pg-when { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; }
+.pg-when svg { width: 14px; height: 14px; }
+.pg-address { grid-area: address; min-width: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+@media (min-width: 768px) {
+  .s-table.pg-table .s-thead, .s-table.pg-table .s-link { grid-template-columns: minmax(0, 1.2fr) 130px minmax(0, 1.3fr) minmax(0, 1fr); column-gap: 14px; }
+  .s-table.pg-table .s-link { grid-template-areas: "name state chips address"; }
+  .pg-state { justify-self: start; }
+  .pg-chips:empty { display: flex; }
+}
+
+/* ---- editor ---- */
+.pg-edit { max-width: 1240px; }
+.pg-main, .pg-form { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.pg-form > * { min-width: 0; }
+.pg-note { margin: 0 0 4px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.pg-note p { margin: 0; }
+.pg-starter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.pg-starter .btn, .pg-more .btn, .pg-withdraw { min-height: 44px; }
+.pg-form .fld input:not([type=checkbox]):not([type=radio]), .pg-form .fld textarea, .pg-confirm .fld input { font-size: 16px; }
+.pg-form .fld textarea.pg-text { min-height: 240px; line-height: 1.5; resize: vertical; }
+.pg-slug { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.pg-slug span { color: var(--muted); }
+.pg-slug input { flex: 1 1 180px; min-width: 0; }
+.fld .pg-slug input { width: auto; }
+/* IT | EN: the tabs appear with pages.js; without it both languages show */
+.pg-tabs.pg-seg { display: none; justify-self: start; }
+.pg-edit.is-js .pg-tabs.pg-seg { display: inline-flex; }
+.pg-edit.is-js[data-lang=it] [data-pg-panel=en], .pg-edit.is-js[data-lang=en] [data-pg-panel=it] { display: none; }
+.pg-faq-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.pg-faq-item { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.pg-faq-item .pg-pos { max-width: 120px; }
+.pg-tokens > summary { display: flex; align-items: center; min-height: 44px; margin: 0; cursor: pointer; }
+.pg-tokens code { overflow-wrap: anywhere; }
+.pg-savebar { flex-wrap: nowrap; }
+.pg-savebar .btn { flex: 1 1 0; min-height: 48px; }
+.pg-savebar .pg-open { display: none; flex: 0 0 48px; min-width: 48px; padding: 0; justify-content: center; }
+.pg-edit.is-js .pg-savebar .pg-open { display: inline-flex; }
+.pg-more { display: flex; flex-wrap: wrap; gap: 8px; }
+.pg-danger { color: var(--danger); }
+
+/* ---- preview ---- */
+.pg-preview, .pg-pv { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.pg-preview.htmx-request .pg-stage { opacity: .6; }
+.pg-switches { display: none; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.is-js .pg-switches { display: flex; }
+.pg-seg { display: inline-flex; border: 1px solid var(--bd); border-radius: 12px; overflow: hidden; background: var(--card); }
+.pg-seg button, .pg-seg a { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.pg-seg [aria-pressed=true], .pg-seg [aria-selected=true], .pg-seg [aria-current=true] { background: var(--red); color: #fff; }
+.pg-warns p { margin: 0; }
+.pg-warns .pg-warn { padding: 8px 12px; margin-bottom: 6px; border-radius: 10px; background: #fdf3dc; color: #7a5b17; font-size: 13px; overflow-wrap: anywhere; }
+.pg-warns .pg-warn.is-error { background: #fdeceb; color: var(--danger); }
+html[data-theme=dark] .pg-warns .pg-warn { background: #48391a; color: #e6c26b; }
+html[data-theme=dark] .pg-warns .pg-warn.is-error { background: #4a2724; color: #ffb4ab; }
+.pg-stage { min-width: 0; max-height: 75vh; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.pg-frame { display: block; width: 390px; max-width: 100%; height: 520px; margin: 0 auto; border: 0; }
+/* pages.js: the frame keeps its device width and is scaled down to the box */
+.pg-stage.is-scaled { overflow-x: hidden; }
+.pg-stage.is-scaled .pg-frame { max-width: none; margin: 0; transform-origin: top left; }
+
+/* ---- confirm, history, version ---- */
+.pg-confirm, .pg-history, .pg-version-view { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.pg-confirm { max-width: 640px; }
+.pg-history, .pg-version-view { max-width: 900px; }
+.pg-confirm .p-actions { grid-auto-flow: row; justify-content: stretch; }
+.pg-confirm-pv > summary { display: flex; align-items: center; min-height: 44px; margin: 0; cursor: pointer; }
+.pg-dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 16px; margin: 0; }
+.pg-dl dt { color: var(--muted); font-size: 14px; margin-top: 8px; }
+.pg-dl dd { margin: 0; overflow-wrap: anywhere; }
+.pg-version-view .pg-seg { justify-self: start; }
+.pg-version-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-right: 8px; }
+.pg-version-link { flex: 1 1 240px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; min-height: 56px; padding: 10px 14px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.pg-meta { flex: 1 1 100%; color: var(--muted); font-size: 13px; }
+.pg-withdraw { margin: 0 0 8px 14px; }
+@media (min-width: 768px) {
+  .pg-dl { grid-template-columns: 220px minmax(0, 1fr); }
+  .pg-dl dt { margin-top: 0; }
+  .pg-withdraw { margin: 0; }
+}
+@media (min-width: 1024px) {
+  .cp-cols.pg-cols { grid-template-columns: minmax(0, 1fr) minmax(360px, 1fr); }
+  .pg-cols > .cp-side { max-height: calc(100vh - 32px); overflow-y: auto; }
+}
+
+/* ---- text editor (pages.js adds .is-rte; without it the textarea is the field) ---- */
+.pg-edit [hidden] { display: none !important; }
+.pg-tb, .pg-status:empty, .pg-faq-tools, .pg-faq-add, .pg-lead { display: none; }
+.pg-edit.is-js .pg-nojs, .pg-edit.is-js .pg-faq-item .pg-pos { display: none; }
+.pg-edit.is-js .pg-faq-tools { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 8px; }
+.pg-edit.is-js .pg-faq-add { display: inline-flex; margin-top: 12px; min-height: 48px; }
+.pg-edit.is-js .pg-lead { display: block; }
+.pg-rte { min-width: 0; }
+.pg-rte.is-rte > textarea.pg-text { display: none; }
+.pg-rte.is-rte > .pg-tb { display: flex; position: sticky; top: calc(var(--top-h, 0px) + var(--safe-t, 0px)); z-index: 5; gap: 2px; min-width: 0; overflow-x: auto; padding: 4px; background: var(--card); border: 1px solid var(--bd); border-bottom: 0; border-radius: 12px 12px 0 0; }
+/* phones: one row that scrolls (AC13); a soft shadow at an edge says more buttons are there */
+.pg-rte.is-rte > .pg-tb {
+  background:
+    linear-gradient(to right, var(--card) 40%, transparent) left / 28px 100% no-repeat local,
+    linear-gradient(to left, var(--card) 40%, transparent) right / 28px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, .22), transparent) left / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, .22), transparent) right / 12px 100% no-repeat scroll,
+    var(--card);
+}
+/* wider screens: every button in view (the editor column beside the preview is narrow) */
+@media (min-width: 768px) {
+  .pg-rte.is-rte > .pg-tb { flex-wrap: wrap; overflow-x: visible; background: var(--card); }
+}
+.pg-tb button, .pg-faq-tools button { flex: 0 0 44px; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; }
+.pg-faq-tools button { border: 1px solid var(--bd); background: var(--card); }
+.pg-tb button[aria-pressed=true] { background: var(--red); color: #fff; }
+.pg-tb svg, .pg-faq-tools svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fld .pg-tb select.pg-tb-block { flex: 0 0 140px; width: 140px; min-height: 44px; height: 44px; padding: 0 8px; border-radius: 10px; font-size: 16px; }
+.pg-editable { min-width: 0; min-height: 240px; padding: 12px 14px; font-size: 16px; line-height: 1.55; color: var(--ink); background: var(--card); border: 1px solid var(--bd); border-radius: 0 0 12px 12px; overflow-wrap: anywhere; }
+.pg-editable:focus { outline: 2px solid var(--red); outline-offset: 0; }
+.pg-editable > :first-child { margin-top: 0; }
+.pg-editable > :last-child { margin-bottom: 0; }
+.pg-editable p { margin: 0 0 10px; }
+.pg-editable h2 { font-size: 22px; margin: 16px 0 8px; }
+.pg-editable h3 { font-size: 18px; margin: 14px 0 6px; }
+.pg-editable ul, .pg-editable ol { margin: 0 0 10px; padding-left: 24px; }
+.pg-editable ul { list-style: disc; }
+.pg-editable ol { list-style: decimal; }
+.pg-editable blockquote { margin: 0 0 10px; padding: 4px 0 4px 12px; border-left: 3px solid var(--line); color: var(--muted); }
+.pg-editable a { color: var(--red-t); text-decoration: underline; }
+.pg-editable img { max-width: 100%; height: auto; border-radius: 8px; cursor: pointer; }
+.pg-status { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.pg-status.is-error { color: var(--danger); }
+.pg-thumb { display: block; max-width: 100%; width: auto; height: auto; max-height: 180px; margin: 0 0 10px; border-radius: 10px; }
+.pg-lead-actions, .pg-dlg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---- dialogs: link, live field, picture ---- */
+.pg-dlg { box-sizing: border-box; width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 16px; overflow-y: auto; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.pg-dlg::backdrop { background: rgba(28, 27, 26, .55); }
+.pg-dlg .fld input, .pg-dlg .fld select { font-size: 16px; }
+.pg-dlg .err:empty { display: none; }
+.pg-dlg-actions .btn { flex: 1 1 120px; min-height: 48px; }
+.pg-token-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
+.pg-token-list button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; width: 100%; min-height: 48px; padding: 6px 12px; text-align: left; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.pg-token-list code { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+/* the portal's compact desktop controls (30 px) are too small here */
+.pg-edit .pg-dlg .btn, .pg-edit .pg-lead-actions .btn, .pg-edit .pg-faq-add { min-height: 44px; }
+.pg-edit .pg-dlg .fld input, .pg-edit .pg-dlg .fld select { min-height: 44px; }

@@ -1,0 +1,38 @@
+[
+  {
+    "q_it": "Posso ordinare senza creare un account?",
+    "q_en": "Can I order without an account?",
+    "a_it": "<p>Sì, puoi ordinare come ospite. Ti inviamo per email un link privato per seguire l'ordine.</p>",
+    "a_en": "<p>Yes, you can order as a guest. We email you a private link to follow your order.</p>"
+  },
+  {
+    "q_it": "La confezione regalo si paga?",
+    "q_en": "Do I pay for gift wrapping?",
+    "a_it": "<p>No, la confezione regalo è sempre inclusa. Puoi anche aggiungere un messaggio.</p>",
+    "a_en": "<p>No, gift wrap is always included. You can also add a message.</p>"
+  },
+  {
+    "q_it": "Quando la spedizione è gratuita?",
+    "q_en": "When is shipping free?",
+    "a_it": "<p>Per ordini da [free_shipping_threshold] in su, dopo gli sconti.</p>",
+    "a_en": "<p>For orders of [free_shipping_threshold] or more, after discounts.</p>"
+  },
+  {
+    "q_it": "Posso ritirare l'ordine in negozio?",
+    "q_en": "Can I collect my order in the shop?",
+    "a_it": "<p>Sì, scegli il ritiro in negozio alla cassa e porta il PIN che ti inviamo.</p>",
+    "a_en": "<p>Yes, choose pickup in store at checkout and bring the PIN we send you.</p>"
+  },
+  {
+    "q_it": "Per quanto tempo restano riservati gli articoli?",
+    "q_en": "How long are my items reserved?",
+    "a_it": "<p>Per [ab_expiry_minutes] minuti mentre paghi online.</p>",
+    "a_en": "<p>For [ab_expiry_minutes] minutes while you pay online.</p>"
+  },
+  {
+    "q_it": "Posso restituire un articolo?",
+    "q_en": "Can I return an item?",
+    "a_it": "<p>Puoi chiedere un reso entro [return_window_days] giorni dalla consegna. <a href=\"/it/contatti/\">Scrivici</a>.</p>",
+    "a_en": "<p>You can ask for a return within [return_window_days] days of delivery. <a href=\"/en/contact/\">Write to us</a>.</p>"
+  }
+]

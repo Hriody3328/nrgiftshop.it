@@ -7,11 +7,11 @@ from typing import Any
 from allauth.account.models import EmailAddress
 from allauth.mfa.models import Authenticator
 from allauth.socialaccount.models import SocialAccount
-from django.conf import settings
 from django.utils import timezone
 
 from apps.core.privacy import ERASED_DOMAIN
 
+from .legal_hooks import current_privacy_code
 from .models import Address, ConsentKind, ConsentRecord, CustomerProfile, User
 from .privacy import Subject, iso
 from .services import _locked_profile
@@ -117,7 +117,7 @@ class AccountsSection:
                 user=user,
                 kind=ConsentKind.NEWSLETTER,
                 granted=False,
-                version=settings.LEGAL_VERSION,
+                version=current_privacy_code(),
                 source="erasure",
                 created_at=now,
             )

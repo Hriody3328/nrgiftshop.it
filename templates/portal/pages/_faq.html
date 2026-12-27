@@ -1,0 +1,10 @@
+{% load i18n %}{% comment %}The questions of the FAQ page: the items, then two blank rows (pages.js keeps a blank
+row as the card to clone, drops the rest, and adds, moves and deletes cards itself). Context: `faq_rows`.{% endcomment %}
+<section class="p-section pg-faq" data-pg-faq>
+  <h2 class="p-h2">{% translate "Questions" %}</h2>
+  <p class="help pg-nojs">{% translate "The position number sets the order. Empty rows are ignored; save to get more rows. To remove a question, empty all its fields." %}</p>
+  <ol class="pg-faq-list">
+    {% for row in faq_rows %}{% include "portal/pages/_faq_item.html" %}{% endfor %}
+  </ol>
+  <button type="button" class="btn btn-line pg-faq-add" data-pg-faq-act="add">{% translate "Add question" %}</button>
+</section>

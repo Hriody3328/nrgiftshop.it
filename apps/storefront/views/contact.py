@@ -8,17 +8,18 @@ from allauth.core.internal.httpkit import get_client_ip
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
-from django.utils import translation
+from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from apps.audit.context import ip_key as make_ip_key
 from apps.catalogue.public_selectors import find_public_product
 from apps.content.errors import ContactInvalid
+from apps.content.page_selectors import contact_privacy_code_at
 from apps.content.services.contact import submit_contact_message
 from apps.core import ratelimit
 from apps.orders.models import Order
-from apps.storefront.forms_contact import ContactForm, make_token
+from apps.storefront.forms_contact import ContactForm, make_token, token_issued_at
 
 HOUR, DAY = 3600, 86400
 
@@ -52,6 +53,11 @@ def _check_limits(ip: str, email: str) -> ratelimit.Result:
         return verdict
     g = GLOBAL_SCOPE
     return ratelimit.hit(g.scope, g.key, limit=g.limit, window_seconds=g.window_seconds)
+
+
+def _shown_privacy_code(token: str) -> str:
+    """The privacy text in force when the form was rendered (the signed `ts` says when)."""
+    return contact_privacy_code_at(token_issued_at(token) or timezone.now())
 
 
 def _product_prefill(request: HttpRequest) -> str:
@@ -151,7 +157,7 @@ def contact(request: HttpRequest) -> HttpResponse:
             message=data["message"],
             language=_lang(),
             ip_key=ip,
-            privacy_version=settings.CONTACT_PRIVACY_VERSION,
+            privacy_version=_shown_privacy_code(data["ts"]),
         )
     except ContactInvalid:
         form.add_error(None, _("Please check the fields and try again."))

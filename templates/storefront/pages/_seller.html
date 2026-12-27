@@ -1,0 +1,9 @@
+{% load i18n %}<div class="pg-seller">
+  <h2>{% translate "Seller" %}</h2>
+  <p>
+    <b>{% firstof sf.shop.legal_name sf.shop.shop_name %}</b>{% if sf.shop.vat_number %} · P.IVA {{ sf.shop.vat_number }}{% endif %}
+    {% if sf.address_lines %}<br>{% for line in sf.address_lines %}{{ line }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
+    {% if sf.shop.email %}<br><a href="mailto:{{ sf.shop.email }}">{{ sf.shop.email }}</a>{% endif %}
+    {% if sf.shop.phone %}<br><a href="tel:{{ sf.phone_href }}">{{ sf.shop.phone }}</a>{% endif %}
+  </p>
+</div>

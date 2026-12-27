@@ -1,0 +1,49 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Pages" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/pages.css' %}">{% endblock %}
+{% block content %}
+{% comment %}The shop pages (fixed) and the owner's own pages in the list pattern of stock.css: cards on
+phones, a table from 768 px. The live search swaps #p-list.{% endcomment %}
+<div class="s-page s-listpage pg-list">
+  <div class="p-head">
+    <h1 class="p-h1">{% translate "Pages" %} <span class="p-count">{{ total }}</span></h1>
+    <div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:page_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New page" %}</span></a></div>
+  </div>
+  <h2 class="p-h2">{% translate "Shop pages" %}</h2>
+  <div class="s-table pg-table">
+    <div class="s-thead" aria-hidden="true"><span>{% translate "Page" %}</span><span>{% translate "Status" %}</span><span>{% translate "Changes" %}</span><span>{% translate "Address" %}</span></div>
+    <ul class="s-rows">{% include "portal/pages/_rows.html" with rows=system_rows system=True %}</ul>
+  </div>
+  <h2 class="p-h2">{% translate "Your pages" %}</h2>
+  <form class="s-toolbar" method="get" action="{{ list_url }}" role="search">
+    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ q }}" maxlength="80" placeholder="{% translate 'Title or address' %}" aria-label="{% translate 'Search your pages' %}" enterkeyhint="search" autocomplete="off"
+      hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="closest form" hx-sync="this:replace"
+      hx-target="#p-list" hx-select="#p-list" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
+    <button class="btn btn-line s-search-btn" type="submit">{% translate "Search" %}</button>
+  </form>
+  <div id="p-list" class="p-list">
+  {% if rows %}
+    <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results" hx-disinherit="hx-target hx-select hx-swap hx-indicator">
+      <div class="s-table pg-table">
+        <div class="s-thead" aria-hidden="true"><span>{% translate "Page" %}</span><span>{% translate "Status" %}</span><span>{% translate "Changes" %}</span><span>{% translate "Address" %}</span></div>
+        <ul id="s-rows" class="s-rows">{% include "portal/pages/_rows.html" %}</ul>
+      </div>
+      {% include "portal/stock/_more.html" %}
+      {% include "portal/stock/_pager.html" %}
+    </div>
+  {% elif q %}
+    <div class="p-empty">
+      <h2 class="p-h2">{% translate "Nothing matches" %}</h2>
+      <a class="btn btn-primary" href="{{ list_url }}">{% translate "Clear" %}</a>
+    </div>
+  {% else %}
+    <div class="p-empty">
+      <h2 class="p-h2">{% translate "No pages of your own yet." %}</h2>
+      <a class="btn btn-primary" href="{% url 'portal:page_new' %}">+ {% translate "New page" %}</a>
+    </div>
+  {% endif %}
+  </div>
+  {% if footer_full %}<p class="help">{% translate "The footer shows the first 5 links." %}</p>{% endif %}
+</div>
+{% endblock %}

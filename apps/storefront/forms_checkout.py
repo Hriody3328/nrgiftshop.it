@@ -37,6 +37,9 @@ class CheckoutForm(forms.Form):
     )
     checkout_key = forms.CharField(max_length=64, required=False)
     quote_fingerprint = forms.CharField(max_length=4000, required=False)
+    # The legal text codes the page showed (shape only; the view compares them with the live ones).
+    terms_version = forms.CharField(max_length=20, required=False)
+    privacy_version = forms.CharField(max_length=20, required=False)
     # Customers only (plan-007 S2): one of their saved addresses, and "keep this new address".
     saved_address = forms.ChoiceField(
         required=False,

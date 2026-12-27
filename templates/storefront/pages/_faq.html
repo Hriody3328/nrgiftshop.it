@@ -1,0 +1,8 @@
+{% include "storefront/pages/_body.html" %}
+{% if pg.faq %}<div class="faq-list">
+  {% for item in pg.faq %}<details class="faq-item">
+    <summary><span class="faq-q"{% if item.question_lang %} lang="{{ item.question_lang }}"{% endif %}>{{ item.question }}</span></summary>
+    <div class="prose faq-a"{% if item.answer_lang %} lang="{{ item.answer_lang }}"{% endif %}>{{ item.answer }}</div>
+  </details>
+  {% endfor %}
+</div>{% endif %}

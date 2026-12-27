@@ -242,7 +242,7 @@ def test_banners_cost_one_query(client, owner, stocked, django_assert_num_querie
         return len(queries)
 
     before = home_queries()
-    assert before <= 16
+    assert before <= 17  # the shell includes the page links query
     for slot in ("hero", "promo_a", "promo_b"):
         make_live(owner, slot)
     assert home_queries() == before

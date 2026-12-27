@@ -16,6 +16,7 @@ from apps.accounts.models import Role, User
 from apps.audit.models import ActivityLog
 from apps.catalogue.models import Product
 from apps.content.banner_models import Banner
+from apps.content.page_models import Page, PageKind, SystemKey
 from apps.marketing.models import Coupon, Offer
 from apps.orders.models import Order
 from apps.portal.catalogue.tables import describe_activity
@@ -122,6 +123,14 @@ ACTION_LABELS = {
     "content.banner.unpublished": gettext_lazy("Banner unpublished"),
     "content.banner.duplicated": gettext_lazy("Banner duplicated"),
     "content.banner.deleted": gettext_lazy("Banner deleted"),
+    "content.page.created": gettext_lazy("Page created"),
+    "content.page.updated": gettext_lazy("Page draft saved"),
+    "content.page.starter_loaded": gettext_lazy("Page suggested text loaded"),
+    "content.page.published": gettext_lazy("Page published"),
+    "content.page.withdrawn": gettext_lazy("Page version withdrawn"),
+    "content.page.restored": gettext_lazy("Page version copied to the draft"),
+    "content.page.deleted": gettext_lazy("Page deleted"),
+    "content.page.image_uploaded": gettext_lazy("Page image uploaded"),
 }
 
 
@@ -196,9 +205,15 @@ def object_refs(rows: Iterable[ActivityLog], people: dict[int, User]) -> dict[in
         b.pk: b.name
         for b in Banner.objects.filter(pk__in=_int_ids(ids["content.banner"])).only("name")
     }
+    pages = {
+        p.pk: str(SystemKey(p.key).label) if p.kind == PageKind.SYSTEM else p.title_it or p.slug
+        for p in Page.objects.filter(pk__in=_int_ids(ids["content.page"])).only(
+            "kind", "key", "title_it", "slug"
+        )
+    }
     out: dict[int, ObjectRef] = {}
     for r in rows:
-        ref = _ref(r, orders, products, suppliers, people, coupons, offers, banners)
+        ref = _ref(r, orders, products, suppliers, people, coupons, offers, banners, pages)
         if ref:
             out[r.pk] = ref
     return out
@@ -213,6 +228,7 @@ def _ref(
     coupons: dict[int, str],
     offers: dict[int, str],
     banners: dict[int, str],
+    pages: dict[int, str],
 ) -> ObjectRef | None:
     kind, oid = r.object_type, r.object_id
     num = int(oid) if _ID.fullmatch(oid) else None
@@ -253,6 +269,10 @@ def _ref(
         if num in banners:
             return ObjectRef(banners[num], _url("banner_edit", banner_id=num))
         return ObjectRef(_("Banner #%(id)s") % {"id": num})  # a deleted banner: no link
+    if kind == "content.page":
+        if num in pages:
+            return ObjectRef(pages[num], _url("page_edit", page_id=num))
+        return ObjectRef(_("Page #%(id)s") % {"id": num})  # a deleted page: no link
     if kind == "accounts.user":
         person = people.get(num)
         if person is not None:

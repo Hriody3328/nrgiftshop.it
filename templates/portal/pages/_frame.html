@@ -1,0 +1,17 @@
+{% load static %}{% comment %}A whole storefront document for the preview iframe: the storefront's stylesheets and its
+own page partial, inert. Context: `pg` (PageView), `sf`.{% endcomment %}<!DOCTYPE html>
+<html lang="{{ pg.lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preview</title>
+  <link rel="stylesheet" href="{% static 'storefront/css/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/cards.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/utilities.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/pages.css' %}">
+</head>
+<body data-page="page" inert>
+  <main id="main">{% include "storefront/pages/_page.html" %}</main>
+</body>
+</html>

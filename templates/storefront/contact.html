@@ -71,6 +71,7 @@
   <section class="sec" id="faq">
     <div class="faq">
       <div class="sec-head"><div><h2>{% translate "Frequently asked questions" %}</h2></div></div>
+      {% if sf.pages.faq %}<p class="muted">{% blocktranslate with url=sf.pages.faq %}Have a question? Read the <a href="{{ url }}">frequently asked questions</a>.{% endblocktranslate %}</p>{% endif %}
       <div class="acc">
         <details open><summary>{% translate "How much does shipping cost?" %}</summary><p>{% translate "Shipping costs are shown on each product page. Write to us if you need a quote for a larger order." %}</p></details>
         <details><summary>{% translate "Can I add a gift note?" %}</summary><p>{% translate "Yes. You can add a short note to your gift and we will include it. Ask us for details." %}</p></details>

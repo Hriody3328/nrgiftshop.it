@@ -1,0 +1,2 @@
+{% load i18n %}{% if pg.version %}<p class="pg-version">{% blocktranslate with number=pg.version.number date=pg.version.effective_from|date:"j F Y" %}Version {{ number }} · in force from {{ date }}{% endblocktranslate %}</p>{% endif %}
+{% include "storefront/pages/_seller.html" %}

@@ -1,0 +1,19 @@
+{% load static i18n %}
+<section class="sec pg-pt-36">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="{% translate 'Breadcrumb' %}"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span aria-hidden="true">/</span><span{% if pg.title_lang %} lang="{{ pg.title_lang }}"{% endif %}>{{ pg.title }}</span></nav>
+    <div class="intro">
+      <div>
+        <span class="eyebrow">{% translate "Florence" %}</span>
+        <h1{% if pg.title_lang %} lang="{{ pg.title_lang }}"{% endif %}>{{ pg.title }}</h1>
+        {% if pg.body %}<div class="pg-body prose"{% if pg.body_lang %} lang="{{ pg.body_lang }}"{% endif %}>{{ pg.body }}</div>{% endif %}
+        <a class="btn btn-red" href="{% url 'storefront:shop' %}">{% translate "Visit the shop" %}</a>
+      </div>
+      {% if pg.lead_image %}<div class="pg-lead"><img src="{{ pg.lead_image.url }}" alt="" width="{{ pg.lead_image.width }}" height="{{ pg.lead_image.height }}"></div>{% else %}<img class="logo-big" src="{% static 'storefront/img/logo-640.webp' %}" alt="NR Gift Shop Firenze" width="380" height="380">{% endif %}
+    </div>
+  </div>
+</section>
+
+{% include "storefront/pages/_about_values.html" %}
+
+{% include "storefront/pages/_about_visit.html" %}

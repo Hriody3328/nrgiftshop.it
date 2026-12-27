@@ -1,0 +1,19 @@
+{% load i18n %}{% comment %}The formatting toolbar of one text box; pages.js shows and wires it. `mini` = a FAQ
+answer (no block styles, no pictures). The buttons have no name: nothing here is posted.{% endcomment %}
+<div class="pg-tb" role="toolbar" aria-label="{% translate 'Formatting' %}">
+  {% if not mini %}<select class="pg-tb-block" data-pg-block aria-label="{% translate 'Block style' %}">
+    <option value="p">{% translate "Paragraph" %}</option>
+    <option value="h2">{% translate "Heading" %}</option>
+    <option value="h3">{% translate "Subheading" %}</option>
+    <option value="blockquote">{% translate "Quote" %}</option>
+  </select>{% endif %}
+  <button type="button" data-pg-cmd="bold" aria-pressed="false" aria-label="{% translate 'Bold' %}" title="{% translate 'Bold' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></svg></button>
+  <button type="button" data-pg-cmd="italic" aria-pressed="false" aria-label="{% translate 'Italic' %}" title="{% translate 'Italic' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h7M6 19h7M14 5l-4 14"/></svg></button>
+  <button type="button" data-pg-cmd="insertUnorderedList" aria-pressed="false" aria-label="{% translate 'Bulleted list' %}" title="{% translate 'Bulleted list' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11M4 7h.5M4 12h.5M4 17h.5"/></svg></button>
+  <button type="button" data-pg-cmd="insertOrderedList" aria-pressed="false" aria-label="{% translate 'Numbered list' %}" title="{% translate 'Numbered list' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7h10M10 12h10M10 17h10M4 5l1.5-1v5M4 14h2.5L4 19h2.5"/></svg></button>
+  <button type="button" data-pg-cmd="link" aria-pressed="false" aria-haspopup="dialog" aria-label="{% translate 'Link' %}" title="{% translate 'Link' %} (Ctrl+K)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></svg></button>
+  {% if not mini %}<button type="button" data-pg-cmd="image" aria-haspopup="dialog" aria-label="{% translate 'Image' %}" title="{% translate 'Image' %}">{% include "portal/partials/icon.html" with name="image" %}</button>{% endif %}
+  <button type="button" data-pg-cmd="token" aria-haspopup="dialog" aria-label="{% translate 'Live field' %}" title="{% translate 'Live field' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5v16h3M16 4h3v16h-3M9 12h.5M12 12h.5M15 12h.5"/></svg></button>
+  <button type="button" data-pg-cmd="undo" aria-label="{% translate 'Undo' %}" title="{% translate 'Undo' %}">{% include "portal/partials/icon.html" with name="undo" %}</button>
+  <button type="button" data-pg-cmd="redo" aria-label="{% translate 'Redo' %}" title="{% translate 'Redo' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+</div>

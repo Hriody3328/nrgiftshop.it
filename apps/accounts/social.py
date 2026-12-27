@@ -22,7 +22,7 @@ from django.utils.translation import gettext as _
 
 from apps.audit.services import log_activity
 
-from . import customer_services, signals
+from . import customer_services, legal_hooks, signals
 from .adapters import LANGUAGE_SESSION_KEY, valid_language
 from .models import Role, User
 
@@ -193,7 +193,11 @@ class CustomerSocialAdapter(DefaultSocialAccountAdapter):
             user.username = None
             user.set_unusable_password()
             saved = super().save_user(request, sociallogin, form)
-            customer_services.on_google_signup(saved)
+            shown = legal_hooks.shown_privacy_code(getattr(request, "session", None))
+            customer_services.on_google_signup(saved, privacy_version=shown)
+        session = getattr(request, "session", None)
+        if session is not None:
+            session.pop(legal_hooks.PRIVACY_SHOWN_KEY, None)  # used up by this sign-up
         return saved
 
     def on_authentication_error(

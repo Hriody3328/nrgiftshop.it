@@ -1,0 +1,1 @@
+{% comment %}Sanitiser and live-field messages; they live in a `role="status"` region. Context: `pv`.{% endcomment %}{% for e in pv.errors %}<p class="pg-warn is-error">{{ e }}</p>{% endfor %}{% for w in pv.warnings %}<p class="pg-warn">{{ w }}</p>{% endfor %}

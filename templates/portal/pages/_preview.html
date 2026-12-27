@@ -1,0 +1,16 @@
+{% load i18n %}{% comment %}The preview: the screen-size and language switches (shown by pages.js) and the iframe
+document built from the storefront partial. Swapped as innerHTML; writes nothing. Context: `pv`.{% endcomment %}
+<div class="pg-pv">
+  <div class="pg-switches">
+    <div class="pg-seg" role="group" aria-label="{% translate 'Screen size' %}">
+      <button type="button" data-pg-device="desktop" aria-pressed="false">{% translate "Desktop" %}</button>
+      <button type="button" data-pg-device="mobile" aria-pressed="false">{% translate "Mobile" %}</button>
+    </div>
+    {% if pv.lang_switch %}<div class="pg-seg" role="group" aria-label="{% translate 'Preview language' %}">
+      <button type="button" data-pg-lang="it" aria-pressed="{% if pv.lang == 'it' %}true{% else %}false{% endif %}">IT</button>
+      <button type="button" data-pg-lang="en" aria-pressed="{% if pv.lang == 'en' %}true{% else %}false{% endif %}">EN</button>
+    </div>{% endif %}
+  </div>
+  <div class="pg-stage"><iframe class="pg-frame" sandbox="allow-same-origin" title="{% translate 'Preview' %}" srcdoc="{{ pv.doc|force_escape }}"></iframe></div>
+</div>
+{% if oob %}<div id="pg-warns" hx-swap-oob="innerHTML">{% include "portal/pages/_warns.html" %}</div>{% endif %}

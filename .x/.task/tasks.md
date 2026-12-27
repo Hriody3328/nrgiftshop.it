@@ -5,8 +5,10 @@
 
 ## Next
 - [x] **plan-009 slice A Home & banners** BUILT 2026-12-26, committed 2026-12-26 (not pushed) (docs/plan-009/plan.md v1.1 + Build notes): WP-A content core -> WP-B storefront || WP-C portal
+- [x] **plan-009 slice B Pages** BUILT 2026-12-27, committed + pushed 2026-12-27 (docs/plan-009/pages.md v1.1 + Build notes): WP-A content core -> WP-B storefront || WP-L legal codes || WP-C portal -> reviews -> WP-D e2e -> 2 fix rounds
+- [ ] plan-009 slice B: owner checks /portal/pages/ (and banners); VPS deploy with the owner's OK: migrate content.0003 before the code
   -> WP-D e2e + docs; reviewer + security-auditor; UI check 360/390/768/1280. Slice B (Pages) later.
-- [ ] **plan-024 PayPal QR at the counter**: built 2026-12-26, NOT committed (commit when the owner asks). Left: real sandbox test (one paid, one cancel, one expiry, one refund; list in .x/.test/plan-006-sandbox.md), native check of the new Italian texts
+- [ ] **plan-024 PayPal QR at the counter**: built 2026-12-26, committed + pushed 2026-12-27. Left: real sandbox test (one paid, one cancel, one expiry, one refund; list in .x/.test/plan-006-sandbox.md), native check of the new Italian texts
   → WP2 payments + phone page ∥ WP3 portal → WP4 e2e, locale, docs; then an independent review of the code.
 - [ ] plan-006 manual sandbox run: paypal_check ok 2026-12-26; needs a sandbox Personal (buyer) login for the first real capture.
 - [x] **plan-012 Returns slice A** (docs/plan-012/plan.md, v1.1) BUILT 2026-12-25: A1 data → A2 stock ∥ A3a → A3b → A4 payments

@@ -126,7 +126,7 @@ GROUPS: tuple[MenuGroup, ...] = (
                 plan="plan-009",
                 path="/portal/banners/",
             ),
-            MenuItem("pages", _("Pages"), OWNER_ONLY, plan="plan-009"),
+            MenuItem("pages", _("Pages"), OWNER_ONLY, plan="plan-009", path="/portal/pages/"),
         ),
     ),
     MenuGroup(

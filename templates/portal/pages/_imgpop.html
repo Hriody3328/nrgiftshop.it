@@ -1,0 +1,16 @@
+{% load i18n %}{% comment %}The picture dialog and the one file chooser of the editor (no `name`: not posted).{% endcomment %}
+<input type="file" data-pg-file accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+<dialog class="pg-dlg" data-pg-imgdlg aria-labelledby="pg-img-title">
+  <h2 class="p-h2" id="pg-img-title">{% translate "Image" %}</h2>
+  <img class="pg-thumb" data-pg-imgthumb alt="">
+  <div class="fld">
+    <label for="pg-img-alt">{% translate "Description of the picture" %}</label>
+    <input type="text" id="pg-img-alt" maxlength="200" autocomplete="off">
+    <p class="help">{% translate "Read aloud to people who cannot see it." %}</p>
+  </div>
+  <div class="pg-dlg-actions">
+    <button type="button" class="btn btn-primary" data-pg-img="apply">{% translate "Apply" %}</button>
+    <button type="button" class="btn btn-line" data-pg-img="remove">{% translate "Remove image" %}</button>
+    <button type="button" class="btn btn-line" data-pg-close>{% translate "Cancel" %}</button>
+  </div>
+</dialog>

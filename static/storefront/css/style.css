@@ -173,6 +173,8 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .news button { height: 44px; padding: 0 22px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 500; }
 .footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 56px 0 28px; }
 .f-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 1.2fr; gap: 32px; }
+/* the "Information" column (plan-009 pages) makes a sixth block: keep one row on wide screens */
+@media (min-width: 1201px) { .f-grid:has(> :nth-child(6)) { grid-template-columns: 1.3fr repeat(4, 1fr) 1.2fr; gap: 28px; } }
 .f-brand img { width: 96px; height: 96px; border-radius: 16px; margin-bottom: 16px; }
 .f-brand p { color: var(--muted); max-width: 32ch; font-size: 14px; }
 .footer h5 { font-size: 14px; font-weight: 600; margin: 0 0 14px; }

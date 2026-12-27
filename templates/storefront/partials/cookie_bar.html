@@ -2,5 +2,6 @@
 <div class="cookie" id="cookie" role="dialog" aria-label="Cookie">
   <b>Cookie</b>
   {% translate "We use technical cookies and, with your consent, analytics cookies to improve the shop." %}
+  {% if sf.pages.cookie %}<div class="row"><a class="btn btn-line" href="{{ sf.pages.cookie }}">{% translate "Cookie policy" %}</a></div>{% endif %}
   <div class="row"><button class="btn btn-line" type="button" data-ck="0">{% translate "Decline" %}</button><button class="btn btn-dark" type="button" data-ck="1">{% translate "Accept" %}</button></div>
 </div>

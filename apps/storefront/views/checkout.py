@@ -29,6 +29,7 @@ from apps.accounts.selectors import (
     profile_status,
 )
 from apps.audit.context import ip_key as make_ip_key
+from apps.content.legal import LegalCodes, accepted_current
 from apps.core import ratelimit
 from apps.marketing import messages as coupon_messages
 from apps.marketing import rules as coupon_rules
@@ -61,6 +62,7 @@ from apps.payments.selectors import pay_slot, payment_state, sdk_config
 from apps.shop import selectors as shop_selectors
 from apps.stock.errors import ShortStockError
 from apps.storefront import coupon_context
+from apps.storefront.context_processors import shell_for
 from apps.storefront.forms_checkout import ORDER_NUMBER, CheckoutForm, QuoteForm, quote_values
 
 WINDOW = 600  # 10 minutes
@@ -355,6 +357,7 @@ def _render_page(
     key: str,
     outcome: _Outcome | None = None,
     delivery_option: tuple[str, str, str] | None = None,
+    legal: LegalCodes | None = None,
 ) -> HttpResponse:
     outcome = outcome or _Outcome()
     if delivery_option is None:
@@ -366,13 +369,32 @@ def _render_page(
     ctx = _page_context(request, cart, delivery=delivery, cap=cap, option=option)
     if not ctx["lines"]:
         return _empty(request, (outcome.notices or []) + ctx["notices"], status=outcome.status)
+    legal = legal or shell_for(request).pages.codes
+    # posted codes that are no longer the live ones: untick the box and say why
+    legal_changed = form.is_bound and not accepted_current(
+        # stripped, as `_place` compares the cleaned values
+        form.data.get("terms_version", "").strip(),
+        form.data.get("privacy_version", "").strip(),
+        legal,
+    )
+    legal_notices = (
+        [
+            gettext(
+                "The terms of sale or the privacy notice have changed. "
+                "Please read them and tick the box again."
+            )
+        ]
+        if legal_changed
+        else []
+    )
     ctx.update(
         {
             "page_key": "checkout",
             "form": form,
             "checkout_key": key,
-            "notices": (outcome.notices or []) + ctx["notices"],
-            "legal_version": settings.LEGAL_VERSION,
+            "notices": legal_notices + (outcome.notices or []) + ctx["notices"],
+            "legal": legal,
+            "legal_changed": legal_changed,
             "login_url": _checkout_login_url(),
             **_address_context(request, form),
         }
@@ -407,7 +429,12 @@ def _items(cv: CartView) -> tuple[QuoteItem, ...]:
 
 
 def _input(
-    request: HttpRequest, cv: CartView, form: CheckoutForm, key: str, fingerprint: str
+    request: HttpRequest,
+    cv: CartView,
+    form: CheckoutForm,
+    key: str,
+    fingerprint: str,
+    legal: LegalCodes,
 ) -> PlaceOrderInput:
     d = form.cleaned_data
     user = request.user if request.user.is_authenticated else None
@@ -433,8 +460,8 @@ def _input(
         language=_lang(),
         checkout_key=key,
         quote_fingerprint=fingerprint,
-        terms_version=settings.LEGAL_VERSION,
-        privacy_version=settings.LEGAL_VERSION,
+        terms_version=legal.terms,
+        privacy_version=legal.privacy,
         placed_ip_key=client_ip(request),
         placed_session_hash=cart_session.session_hash(request.session, create=True) or "",
         user=user,  # type: ignore[arg-type]
@@ -457,6 +484,15 @@ def _place(request: HttpRequest, cart: Cart) -> HttpResponse:
     if not form.is_valid():
         return _render_page(request, cart, form, key=key, outcome=_Outcome(422))
     d = form.cleaned_data
+    legal = shell_for(request).pages.codes
+    # A key that already has an order is a replayed submit: `submit_checkout` answers it with that
+    # order (or refuses), so newer texts must not turn it into a refusal here.
+    # Only for the visitor's own key: a foreign one must not tell whether it has an order.
+    replay = bool(posted_key) and key == posted_key
+    if not accepted_current(d["terms_version"], d["privacy_version"], legal) and not (
+        replay and Order.objects.filter(checkout_key=posted_key).exists()
+    ):
+        return _render_page(request, cart, form, key=key, outcome=_Outcome(409), legal=legal)
     # price and total fields posted by a browser are never read: the server re-quotes
     cap = _saved_cap(request, d["delivery_method"], d.get("saved_address"), d["cap"])
     cap = "" if d["delivery_method"] == "pickup" else cap
@@ -467,7 +503,8 @@ def _place(request: HttpRequest, cart: Cart) -> HttpResponse:
         option=d["payment_option"],
         level=_level(request),
     )
-    inp = _input(request, cv, form, posted_key, d["quote_fingerprint"])  # as posted: never swapped
+    # key and fingerprint as posted: never swapped
+    inp = _input(request, cv, form, posted_key, d["quote_fingerprint"], legal)
     try:
         placed = submit_checkout(inp, cart=cart)
     except ValidationFailed as exc:

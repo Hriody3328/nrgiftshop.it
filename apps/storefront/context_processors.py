@@ -9,8 +9,11 @@ from functools import cached_property
 
 from django.conf import settings
 from django.http import HttpRequest
+from django.utils import timezone, translation
 
 from apps.catalogue.public_selectors import NavTerms, Term, nav_terms
+from apps.content.page_presenter import PageLinks, links_for
+from apps.content.page_selectors import page_links
 from apps.marketing.offer_selectors import ActiveOffer, active_offers
 from apps.marketing.session import get_code
 from apps.orders import gate
@@ -60,6 +63,12 @@ class StorefrontShell:
         if city and s.address_province:
             city = f"{city} ({s.address_province})"
         return [line for line in (s.address_street, city) if line]
+
+    @cached_property
+    def pages(self) -> PageLinks:
+        """The content pages to link and the legal codes in force: ONE query, read only when
+        a template or view asks."""
+        return links_for(page_links(timezone.now()), translation.get_language())
 
     @property
     def cart_enabled(self) -> bool:

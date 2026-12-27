@@ -45,7 +45,9 @@ class ContactMessage(models.Model):
         return f"ContactMessage#{self.pk}"
 
 
-# The banner table lives in its own module; re-exported so Django finds it under `content`.
+# The banner and page tables live in their own modules; re-exported so Django finds them under
+# `content`.
 from .banner_models import Banner  # noqa: E402
+from .page_models import Page, PageImage, PageVersion  # noqa: E402
 
-__all__ = ["Banner", "ContactMessage"]
+__all__ = ["Banner", "ContactMessage", "Page", "PageImage", "PageVersion"]

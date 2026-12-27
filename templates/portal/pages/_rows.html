@@ -1,0 +1,12 @@
+{% load i18n %}{% comment %}One page per row. Context: `rows` (page, label, url, address, status, pill), `system`.
+A row without `url` (a missing shop page) is not a link.{% endcomment %}{% for r in rows %}
+<li class="s-row pg-row">
+  {% if not system %}<input type="hidden" data-select-item value="{{ r.page.pk }}">{% endif %}
+  {% if r.url %}<a class="s-link pg-link" href="{{ r.url }}">{% else %}<div class="s-link pg-link">{% endif %}
+    <span class="pg-name"><strong class="s-name">{{ r.label }}</strong></span>
+    <span class="pg-state"><span class="p-pill{{ r.pill }}">{{ r.status.label }}</span></span>
+    <span class="pg-chips">{% if r.status.draft_changes %}<span class="p-pill warn">{% translate "Draft changes" %}</span>{% endif %}{% if r.status.scheduled_number %}<span class="pg-when">{% include "portal/partials/icon.html" with name="clock" %} v{{ r.status.scheduled_number }} {% translate "from" %} {{ r.status.scheduled_from|date:"j M H:i" }}</span>{% endif %}{% if r.status.legal %}<span class="p-pill off">{% translate "Legal" %}</span>{% endif %}{% if r.page.in_footer %}<span class="p-pill off">{% translate "In footer" %}</span>{% endif %}</span>
+    <span class="pg-address">{{ r.address }}</span>
+  {% if r.url %}</a>{% else %}</div>{% endif %}
+</li>
+{% endfor %}

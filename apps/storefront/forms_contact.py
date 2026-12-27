@@ -1,6 +1,7 @@
 """Contact form: field rules, honeypot and the signed time token (plan-003 S2, S3)."""
 
 import time
+from datetime import UTC, datetime
 
 from django import forms
 from django.core.signing import BadSignature, TimestampSigner
@@ -21,14 +22,27 @@ MAX_SECONDS = 2 * 3600  # an older form is stale: ask the visitor to send it aga
 
 
 def make_token(now: float | None = None) -> str:
+    # whole seconds: a version starting within the render's second is read as the previous one
     return TimestampSigner(salt=SIGNER_SALT).sign(str(int(now if now is not None else time.time())))
+
+
+def _issued(token: str) -> int | None:
+    """The issue time inside the token; None when it is missing or not ours."""
+    try:
+        return int(TimestampSigner(salt=SIGNER_SALT).unsign(token or ""))
+    except (BadSignature, ValueError):
+        return None
+
+
+def token_issued_at(token: str) -> datetime | None:
+    issued = _issued(token)
+    return None if issued is None else datetime.fromtimestamp(issued, tz=UTC)
 
 
 def token_age(token: str, now: float | None = None) -> float | None:
     """Seconds since the token was issued; None when it is missing or not ours."""
-    try:
-        issued = int(TimestampSigner(salt=SIGNER_SALT).unsign(token or ""))
-    except (BadSignature, ValueError):
+    issued = _issued(token)
+    if issued is None:
         return None
     return (now if now is not None else time.time()) - issued
 

@@ -1,0 +1,19 @@
+{% load i18n %}{% comment %}The texts per language. pages.js shows one language at a time (IT | EN tabs); without it
+both show one after the other. Context: `form`, `lang`, `is_faq`.{% endcomment %}
+<div class="pg-tabs pg-seg" role="tablist" aria-label="{% translate 'Language of the texts' %}">
+  <button type="button" role="tab" data-pg-tab="it" aria-selected="{% if lang == 'it' %}true{% else %}false{% endif %}">IT</button>
+  <button type="button" role="tab" data-pg-tab="en" aria-selected="{% if lang == 'en' %}true{% else %}false{% endif %}">EN</button>
+</div>
+<section class="p-section" data-pg-panel="it">
+  <h2 class="p-h2">{% translate "Italian" %}</h2>
+  {% include "portal/products/_field.html" with field=form.title_it %}
+  {% include "portal/products/_field.html" with field=form.meta_it %}
+  {% if not is_faq %}{% include "portal/pages/_body_field.html" with field=form.body_it %}{% endif %}
+</section>
+<section class="p-section" data-pg-panel="en">
+  <h2 class="p-h2">{% translate "English" %}</h2>
+  <p class="help">{% translate "Empty: Italian is shown." %}</p>
+  {% include "portal/products/_field.html" with field=form.title_en %}
+  {% include "portal/products/_field.html" with field=form.meta_en %}
+  {% if not is_faq %}{% include "portal/pages/_body_field.html" with field=form.body_en %}{% endif %}
+</section>

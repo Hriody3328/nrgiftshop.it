@@ -1,0 +1,29 @@
+{% load i18n %}{% comment %}The link and live-field dialogs, one of each per editor, outside the form so that
+nothing in them is posted. Context: `link_targets` (label, it, en), `tokens`.{% endcomment %}
+<dialog class="pg-dlg" data-pg-linkdlg aria-labelledby="pg-link-title">
+  <h2 class="p-h2" id="pg-link-title">{% translate "Link" %}</h2>
+  <div class="fld">
+    <label for="pg-link-url">{% translate "Address" %}</label>
+    <input type="text" id="pg-link-url" inputmode="url" maxlength="500" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://">
+  </div>
+  <div class="fld">
+    <label for="pg-link-page">{% translate "Page on this site" %}</label>
+    <select id="pg-link-page">
+      <option value="">{% translate "Choose a page" %}</option>
+      {% for t in link_targets %}<option value="{{ forloop.counter }}" data-path-it="{{ t.it }}" data-path-en="{{ t.en }}">{{ t.label }}</option>{% endfor %}
+    </select>
+  </div>
+  <p class="err" role="alert" data-pg-linkerr></p>
+  <div class="pg-dlg-actions">
+    <button type="button" class="btn btn-primary" data-pg-link="apply">{% translate "Apply" %}</button>
+    <button type="button" class="btn btn-line" data-pg-link="remove">{% translate "Remove" %}</button>
+    <button type="button" class="btn btn-line" data-pg-close>{% translate "Cancel" %}</button>
+  </div>
+</dialog>
+<dialog class="pg-dlg" data-pg-tokendlg aria-labelledby="pg-token-title">
+  <h2 class="p-h2" id="pg-token-title">{% translate "Live field" %}</h2>
+  <ul class="pg-token-list">
+    {% for t in tokens %}<li><button type="button" data-pg-token="{{ t.name }}"><span>{{ t.label }}</span><code>[{{ t.name }}]</code></button></li>{% endfor %}
+  </ul>
+  <div class="pg-dlg-actions"><button type="button" class="btn btn-line" data-pg-close>{% translate "Cancel" %}</button></div>
+</dialog>

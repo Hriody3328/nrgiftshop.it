@@ -1,0 +1,29 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{{ label }} – v{{ v.number }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/pages.css' %}">{% endblock %}
+{% block content %}
+<div class="pg-version-view" data-pg-editor>
+  <header class="p-edithead">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back to History' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{{ label }} – v{{ v.number }}</h1><span class="p-pill{{ row.pill }}">{{ row.status_label }}</span></div>
+  </header>
+  {% if alert %}<div class="p-alert" role="alert"><p>{{ alert }}</p></div>{% endif %}
+  <dl class="pg-dl">
+    <dt>{% translate "Code" %}</dt><dd>{{ v.code }}</dd>
+    <dt>{% translate "Effective from" %}</dt><dd>{{ v.effective_from|date:"j M Y H:i" }}</dd>
+    <dt>{% translate "Published" %}</dt><dd>{{ v.published_at|date:"j M Y H:i" }}{% if v.published_by %} – {{ v.published_by.full_name|default:v.published_by.email }}{% endif %}</dd>
+  </dl>
+  <nav class="pg-seg" aria-label="{% translate 'Language' %}">
+    <a href="?lang=it"{% if pv.lang == "it" %} aria-current="true"{% endif %}>IT</a>
+    <a href="?lang=en"{% if pv.lang == "en" %} aria-current="true"{% endif %}>EN</a>
+  </nav>
+  <div class="pg-preview">{% include "portal/pages/_preview.html" %}</div>
+  <form method="post" action="{{ restore_url }}">
+    {% csrf_token %}<input type="hidden" name="loaded_at" value="{{ loaded_at }}">
+    {% if review_url %}<a class="btn btn-primary" href="{{ review_url }}">{% translate "Review the new draft" %}</a>
+    {% else %}<button type="submit" class="btn btn-primary">{% translate "Copy into draft" %}</button>
+    <p class="help">{% translate "It replaces the current draft. Nothing is published." %}</p>{% endif %}
+  </form>
+</div>
+{% endblock %}

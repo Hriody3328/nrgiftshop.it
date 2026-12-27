@@ -1,15 +1,23 @@
 # Resume
-_Last updated: 2026-12-26 (home PC). **plan-012 Returns slice A is BUILT, reviewed (reviewer, security-auditor, adversarial architect), fixed (2 rounds), re-checked and UI-verified; committed 2026-12-26 with the returns list design pass and the demo-returns notes** (owner "commit koro"). The second tab's customers list redesign is committed just before it (section below). plan-025 is committed (`d54d6dd`). Local commits `4236505`, `53d9459`, `d54d6dd` and the two 2026-12-26 commits (customers list, plan-012 slice A) are NOT pushed. **The VPS still runs `b09e412`**: plan-022/023/badge/025/012 are NOT deployed (needs the owner's explicit OK)._
+_Last updated: 2026-12-27 (home PC). **Latest: plan-009 slice B Pages is BUILT, reviewed (2 phases), fixed (2 rounds), re-checked; plan-024 PayPal QR and slice B are COMMITTED 2026-12-27 and EVERYTHING is PUSHED to origin/main (owner: "sob commit koro r github ee push koro"). Another PC: `git pull`, then `/resume`.** Earlier: **plan-012 Returns slice A is BUILT, reviewed (reviewer, security-auditor, adversarial architect), fixed (2 rounds), re-checked and UI-verified; committed 2026-12-26 with the returns list design pass and the demo-returns notes** (owner "commit koro"). The second tab's customers list redesign is committed just before it (section below). plan-025 is committed (`d54d6dd`). All these local commits were pushed on 2026-12-27. **The VPS still runs `b09e412`**: plan-022/023/badge/025/012 are NOT deployed (needs the owner's explicit OK)._
 
-## 2026-12-26 home PC, first tab: plan-009 slice B Pages STARTED (latest)
+## 2026-12-27 home PC, first tab: plan-009 slice B Pages BUILT, committed + pushed 2026-12-27 (latest)
 - Owner: "/portal/pages/ eita doro" (banners: the owner will check them later). Decisions (AskUserQuestion):
   toolbar rich-text editor; Terms / Privacy versions stored now (checkout, contact form, Google sign-up);
   live fields like `[pay_later_limit]` render from shop settings, the Seller box stays automatic.
-- Facts: no HTML sanitiser installed (plan: add `nh3`, a Windows wheel exists; install with
-  `.x/.tmp/uvtool/bin/uv.exe add nh3`; the VPS needs it at deploy); no cookie page; checkout stamps the constant
-  `LEGAL_VERSION` and compares nothing; one `accept_terms` box for both.
-- State: the architect is writing `docs/plan-009/pages.md`; then an adversarial review of the checkout part
-  (orders path), then the build. Nothing written for Pages yet.
+- Plan: `docs/plan-009/pages.md` v1.1 + "Review of the built B1", "Review of the built B2 and fix round 2", "Build notes".
+  The sanitiser is our own stdlib `html.parser` allowlist (`apps/content/page_html.py`); nh3 was NOT added.
+- Files: list in `.x/.tmp/sliceb_files.txt` (scratch). Migration `content.0003_pages`: dev DB + e2e DB migrated, VPS not.
+  Deploy order: migrate BEFORE the new code serves (storefront footer + checkout read `content_pageversion`).
+- Checks (2026-12-27, main session): ruff, format (1119), mypy 237, lint-imports 7 kept, makemigrations clean,
+  `node --check`, orders diff hash unchanged (`.x/.tmp/orders_before.sha`); unit content+core+accounts+storefront+portal
+  3844 passed, 1 skipped, 1 known fail (`test_env_example_lists_every_settings_key`); e2e (port 8016) test_pages_ui 6,
+  test_legal_reaccept_ui 1, test_page_html_browser 2, test_spa_nav 12 passed. UI 4 widths pass after 2 fixes (toolbar wrap >= 768; confirm Back `data-back-step` in the shared `static/portal/back.js`);
+  Lighthouse terms Perf 99 / A11y 98, /portal/pages/ 89 / 100. test_offer_portal_ui 1 fail = `zz-autumn` not listed (not this slice).
+- Dev DB leftover: user `zz-b2js-owner@example.invalid` inactive, unusable password (ActivityLog.actor PROTECT).
+- Committed 2026-12-27 in two commits (plan-024 first, then slice B + notes; the IT `.po`/`.mo` with both tabs' strings
+  are in the slice B commit) and pushed. Next: the owner checks `/portal/pages/` and the banners on the port-8000 server
+  (restart it); VPS deploy only with the owner's OK, `migrate` BEFORE the new code (content 0002 + 0003, returns ones).
 
 ## 2026-12-26 home PC, first tab: plan-009 slice A Home & banners BUILT, committed 2026-12-26 (not pushed)
 - Owner: "/portal/banners/ ... eitar kaj doro"; decisions: layout as today (1 hero + 2 promos), start + optional end with
@@ -43,7 +51,7 @@ _Last updated: 2026-12-26 (home PC). **plan-012 Returns slice A is BUILT, review
 - Checks: 819 unit tests passed; browser 360/390/768/1280 clean; e2e not run. Commit only when asked; keep
   the PayPal tab's files apart (`css/payments.css` holds both).
 
-## 2026-12-26 home PC: plan-024 PayPal QR at the counter sale BUILT, NOT committed (latest)
+## 2026-12-26 home PC: plan-024 PayPal QR at the counter sale BUILT, committed + pushed 2026-12-27 (owner "sob commit koro")
 - **State:** the whole working tree on top of `a80c5e7` is plan-024 + the stale-message fix in `static/storefront/js/paypal.js` + notes. No migration. Owner approved the plan with all Q1-Q9 defaults ("ok koro").
 - **Reviews:** plan review, code review, security audit, UI check; 2 fix rounds used (plan section 13).
 - **Checks after fix round 2:** full unit suite (agent run) 8170 passed, 2 failed, 620 skipped: the known `test_env_example_lists_every_settings_key`, and `apps/orders/tests/test_races.py::test_t04...` once (timing; passed in every rerun). Main session rerun: 225 counter / PayPal / race tests passed, ruff, mypy, lint-imports, makemigrations clean. e2e (agent): counter 19, paypal 50, spa_nav 12, orders 7 passed. `test_mobile_layout.py` was not rerun after round 2 (63/64 after round 1; `/accounts/login/` @768 is the old failure).
