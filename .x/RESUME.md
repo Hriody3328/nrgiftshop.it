@@ -1,5 +1,5 @@
 # Resume
-_Last updated: 2026-12-27 (office PC, evening). **Latest: a portal design pass (purchase / return detail split, report modal: slim icon head + Share PDF, supplier Ledger in the modal, adjustments list rows, stock card redesign with transaction numbers, adjust / mark damaged forms) is COMMITTED and PUSHED with plan-026 docs (`0ecdcd9`). Another PC: `git pull`, then `/resume`.** The VPS still runs `b09e412`: plan-022/023/badge/025/012/009/024 and this pass are NOT deployed (needs the owner's explicit OK)._
+_Last updated: 2026-12-27 (office PC, evening). **Latest: a portal design pass (purchase / return detail split, report modal: slim icon head + Share PDF, supplier Ledger in the modal, adjustments list rows, stock card redesign with transaction numbers, adjust / mark damaged forms) is COMMITTED and PUSHED with plan-026 docs (`0ecdcd9`). Another PC: `git pull`, then `/resume`.** **The VPS runs `e40840f` since 2026-12-27** (home PC deploy, owner "vps ee deploy kore daw"): everything up to plan-009 slice B + plan-024, with the VPS DB replaced by the home PC dev DB + dev media (no old-DB backup, owner's choice; `.x/.memory/vps.md`). NOT deployed: `0ecdcd9` (plan-026 docs, login 768) and `4f5aa3c` (this design pass)._
 
 ## 2026-12-27 office PC (evening): portal design pass, committed + pushed (latest)
 Owner asked page by page ("ei design ta thik koro"); each change checked at 360/390/768/1280 (+1536/1920 where asked).
@@ -65,7 +65,7 @@ Owner asked page by page ("ei design ta thik koro"); each change checked at 360/
 - Dev DB leftover: user `zz-b2js-owner@example.invalid` inactive, unusable password (ActivityLog.actor PROTECT).
 - Committed 2026-12-27 in two commits (plan-024 first, then slice B + notes; the IT `.po`/`.mo` with both tabs' strings
   are in the slice B commit) and pushed. Next: the owner checks `/portal/pages/` and the banners on the port-8000 server
-  (restart it); VPS deploy only with the owner's OK, `migrate` BEFORE the new code (content 0002 + 0003, returns ones).
+  (restart it); VPS: deployed 2026-12-27 (`e40840f`, dev DB copy). The VPS pages cookie / returns / shipping / FAQ / corporate stay 404 until the owner publishes them.
 
 ## 2026-12-26 home PC, first tab: plan-009 slice A Home & banners BUILT, committed 2026-12-26 (not pushed)
 - Owner: "/portal/banners/ ... eitar kaj doro"; decisions: layout as today (1 hero + 2 promos), start + optional end with
