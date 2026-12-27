@@ -97,6 +97,35 @@ html.rm-lock { overflow: hidden; }
   .rm-skel { inset: 24px 24px auto; }
 }
 
+/* The slim head on every width: kind and name on one line, then round icon tools and the close;
+   the report gets the rest of the height. Share is shown by JS only where files can be shared. */
+.rm-box { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "title tools close" "stage stage stage"; }
+.rm-title { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 8px; padding: 6px 4px 6px 16px; font-size: 16px; }
+.rm-title .rv-kind { flex: 0 0 auto; font-size: 12px; }
+.rm-title .rv-ref { min-width: 0; }
+@media (max-width: 419.98px) { .rm-title .rv-kind { display: none; } } /* a phone: the name needs the room */
+.rm-tools { display: flex; align-items: center; gap: 2px; padding: 2px 0; border: 0; background: none; }
+.rm-tools [hidden] { display: none; }
+.rm-tools .rv-tool { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
+.rm-tools .btn-line.rv-tool { border-color: transparent; background: transparent; }
+.rm-tools .btn-line.rv-tool:hover, .rm-tools .btn-line.rv-tool:focus-visible { background: var(--line); }
+.rm-tools .rv-tool .pi { width: 20px; height: 20px; }
+.rm-tools .rv-tool.is-busy { opacity: .5; pointer-events: none; animation: rm-busy 1s ease-in-out infinite alternate; }
+.rm-tools .rv-tool.is-again { box-shadow: 0 0 0 2px var(--red); animation: rm-again 1.2s ease-in-out infinite; }
+.rm-close { margin: 2px 6px 2px 0; }
+@media (min-width: 768px) {
+  .rm-title { padding: 4px 8px 4px 18px; font-size: 17px; }
+  .rm-tools { gap: 4px; }
+  .rm-close { margin: 2px 8px 2px 2px; }
+}
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .rm-tools .rv-tool, .rm-close { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
+  .rm-tools .rv-tool .pi { width: 18px; height: 18px; }
+}
+@keyframes rm-busy { to { opacity: .25; } }
+@keyframes rm-again { 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .rm-tools .rv-tool.is-busy, .rm-tools .rv-tool.is-again { animation: none; } }
+
 @keyframes rm-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes rm-down { to { transform: translateY(100%); } }
 @keyframes rm-pop { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }

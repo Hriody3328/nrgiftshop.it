@@ -11,19 +11,10 @@
   </header>
   {% if stale %}<div class="p-alert" role="alert"><p>{% for line in error_lines %}{{ line }} {% endfor %}{% translate "Nothing was saved." %} <a href="{{ reload_url }}">{% translate "Reload the latest version" %}</a></p></div>
   {% elif form.errors or error_lines %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
-  <section class="p-section s-picked">
-    {% if v %}
-    <div class="s-picked-row">
-      <span class="s-text"><strong class="s-name">{{ v.name }}</strong>{% if v.label %}<span class="s-label">{{ v.label }}</span>{% endif %}<small class="s-sku">{{ v.sku }}</small></span>
-      <button type="button" class="btn btn-line" data-pfind-open aria-haspopup="dialog" aria-controls="pfind">{% translate "Change" %}</button>
-    </div>
-    {% include "portal/stock/_numbers.html" with card=v %}
-    {% else %}
-    <button type="button" class="s-add" data-pfind-open aria-haspopup="dialog" aria-controls="pfind">+ {% translate "Choose a product" %}</button>
-    {% endif %}
-  </section>
+  <div class="s-adj-grid">
+  <aside class="s-adj-side">{% include "portal/stock/_picked.html" %}</aside>
   {% if v %}
-  <form id="adjust-form" class="p-form s-form" method="post" action="{{ action }}" novalidate data-mode-form>
+  <form id="adjust-form" class="p-form s-form s-adj-main" method="post" action="{{ action }}" novalidate data-mode-form>
     {% csrf_token %}
     {{ form.variant }}{{ form.expected_on_hand }}{{ form.batch }}
     {% for e in form.variant.errors %}<p class="err">{{ e }}</p>{% endfor %}
@@ -31,11 +22,12 @@
     <fieldset class="s-modes">
       <legend class="p-h2">{% translate "What do you want to do?" %}</legend>
       <div class="s-mode-grid">
-      {% for radio in form.mode %}<label class="s-mode" for="{{ radio.id_for_label }}">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+      {% for radio in form.mode %}<label class="s-mode s-mode-{{ radio.data.value }}" for="{{ radio.id_for_label }}">{{ radio.tag }}<span class="s-mode-ic" aria-hidden="true">{% if radio.data.value == "count" %}{% include "portal/partials/icon.html" with name="clipboard" %}{% elif radio.data.value == "add" %}{% include "portal/partials/icon.html" with name="plus" %}{% else %}{% include "portal/partials/icon.html" with name="minus" %}{% endif %}</span><span class="s-mode-t">{{ radio.choice_label }}</span><small class="s-mode-h">{% if radio.data.value == "count" %}{% translate "Set what is on the shelf" %}{% elif radio.data.value == "add" %}{% translate "Units came in" %}{% else %}{% translate "Units went out" %}{% endif %}</small></label>{% endfor %}
       </div>
       {% for e in form.mode.errors %}<p class="err">{{ e }}</p>{% endfor %}
     </fieldset>
-    <section class="p-section">
+    <section class="p-section s-adj-fields">
+      <h2 class="p-h2">{% translate "Details" %}</h2>
       <div data-modes="count"{% if mode != "count" %} hidden{% endif %}>
         {% include "portal/products/_field.html" with field=form.counted %}
         <p class="s-hint">{% blocktranslate with n=v.on_hand %}The system shows {{ n }} on hand. Type what you count.{% endblocktranslate %}</p>
@@ -55,6 +47,7 @@
     </section>
   </form>
   {% endif %}
+  </div>
 </div>
 {% endblock %}
 {% block extra_body %}

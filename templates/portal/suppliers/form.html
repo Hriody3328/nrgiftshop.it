@@ -42,7 +42,7 @@ with errors is shown open; its Cancel loads the saved values again.{% endcomment
           <div class="s-supsec">
             {% if credit > 0 %}<a class="btn btn-line s-supbar-btn" href="{% url 'portal:supplier_refund' supplier_id=s.id %}">{% include "portal/partials/icon.html" with name="cash" %}<span>{% translate "Record refund" %}</span></a>{% endif %}
             <a class="btn btn-line s-supbar-btn" href="{% url 'portal:purchase_return_new' %}?supplier={{ s.id }}">{% include "portal/partials/icon.html" with name="undo" %}<span>{% translate "New return" %}</span></a>
-            <a class="btn btn-line s-supbar-btn" href="{% url 'portal:supplier_ledger' supplier_id=s.id %}">{% include "portal/partials/icon.html" with name="receipt" %}<span>{% translate "Ledger" %}</span></a>
+            {% include "portal/reports/_modal_link.html" with report=ledger_report cls="btn btn-line s-supbar-btn" icon="receipt" %}
             {% if s.active %}<a class="btn btn-line s-supbar-btn" href="{% url 'portal:purchase_new' %}?supplier={{ s.id }}" title="{% translate 'New purchase (same supplier)' %}">{% include "portal/partials/icon.html" with name="cart" %}<span>{% translate "New purchase" %}</span></a>{% endif %}
           </div>
         </div>

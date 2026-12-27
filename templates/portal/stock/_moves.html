@@ -1,11 +1,12 @@
-{% load i18n %}{% comment %}Movements of a variant. Context: `moves` (+ label), `is_owner`. Notes exist only in the owner's rows.{% endcomment %}
+{% load i18n %}{% comment %}Movements of a variant, as a timeline. Context: `moves` (+ label), `is_owner`. Notes exist only
+in the owner's rows. Each move names its transaction by number, as a link: the purchase, the order, the
+customer return, or (owner only: its page is the owner's) the purchase return. The dot and the amount are green for stock in, red for stock out, amber for damaged.{% endcomment %}
 <ul class="s-moves">
 {% for m in moves %}
-  <li class="s-move">
-    <span class="s-move-d">{{ m.at|date:"d/m/Y H:i" }}</span>
-    <span class="s-move-k">{% if m.purchase_id %}<a href="{% url 'portal:purchase_detail' purchase_id=m.purchase_id %}">{{ m.label }}</a>{% else %}{{ m.label }}{% endif %}</span>
+  <li class="s-move {% if not m.on_hand_delta %}is-dmg{% elif m.on_hand_delta > 0 %}is-in{% else %}is-out{% endif %}">
+    <span class="s-move-k">{{ m.label }}{% if m.purchase_id %} <a class="s-refno" href="{% url 'portal:purchase_detail' purchase_id=m.purchase_id %}">{{ m.purchase_number|default:_("Purchase") }}</a>{% elif m.order_number %} <a class="s-refno" href="{% url 'portal:order_detail' number=m.order_number %}">{{ m.order_number }}</a>{% elif m.customer_return_number %} <a class="s-refno" href="{% url 'portal:return_detail' number=m.customer_return_number %}">{{ m.customer_return_number }}</a>{% elif m.purchase_return_id and is_owner %} <a class="s-refno" href="{% url 'portal:purchase_return_detail' return_id=m.purchase_return_id %}">{{ m.purchase_return_number }}</a>{% endif %}</span>
     <span class="s-move-q">{% if m.on_hand_delta %}{{ m.on_hand_delta|stringformat:"+d" }}{% else %}{{ m.damaged_delta|stringformat:"+d" }} <small>{% translate "damaged" %}</small>{% endif %}</span>
-    <span class="s-move-u">{{ m.user_name|default:_("System") }}</span>
+    <span class="s-move-u"><span class="s-move-d">{{ m.at|date:"d/m/Y H:i" }}</span> · {{ m.user_name|default:_("System") }}</span>
     {% if is_owner and m.note %}<span class="s-move-n">{{ m.note }}</span>{% endif %}
   </li>
 {% empty %}

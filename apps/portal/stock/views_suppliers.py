@@ -18,6 +18,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from apps.accounts.models import Role
 from apps.accounts.permissions import require_role
 from apps.portal.orders.views import protect
+from apps.portal.reports.http import report_link
 from apps.stock.errors import (
     NothingChangedError,
     PermissionDeniedError,
@@ -258,6 +259,13 @@ def supplier_edit(request: HttpRequest, supplier_id: int) -> HttpResponse:
                 "credit": money_selectors.supplier_credit_with_cost(supplier_id),
                 "history": money_selectors.supplier_history_with_cost(supplier_id),
                 "legacy_notes": money_selectors.legacy_credit_notes_with_cost(supplier_id),
+                # the Ledger button opens the ledger in the report modal (its href: the viewer page)
+                "ledger_report": report_link(
+                    kind=_("Ledger"),
+                    ref=detail.name,
+                    name="supplier_ledger",
+                    kwargs={"supplier_id": supplier_id},
+                ),
             }
         return {
             **money,

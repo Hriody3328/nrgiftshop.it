@@ -3,36 +3,56 @@
 {% block title %}{{ card.name }}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
 {% block content %}
-<div class="s-page">
+{% comment %}The stock card of one variant. Phone first, one column: the product (photo, label, SKU, state; the
+reorder level and, for the owner, the stock value and the Adjust / Mark damaged buttons), the four numbers,
+the lots (each with a bar of what is left) and the last movements (a timeline: in
+green, out red, damaged amber), then the rate panel (owner). From 1024 px: lots and movements on the left, the rate panel on the right.{% endcomment %}
+<div class="s-page s-vcard{% if is_owner and rate %} has-side{% endif %}">
   <header class="p-edithead s-head">
     <a class="btn btn-line p-back" href="{% url 'portal:stock_list' %}" aria-label="{% translate 'Back' %}">&larr;</a>
     <div class="p-edithead-title"><h1 class="p-h1">{{ card.name }}</h1></div>
-    <div class="p-edithead-acts"><a class="btn btn-primary" href="{% url 'portal:purchase_new' %}">{% translate "New purchase" %}</a></div>
+    <div class="p-edithead-acts"><a class="btn btn-primary s-vc-new" href="{% url 'portal:purchase_new' %}" aria-label="{% translate 'New purchase' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New purchase" %}</span></a></div>
   </header>
-  <p class="s-sub">{% if card.label %}<span>{{ card.label }}</span> · {% endif %}<small class="s-sku">{{ card.sku }}</small>
-    {% if card.state == "out" %}<span class="p-pill bad">{% translate "Sold out" %}</span>{% elif card.state == "low" %}<span class="p-pill warn">{% translate "Low" %}</span>{% elif card.state == "never" %}<span class="p-pill off">{% translate "Never stocked" %}</span>{% endif %}
-    {% if not card.active %}<span class="p-pill off">{% translate "Offline" %}</span>{% endif %}</p>
+
+  <section class="s-vc-hero" aria-label="{% translate 'Product' %}">
+    {% if card.thumb_url %}<img class="s-vc-img" src="{{ card.thumb_url }}" alt="" width="96" height="96">{% else %}<span class="s-vc-img s-vc-img-empty" aria-hidden="true">{% include "portal/partials/icon.html" with name="gift" %}</span>{% endif %}
+    <div class="s-vc-id">
+      <p class="s-sub">{% if card.label %}<span class="s-vc-label">{{ card.label }}</span>{% endif %}<small class="s-sku">{{ card.sku }}</small>
+        {% if card.state == "out" %}<span class="p-pill bad">{% translate "Sold out" %}</span>{% elif card.state == "low" %}<span class="p-pill warn">{% translate "Low" %}</span>{% elif card.state == "never" %}<span class="p-pill off">{% translate "Never stocked" %}</span>{% endif %}
+        {% if not card.active %}<span class="p-pill off">{% translate "Offline" %}</span>{% endif %}</p>
+      <div class="s-vc-facts">
+        <p class="s-reorder">{% include "portal/partials/icon.html" with name="alert" %}<span>{% blocktranslate with n=card.threshold %}Reorder level {{ n }}{% endblocktranslate %}</span> · <a href="{{ product_url }}">{% translate "Edit" %}</a></p>
+        {% if is_owner %}<p class="s-owner-value">{% include "portal/partials/icon.html" with name="cash" %}<span>{% blocktranslate with v=value|money %}Stock value at cost {{ v }}{% endblocktranslate %}</span></p>{% endif %}
+      </div>
+    </div>
+    {% if is_owner %}
+    <div class="s-actions s-card-acts">
+      <a class="btn btn-line" href="{% url 'portal:adjustment_new' %}?variant={{ card.variant_id }}">{% include "portal/partials/icon.html" with name="sliders" %}<span>{% translate "Adjust" %}</span></a>
+      <a class="btn btn-line" href="{% url 'portal:damaged_new' %}?variant={{ card.variant_id }}">{% include "portal/partials/icon.html" with name="alert" %}<span>{% translate "Mark damaged" %}</span></a>
+    </div>
+    {% endif %}
+  </section>
+
   {% if card.siblings|length > 1 %}
   <nav class="p-chips s-chips" aria-label="{% translate 'Variants' %}">
     {% for s in card.siblings %}<a href="{% url 'portal:stock_card' variant_id=s.variant_id %}"{% if s.current %} class="on" aria-current="page"{% endif %}>{{ s.label }} <small>{{ s.available }}</small></a>{% endfor %}
   </nav>
   {% endif %}
+
   {% include "portal/stock/_numbers.html" %}
-  <p class="s-reorder">{% blocktranslate with n=card.threshold %}Reorder level {{ n }}{% endblocktranslate %} · <a href="{{ product_url }}">{% translate "Edit" %}</a></p>
-  {% if is_owner %}<p class="s-owner-value">{% blocktranslate with v=value|money %}Stock value at cost {{ v }}{% endblocktranslate %}</p>
-  <div class="s-actions s-card-acts">
-    <a class="btn btn-line" href="{% url 'portal:adjustment_new' %}?variant={{ card.variant_id }}">{% translate "Adjust" %}</a>
-    <a class="btn btn-line" href="{% url 'portal:damaged_new' %}?variant={{ card.variant_id }}">{% translate "Mark damaged" %}</a>
+
+  <div class="s-vc-grid">
+    {% if is_owner and rate %}<div class="s-vc-side">{% include "portal/stock/_rates.html" %}</div>{% endif %}
+    <div class="s-vc-main">
+      <section class="p-section s-vc-box" aria-labelledby="s-lots-h">
+        <div class="s-card-head"><h2 class="p-h2" id="s-lots-h">{% translate "Lots" %}</h2>{% if lots %}<span class="s-chip">{{ lots|length }}</span>{% endif %}</div>
+        {% include "portal/stock/_lots.html" %}
+      </section>
+      <section class="p-section s-vc-box" aria-labelledby="s-moves-h">
+        <div class="s-card-head"><h2 class="p-h2" id="s-moves-h">{% translate "Movements" %}</h2><a class="s-vc-all" href="{{ moves_url }}">{% translate "All movements" %}{% include "portal/partials/icon.html" with name="chev-right" %}</a></div>
+        {% include "portal/stock/_moves.html" %}
+      </section>
+    </div>
   </div>
-  {% include "portal/stock/_rates.html" %}{% endif %}
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Lots" %}</h2>
-    {% include "portal/stock/_lots.html" %}
-  </section>
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Movements" %}</h2>
-    {% include "portal/stock/_moves.html" %}
-    <p><a class="btn btn-line" href="{{ moves_url }}">{% translate "All movements" %}</a></p>
-  </section>
 </div>
 {% endblock %}

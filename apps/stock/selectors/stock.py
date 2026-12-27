@@ -349,6 +349,8 @@ def _lots(variant_id: int, *cols: str) -> Rows:
             *_LOT_PUBLIC,
             *cols,
             purchase_id=F("purchase_line__purchase_id"),
+            purchase_number=F("purchase_line__purchase__number"),
+            invoice_ref=F("purchase_line__purchase__invoice_ref"),
             supplier_name=F("purchase_line__purchase__supplier__name"),
         )
     )
@@ -378,6 +380,12 @@ def _moves(variant_id: int, *cols: str) -> Rows:
             "batch",
             *cols,
             purchase_id=F("purchase_line__purchase_id"),
+            # the transaction behind the move, by number (string lookups: no import of orders)
+            purchase_number=F("purchase_line__purchase__number"),
+            order_number=F("order_line__order__number"),
+            purchase_return_id=F("purchase_return_line__purchase_return_id"),
+            purchase_return_number=F("purchase_return_line__purchase_return__number"),
+            customer_return_number=F("customer_return_line__customer_return__number"),
             user_name=person_name("user"),
         )
     )

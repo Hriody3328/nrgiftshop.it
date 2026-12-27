@@ -1,0 +1,15 @@
+{% load i18n %}{% comment %}The picked product on the owner's stock forms (adjust, mark damaged): photo, name, label, SKU,
+a Change button (opens the find sheet) and the four number tiles; or the "Choose a product" button.
+Context: `v` (variant_view or None).{% endcomment %}
+<section class="p-section s-picked" aria-label="{% translate 'Product' %}">
+  {% if v %}
+  <div class="s-picked-row">
+    {% if v.thumb_url %}<img class="s-picked-img" src="{{ v.thumb_url }}" alt="" width="56" height="56">{% else %}<span class="s-picked-img s-vc-img-empty" aria-hidden="true">{% include "portal/partials/icon.html" with name="gift" %}</span>{% endif %}
+    <span class="s-text"><strong class="s-name">{{ v.name }}</strong>{% if v.label %}<span class="s-label">{{ v.label }}</span>{% endif %}<small class="s-sku">{{ v.sku }}</small></span>
+    <button type="button" class="btn btn-line" data-pfind-open aria-haspopup="dialog" aria-controls="pfind">{% include "portal/partials/icon.html" with name="swap" %}<span>{% translate "Change" %}</span></button>
+  </div>
+  {% include "portal/stock/_numbers.html" with card=v %}
+  {% else %}
+  <button type="button" class="s-add" data-pfind-open aria-haspopup="dialog" aria-controls="pfind">+ {% translate "Choose a product" %}</button>
+  {% endif %}
+</section>

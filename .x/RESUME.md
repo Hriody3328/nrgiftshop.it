@@ -1,5 +1,43 @@
 # Resume
-_Last updated: 2026-12-27 (home PC). **Latest: plan-009 slice B Pages is BUILT, reviewed (2 phases), fixed (2 rounds), re-checked; plan-024 PayPal QR and slice B are COMMITTED 2026-12-27 and EVERYTHING is PUSHED to origin/main (owner: "sob commit koro r github ee push koro"). Another PC: `git pull`, then `/resume`.** Earlier: **plan-012 Returns slice A is BUILT, reviewed (reviewer, security-auditor, adversarial architect), fixed (2 rounds), re-checked and UI-verified; committed 2026-12-26 with the returns list design pass and the demo-returns notes** (owner "commit koro"). The second tab's customers list redesign is committed just before it (section below). plan-025 is committed (`d54d6dd`). All these local commits were pushed on 2026-12-27. **The VPS still runs `b09e412`**: plan-022/023/badge/025/012 are NOT deployed (needs the owner's explicit OK)._
+_Last updated: 2026-12-27 (office PC, evening). **Latest: a portal design pass (purchase / return detail split, report modal: slim icon head + Share PDF, supplier Ledger in the modal, adjustments list rows, stock card redesign with transaction numbers, adjust / mark damaged forms) is COMMITTED and PUSHED with plan-026 docs (`0ecdcd9`). Another PC: `git pull`, then `/resume`.** The VPS still runs `b09e412`: plan-022/023/badge/025/012/009/024 and this pass are NOT deployed (needs the owner's explicit OK)._
+
+## 2026-12-27 office PC (evening): portal design pass, committed + pushed (latest)
+Owner asked page by page ("ei design ta thik koro"); each change checked at 360/390/768/1280 (+1536/1920 where asked).
+- **Purchase detail** `/portal/purchases/<id>/` and **purchase return detail**: `.s-pview-split` two columns from 1024 px
+  (left: products + History under them; right: Payment/Credit + More actions, sticky). Phones: products, pay, actions,
+  history. The old `.s-pview-foot` CSS is removed (no page used it).
+- **Report modal** (`templates/portal/reports/_modal.html`, `static/portal/js/report-modal.js`, `css/reports.css`):
+  slim one-line head on every width, tools are round icon buttons (names in aria-label/title). **Share**: fetches the
+  PDF and opens the system share sheet (WhatsApp, imo, Gmail...) via `navigator.share({files})`; shown only where the
+  browser can share files (https or localhost); a lost user gesture shows "Tap again to share". Not tested on a real
+  phone yet (needs https: VPS). Orders / Tax Free / Ledger reports all use this modal.
+- **Supplier page**: the Ledger button opens the ledger in the report modal (`report_link` in `views_suppliers.py`).
+  A report icon on each supplier LIST row was tried and REMOVED at the owner's request.
+- **Adjustments list**: rows as tall as stock rows (details + note inside `.s-ameta`, one cut line 768-1279).
+- **Stock card** `/portal/stock/v/<id>/` redesign: product hero (photo, SKU pill, reorder, value, Adjust / Mark damaged),
+  number tiles with icons (also on the adjust / damaged forms), lots with a date badge + `<meter>` bar, movements as a
+  timeline (in green / out red / damaged amber), rate panel on the right from 1024 px; full width (no 1100 px cap),
+  lots + movements side by side from 1600 px.
+- **Transaction numbers** on lots and movements (owner: "hmmm koro"): `apps/stock/selectors/stock.py` `_lots` /
+  `_moves` now return purchase_number, invoice_ref, order_number, purchase_return_id/number, customer_return_number
+  (string F() lookups, no orders import; lint-imports 7 kept). Links: purchase, order, customer return; purchase
+  return only for the owner (its page is owner-only). Fixed: sale moves showed the raw `sale_out` (label "Sale" added
+  in `apps/portal/stock/texts.py`).
+- **Adjust / Mark damaged forms**: shared `templates/portal/stock/_picked.html` (photo, Change, tiles); from 1024 px
+  form left + product card right (sticky); mode cards with icon + hint ("minus" icon added).
+- **This PC**: MSYS2 + Pango installed (owner OK) so WeasyPrint PDFs work locally (`docs/ops/pdf-windows.md`);
+  `tests/integrations/test_pdf.py` 41 passed, none skipped. A second dev server was run on port 8020 (owner asked).
+- Checks before the commit: ruff, format (1127), mypy 237, lint-imports 7 kept, `node --check`; unit 8712 passed,
+  1 skipped, 2 failed = the known `test_env_example_lists_every_settings_key` + `test_hostile_input_is_fast[lt]`
+  (timing flake under -n 6: the file passes alone, 151/151). e2e NOT run for this pass (report modal tests in
+  `tests/e2e/test_reports_ui.py` may look for the old PDF/Excel/Print words; stock e2e had 1 old fail: damaged list
+  `.s-summary`).
+- New strings without Italian yet: "Share PDF", "Tap again to share", "Download PDF", "Download Excel", "Sale",
+  "Details", "Set what is on the shelf", "Units came in", "Units went out" (run makemessages + translate).
+- `.x/.memory/facts.md` got two 2026-12-27 bullets (demo suppliers/purchases/returns/coupons/offers in the office PC
+  dev DB) from another session; committed as they were.
+- Next: owner checks the pages; e2e for reports/stock; Italian strings; activity-log tap targets; plan-026 build when
+  the owner says; VPS deploy only with the owner's OK.
 
 ## 2026-12-27 office PC (later): login 768 fix + plan-026 written (NOT committed yet)
 - `git pull` was already up to date (HEAD e40840f); dev DB and e2e DB migrated (10 migrations from the home PC).

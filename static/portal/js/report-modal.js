@@ -81,6 +81,7 @@
     d.querySelector("[data-rm-ref]").textContent = link.getAttribute("data-ref") || "";
     d.querySelector("[data-rm-pdf]").setAttribute("href", link.getAttribute("data-pdf"));
     d.querySelector("[data-rm-xlsx]").setAttribute("href", link.getAttribute("data-xlsx"));
+    resetShare(d);
     d.querySelector("[data-rm-page]").setAttribute("href", link.getAttribute("href"));
     removeFrame(d);
     setState(d, "loading");
@@ -117,6 +118,87 @@
     d.addEventListener("animationend", finish);
     window.setTimeout(finish, CLOSE_MS);
   }
+
+  // Share: the PDF as a file through the system share sheet (WhatsApp, imo, Gmail...). Shown only
+  // where the browser can share files (phones; it needs https or localhost). The PDF is fetched on
+  // the tap; if the fetch took long enough for the browser to drop the tap, the file is kept and the
+  // button asks for a second tap, which shares at once.
+  let shareFile = null; // {href, file}
+
+  function canShareFiles() {
+    if (!window.isSecureContext || typeof navigator.share !== "function" || typeof navigator.canShare !== "function") return false;
+    try {
+      return navigator.canShare({ files: [new File(["x"], "x.pdf", { type: "application/pdf" })] });
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function resetShare(d) {
+    const btn = d.querySelector("[data-rm-share]");
+    if (!btn) return;
+    btn.hidden = !canShareFiles();
+    btn.classList.remove("is-busy");
+    setShareName(btn, false);
+  }
+
+  // The button is an icon: its name (aria-label, title, the hidden label) says "tap again" when the
+  // tap ran out, and .is-again makes it pulse.
+  function setShareName(btn, again) {
+    if (!btn.dataset.label) btn.dataset.label = btn.getAttribute("aria-label") || "";
+    const name = again ? btn.getAttribute("data-again") || btn.dataset.label : btn.dataset.label;
+    btn.setAttribute("aria-label", name);
+    btn.title = name;
+    const label = btn.querySelector("[data-rm-share-label]");
+    if (label) label.textContent = name;
+    btn.classList.toggle("is-again", again);
+  }
+
+  function fileName(response, fallback) {
+    const cd = response.headers.get("Content-Disposition") || "";
+    const star = /filename\*=UTF-8''([^;]+)/i.exec(cd);
+    if (star) {
+      try {
+        return decodeURIComponent(star[1]);
+      } catch (e) { /* fall through */ }
+    }
+    const plain = /filename="?([^";]+)"?/i.exec(cd);
+    return plain ? plain[1] : fallback;
+  }
+
+  async function share(d, btn) {
+    const href = d.querySelector("[data-rm-pdf]").getAttribute("href");
+    const title = d.querySelector("#rm-title").textContent.replace(/\s+/g, " ").trim();
+    try {
+      if (!shareFile || shareFile.href !== href) {
+        btn.classList.add("is-busy");
+        const response = await fetch(href, { credentials: "same-origin" });
+        const type = response.headers.get("Content-Type") || "";
+        if (!response.ok || !type.includes("pdf")) throw new Error("no pdf");
+        const blob = await response.blob();
+        shareFile = { href, file: new File([blob], fileName(response, "report.pdf"), { type: "application/pdf" }) };
+        btn.classList.remove("is-busy");
+      }
+      await navigator.share({ files: [shareFile.file], title });
+      setShareName(btn, false);
+    } catch (e) {
+      btn.classList.remove("is-busy");
+      if (e && e.name === "AbortError") return; // the user closed the share sheet
+      if (e && e.name === "NotAllowedError" && shareFile && shareFile.href === href) {
+        setShareName(btn, true); // the tap ran out
+        return;
+      }
+      window.location.href = href; // anything else: the plain download
+    }
+  }
+
+  document.addEventListener("click", (event) => {
+    const btn = event.target instanceof Element ? event.target.closest("[data-rm-share]") : null;
+    const d = dialog();
+    if (!btn || !d || !d.open) return;
+    event.preventDefault();
+    share(d, btn);
+  });
 
   // Open: before htmx sees the click (capture), so the page does not change.
   document.addEventListener(

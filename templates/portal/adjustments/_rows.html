@@ -1,7 +1,9 @@
 {% load i18n %}{% comment %}
 One card per adjustment (movements of one batch); a table row from 768 px: photo | product | change | details. Owner only: it carries the free-text note.
 Context: `rows` (selector rows + name, label, kind_label, reason_label, key). The hidden input is the scroll
-window's dedupe key (the batch id). Under the change sits the item's stock now (`on_hand_now`).
+window's dedupe key (the batch id). Under the change sits the item's stock now (`on_hand_now`). The note sits inside the details: its own
+line on phones and wide screens, after the details on one cut line (…) from 768 px (the whole note from
+1280 px and on the stock card), so a table row is as tall as a stock row.
 {% endcomment %}{% for r in rows %}
 <li class="s-row s-arow">
   <input type="hidden" data-select-item value="{{ r.key }}">
@@ -13,8 +15,7 @@ window's dedupe key (the batch id). Under the change sits the item's stock now (
       <small class="s-sku">{{ r.sku }}</small>
     </span>
     <span class="s-avail"><span class="s-big{% if r.qty < 0 %} s-neg{% endif %}">{{ r.qty|stringformat:"+d" }}</span><small class="s-now">{% blocktranslate with n=r.on_hand_now %}Stock now {{ n }}{% endblocktranslate %}</small></span>
-    <span class="s-meta">{{ r.kind_label }}{% if r.reason_label %} · {{ r.reason_label }}{% endif %} · {{ r.last_at|date:"d/m/Y H:i" }} · {{ r.user_name|default:_("System") }}</span>
-    {% if r.note %}<span class="s-note">{{ r.note }}</span>{% endif %}
+    <span class="s-meta s-ameta"><span class="s-ameta-k">{{ r.kind_label }}{% if r.reason_label %} · {{ r.reason_label }}{% endif %} · {{ r.last_at|date:"d/m/Y H:i" }} · {{ r.user_name|default:_("System") }}</span>{% if r.note %}<span class="s-note">{{ r.note }}</span>{% endif %}</span>
   </a>
 </li>
 {% endfor %}

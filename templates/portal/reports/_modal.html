@@ -2,17 +2,19 @@
 The report modal (plan-025 change 1), included once by the portal base. A link made with
 _modal_link.html opens its report here: report-modal.js fills the title and the downloads, makes the
 frame (the report's own scriptless document, sandboxed as in the viewer) and opens the dialog with
-showModal(). Phone first: a sheet from the bottom with the tools under the report; from 768 px a
-centred panel with the tools in its head. Motion and states are CSS (reports.css .rm-*): data-state
+showModal(). Phone first: a sheet from the bottom; from 768 px a centred panel. The tools are round icon
+buttons in the slim head on every width (their names in aria-label and title). Share (shown only where the
+browser can share files: phones) sends the PDF to WhatsApp, imo, Gmail... through the system sheet. Motion and states are CSS (reports.css .rm-*): data-state
 is loading, ready or error, as in the viewer.
 {% endcomment %}
 <dialog class="rm" id="report-modal" aria-labelledby="rm-title">
   <div class="rm-box" data-report-modal-box data-state="loading">
     <h2 class="rm-title" id="rm-title"><span class="rv-kind" data-rm-kind></span> <span class="rv-ref" data-rm-ref></span></h2>
     <div class="rm-tools" role="group" aria-label="{% translate 'Report actions' %}">
-      <a class="btn btn-line rv-tool" data-rm-pdf hx-boost="false">{% include "portal/partials/icon.html" with name="download" %}<span>PDF</span></a>
-      <a class="btn btn-line rv-tool" data-rm-xlsx hx-boost="false">{% include "portal/partials/icon.html" with name="sheet" %}<span>Excel</span></a>
-      <button class="btn btn-primary rv-tool" type="button" data-print data-print-frame disabled>{% include "portal/partials/icon.html" with name="printer" %}<span>{% translate "Print" %}</span></button>
+      <a class="btn btn-line rv-tool" data-rm-pdf hx-boost="false" aria-label="{% translate 'Download PDF' %}" title="{% translate 'Download PDF' %}">{% include "portal/partials/icon.html" with name="download" %}<span class="sr-only">PDF</span></a>
+      <a class="btn btn-line rv-tool" data-rm-xlsx hx-boost="false" aria-label="{% translate 'Download Excel' %}" title="{% translate 'Download Excel' %}">{% include "portal/partials/icon.html" with name="sheet" %}<span class="sr-only">Excel</span></a>
+      <button class="btn btn-line rv-tool" type="button" data-rm-share data-again="{% translate 'Tap again to share' %}" aria-label="{% translate 'Share PDF' %}" title="{% translate 'Share PDF' %}" hidden>{% include "portal/partials/icon.html" with name="share" %}<span class="sr-only" data-rm-share-label>{% translate "Share PDF" %}</span></button>
+      <button class="btn btn-primary rv-tool" type="button" data-print data-print-frame disabled aria-label="{% translate 'Print' %}" title="{% translate 'Print' %}">{% include "portal/partials/icon.html" with name="printer" %}<span class="sr-only">{% translate "Print" %}</span></button>
     </div>
     <button class="rm-close" type="button" data-rm-close aria-label="{% translate 'Close' %}" autofocus>{% include "portal/partials/icon.html" with name="close" %}</button>
     <div class="rm-stage" data-rm-stage>
