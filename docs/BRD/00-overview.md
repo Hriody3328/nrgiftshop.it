@@ -94,7 +94,7 @@ _All defaults approved by the project lead on 2026-12-09. Only Q8 is still open.
 | Q29 | Demo data | **Import the 52 demo products + categories** as seed data. The owner replaces or deletes them before go-live |
 | Q30 | Customer receipt | **Non-fiscal PDF order receipt** (items, prices incl. IVA, payments) by email and in My orders. Fiscal invoice / SDI stays phase 2 |
 | Q31 | Staff alerts | **Telegram bot** for staff and owner: new order, low stock (per-variant threshold, default 3, daily digest), PayPal / webhook problems, needs-review orders. Email stays as fallback |
-| Q32 | Visitor analytics | **Cookie-free, self-hosted** (Umami or Plausible on the VPS). No consent needed for analytics |
+| Q32 | Visitor analytics | ~~Cookie-free, self-hosted (Umami or Plausible on the VPS)~~ **Superseded 2026-12-27 by [D0014](../decisions/0014-own-visitor-analytics.md) / [plan-026](../plan-026/plan.md):** own server-side system in Django; Level 1 pseudonymous statistics for everyone (legitimate interest, no cookie); Level 2 a logged-in customer's product history only with that customer's opt-in; raw IP only in a 14-day security log; no cookie banner (technical cookies only) |
 | Q33 | Website AI chat bot | **Yes, at launch.** Answers questions (FAQ, shipping, returns), finds products, and shows order status of the **logged-in customer's own orders only**. **Read-only:** it can never change orders, payments, prices or stock. AI provider API comes from the owner. See [13-ai-chat.md](13-ai-chat.md) |
 
 ### 6.2 Architecture review decisions (2026-12-09)

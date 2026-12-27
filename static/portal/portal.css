@@ -2028,7 +2028,8 @@ p.auth-row { justify-content: flex-end; }
 }
 
 /* mouse at desktop widths: a little tighter than touch, still roomier than the admin screens */
-@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+/* compact sizes only on a desktop (1024 px + mouse), like the rest of the portal; at 768 px the 44 px taps and 16 px inputs stay */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .auth .fld input:not([type=checkbox]):not([type=radio]) { min-height: 48px; font-size: 15px; }
   .auth .fld label { font-size: 13px; margin-bottom: 7px; }
   .auth .fld .chk { min-height: 36px; }

@@ -4,6 +4,7 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [ ] **plan-026 Visitor analytics** (docs/plan-026/plan.md v1.1, Review 1 written in, 2026-12-27): final v1.2 (owner: own system, no cookie banner, defaults) -> build WP0..WP8 when the owner says. Adviser check of texts + LIA before go-live.
 - [x] **plan-009 slice A Home & banners** BUILT 2026-12-26, committed 2026-12-26 (not pushed) (docs/plan-009/plan.md v1.1 + Build notes): WP-A content core -> WP-B storefront || WP-C portal
 - [x] **plan-009 slice B Pages** BUILT 2026-12-27, committed + pushed 2026-12-27 (docs/plan-009/pages.md v1.1 + Build notes): WP-A content core -> WP-B storefront || WP-L legal codes || WP-C portal -> reviews -> WP-D e2e -> 2 fix rounds
 - [ ] plan-009 slice B: owner checks /portal/pages/ (and banners); VPS deploy with the owner's OK: migrate content.0003 before the code

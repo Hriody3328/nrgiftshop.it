@@ -1,6 +1,16 @@
 # Resume
 _Last updated: 2026-12-27 (home PC). **Latest: plan-009 slice B Pages is BUILT, reviewed (2 phases), fixed (2 rounds), re-checked; plan-024 PayPal QR and slice B are COMMITTED 2026-12-27 and EVERYTHING is PUSHED to origin/main (owner: "sob commit koro r github ee push koro"). Another PC: `git pull`, then `/resume`.** Earlier: **plan-012 Returns slice A is BUILT, reviewed (reviewer, security-auditor, adversarial architect), fixed (2 rounds), re-checked and UI-verified; committed 2026-12-26 with the returns list design pass and the demo-returns notes** (owner "commit koro"). The second tab's customers list redesign is committed just before it (section below). plan-025 is committed (`d54d6dd`). All these local commits were pushed on 2026-12-27. **The VPS still runs `b09e412`**: plan-022/023/badge/025/012 are NOT deployed (needs the owner's explicit OK)._
 
+## 2026-12-27 office PC (later): login 768 fix + plan-026 written (NOT committed yet)
+- `git pull` was already up to date (HEAD e40840f); dev DB and e2e DB migrated (10 migrations from the home PC).
+- **Login 768 fix** (owner approved): `static/portal/portal.css` compact login sizes now start at 1024 px + mouse.
+  e2e test_mobile_layout: 62 passed, 2 failed = /portal/activity-log/ row links 18-20 px tall at 768 / 1280
+  (not the login; see `.x/.ai-suggest-me/2026-12-27-activity-log-tap-targets.md`, waits for the owner).
+- **plan-026 Visitor analytics** final v1.2 (owner: own system, drop Umami Q32, no cookie banner, defaults for
+  Q1-Q7). Review 1 (architect) written in. Docs written: D0014, `docs/plan-026/{plan,lia,privacy-texts,client-summary-bn}.md`,
+  BRD 00 Q32 + BRD 06 rows, ROADMAP row (plan-015 drops Umami), decisions README. Build NOT started (waits for the go).
+- Next: owner says commit / build; activity-log tap targets (owner OK).
+
 ## 2026-12-27 home PC, first tab: plan-009 slice B Pages BUILT, committed + pushed 2026-12-27 (latest)
 - Owner: "/portal/pages/ eita doro" (banners: the owner will check them later). Decisions (AskUserQuestion):
   toolbar rich-text editor; Terms / Privacy versions stored now (checkout, contact form, Google sign-up);
