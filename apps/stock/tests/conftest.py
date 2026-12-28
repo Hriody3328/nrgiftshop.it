@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.catalogue import hooks
 from apps.catalogue.models import Category, Product, Variant
 from apps.catalogue.services import options, products, variants
+from apps.catalogue.services.prices import FROM_PRODUCT
 from apps.shop.models import ShopSettings
 from apps.stock.catalogue_hooks import on_variant_created, variants_in_use
 from apps.stock.models import (
@@ -87,7 +88,9 @@ def extra_variant(owner) -> Callable[[Product], Variant]:
 
     def _add(product: Product) -> Variant:
         option = options.add_option(product, actor=owner, name_it="Taglia", values=["S", "M"])
-        return variants.add_variant(product, actor=owner, value1=option.values.get(value_it="M"))
+        return variants.add_variant(
+            product, actor=owner, source=FROM_PRODUCT, value1=option.values.get(value_it="M")
+        )
 
     return _add
 

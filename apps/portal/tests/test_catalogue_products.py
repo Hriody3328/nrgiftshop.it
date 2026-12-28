@@ -14,6 +14,7 @@ from apps.audit.models import ActivityLog
 from apps.catalogue import hooks
 from apps.catalogue.models import Product, ProductImage, Variant
 from apps.catalogue.services import images, options, prices, products
+from apps.catalogue.services.prices import FROM_PRODUCT
 from apps.portal.models import PortalPreference
 
 from .catalogue_fixtures import *  # noqa: F403
@@ -84,7 +85,7 @@ def test_price_column_shows_from_when_variants_differ(owner_client, owner, make_
     large = Variant.objects.get(product=product, value1__value_it="L")
     from apps.catalogue.services import prices
 
-    prices.set_variant_price(large, Decimal("30.00"), None, actor=owner)
+    prices.set_variant_price(large, Decimal("30.00"), None, actor=owner, source=FROM_PRODUCT)
     html = owner_client.get(url("product_list")).content.decode()
     assert gt("from") in html and "€10.00" in html
 
@@ -358,7 +359,10 @@ def test_edit_saves_texts_flags_and_logs(owner_client, owner, make_product, occa
     assert list(product.occasions.all()) == [occasion]
     assert product.variants.get().price == Decimal("12.50")
     assert ActivityLog.objects.filter(action="catalogue.product_updated").exists()
-    assert ActivityLog.objects.filter(action="catalogue.price_changed").exists()
+    row = ActivityLog.objects.get(action="catalogue.price_changed", data__new="12.50")
+    assert row.data["source"] == {"kind": "product", "ref_id": None, "ref": ""}
+    history = owner_client.get(url("product_history", product_id=product.pk)).content.decode()
+    assert "€10.00 → €12.50 · from product page" in history
 
 
 @pytest.mark.django_db
@@ -529,7 +533,9 @@ def test_history_owner_sees_price_changes_staff_forbidden(
     from apps.catalogue.services import prices
 
     product = make_product("Rosa", price=Decimal("49.00"))
-    prices.set_variant_price(product.variants.get(), Decimal("53.90"), None, actor=owner)
+    prices.set_variant_price(
+        product.variants.get(), Decimal("53.90"), None, actor=owner, source=FROM_PRODUCT
+    )
     target = url("product_history", product_id=product.pk)
     assert staff_client.get(target).status_code == 403
     html = owner_client.get(target).content.decode()
@@ -711,6 +717,8 @@ def test_variant_form_in_the_editor_dialog(owner_client, make_product):
     assert 'id="panel-variants"' in saved.content.decode()
     variant.refresh_from_db()
     assert (variant.sku, variant.price) == ("BOX-L", Decimal("9.50"))
+    row = ActivityLog.objects.get(action="catalogue.price_changed", data__new="9.50")
+    assert row.data["source"]["kind"] == "product"
 
     new = owner_client.get(url("product_variant_new", product_id=product.pk) + "?modal=1", **HX)
     assert new.status_code == 200 and "<html" not in new.content.decode()
@@ -1231,7 +1239,7 @@ def test_old_variant_form_cannot_undo_a_newer_price(owner_client, owner, make_pr
     html = owner_client.get(target).content.decode()
     old_loaded_at = variant.updated_at.isoformat()
     assert f'value="{old_loaded_at}"' in html
-    prices.set_variant_price(variant, "22.00", None, actor=owner)
+    prices.set_variant_price(variant, "22.00", None, actor=owner, source=FROM_PRODUCT)
     stale = owner_client.post(
         target,
         {
@@ -1362,3 +1370,30 @@ def test_portal_shows_english_names_first(owner_client, make_product):
     page = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
     assert '<h1 class="p-h1 pe-h1">Lily</h1>' in page
     assert page.count('data-tab="en" aria-selected="true"') == 2
+
+
+@pytest.mark.django_db
+def test_a_new_product_and_new_variants_log_the_product_page_as_source(owner_client, category):
+    """plan-029: the new-product form, generated variants and the new-variant form."""
+    logs = ActivityLog.objects.filter(action="catalogue.price_changed").order_by("id")
+    owner_client.post(
+        url("product_new"),
+        {"name_it": "Scatola", "category": category.pk, "returnable": "1", "price": "10,00"},
+    )
+    product = Product.objects.get()
+    assert [r.data["source"]["kind"] for r in logs] == ["product"]
+    owner_client.post(
+        url("product_option_add", product_id=product.pk),
+        {"name_it": "Taglia", "values": "S, L, XL"},
+        **HX,
+    )
+    values = list(product.options.get().values.order_by("sort"))
+    response = owner_client.post(
+        url("product_variant_new", product_id=product.pk),
+        {"value1": values[1].pk, "price": "11.00", "active": "on", "weight_g": "0"},
+    )
+    assert response.status_code == 302
+    owner_client.post(url("product_variants_generate", product_id=product.pk), **HX)
+    assert product.variants.count() == 3
+    assert [r.data["new"] for r in logs.all()] == ["10.00", "11.00", "10.00"]
+    assert {r.data["source"]["kind"] for r in logs.all()} == {"product"}

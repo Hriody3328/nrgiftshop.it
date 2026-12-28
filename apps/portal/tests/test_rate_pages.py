@@ -120,7 +120,8 @@ def test_apply_sets_the_price_and_logs_it(owner_client, owner, variant, receive)
     assert response.status_code == 302 and response["Location"] == card(variant)
     variant.refresh_from_db()
     assert variant.price == Decimal("30.00")
-    assert ActivityLog.objects.filter(action="catalogue.price_changed").exists()
+    row = ActivityLog.objects.get(action="catalogue.price_changed", data__new="30.00")
+    assert row.data["source"]["kind"] == "stock_card"
     messages = [str(m) for m in get_messages(response.wsgi_request)]
     assert "Price updated." in messages
 

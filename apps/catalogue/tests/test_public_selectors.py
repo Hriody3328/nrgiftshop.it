@@ -9,6 +9,7 @@ from django.utils import timezone
 from apps.catalogue import public_selectors as pub
 from apps.catalogue.models import Category, Occasion, Product, Recipient, Variant
 from apps.catalogue.services import options, prices
+from apps.catalogue.services.prices import FROM_PRODUCT
 
 pytestmark = pytest.mark.django_db
 
@@ -54,7 +55,7 @@ def test_inactive_variants_are_not_loaded_on_cards(owner, live):
         from apps.catalogue.services import variants
 
         extra = variants.generate_variants(product, actor=owner)[0]
-    prices.set_variant_price(extra, "5", None, actor=owner)
+    prices.set_variant_price(extra, "5", None, actor=owner, source=FROM_PRODUCT)
     Variant.objects.filter(pk=extra.pk).update(active=False)  # priced but inactive
     loaded = pub.with_card_related(pub.public_products()).get(pk=product.pk)
     assert [v.active for v in loaded.variants.all()] == [True]
@@ -66,7 +67,7 @@ def test_price_from_is_lowest_active_price(owner, live):
 
     options.add_option(product, actor=owner, name_it="Taglia", values=["S", "M"])
     extra = variants.generate_variants(product, actor=owner)[0]
-    prices.set_variant_price(extra, "8", None, actor=owner)
+    prices.set_variant_price(extra, "8", None, actor=owner, source=FROM_PRODUCT)
     Variant.objects.filter(pk=extra.pk).update(active=False)
     row = pub.public_products().annotate(pf=pub.price_from_subquery()).get(pk=product.pk)
     assert row.pf == Decimal("30.00")  # the cheaper variant is inactive

@@ -68,7 +68,8 @@ Company data, the domain's DNS access, the email account, and the Sentry / Uptim
 5. **Data copy script** (§4, Review 1 B1): keeps the primary keys (no model has natural keys), never inserts rows that the migrations seed, nulls the user FKs or points them at the new owner, then runs the checks of §4. Unit test on an empty test DB with a small export.
 6. `robots.txt` (B8) and `noindex` on the portal and login pages.
 7. Before the freeze, **if the owner wants it:** a one-off opening-stock import from a spreadsheet through `adjust_stock` (§4). C1 and C3 can be dropped if time runs short; C2, C4, C5 and C6 cannot.
-8. Nothing else. No feature work enters `release-1` after **2026-12-30 18:00** (code freeze); only fixes for a red check.
+8. **plan-029 package A** (owner 2026-12-28): each selling price change logs its source. Built, no migration.
+9. Nothing else. No feature work enters `release-1` after **2026-12-30 18:00** (code freeze); only fixes for a red check.
 
 ### D. Data (§4)
 Export the approved catalogue from the chosen source DB, then import it into a fresh production DB. The owner then enters the opening stock and creates the real users.

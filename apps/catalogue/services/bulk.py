@@ -220,6 +220,8 @@ def apply_price_change(token: str, *, actor: Actor | None) -> int:
         if problem:
             raise ValidationFailed(problem)
         if (new, new_compare) != (v.price, v.compare_at_price):
-            prices.set_variant_price(v, new, new_compare, actor=actor, bulk=True)
+            prices.set_variant_price(
+                v, new, new_compare, actor=actor, source=prices.FROM_BULK, bulk=True
+            )
             changed += 1
     return changed

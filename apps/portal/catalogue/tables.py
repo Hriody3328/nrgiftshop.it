@@ -135,6 +135,31 @@ def _euro(value: Any) -> str:
     return format_eur(value)
 
 
+_PRICE_SOURCES = {
+    "product": _("product page"),
+    "stock_card": _("stock card"),
+    "copy": _("copied product"),
+}
+
+
+def _price_source(data: dict[str, Any]) -> str:
+    """ " · from ..." of a price change (plan-029). A bulk change already says "(bulk)"; rows
+    logged before the source was recorded, and unknown sources, say nothing."""
+    source = data.get("source")
+    if not isinstance(source, dict):
+        return ""
+    kind = source.get("kind")
+    if not isinstance(kind, str):
+        return ""
+    if kind == "purchase" and source.get("ref"):
+        what = str(_("purchase %(number)s")) % {"number": source["ref"]}
+    elif kind in _PRICE_SOURCES:
+        what = str(_PRICE_SOURCES[kind])
+    else:
+        return ""
+    return " · " + str(_("from %(source)s")) % {"source": what}
+
+
 def describe_activity(entry: ActivityLog) -> str:
     """One translated line for a log row (ids, SKUs, prices and field names only)."""
     data: dict[str, Any] = entry.data or {}
@@ -151,7 +176,9 @@ def describe_activity(entry: ActivityLog) -> str:
                 "old": _euro(data.get("compare_at_old")),
                 "new": _euro(data.get("compare_at_new")),
             }
-        return text + (" " + str(_("(bulk)")) if data.get("bulk") else "")
+        if data.get("bulk"):
+            text += " " + str(_("(bulk)"))
+        return text + _price_source(data)
     if action in ("catalogue.product_updated", "catalogue.variant_updated"):
         fields = ", ".join(str(f) for f in data.get("fields", []))
         if action == "catalogue.product_updated":

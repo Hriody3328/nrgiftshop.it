@@ -12,6 +12,7 @@ from apps.catalogue import selectors
 from apps.catalogue.models import Category, Product
 from apps.catalogue.selectors import card_from_values
 from apps.catalogue.services import options, prices, products, variants
+from apps.catalogue.services.prices import FROM_PRODUCT
 
 pytestmark = pytest.mark.django_db
 
@@ -55,7 +56,7 @@ def test_annotations_and_price_sort_use_active_variant_prices(owner, make_produc
     dear = make_product("Dear", price="50")
     options.add_option(dear, actor=owner, name_it="Taglia", values=["S", "M"])
     extra = variants.generate_variants(dear, actor=owner)[0]
-    prices.set_variant_price(extra, "80", None, actor=owner)
+    prices.set_variant_price(extra, "80", None, actor=owner, source=FROM_PRODUCT)
     listing = {p.name_it: p for p in selectors.product_list(sort="price")}
     assert listing["Dear"].price_min == Decimal("50.00")
     assert listing["Dear"].price_max == Decimal("80.00") and listing["Dear"].variant_count == 2
@@ -68,7 +69,7 @@ def test_inactive_variant_price_does_not_lower_min(owner, make_product):
     product = make_product(price="20")
     opt = options.add_option(product, actor=owner, name_it="Taglia", values=["S", "M"])
     spare = variants.add_variant(
-        product, actor=owner, value1=opt.values.get(value_it="M"), price="1"
+        product, actor=owner, source=FROM_PRODUCT, value1=opt.values.get(value_it="M"), price="1"
     )
     assert spare.active is False
     listed = selectors.product_list().get(pk=product.pk)
@@ -118,7 +119,7 @@ def test_english_falls_back_to_italian():
 
 def test_product_cards_from_real_products(owner, make_product, photo):
     product = make_product("Rosa", price="10")
-    prices.set_variant_price(product.variants.get(), "10", "20", actor=owner)
+    prices.set_variant_price(product.variants.get(), "10", "20", actor=owner, source=FROM_PRODUCT)
     photo(product)
     products.set_product_active(product, True, actor=owner)
     (card,) = selectors.product_cards(selectors.product_list())

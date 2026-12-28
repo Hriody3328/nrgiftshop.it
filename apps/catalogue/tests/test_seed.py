@@ -6,6 +6,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from PIL import Image
 
+from apps.audit.models import ActivityLog
 from apps.catalogue.models import (
     Category,
     Occasion,
@@ -97,6 +98,8 @@ def test_full_placeholder_load_then_second_run_creates_nothing():
 
 def test_created_at_is_backdated_unless_new(small_data):
     loader.load(images_mode="placeholder")
+    prices = ActivityLog.objects.filter(action="catalogue.price_changed")
+    assert {row.data["source"]["kind"] for row in prices} == {"system"}
     old = Product.objects.get(variants__sku="DEMO-001")
     new = Product.objects.get(variants__sku="DEMO-048")
     assert not new.is_new  # DEMO-048 is a "top" box

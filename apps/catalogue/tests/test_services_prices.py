@@ -9,6 +9,7 @@ from apps.catalogue.errors import PermissionDeniedError, ValidationFailed
 from apps.catalogue.models import Variant
 from apps.catalogue.services import prices
 from apps.catalogue.services._common import SYSTEM
+from apps.catalogue.services.prices import FROM_PRODUCT
 
 pytestmark = pytest.mark.django_db
 
@@ -17,14 +18,14 @@ def test_staff_and_none_cannot_set_price(staff, customer, make_product):
     variant = make_product().variants.get()
     for actor in (staff, customer, None):
         with pytest.raises(PermissionDeniedError):
-            prices.set_variant_price(variant, "99", None, actor=actor)
+            prices.set_variant_price(variant, "99", None, actor=actor, source=FROM_PRODUCT)
     assert Variant.objects.get(pk=variant.pk).price == Decimal("10.00")
 
 
 def test_owner_and_system_can_and_old_new_is_logged(owner, make_product):
     variant = make_product().variants.get()
-    prices.set_variant_price(variant, "12.5", "15", actor=owner)
-    prices.set_variant_price(variant, "13", None, actor=SYSTEM, bulk=True)
+    prices.set_variant_price(variant, "12.5", "15", actor=owner, source=FROM_PRODUCT)
+    prices.set_variant_price(variant, "13", None, actor=SYSTEM, source=FROM_PRODUCT, bulk=True)
     rows = list(ActivityLog.objects.filter(action="catalogue.price_changed").order_by("id"))
     assert rows[-2].data == {
         "variant_id": variant.pk,
@@ -34,6 +35,7 @@ def test_owner_and_system_can_and_old_new_is_logged(owner, make_product):
         "compare_at_old": None,
         "compare_at_new": "15.00",
         "bulk": False,
+        "source": {"kind": "product", "ref_id": None, "ref": ""},
     }
     assert rows[-1].data["old"] == "12.50" and rows[-1].data["bulk"] is True
     assert rows[-1].actor_id is None and rows[-2].actor_id == owner.pk
@@ -44,14 +46,14 @@ def test_owner_and_system_can_and_old_new_is_logged(owner, make_product):
 def test_unchanged_price_writes_no_log(owner, make_product):
     variant = make_product().variants.get()
     before = ActivityLog.objects.count()
-    prices.set_variant_price(variant, "10.00", None, actor=owner)
+    prices.set_variant_price(variant, "10.00", None, actor=owner, source=FROM_PRODUCT)
     assert ActivityLog.objects.count() == before
 
 
 def test_float_is_refused(owner, make_product):
     variant = make_product().variants.get()
     with pytest.raises(TypeError):
-        prices.set_variant_price(variant, 12.5, None, actor=owner)  # type: ignore[arg-type]
+        prices.set_variant_price(variant, 12.5, None, actor=owner, source=FROM_PRODUCT)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(
@@ -130,5 +132,27 @@ def test_parse_money_keeps_valid_amounts_and_signs(text, expected):
 def test_service_refuses_amounts_that_do_not_fit(owner, make_product, bad):
     variant = make_product().variants.get()
     with pytest.raises(ValidationFailed):
-        prices.set_variant_price(variant, bad, None, actor=owner)
+        prices.set_variant_price(variant, bad, None, actor=owner, source=FROM_PRODUCT)
     assert Variant.objects.get(pk=variant.pk).price == Decimal("10.00")
+
+
+def test_a_price_change_must_say_where_it_comes_from(owner, make_product):
+    """plan-029 AC1: no default, so a new caller cannot forget it."""
+    from apps.catalogue.services import variants
+
+    variant = make_product().variants.get()
+    with pytest.raises(TypeError):
+        prices.set_variant_price(variant, "12", None, actor=owner)
+    with pytest.raises(TypeError):
+        variants.update_variant(variant, actor=owner, price="12")
+    with pytest.raises(TypeError):
+        variants.add_variant(variant.product, actor=owner)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [("other",), ("purchase",), ("purchase", 5), ("purchase", None, "ACQ-1"), ("product", 5, "X")],
+)
+def test_an_impossible_price_source_is_refused(args):
+    with pytest.raises(ValueError):
+        prices.PriceSource(*args)

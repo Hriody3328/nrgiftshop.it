@@ -1,6 +1,7 @@
 """The ONLY place that changes a price (S1): row lock, owner-or-SYSTEM check, old -> new log."""
 
 import re
+from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
@@ -13,6 +14,37 @@ from ..models import Variant
 from ._common import Actor, log, require_owner
 
 PRICE_CHANGED = "catalogue.price_changed"
+
+PRICE_SOURCES = ("product", "purchase", "bulk", "stock_card", "copy", "system")
+
+
+@dataclass(frozen=True)
+class PriceSource:
+    """Where a price change came from (plan-029): logged with the change, shown in the history.
+    Only a purchase points at a document: its id and the number people see. Catalogue knows
+    nothing about purchases, it stores what the caller gives."""
+
+    kind: str
+    ref_id: int | None = None
+    ref: str = ""
+
+    def __post_init__(self) -> None:
+        if self.kind not in PRICE_SOURCES:
+            raise ValueError(f"Unknown price source: {self.kind!r}")
+        has_ref = self.ref_id is not None and bool(self.ref)
+        no_ref = self.ref_id is None and not self.ref
+        if not (has_ref if self.kind == "purchase" else no_ref):
+            raise ValueError("A purchase source needs its id and number, any other source has none")
+
+    def as_data(self) -> dict[str, int | str | None]:
+        return {"kind": self.kind, "ref_id": self.ref_id, "ref": self.ref}
+
+
+FROM_PRODUCT = PriceSource("product")
+FROM_BULK = PriceSource("bulk")
+FROM_STOCK_CARD = PriceSource("stock_card")
+FROM_COPY = PriceSource("copy")
+FROM_SYSTEM = PriceSource("system")
 
 
 # "1,240" or "1.240": English readers mean 1240 / 1.24, Italian ones 1.24 / 1240. Refused.
@@ -117,9 +149,11 @@ def set_variant_price(
     compare_at: Decimal | int | str | None,
     *,
     actor: Actor | None,
+    source: PriceSource,
     bulk: bool = False,
 ) -> Variant:
-    """Set price and compare-at price (None clears). Owner or SYSTEM only; logs old -> new."""
+    """Set price and compare-at price (None clears). Owner or SYSTEM only; logs old -> new and
+    the `source` (required: a new caller must say where its change comes from)."""
     require_owner(actor, "Changing a price")
     locked = Variant.objects.select_for_update(no_key=True).get(pk=variant.pk)
     new_price, new_compare = _money_or_none(price), _money_or_none(compare_at)
@@ -140,6 +174,7 @@ def set_variant_price(
                 "compare_at_old": _text(old[1]),
                 "compare_at_new": _text(new_compare),
                 "bulk": bulk,
+                "source": source.as_data(),
             },
         )
     variant.price, variant.compare_at_price = locked.price, locked.compare_at_price

@@ -432,6 +432,8 @@ def test_new_purchase_sets_the_selling_price(owner_client, variant, variant2):
     assert "Selling price updated: 1 product." in response.content.decode()
     row = ActivityLog.objects.get(action="catalogue.price_changed", data__new="12.50")
     assert row.data["old"] == "10.00" and row.data["new"] == "12.50"
+    p = Purchase.objects.get()
+    assert row.data["source"] == {"kind": "purchase", "ref_id": p.pk, "ref": p.number}
 
 
 def test_a_selling_price_changed_meanwhile_is_left_alone(owner_client, variant):
@@ -486,6 +488,19 @@ def test_edit_shows_the_selling_price_and_a_price_only_change_is_saved(
     page = response.content.decode()
     assert _price(variant) == "14.00"
     assert "Selling price updated: 1 product." in page and "Nothing changed." not in page
+    # plan-029: the purchase itself did not change, it is still where the price came from
+    source = {"kind": "purchase", "ref_id": p.pk, "ref": p.number}
+    row = ActivityLog.objects.get(action="catalogue.price_changed", data__new="14.00")
+    assert row.data["source"] == source
+
+    # a price changed together with the purchase
+    rows = [(r[0], r[1], 3, r[3], False) for r in line_rows(p)]
+    data = edit_post(owner_client, p, rows, **{"sale[]": ["15.00"], "sale_was[]": ["14.00"]})
+    assert owner_client.post(edit(p), data).status_code == 302
+    row = ActivityLog.objects.get(action="catalogue.price_changed", data__new="15.00")
+    assert row.data["source"] == source
+    history = owner_client.get(f"/portal/products/{variant.product_id}/history/").content.decode()
+    assert history.count(f"from purchase {p.number}") == 2
 
 
 def test_line_fragment_unknown_variant_is_404(owner_client):

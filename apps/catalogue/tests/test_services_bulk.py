@@ -16,6 +16,7 @@ from apps.catalogue.errors import (
 )
 from apps.catalogue.models import Variant
 from apps.catalogue.services import bulk, prices, products
+from apps.catalogue.services.prices import FROM_PRODUCT
 
 pytestmark = pytest.mark.django_db
 
@@ -78,7 +79,7 @@ def test_result_zero_or_below_is_a_conflict_and_no_token(owner, make_product):
 
 def test_compare_at_conflict_and_clear_option(owner, make_product):
     product = make_product()
-    prices.set_variant_price(product.variants.get(), "10", "12", actor=owner)
+    prices.set_variant_price(product.variants.get(), "10", "12", actor=owner, source=FROM_PRODUCT)
     blocked = bulk.preview_price_change([product.pk], mode="set", value="13", actor=owner)
     assert blocked.has_conflicts and blocked.token is None
     ok = bulk.preview_price_change(
@@ -100,7 +101,7 @@ def test_apply_is_all_or_nothing_and_logged_as_bulk(owner, make_product):
 def test_price_changed_after_preview_applies_nothing(owner, make_product):
     a, b = make_product("A"), make_product("B")
     preview = bulk.preview_price_change([a.pk, b.pk], mode="set", value="20", actor=owner)
-    prices.set_variant_price(b.variants.get(), "10.01", None, actor=owner)
+    prices.set_variant_price(b.variants.get(), "10.01", None, actor=owner, source=FROM_PRODUCT)
     with pytest.raises(PriceChangedError):
         bulk.apply_price_change(preview.token or "", actor=owner)
     assert _price(a) == Decimal("10.00") and _price(b) == Decimal("10.01")

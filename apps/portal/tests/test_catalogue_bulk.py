@@ -10,6 +10,7 @@ from django.utils.html import escape
 from apps.audit.models import ActivityLog
 from apps.catalogue.models import Variant
 from apps.catalogue.services import bulk, prices
+from apps.catalogue.services.prices import FROM_PRODUCT
 
 from .catalogue_fixtures import *  # noqa: F403
 
@@ -148,6 +149,7 @@ def test_preview_then_confirm_changes_prices_and_logs(owner_client, make_product
     assert log.count() == 2
     first = log.filter(object_id=str(a.pk)).get().data
     assert (first["old"], first["new"]) == ("10.00", "11.00") and first["sku"]
+    assert first["source"]["kind"] == "bulk"
 
 
 @pytest.mark.django_db
@@ -175,7 +177,9 @@ def test_result_at_or_below_zero_is_422_and_nothing_changes(owner_client, make_p
 @pytest.mark.django_db
 def test_compare_at_conflict_is_422_unless_cleared(owner_client, owner, make_product):
     p = make_product("A", price=Decimal("10.00"))
-    prices.set_variant_price(p.variants.get(), Decimal("10.00"), Decimal("15.00"), actor=owner)
+    prices.set_variant_price(
+        p.variants.get(), Decimal("10.00"), Decimal("15.00"), actor=owner, source=FROM_PRODUCT
+    )
     assert preview(owner_client, [p], value="16,00").status_code == 422
     ok = preview(owner_client, [p], value="16,00", clear_compare_at="on")
     assert ok.status_code == 200
@@ -190,7 +194,9 @@ def test_price_changed_after_preview_gives_new_preview_and_applies_nothing(
 ):
     a, b = make_product("A"), make_product("B")
     response = preview(owner_client, [a, b])
-    prices.set_variant_price(b.variants.get(), Decimal("11.00"), None, actor=owner)
+    prices.set_variant_price(
+        b.variants.get(), Decimal("11.00"), None, actor=owner, source=FROM_PRODUCT
+    )
     result = confirm(owner_client, [a, b], response)
     assert result.status_code == 409
     html = result.content.decode()

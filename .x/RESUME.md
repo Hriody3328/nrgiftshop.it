@@ -1,6 +1,12 @@
 # Resume
 _Last updated: 2026-12-28 (office PC, evening). **Latest: product editor redesign + variants/options in dialogs + portal shows English names by default — all COMMITTED and PUSHED (see the first section). Another PC: `git pull`, then `/resume`.** Earlier notes below (plan-027 / plan-028 / PayPal) still hold; plan-027 G-pre and plan-015 docs are committed too._
 
+## 2026-12-28 home PC (night): plan-029 written, package A built (latest)
+- Owner: price changes must show where they came from (product page or purchase number), and a stock ledger per product and range (opening, movements, balance) with filters by transaction, customer / supplier and type.
+- `docs/plan-029/plan.md` v1.1 (adversarial review written in). **A built:** `PriceSource` in `catalogue/services/prices.py`, required on `set_variant_price`, `add_variant`, `update_variant`; `apply_sale_prices` takes the purchase id and number. Logged in `data["source"]`, shown in the product history and activity log. No migration.
+- Next: B stock ledger, C price report, D editor line + dialog, after the release and the portal design, before plan-026 / plan-027; then refresh the plan-027 baselines. Short re-check of v1.1 before B.
+- Checks: full suite 8911 passed, 12 failed; 10 of them only because this PC has `PAYPAL_MODE=sandbox` (they pass with it empty: always run the suite with `PAYPAL_MODE=` too), 2 known (`.env.example` keys, `test_hostile_input_is_fast[lt]` timing). ruff, mypy, lint-imports clean. e2e not run.
+
 ## 2026-12-28 office PC (evening): product editor + variants dialogs + English default (COMMITTED + PUSHED)
 - **Product editor** `/portal/products/<id>/` (owner: "user friendly + modern"): one layout (Page/Form switch removed), header with Online/Offline switch + one Save, sticky section chips, cards, a save bar when something changed. Commit `9c3107b`.
 - **Options & variants** (owner: "edit noton page ee na, modal ee"): option Edit / Add option / variant edit / add variant all open in `<dialog>`s (`?modal=1`, `views/parts.py _variant_saved`); "N combinations have no variant yet · Create N" note; rows with thumb, price, Default/Hidden, ⋯ menu. A product WITHOUT options: its Standard row still opens the full variant page (the product form's loaded_at stamp).

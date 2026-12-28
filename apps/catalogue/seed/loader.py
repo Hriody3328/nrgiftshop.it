@@ -25,6 +25,7 @@ from ..errors import CatalogueError, ImageRejectedError, LimitError
 from ..models import Category, Occasion, Product, ProductImage, Recipient, Variant
 from ..services import images, products, taxonomy
 from ..services._common import SYSTEM
+from ..services.prices import FROM_SYSTEM
 
 ImageMode = Literal["download", "placeholder", "none"]
 DATA_FILE = Path(__file__).with_name("demo_catalogue.json")
@@ -186,6 +187,7 @@ def _create_product(
         price=Decimal(row["price"]),
         compare_at_price=Decimal(row["compare_at_price"]) if row["compare_at_price"] else None,
         weight_g=row["weight_g"],
+        price_source=FROM_SYSTEM,
         short_it=row["short_it"],
         description_it=row["description_it"],
         contents_it=row["contents_it"],

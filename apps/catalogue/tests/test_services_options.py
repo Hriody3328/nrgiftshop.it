@@ -16,6 +16,7 @@ from apps.catalogue.errors import (
 from apps.catalogue.models import OptionValue, Variant
 from apps.catalogue.selectors import products_with_bad_default
 from apps.catalogue.services import options, prices, products, variants
+from apps.catalogue.services.prices import FROM_PRODUCT
 
 pytestmark = pytest.mark.django_db
 
@@ -109,12 +110,16 @@ def test_value_of_another_product_is_refused(owner, make_product):
     foreign = options.add_option(b, actor=owner, name_it="Taglia", values=["S", "L"])
     foreign_value = foreign.values.get(value_it="L")
     with pytest.raises(ValidationFailed):
-        variants.add_variant(a, actor=owner, value1=foreign_value)
+        variants.add_variant(a, actor=owner, source=FROM_PRODUCT, value1=foreign_value)
     own = OptionValue.objects.get(option__product=a)
     with pytest.raises(ValidationFailed):
-        variants.add_variant(a, actor=owner, value1=own, value2=foreign_value)  # no option 2
+        variants.add_variant(
+            a, actor=owner, source=FROM_PRODUCT, value1=own, value2=foreign_value
+        )  # no option 2
     with pytest.raises(ValidationFailed):
-        variants.add_variant(a, actor=owner)  # option 1 exists: a value is required
+        variants.add_variant(
+            a, actor=owner, source=FROM_PRODUCT
+        )  # option 1 exists: a value is required
 
 
 def test_used_value_cannot_be_deleted_but_product_delete_works(owner, make_product):
@@ -155,22 +160,26 @@ def _sizes(owner, product):
 def test_sku_auto_and_manual(owner, make_product):
     product = make_product()
     size = _sizes(owner, product)
-    second = variants.add_variant(product, actor=owner, value1=size["M"])
+    second = variants.add_variant(product, actor=owner, source=FROM_PRODUCT, value1=size["M"])
     assert second.sku == f"NR-{product.pk:05d}-2"
-    manual = variants.add_variant(product, actor=owner, value1=size["L"], sku=" abc-1 ")
+    manual = variants.add_variant(
+        product, actor=owner, source=FROM_PRODUCT, value1=size["L"], sku=" abc-1 "
+    )
     assert manual.sku == "ABC-1"
     with pytest.raises(ValidationFailed) as dup:
-        variants.add_variant(product, actor=owner, value1=size["XL"], sku="ABC-1")
+        variants.add_variant(
+            product, actor=owner, source=FROM_PRODUCT, value1=size["XL"], sku="ABC-1"
+        )
     assert "sku" in dup.value.errors
     with pytest.raises(ValidationFailed):
-        variants.add_variant(product, actor=owner, value1=size["XL"], sku="x")
+        variants.add_variant(product, actor=owner, source=FROM_PRODUCT, value1=size["XL"], sku="x")
     with pytest.raises(ConflictError):  # same combination twice
-        variants.add_variant(product, actor=owner, value1=size["M"])
+        variants.add_variant(product, actor=owner, source=FROM_PRODUCT, value1=size["M"])
 
 
 def test_second_valueless_variant_is_refused(owner, make_product):
     with pytest.raises(ConflictError):
-        variants.add_variant(make_product(), actor=owner)
+        variants.add_variant(make_product(), actor=owner, source=FROM_PRODUCT)
 
 
 def test_default_is_kept_on_add_set_delete(owner, make_product):
@@ -193,7 +202,9 @@ def test_delete_variant_rules(owner, staff, make_product, photo):
     only = product.variants.get()
     with pytest.raises(ConflictError):
         variants.delete_variant(only, actor=owner)  # last variant
-    extra = variants.add_variant(product, actor=owner, value1=_sizes(owner, product)["M"])
+    extra = variants.add_variant(
+        product, actor=owner, source=FROM_PRODUCT, value1=_sizes(owner, product)["M"]
+    )
     with pytest.raises(PermissionDeniedError):
         variants.delete_variant(extra, actor=staff)
     hooks.register_delete_blocker(lambda ids: ["In an order."] if extra.pk in ids else [])
@@ -209,7 +220,9 @@ def test_delete_variant_rules(owner, staff, make_product, photo):
 def test_deleting_last_active_variant_of_active_product_is_refused(owner, make_product, photo):
     product = make_product()
     photo(product)
-    spare = variants.add_variant(product, actor=owner, value1=_sizes(owner, product)["M"])
+    spare = variants.add_variant(
+        product, actor=owner, source=FROM_PRODUCT, value1=_sizes(owner, product)["M"]
+    )
     products.set_product_active(product, True, actor=owner)
     with pytest.raises(ActivationError):
         variants.delete_variant(product.variants.get(is_default=True), actor=owner)
@@ -219,20 +232,24 @@ def test_deleting_last_active_variant_of_active_product_is_refused(owner, make_p
 def test_staff_variants_have_no_price_and_cannot_set_one(owner, staff, make_product):
     product = make_product()
     size = _sizes(owner, product)
-    mine = variants.add_variant(product, actor=staff, value1=size["M"])
+    mine = variants.add_variant(product, actor=staff, source=FROM_PRODUCT, value1=size["M"])
     assert mine.price is None and mine.active is False
     with pytest.raises(PermissionDeniedError):
-        variants.add_variant(product, actor=staff, value1=size["L"], price="5")
+        variants.add_variant(product, actor=staff, source=FROM_PRODUCT, value1=size["L"], price="5")
     with pytest.raises(PermissionDeniedError):
-        variants.update_variant(mine, actor=staff, price="5")
+        variants.update_variant(mine, actor=staff, source=FROM_PRODUCT, price="5")
     with pytest.raises(PermissionDeniedError):
-        variants.update_variant(product.variants.get(is_default=True), actor=staff, price="99")
+        variants.update_variant(
+            product.variants.get(is_default=True), actor=staff, source=FROM_PRODUCT, price="99"
+        )
     assert Variant.objects.get(pk=mine.pk).price is None
     with pytest.raises(ActivationError):
-        variants.update_variant(mine, actor=staff, active=True)  # no price yet
+        variants.update_variant(mine, actor=staff, source=FROM_PRODUCT, active=True)  # no price yet
     # an unchanged price in a staff form is ignored, other fields still save
     default = product.variants.get(is_default=True)
-    done = variants.update_variant(default, actor=staff, price=default.price, weight_g=250)
+    done = variants.update_variant(
+        default, actor=staff, source=FROM_PRODUCT, price=default.price, weight_g=250
+    )
     assert done.weight_g == 250 and done.price == Decimal("10.00")
 
 
@@ -240,27 +257,33 @@ def test_update_variant_checks_image_and_values(owner, make_product, photo):
     a, b = make_product("A"), make_product("B")
     foreign = photo(b)
     with pytest.raises(ValidationFailed):
-        variants.update_variant(a.variants.get(), actor=owner, image=foreign)
+        variants.update_variant(a.variants.get(), actor=owner, source=FROM_PRODUCT, image=foreign)
     mine = photo(a)
-    done = variants.update_variant(a.variants.get(), actor=owner, image=mine, low_stock_threshold=5)
+    done = variants.update_variant(
+        a.variants.get(), actor=owner, source=FROM_PRODUCT, image=mine, low_stock_threshold=5
+    )
     assert done.image_id == mine.pk and done.low_stock_threshold == 5
     with pytest.raises(ValidationFailed):
-        variants.update_variant(a.variants.get(), actor=owner, weight_g=-1)
+        variants.update_variant(a.variants.get(), actor=owner, source=FROM_PRODUCT, weight_g=-1)
     with pytest.raises(ValueError):
-        variants.update_variant(a.variants.get(), actor=owner, product=b)
+        variants.update_variant(a.variants.get(), actor=owner, source=FROM_PRODUCT, product=b)
 
 
 def test_owner_price_changes_go_through_set_variant_price(owner, make_product):
     product = make_product()
     variant = product.variants.get()
-    variants.update_variant(variant, actor=owner, price="12,50".replace(",", "."))
+    variants.update_variant(
+        variant, actor=owner, source=FROM_PRODUCT, price="12,50".replace(",", ".")
+    )
     assert Variant.objects.get(pk=variant.pk).price == Decimal("12.50")
     with pytest.raises(ValidationFailed):
-        prices.set_variant_price(variant, "0", None, actor=owner)
+        prices.set_variant_price(variant, "0", None, actor=owner, source=FROM_PRODUCT)
     with pytest.raises(ValidationFailed):
-        prices.set_variant_price(variant, "10", "9", actor=owner)
+        prices.set_variant_price(variant, "10", "9", actor=owner, source=FROM_PRODUCT)
     with pytest.raises(ValidationFailed):
-        prices.set_variant_price(variant, None, None, actor=owner)  # active needs a price
+        prices.set_variant_price(
+            variant, None, None, actor=owner, source=FROM_PRODUCT
+        )  # active needs a price
 
 
 # --- review fixes: audit, owner-only relabel, limits, races -------------------------
@@ -316,7 +339,9 @@ def test_staff_may_relabel_a_value_whose_variants_have_no_price(staff, owner, ma
     product = make_product()
     option = options.add_option(product, actor=owner, name_it="Taglia", values=["S", "L"])
     large = option.values.get(value_it="L")
-    variants.add_variant(product, actor=staff, value1=large)  # staff variant: no price
+    variants.add_variant(
+        product, actor=staff, source=FROM_PRODUCT, value1=large
+    )  # staff variant: no price
     options.update_value(large, actor=staff, value_it="Large")
     assert OptionValue.objects.get(pk=large.pk).value_it == "Large"
 
@@ -360,7 +385,12 @@ def test_variants_per_product_are_capped_at_100(owner, make_product):
     extra = option.values.first()
     with pytest.raises(LimitError):
         variants.add_variant(
-            other, actor=owner, value1=extra, value2=second.values.last(), sku="ONE-TOO-MANY"
+            other,
+            actor=owner,
+            source=FROM_PRODUCT,
+            value1=extra,
+            value2=second.values.last(),
+            sku="ONE-TOO-MANY",
         )
 
 
@@ -397,7 +427,9 @@ def test_owner_can_clear_the_price_and_deactivate_in_one_save(owner, make_produc
     product = make_product()  # active priced variant; the product itself is offline
     variant = product.variants.get()
     assert variant.active
-    updated = variants.update_variant(variant, actor=owner, price=None, active=False)
+    updated = variants.update_variant(
+        variant, actor=owner, source=FROM_PRODUCT, price=None, active=False
+    )
     assert updated.price is None and updated.active is False
 
 
@@ -407,12 +439,16 @@ def test_stale_variant_save_is_refused(owner, make_product):
     product = make_product()
     variant = product.variants.get()
     loaded = variant.updated_at
-    variants.update_variant(variant, actor=owner, weight_g=50)
+    variants.update_variant(variant, actor=owner, source=FROM_PRODUCT, weight_g=50)
     with pytest.raises(StaleEditError):
-        variants.update_variant(variant, actor=owner, expected_updated_at=loaded, weight_g=1)
+        variants.update_variant(
+            variant, actor=owner, source=FROM_PRODUCT, expected_updated_at=loaded, weight_g=1
+        )
     assert Variant.objects.get(pk=variant.pk).weight_g == 50
     fresh = Variant.objects.get(pk=variant.pk)
-    variants.update_variant(fresh, actor=owner, expected_updated_at=fresh.updated_at, weight_g=2)
+    variants.update_variant(
+        fresh, actor=owner, source=FROM_PRODUCT, expected_updated_at=fresh.updated_at, weight_g=2
+    )
     assert Variant.objects.get(pk=variant.pk).weight_g == 2
 
 
@@ -422,6 +458,8 @@ def test_sku_taken_between_check_and_insert_is_a_field_error(owner, make_product
     options.add_option(other, actor=owner, name_it="T", values=["S", "L"])
     monkeypatch.setattr(variants, "next_sku", lambda product: "TAKEN-1")  # the race
     with pytest.raises(ValidationFailed) as caught:
-        variants.add_variant(other, actor=owner, value1=other.options.get().values.last())
+        variants.add_variant(
+            other, actor=owner, source=FROM_PRODUCT, value1=other.options.get().values.last()
+        )
     assert "sku" in caught.value.errors
     assert other.variants.count() == 1  # the failed insert left the transaction usable

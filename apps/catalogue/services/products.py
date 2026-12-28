@@ -31,7 +31,7 @@ from ..models import (
     Recipient,
     Variant,
 )
-from . import variants
+from . import prices, variants
 from ._common import (
     Actor,
     delete_files_on_commit,
@@ -128,6 +128,7 @@ def create_product(
     price: Decimal | int | str | None = None,
     compare_at_price: Decimal | int | str | None = None,
     weight_g: int = 0,
+    price_source: prices.PriceSource = prices.FROM_PRODUCT,
     **fields: Any,
 ) -> Product:
     """Product (inactive) plus its default variant, in one transaction. Staff cannot give a
@@ -157,6 +158,7 @@ def create_product(
     variant = variants.add_variant(
         product,
         actor=actor,
+        source=price_source,
         sku=sku,
         weight_g=weight_g,
         price=price,
@@ -258,7 +260,11 @@ def update_product_and_variant(
     if not shown or current is None or current.pk != variant_id:
         raise StaleEditError(gettext_noop("This product was changed by someone else."))
     variants.update_variant(
-        current, actor=actor, expected_updated_at=variant_loaded_at, **variant_changes
+        current,
+        actor=actor,
+        source=prices.FROM_PRODUCT,
+        expected_updated_at=variant_loaded_at,
+        **variant_changes,
     )
     return locked
 
@@ -368,6 +374,7 @@ def duplicate_product(product: Product, *, actor: Actor | None) -> Product:
             variants.add_variant(
                 copy,
                 actor=actor,
+                source=prices.FROM_COPY,
                 value1=values.get(old.value1_id) if old.value1_id else None,
                 value2=values.get(old.value2_id) if old.value2_id else None,
                 weight_g=old.weight_g,

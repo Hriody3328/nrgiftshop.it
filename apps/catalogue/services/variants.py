@@ -123,6 +123,7 @@ def add_variant(
     product: Product,
     *,
     actor: Actor | None,
+    source: prices.PriceSource,
     value1: OptionValue | None = None,
     value2: OptionValue | None = None,
     sku: str = "",
@@ -174,7 +175,7 @@ def add_variant(
     hooks.fire_variant_created(variant)
     log(actor, "catalogue.variant_created", object_id=locked.pk, data=_ids(variant))  # type: ignore[arg-type]
     if has_price:
-        prices.set_variant_price(variant, price, compare_at_price, actor=actor)
+        prices.set_variant_price(variant, price, compare_at_price, actor=actor, source=source)
     if active:
         _set_active(variant, True, actor)
     if is_default and not first:
@@ -209,7 +210,9 @@ def _set_active(variant: Variant, active: bool, actor: Actor | None) -> None:
     log(actor, action, object_id=variant.product_id, data=_ids(variant))  # type: ignore[arg-type]
 
 
-def _apply_price_changes(locked: Variant, changes: dict[str, Any], actor: Actor | None) -> None:
+def _apply_price_changes(
+    locked: Variant, changes: dict[str, Any], actor: Actor | None, source: prices.PriceSource
+) -> None:
     if not any(k in changes for k in _PRICE_FIELDS):
         return
     price = changes.get("price", locked.price)
@@ -217,7 +220,7 @@ def _apply_price_changes(locked: Variant, changes: dict[str, Any], actor: Actor 
     price = None if price is None else quantize_money(price)
     compare = None if compare is None else quantize_money(compare)
     if (price, compare) != (locked.price, locked.compare_at_price):
-        prices.set_variant_price(locked, price, compare, actor=actor)
+        prices.set_variant_price(locked, price, compare, actor=actor, source=source)
 
 
 @transaction.atomic
@@ -225,6 +228,7 @@ def update_variant(
     variant: Variant,
     *,
     actor: Actor | None,
+    source: prices.PriceSource,
     expected_updated_at: datetime | None = None,
     **changes: Any,
 ) -> Variant:
@@ -256,7 +260,7 @@ def update_variant(
     deactivating = "active" in changes and not changes["active"] and locked.active
     if deactivating:
         _set_active(locked, False, actor)
-    _apply_price_changes(locked, changes, actor)
+    _apply_price_changes(locked, changes, actor, source)
     locked.refresh_from_db()
     locked.product = product
     changed = [f for f in _PLAIN_FIELDS if f in changes and changes[f] != getattr(locked, f)]
@@ -370,6 +374,7 @@ def generate_variants(product: Product, *, actor: Actor | None) -> list[Variant]
             add_variant(
                 locked,
                 actor=actor,
+                source=prices.FROM_PRODUCT,
                 value1=v1,
                 value2=v2,
                 weight_g=default.weight_g if default else 0,

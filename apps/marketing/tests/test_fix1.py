@@ -7,6 +7,7 @@ import pytest
 
 from apps.catalogue.models import Variant
 from apps.catalogue.services import options
+from apps.catalogue.services.prices import FROM_PRODUCT
 from apps.catalogue.services.variants import add_variant
 from apps.core.models import RateBucket
 from apps.marketing import catalogue_hooks
@@ -49,7 +50,13 @@ def test_free_shipping_forces_whole_cart_and_no_targets(make_coupon, variant, ca
 def test_blocker_allows_deleting_one_of_several_variants(owner, variant, make_coupon):
     product = variant.product
     option = options.add_option(product, actor=owner, name_it="Taglia", values=["S", "M"])
-    second = add_variant(product, actor=owner, value1=option.values.get(value_it="M"), price="12")
+    second = add_variant(
+        product,
+        actor=owner,
+        source=FROM_PRODUCT,
+        value1=option.values.get(value_it="M"),
+        price="12",
+    )
     make_coupon("TARGET7", applies_to="products", include_products=(product.pk,))
     assert catalogue_hooks.variants_on_live_coupons([second.pk]) == []
     both = list(Variant.objects.filter(product=product).values_list("pk", flat=True))

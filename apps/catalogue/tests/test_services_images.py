@@ -11,6 +11,7 @@ from PIL import Image
 from apps.catalogue.errors import ImageRejectedError, LimitError
 from apps.catalogue.models import ProductImage
 from apps.catalogue.services import images
+from apps.catalogue.services.prices import FROM_PRODUCT
 
 pytestmark = pytest.mark.django_db
 
@@ -121,7 +122,7 @@ def test_move_alt_and_delete_with_variant_image(
     images.move_image(a, "up", actor=owner)  # first stays first
     images.update_image_alt(a, actor=owner, alt_it="Rosa", alt_en="Rose")
     assert ProductImage.objects.get(pk=a.pk).alt_en == "Rose"
-    variants.update_variant(product.variants.get(), actor=owner, image=b)
+    variants.update_variant(product.variants.get(), actor=owner, source=FROM_PRODUCT, image=b)
     name = b.image.name
     storage = b.image.storage
     with django_capture_on_commit_callbacks(execute=True):

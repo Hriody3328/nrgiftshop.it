@@ -220,14 +220,22 @@ def _variant_name(variants: dict[int, dict[str, Any]], variant_id: int) -> str:
 
 
 def _apply_sales(
-    request: HttpRequest, user: Any, items: list[SalePrice], variants: dict[int, dict[str, Any]]
+    request: HttpRequest,
+    user: Any,
+    items: list[SalePrice],
+    variants: dict[int, dict[str, Any]],
+    *,
+    purchase_id: int,
+    purchase_number: str,
 ) -> tuple[set[int], bool]:
     """After the purchase is saved: set the selling prices and say what happened. Returns the
     variant ids now at the price the form asked for, and whether a message was added."""
     if not items:
         return set(), False
     try:
-        result = apply_sale_prices(items, actor=user)
+        result = apply_sale_prices(
+            items, actor=user, purchase_id=purchase_id, purchase_number=purchase_number
+        )
     except StockError:
         messages.warning(request, _("The selling prices were not updated."))
         return set(), True
@@ -505,7 +513,14 @@ def purchase_new(request: HttpRequest) -> HttpResponse:
             % {"n": count, "q": pcs},
         )
         _note_credit_used(request, purchase)
-        priced, _said = _apply_sales(request, user, sales, variants)
+        priced, _said = _apply_sales(
+            request,
+            user,
+            sales,
+            variants,
+            purchase_id=purchase.pk,
+            purchase_number=purchase.number,
+        )
         _note_rate_jumps(request, purchase.pk, purchase.date, priced)
     else:
         # a replayed post (double tap, or Back + Save): the first post set its prices; this one
@@ -878,6 +893,8 @@ def purchase_edit(request: HttpRequest, purchase_id: int) -> HttpResponse:
     if _sale_errors_on_rows(rows, sales, user):
         return reply(422)
     data = form.cleaned_data
+    # what a changed selling price names as its source, also when the purchase itself is unchanged
+    source: Any = {"purchase_id": purchase_id, "purchase_number": header["number"]}
     try:
         update_purchase(
             purchase_id,
@@ -897,7 +914,7 @@ def purchase_edit(request: HttpRequest, purchase_id: int) -> HttpResponse:
         raise PermissionDenied from exc
     except NothingChangedError:
         # only selling prices changed (or nothing at all): the purchase itself stays as it was
-        _priced, said = _apply_sales(request, user, sales, variants)
+        _priced, said = _apply_sales(request, user, sales, variants, **source)
         if not said:
             messages.info(request, _("Nothing changed."))
         return redirect(_detail_url(purchase_id))
@@ -909,7 +926,7 @@ def purchase_edit(request: HttpRequest, purchase_id: int) -> HttpResponse:
             _status_for(exc), error_lines=_banner(exc), stale=isinstance(exc, StaleEditError)
         )
     messages.success(request, _("Saved."))
-    _apply_sales(request, user, sales, variants)
+    _apply_sales(request, user, sales, variants, **source)
     return redirect(_detail_url(purchase_id))
 
 

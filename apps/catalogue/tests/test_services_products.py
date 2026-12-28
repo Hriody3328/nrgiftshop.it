@@ -18,6 +18,7 @@ from apps.catalogue.errors import (
 from apps.catalogue.models import Category, Product, ProductImage, Variant
 from apps.catalogue.services import options, products, variants
 from apps.catalogue.services._common import SYSTEM
+from apps.catalogue.services.prices import FROM_PRODUCT
 
 pytestmark = pytest.mark.django_db
 
@@ -80,7 +81,7 @@ def test_staff_duplicate_has_no_prices_owner_duplicate_keeps_them(owner, staff, 
     original_variant = original.variants.get()
     from apps.catalogue.services import prices
 
-    prices.set_variant_price(original_variant, "10.00", "12.00", actor=owner)
+    prices.set_variant_price(original_variant, "10.00", "12.00", actor=owner, source=FROM_PRODUCT)
     by_staff = products.duplicate_product(original, actor=staff)
     by_owner = products.duplicate_product(original, actor=owner)
     assert (
@@ -88,6 +89,8 @@ def test_staff_duplicate_has_no_prices_owner_duplicate_keeps_them(owner, staff, 
     )
     assert by_owner.variants.get().price == Decimal("10.00")
     assert by_owner.variants.get().compare_at_price == Decimal("12.00")
+    log = ActivityLog.objects.get(action="catalogue.price_changed", object_id=str(by_owner.pk))
+    assert log.data["source"]["kind"] == "copy"
     for copy in (by_staff, by_owner):
         assert copy.active is False and copy.variants.get().active is False
         assert copy.variants.filter(is_default=True).count() == 1
@@ -113,8 +116,10 @@ def test_activation_needs_photo_category_and_priced_variant(owner, staff, catego
         products.set_product_active(product, True, actor=staff)  # still no price
     from apps.catalogue.services import prices
 
-    prices.set_variant_price(product.variants.get(), "9", None, actor=owner)
-    variants.update_variant(product.variants.get(), actor=staff, active=True)  # priced now: ok
+    prices.set_variant_price(product.variants.get(), "9", None, actor=owner, source=FROM_PRODUCT)
+    variants.update_variant(
+        product.variants.get(), actor=staff, source=FROM_PRODUCT, active=True
+    )  # priced now: ok
     products.set_product_active(product, True, actor=staff)
     assert Product.objects.get(pk=product.pk).active
 
@@ -126,11 +131,15 @@ def test_last_active_variant_and_last_image_are_protected(owner, make_product, p
     image = photo(product)
     products.set_product_active(product, True, actor=owner)
     with pytest.raises(ActivationError):
-        variants.update_variant(product.variants.get(), actor=owner, active=False)
+        variants.update_variant(
+            product.variants.get(), actor=owner, source=FROM_PRODUCT, active=False
+        )
     with pytest.raises(ActivationError):
         images.delete_image(image, actor=owner)
     products.set_product_active(product, False, actor=owner)
-    variants.update_variant(product.variants.get(), actor=owner, active=False)  # now allowed
+    variants.update_variant(
+        product.variants.get(), actor=owner, source=FROM_PRODUCT, active=False
+    )  # now allowed
 
 
 # --- T08 ----------------------------------------------------------------
@@ -301,7 +310,9 @@ def test_variant_created_hook_fires_once_per_new_variant(owner, make_product):
     assert fired == [product.variants.get().pk]
     opt = options.add_option(product, actor=owner, name_it="Taglia", values=["S", "M", "L"])
     n = len(fired)
-    variants.add_variant(product, actor=owner, value1=opt.values.get(value_it="M"))  # add
+    variants.add_variant(
+        product, actor=owner, source=FROM_PRODUCT, value1=opt.values.get(value_it="M")
+    )  # add
     assert len(fired) == n + 1
     new = variants.generate_variants(product, actor=owner)  # generate: only L is missing
     assert len(new) == 1 and len(fired) == n + 2

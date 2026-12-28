@@ -5,6 +5,7 @@ import pytest
 from django.utils import timezone
 
 from apps.catalogue.models import Variant
+from apps.catalogue.services.prices import FROM_PRODUCT
 from apps.stock.models import LotSource
 from apps.stock.selectors.rates import change_pct, rate_change, rate_jumps
 from apps.stock.services.purchases import void_purchase
@@ -254,7 +255,7 @@ def test_a_price_change_before_the_new_lot_does_not_suppress_it(owner, variant, 
 
     today = timezone.localdate()
     make_lot(variant, 5, "10.00", today - timedelta(days=5))
-    set_variant_price(variant, D("11.00"), None, actor=owner)
+    set_variant_price(variant, D("11.00"), None, actor=owner, source=FROM_PRODUCT)
     make_lot(variant, 5, "12.00", today)
     r = rate_change(variant.pk)
     assert r.price_changed_on is None and r.suggested_price == D("13.20")
@@ -268,7 +269,9 @@ def test_any_price_change_after_the_new_lot_arrived_suppresses_the_suggestion(
     today = timezone.localdate()
     make_lot(variant, 5, "10.00", today - timedelta(days=5))
     make_lot(variant, 5, "12.00", today)
-    set_variant_price(variant, D("11.00"), None, actor=owner)  # edited by hand, not via the panel
+    set_variant_price(
+        variant, D("11.00"), None, actor=owner, source=FROM_PRODUCT
+    )  # edited by hand, not via the panel
     r = rate_change(variant.pk)
     assert r.suggested_price is None and r.price_changed_on == today
 

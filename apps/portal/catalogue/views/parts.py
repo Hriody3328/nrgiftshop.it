@@ -16,6 +16,7 @@ from apps.accounts.permissions import require_role
 from apps.catalogue.errors import CatalogueError, ValidationFailed
 from apps.catalogue.models import OptionValue, ProductImage, ProductOption, Variant
 from apps.catalogue.services import images, options, variants
+from apps.catalogue.services.prices import FROM_PRODUCT
 
 from ..forms.products import (
     AltForm,
@@ -292,7 +293,7 @@ def product_variant_new(request: HttpRequest, product_id: int, **kwargs: int | s
     kwargs_ = form.variant_kwargs()
     kwargs_["active"] = owner and bool(form.cleaned_data.get("active"))
     try:
-        variants.add_variant(product, actor=actor, **kwargs_)
+        variants.add_variant(product, actor=actor, source=FROM_PRODUCT, **kwargs_)
     except ValidationFailed as exc:
         add_service_errors(form, exc.errors, error_lines(exc))
         return _variant_page(request, form, product_id, None, status=422)
@@ -325,7 +326,11 @@ def product_variant_edit(
         return _variant_page(request, form, product_id, variant, status=422)
     try:
         variants.update_variant(
-            variant, actor=current_user(request), expected_updated_at=loaded_at, **changes
+            variant,
+            actor=current_user(request),
+            source=FROM_PRODUCT,
+            expected_updated_at=loaded_at,
+            **changes,
         )
     except ValidationFailed as exc:
         add_service_errors(form, exc.errors, error_lines(exc))

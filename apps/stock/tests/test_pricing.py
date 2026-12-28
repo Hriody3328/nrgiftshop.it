@@ -91,11 +91,18 @@ def test_apply_sale_prices_sets_skips_and_reports(owner, variant, variant2):
     from apps.stock.services.pricing import apply_sale_prices
 
     Variant.objects.filter(pk=variant2.pk).update(price=D("11.00"))  # moved since the form
-    result = apply_sale_prices([_sale(variant, "12.00"), _sale(variant2, "13.00")], actor=owner)
+    result = apply_sale_prices(
+        [_sale(variant, "12.00"), _sale(variant2, "13.00")],
+        actor=owner,
+        purchase_id=7,
+        purchase_number="ACQ-2026-000007",
+    )
     assert result.changed == [variant.pk] and result.stale == [variant2.pk]
     assert Variant.objects.get(pk=variant.pk).price == D("12.00")
     assert Variant.objects.get(pk=variant2.pk).price == D("11.00")
-    again = apply_sale_prices([_sale(variant, "12.00")], actor=owner)  # a replayed post
+    again = apply_sale_prices(
+        [_sale(variant, "12.00")], actor=owner, purchase_id=7, purchase_number="ACQ-2026-000007"
+    )  # a replayed post
     assert again.changed == [] and again.stale == [] and not again.refused
     assert (
         ActivityLog.objects.filter(action="catalogue.price_changed", data__new="12.00").count() == 1
@@ -106,7 +113,9 @@ def test_apply_sale_prices_refuses_what_the_catalogue_refuses(owner, variant):
     from apps.stock.services.pricing import apply_sale_prices
 
     Variant.objects.filter(pk=variant.pk).update(compare_at_price=D("12.00"))
-    result = apply_sale_prices([_sale(variant, "12.00")], actor=owner)
+    result = apply_sale_prices(
+        [_sale(variant, "12.00")], actor=owner, purchase_id=7, purchase_number="ACQ-2026-000007"
+    )
     assert result.changed == [] and variant.pk in result.refused
     assert Variant.objects.get(pk=variant.pk).price == D("10.00")
 
@@ -117,7 +126,9 @@ def test_sale_prices_are_for_the_owner_only(request, who, variant):
 
     actor = request.getfixturevalue(who) if who else None
     with pytest.raises(PermissionDeniedError):
-        apply_sale_prices([_sale(variant, "12.00")], actor=actor)
+        apply_sale_prices(
+            [_sale(variant, "12.00")], actor=actor, purchase_id=7, purchase_number="ACQ-2026-000007"
+        )
     with pytest.raises(PermissionDeniedError):
         check_sale_prices([_sale(variant, "12.00")], actor=actor)
     assert Variant.objects.get(pk=variant.pk).price == D("10.00")
@@ -137,7 +148,12 @@ def test_apply_sale_prices_reports_a_gone_variant_and_goes_on(owner, variant):
     from apps.stock.services.pricing import SalePrice, apply_sale_prices
 
     gone = SalePrice(999999, D("5.00"), D("4.00"))
-    result = apply_sale_prices([gone, _sale(variant, "12.00")], actor=owner)
+    result = apply_sale_prices(
+        [gone, _sale(variant, "12.00")],
+        actor=owner,
+        purchase_id=7,
+        purchase_number="ACQ-2026-000007",
+    )
     assert 999999 in result.refused and result.changed == [variant.pk]
 
 
@@ -159,7 +175,10 @@ def test_an_owner_demoted_part_way_keeps_what_was_set_and_reports_the_rest(
 
     monkeypatch.setattr(pricing, "fresh_actor", demote_on_second)
     result = pricing.apply_sale_prices(
-        [_sale(variant, "12.00"), _sale(variant2, "13.00")], actor=owner
+        [_sale(variant, "12.00"), _sale(variant2, "13.00")],
+        actor=owner,
+        purchase_id=7,
+        purchase_number="ACQ-2026-000007",
     )
     assert result.changed == [variant.pk] and variant2.pk in result.refused
     assert Variant.objects.get(pk=variant.pk).price == D("12.00")
