@@ -32,7 +32,7 @@ card. Phones were a phone-sized browser. Refund "in the dashboard" was made thro
 - [ ] A dispute / chargeback on a real order.
 - [ ] A refund clicked in the PayPal dashboard itself; a payment PENDING at PayPal.
 
-Scripts: `.x/.tmp/sandbox/` (git-ignored). Test users `pp-sandbox-owner@` / `pp-sandbox-staff@example.test` are switched off.
+Scripts: `.x/.test/paypal-sandbox-tools/` (README there). Test users `pp-sandbox-owner@` / `pp-sandbox-staff@example.test` are switched off.
 The webhook URL in the sandbox app points at a closed tunnel; a new tunnel needs `hook.py`.
 
 Full unit suite after the fixes (PAYPAL_* empty): 2 failed, 8905 passed, 637 skipped in 1025.74s (0:17:05)

@@ -2,6 +2,8 @@
 
 Conventions, gotchas and decisions learned while working. One bullet each, newest first.
 
+- 2026-12-28 (plan-027): No git worktrees for parallel work: `config/env.py` reads `.env` only from the checkout's own BASE_DIR and `.env` is never copied. Use the main tree, non-overlapping files, own `TEST_DB_NAME` per run.
+- 2026-12-28 (allauth 65.23.1): after a reauthentication allauth replays the suspended POST by calling the view directly (`account/internal/flows/reauthentication.py:95-99`); `deserialize_request` does not reset `request.resolver_match`, which is then the reauth view's. Never key anything on `resolver_match` in a view that can be replayed (today `_guards` in `apps/portal/orders/views_actions.py:58`).
 - 2026-12-27 (plan-009 Pages): Page HTML is cleaned by our own stdlib `html.parser` allowlist (`apps/content/page_html.py`, FULL + MINI profiles); nh3 was not added. The editor JS cleaner (`static/portal/pages.js`) must never accept more than the server. Chrome block merges in contenteditable write `<span style>` (a CSP violation): the editor joins cross-block edits itself in `beforeinput`.
 - 2026-12-27 (htmx 2.0.8): `htmx:historyCacheMiss` is cancellable (the dirty guard on Back uses it, then pushes the editor URL again). In `htmx:beforeSwap` `detail.elt` is the target, not the form: read `detail.requestConfig.elt`.
 - 2026-12-27: `ruff format --check .` also formats Python code blocks inside `docs/**/*.md`: run `ruff format` on a plan doc with code samples before the check.

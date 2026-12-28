@@ -1,10 +1,18 @@
 # Resume
-_Last updated: 2026-12-27 (office PC, evening). **Latest: a portal design pass (purchase / return detail split, report modal: slim icon head + Share PDF, supplier Ledger in the modal, adjustments list rows, stock card redesign with transaction numbers, adjust / mark damaged forms) is COMMITTED and PUSHED with plan-026 docs (`0ecdcd9`). Another PC: `git pull`, then `/resume`.** **The VPS runs `e40840f` since 2026-12-27** (home PC deploy, owner "vps ee deploy kore daw"): everything up to plan-009 slice B + plan-024, with the VPS DB replaced by the home PC dev DB + dev media (no old-DB backup, owner's choice; `.x/.memory/vps.md`). NOT deployed: `0ecdcd9` (plan-026 docs, login 768) and `4f5aa3c` (this design pass)._
+_Last updated: 2026-12-28 (home PC, morning). **Latest: PayPal sandbox run + two fixes, and plan-027 Dynamic roles planned (next: build only on the owner's word); both sections below, all committed and pushed.** **A new PC also needs its own `.env` and dev DB: they are not in git.** **Before that (office PC, 2026-12-27): a portal design pass (purchase / return detail split, report modal: slim icon head + Share PDF, supplier Ledger in the modal, adjustments list rows, stock card redesign with transaction numbers, adjust / mark damaged forms) is COMMITTED and PUSHED with plan-026 docs (`0ecdcd9`). Another PC: `git pull`, then `/resume`.** **The VPS runs `e40840f` since 2026-12-27** (home PC deploy, owner "vps ee deploy kore daw"): everything up to plan-009 slice B + plan-024, with the VPS DB replaced by the home PC dev DB + dev media (no old-DB backup, owner's choice; `.x/.memory/vps.md`). NOT deployed: `0ecdcd9` (plan-026 docs, login 768) and `4f5aa3c` (this design pass)._
+
+## 2026-12-28 home PC: plan-027 Dynamic roles PLANNED and REVIEWED (not built)
+- Owner: "full plan ... sob jaigar porno talika ... architect plan ... adversarial review complete koro"; all defaults approved, no questions.
+- Files (committed and pushed 2026-12-28): `docs/plan-027/plan.md` **v1.3**, `capabilities.md` (68 keys, Staff 24), `inventory.md` (692 prod + 482 test lines, generator `.x/.tmp/plan027/inventory.py`), `docs/decisions/0015-*.md`; ROADMAP + decisions README rows. Reviews, scout reports and the generator: `docs/plan-027/sources/`.
+- Reviews: round 1 (adversarial 3 blockers + 7 majors; security 0 high) -> v1.1 -> round 2 (3 majors) -> v1.2 -> confirmation: **adversarial build-ready, security buildable** -> Minors folded into v1.3.
+- Orchestrator choices: no git worktrees (`.env` is per checkout and never copied); WP2-5 one after another with the harness after each; the full leak matrix only with `PARITY=1`.
+- Visible changes only in Phase 2: Staff lose personal-coupon search by code; only an owner adds / reactivates portal users and changes emails.
+- Next: build only on the owner's word. The PayPal fixes are committed (`405589e`). First the office PC pushes and keeps off `apps/portal/**` / `templates/portal/**`, then Phase 0 on a clean commit.
 
 ## 2026-12-28 home PC, night: PayPal sandbox run (latest)
 - Money paths pass against the real sandbox: `.x/.test/plan-006-sandbox-results.md` (table, open items). Popup login, real phone, 3DS and a real dispute are still open.
 - **Committed and pushed 2026-12-28:** two fixes (cookie notice under the PayPal buttons; declined payments no longer counted as reconcile errors) + these notes. The VPS does not have them.
-- Buyer login goes into `.x/.tmp/sandbox/buyer.txt` (git-ignored); it was empty during the run.
+- Buyer login goes into `.x/.tmp/sandbox/buyer.txt` (git-ignored); it was empty during the run. The scripts and how to run them: `.x/.test/paypal-sandbox-tools/README.md`.
 
 ## 2026-12-27 office PC (evening): portal design pass, committed + pushed (latest)
 Owner asked page by page ("ei design ta thik koro"); each change checked at 360/390/768/1280 (+1536/1920 where asked).

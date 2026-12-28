@@ -1,0 +1,2 @@
+# scratch scripts kept as run, not project code
+exclude = ["*.py"]
