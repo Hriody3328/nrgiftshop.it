@@ -1,6 +1,6 @@
 {% extends "portal/base.html" %}
-{% load i18n static %}
-{% block title %}{% if product %}{{ product.name_it }}{% else %}{% translate "New product" %}{% endif %}{% endblock %}
+{% load i18n static portal_tags %}
+{% block title %}{% if product %}{{ product|en:"name" }}{% else %}{% translate "New product" %}{% endif %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% if on_offer %}<link rel="stylesheet" href="{% static 'portal/offers.css' %}">{% endif %}{% endblock %}
 {% block content %}
 {% comment %}
@@ -12,8 +12,8 @@ a save bar that slides up once something changed. From 1024 px: main column + a 
   <header class="pe-head">
     <a class="pe-back" href="{% url 'portal:product_list' %}" aria-label="{% translate 'Back to products' %}">{% include "portal/partials/icon.html" with name="chev-left" %}</a>
     <div class="pe-title">
-      <h1 class="p-h1 pe-h1">{% if product %}{{ product.name_it }}{% else %}{% translate "New product" %}{% endif %}</h1>
-      {% if product %}<p class="pe-sub">{{ product.category.name_it }}{% with n=product.variants.all|length %} · {% blocktranslate count counter=n %}{{ counter }} variant{% plural %}{{ counter }} variants{% endblocktranslate %}{% endwith %}</p>{% else %}<p class="pe-sub">{% translate "Fill in the basics and save. Photos and options come next." %}</p>{% endif %}
+      <h1 class="p-h1 pe-h1">{% if product %}{{ product|en:"name" }}{% else %}{% translate "New product" %}{% endif %}</h1>
+      {% if product %}<p class="pe-sub">{{ product.category|en:"name" }}{% with n=product.variants.all|length %} · {% blocktranslate count counter=n %}{{ counter }} variant{% plural %}{{ counter }} variants{% endblocktranslate %}{% endwith %}</p>{% else %}<p class="pe-sub">{% translate "Fill in the basics and save. Photos and options come next." %}</p>{% endif %}
     </div>
     <div class="pe-acts">
       {% if product %}{% include "portal/products/panels/status.html" with error_lines=None %}{% endif %}
@@ -63,8 +63,8 @@ a save bar that slides up once something changed. From 1024 px: main column + a 
         <div class="pe-cardhead">
           <h2 class="pe-h2">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Details" %}</span></h2>
           <div class="p-tabs p-tabs-pill pe-lang" role="tablist" aria-label="{% translate 'Language' %}">
-            <button type="button" data-tab="it" aria-selected="true">IT</button>
-            <button type="button" data-tab="en">EN</button>
+            <button type="button" data-tab="it">IT</button>
+            <button type="button" data-tab="en" aria-selected="true">EN</button>
           </div>
         </div>
         <div data-tab-panel="it">
@@ -110,8 +110,8 @@ a save bar that slides up once something changed. From 1024 px: main column + a 
         <div class="pe-cardhead">
           <h2 class="pe-h2">{% include "portal/partials/icon.html" with name="file" %}<span>{% translate "Description" %}</span></h2>
           <div class="p-tabs p-tabs-pill pe-lang" role="tablist" aria-label="{% translate 'Language' %}">
-            <button type="button" data-tab="it" aria-selected="true">IT</button>
-            <button type="button" data-tab="en">EN</button>
+            <button type="button" data-tab="it">IT</button>
+            <button type="button" data-tab="en" aria-selected="true">EN</button>
           </div>
         </div>
         <div data-tab-panel="it">

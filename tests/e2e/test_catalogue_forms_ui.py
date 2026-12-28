@@ -16,6 +16,7 @@ import time
 from collections.abc import Iterator
 
 import pytest
+from editor import italian_tab
 from PIL import Image
 from playwright.sync_api import Browser, BrowserContext, Page
 from spa import page_change
@@ -79,6 +80,7 @@ def only_real_errors(errors: list[str]) -> list[str]:
 
 def create_product(page: Page, base: str, name: str, price: str = "12,50") -> int:
     page.goto(f"{base}/portal/products/new/", wait_until="networkidle")
+    italian_tab(page)
     page.fill("#id_name_it", name)
     page.select_option("#id_category", first_category_value(page))
     page.locator("input[name='returnable'][value='1']").check(force=True)
@@ -125,6 +127,7 @@ def test_new_product_bad_price_is_refused_and_input_kept(
 ) -> None:
     page = owner_page
     page.goto(f"{e2e_base_url}/portal/products/new/", wait_until="networkidle")
+    italian_tab(page)
     page.fill("#id_name_it", unique)
     page.select_option("#id_category", first_category_value(page))
     page.locator("input[name='returnable'][value='1']").check(force=True)
@@ -144,6 +147,7 @@ def test_new_product_negative_price_is_refused(
 ) -> None:
     page = owner_page
     page.goto(f"{e2e_base_url}/portal/products/new/", wait_until="networkidle")
+    italian_tab(page)
     page.fill("#id_name_it", unique)
     page.select_option("#id_category", first_category_value(page))
     page.locator("input[name='returnable'][value='1']").check(force=True)
@@ -188,7 +192,7 @@ def test_product_create_edit_options_image_and_delete(
         page.fill("#no-en", "Colour")
         page.fill("#no-values", "Rosso=Red, Blu")
         add_option(page)
-        page.wait_for_selector("#panel-variants :text('Rosso')")
+        page.wait_for_selector("#panel-variants :text('Red')")  # names in English (D0012)
         page.wait_for_selector("#panel-variants :text('Blu')")
         assert page.locator("#panel-variants").get_by_text("Blu").count() >= 1
         assert page.locator("#panel-variants .p-table, #panel-variants table").count() >= 0

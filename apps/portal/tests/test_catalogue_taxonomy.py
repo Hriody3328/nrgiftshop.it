@@ -116,11 +116,11 @@ def test_tabs_show_each_kind(owner_client):
     Category.objects.create(slug="a", name_it="Alpha", name_en="A")
     Occasion.objects.create(slug="o", name_it="Natale", name_en="Xmas")
     Recipient.objects.create(slug="r", name_it="Lui", name_en="Him")
-    html = owner_client.get(LIST).content.decode()
-    assert "Alpha" in html and "Natale" not in html
-    assert "Natale" in owner_client.get(LIST + "?tab=occasions").content.decode()
-    assert "Lui" in owner_client.get(LIST + "?tab=recipients").content.decode()
-    assert "Alpha" in owner_client.get(LIST + "?tab=nonsense").content.decode()
+    html = owner_client.get(LIST).content.decode()  # names in English (D0012)
+    assert 's-name">A<' in html and "Xmas" not in html
+    assert "Xmas" in owner_client.get(LIST + "?tab=occasions").content.decode()
+    assert "Him" in owner_client.get(LIST + "?tab=recipients").content.decode()
+    assert 's-name">A<' in owner_client.get(LIST + "?tab=nonsense").content.decode()
 
 
 # T26

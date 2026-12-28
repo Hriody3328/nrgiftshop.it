@@ -1,5 +1,5 @@
 {% extends "portal/base.html" %}
-{% load i18n static %}
+{% load i18n static portal_tags %}
 {% block title %}{% translate "History" %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% endblock %}
 {% block content %}
@@ -11,7 +11,7 @@ time and who. Context: `entries` [{at, who, text}], `page` (Newer / Older links)
   <div class="p-edithead-title">
     <div class="p-vtitle">
       <h1 class="p-h1">{% translate "History" %}</h1>
-      <span class="p-vprod">{{ product.name_it }}</span>
+      <span class="p-vprod">{{ product|en:"name" }}</span>
     </div>
   </div>
 </header>

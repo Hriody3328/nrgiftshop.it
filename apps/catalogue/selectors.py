@@ -15,8 +15,9 @@ from django.db.models import (
     Prefetch,
     Q,
     QuerySet,
+    Value,
 )
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, NullIf
 from django.utils import timezone
 
 from apps.audit.models import ActivityLog
@@ -34,10 +35,11 @@ from .models import (
 
 NEW_DAYS = 30
 SORTS = {
-    "name": ("name_it", "id"),
-    "-name": ("-name_it", "-id"),
-    "price": ("price_min", "name_it", "id"),
-    "-price": ("-price_min", "name_it", "id"),
+    # name_sort: the English name, else the Italian one (the portal shows English, D0012)
+    "name": ("name_sort", "id"),
+    "-name": ("-name_sort", "-id"),
+    "price": ("price_min", "name_sort", "id"),
+    "-price": ("-price_min", "name_sort", "id"),
     "-created": ("-created_at", "-id"),
 }
 STATUSES = ("active", "inactive", "no_price", "demo")
@@ -280,6 +282,7 @@ def product_list(
         ),
         variant_count=Count("variants"),
         needs_price=Exists(_unpriced()),
+        name_sort=Coalesce(NullIf("name_en", Value("")), "name_it"),
     )
     if status == "no_price":
         qs = qs.filter(needs_price=True)

@@ -1,4 +1,4 @@
-{% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}{% with options=product.options.all variants=product.variants.all %}
+{% load i18n shop_format portal_tags %}{% get_current_language as LANGUAGE_CODE %}{% with options=product.options.all variants=product.variants.all %}
 {% comment %}
 Variants of the product editor (owner 2026-12-28: "more user friendly; edit in a modal, not a new page").
 1. Options (Colour, Size ...) with their values as chips; Edit opens the option's dialog (rename, values,
@@ -25,10 +25,10 @@ the full variant page for the rest (photo, stock warning), so the form's variant
     {% for opt in options %}
     <div class="pv-opt">
       <div class="pv-opt-head">
-        <strong>{{ opt.name_it }}</strong>{% if opt.name_en %}<span class="pv-en">{{ opt.name_en }}</span>{% endif %}
-        <button class="pv-edit" type="button" data-pe-open="pv-dlg-{{ opt.pk }}" aria-label="{% blocktranslate with name=opt.name_it %}Edit {{ name }}{% endblocktranslate %}">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></button>
+        <strong>{{ opt|en:"name" }}</strong>{% if opt.name_en %}<span class="pv-en">{{ opt.name_it }}</span>{% endif %}
+        <button class="pv-edit" type="button" data-pe-open="pv-dlg-{{ opt.pk }}" aria-label="{% blocktranslate with name=opt|en:'name' %}Edit {{ name }}{% endblocktranslate %}">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></button>
       </div>
-      <ul class="pv-chips">{% for v in opt.values.all %}<li>{{ v.value_it }}</li>{% endfor %}</ul>
+      <ul class="pv-chips">{% for v in opt.values.all %}<li>{{ v|en:"value" }}</li>{% endfor %}</ul>
     </div>
     {% endfor %}
     {% if options|length < 2 %}
@@ -52,9 +52,9 @@ the full variant page for the rest (photo, stock warning), so the form's variant
       {% else %}
       <a class="pv-main" href="{% url 'portal:product_variant_edit' product.pk v.pk %}">
       {% endif %}
-        <span class="pv-thumb" aria-hidden="true">{% if v.image %}<img src="{{ v.image.thumb.url }}" alt="" width="48" height="60" loading="lazy">{% elif v.value1 %}{{ v.value1.value_it|slice:":1" }}{% else %}{% include "portal/partials/icon.html" with name="gift" %}{% endif %}</span>
+        <span class="pv-thumb" aria-hidden="true">{% if v.image %}<img src="{{ v.image.thumb.url }}" alt="" width="48" height="60" loading="lazy">{% elif v.value1 %}{{ v.value1|en:"value"|slice:":1" }}{% else %}{% include "portal/partials/icon.html" with name="gift" %}{% endif %}</span>
         <span class="pv-text">
-          <strong>{% if v.value1 %}{{ v.value1.value_it }}{% if v.value2 %} / {{ v.value2.value_it }}{% endif %}{% else %}{% translate "Standard" %}{% endif %}</strong>
+          <strong>{% if v.value1 %}{{ v.value1|en:"value" }}{% if v.value2 %} / {{ v.value2|en:"value" }}{% endif %}{% else %}{% translate "Standard" %}{% endif %}</strong>
           <small>{{ v.sku }}{% if not options %} · {% translate "photo, stock warning" %}{% endif %}</small>
         </span>
         <span class="pv-price">{% if v.price %}{{ v.price|money:LANGUAGE_CODE }}{% if v.compare_at_price %} <s>{{ v.compare_at_price|money:LANGUAGE_CODE }}</s>{% endif %}{% else %}<span class="p-pill warn">{% translate "Price needed" %}</span>{% endif %}</span>
@@ -85,7 +85,7 @@ the full variant page for the rest (photo, stock warning), so the form's variant
   <dialog class="pe-dlg" id="pv-dlg-{{ opt.pk }}" data-pe-keep aria-labelledby="pv-dlg-{{ opt.pk }}-h">
     <div class="pe-dlg-form">
       <header class="pe-dlg-head">
-        <div class="pe-dlg-title"><h2 id="pv-dlg-{{ opt.pk }}-h">{% blocktranslate with name=opt.name_it %}Edit {{ name }}{% endblocktranslate %}</h2><p>{% translate "Each change is saved on its own." %}</p></div>
+        <div class="pe-dlg-title"><h2 id="pv-dlg-{{ opt.pk }}-h">{% blocktranslate with name=opt|en:'name' %}Edit {{ name }}{% endblocktranslate %}</h2><p>{% translate "Each change is saved on its own." %}</p></div>
         <button class="pe-dlg-x" type="button" data-pe-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button>
       </header>
       <div class="pe-dlg-body">
@@ -109,12 +109,12 @@ the full variant page for the rest (photo, stock warning), so the form's variant
                 {% csrf_token %}<input type="hidden" name="op" value="rename_value"><input type="hidden" name="value_id" value="{{ v.pk }}">
                 <div class="fld"><label for="vi-{{ v.pk }}">IT</label><input id="vi-{{ v.pk }}" type="text" name="value_it" value="{{ v.value_it }}" maxlength="60" required></div>
                 <div class="fld"><label for="ve-{{ v.pk }}">EN</label><input id="ve-{{ v.pk }}" type="text" name="value_en" value="{{ v.value_en }}" maxlength="60"></div>
-                <button class="btn btn-line pv-save" type="submit" aria-label="{% blocktranslate with name=v.value_it %}Save {{ name }}{% endblocktranslate %}" title="{% translate 'Save' %}">{% include "portal/partials/icon.html" with name="check" %}</button>
+                <button class="btn btn-line pv-save" type="submit" aria-label="{% blocktranslate with name=v|en:'value' %}Save {{ name }}{% endblocktranslate %}" title="{% translate 'Save' %}">{% include "portal/partials/icon.html" with name="check" %}</button>
               </form>
               <div class="pv-value-tools">
                 {% if not forloop.first %}<form method="post" action="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-post="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-target="#panel-variants" hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="op" value="move_value"><input type="hidden" name="value_id" value="{{ v.pk }}"><input type="hidden" name="dir" value="up"><button type="submit" aria-label="{% translate 'Move earlier' %}">&uarr;</button></form>{% endif %}
                 {% if not forloop.last %}<form method="post" action="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-post="{% url 'portal:product_option_edit' product.pk opt.pk %}" hx-target="#panel-variants" hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="op" value="move_value"><input type="hidden" name="value_id" value="{{ v.pk }}"><input type="hidden" name="dir" value="down"><button type="submit" aria-label="{% translate 'Move later' %}">&darr;</button></form>{% endif %}
-                <form method="post" action="{% url 'portal:product_value_delete' product.pk opt.pk v.pk %}" hx-post="{% url 'portal:product_value_delete' product.pk opt.pk v.pk %}" hx-target="#panel-variants" hx-swap="outerHTML" hx-confirm="{% blocktranslate with name=v.value_it %}Remove {{ name }}?{% endblocktranslate %}">{% csrf_token %}<button class="p-danger" type="submit" aria-label="{% blocktranslate with name=v.value_it %}Remove {{ name }}{% endblocktranslate %}">&#10005;</button></form>
+                <form method="post" action="{% url 'portal:product_value_delete' product.pk opt.pk v.pk %}" hx-post="{% url 'portal:product_value_delete' product.pk opt.pk v.pk %}" hx-target="#panel-variants" hx-swap="outerHTML" hx-confirm="{% blocktranslate with name=v|en:'value' %}Remove {{ name }}?{% endblocktranslate %}">{% csrf_token %}<button class="p-danger" type="submit" aria-label="{% blocktranslate with name=v|en:'value' %}Remove {{ name }}{% endblocktranslate %}">&#10005;</button></form>
               </div>
             </li>
             {% endfor %}

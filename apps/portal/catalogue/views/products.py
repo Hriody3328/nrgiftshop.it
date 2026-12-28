@@ -102,7 +102,7 @@ def product_list(request: HttpRequest, **kwargs: int | str) -> HttpResponse:
     paginator = Paginator(tables.annotate(queryset, columns), per_page)
     page = paginator.get_page(request.GET.get("page"))  # junk or past the end -> a valid page
     products = list(page.object_list)
-    rows = tables.build_rows(products, selectors.product_cards(products), columns)
+    rows = tables.build_rows(products, selectors.product_cards(products, lang="en"), columns)
     list_url = reverse(LIST_URL_NAME)
     context: dict[str, Any] = {
         "rows": rows,

@@ -53,3 +53,14 @@ def portal_nav(context: template.Context) -> dict[str, Any]:
 def pay_label(value: Any, kind: str) -> str:
     """`{{ attempt.status|pay_label:"attempt_status" }}`: a stored choice value, translated."""
     return choice_label(kind, str(value))
+
+
+@register.filter
+def en(obj: Any, field: str) -> str:
+    """The English text of a bilingual field (`name` → `name_en`), else the Italian one.
+
+    The portal shows catalogue names in English (D0012, owner 2026-12-28).
+    Use: `{{ product|en:"name" }}`."""
+    if obj is None:
+        return ""
+    return getattr(obj, f"{field}_en", "") or getattr(obj, f"{field}_it", "") or ""

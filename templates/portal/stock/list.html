@@ -1,5 +1,5 @@
 {% extends "portal/base.html" %}
-{% load i18n static shop_format %}
+{% load i18n static shop_format portal_tags %}
 {% block title %}{% translate "Stock" %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
 {% block content %}
@@ -33,7 +33,7 @@
       hx-target="#p-list" hx-select="#p-list" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
     <select name="cat" data-combo data-autosubmit aria-label="{% translate 'Category' %}">
       <option value="">{% translate "All categories" %}</option>
-      {% for c in categories %}<option value="{{ c.pk }}"{% if cat == c.pk %} selected{% endif %}>{{ c.name_it }}</option>{% endfor %}
+      {% for c in categories %}<option value="{{ c.pk }}"{% if cat == c.pk %} selected{% endif %}>{{ c|en:"name" }}</option>{% endfor %}
     </select>
     <button class="btn btn-line s-search-btn" type="submit">{% translate "Search" %}</button>
   </form>

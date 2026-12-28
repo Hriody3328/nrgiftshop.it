@@ -1,11 +1,11 @@
-{% load i18n %}{% with images=product.images.all %}
+{% load i18n portal_tags %}{% with images=product.images.all %}
 <section class="p-section" id="panel-images">
   <h2 class="p-h2">{% include "portal/partials/icon.html" with name="image" %}<span>{% translate "Photos" %}</span> <span class="p-count">{{ images|length }} / {{ max_images }}</span></h2>
   {% include "portal/products/_banner.html" %}
   <ul class="p-thumbs">
     {% for img in images %}
     <li class="p-thumbcell">
-      <img src="{{ img.thumb.url }}" alt="{{ img.alt_it }}" width="480" height="600" loading="lazy">
+      <img src="{{ img.thumb.url }}" alt="{{ img|en:'alt' }}" width="480" height="600" loading="lazy">
       <div class="p-thumbtools">
         {% if not forloop.first %}<form method="post" action="{% url 'portal:product_image_edit' product.pk img.pk %}" hx-post="{% url 'portal:product_image_edit' product.pk img.pk %}" hx-target="#panel-images" hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="move" value="up"><button type="submit" aria-label="{% translate 'Move earlier' %}">&uarr;</button></form>{% endif %}
         {% if not forloop.last %}<form method="post" action="{% url 'portal:product_image_edit' product.pk img.pk %}" hx-post="{% url 'portal:product_image_edit' product.pk img.pk %}" hx-target="#panel-images" hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="move" value="down"><button type="submit" aria-label="{% translate 'Move later' %}">&darr;</button></form>{% endif %}

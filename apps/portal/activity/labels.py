@@ -186,8 +186,10 @@ def object_refs(rows: Iterable[ActivityLog], people: dict[int, User]) -> dict[in
         for o in Order.objects.filter(pk__in=_int_ids(ids["orders.order"])).only("number")
     }
     products = {
-        p.pk: p.name_it
-        for p in Product.objects.filter(pk__in=_int_ids(ids["catalogue.product"])).only("name_it")
+        p.pk: p.name_en or p.name_it  # the portal shows English (D0012)
+        for p in Product.objects.filter(pk__in=_int_ids(ids["catalogue.product"])).only(
+            "name_it", "name_en"
+        )
     }
     suppliers = {
         s.pk: s.name

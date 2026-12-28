@@ -1,10 +1,10 @@
 {% extends "portal/base.html" %}
-{% load i18n %}
+{% load i18n portal_tags %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <header class="p-edithead p-termform-head">
   <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
-  <div class="p-edithead-title"><h1 class="p-h1">{% if term %}{{ term.name_it }}{% else %}{{ title }}{% endif %}</h1>
+  <div class="p-edithead-title"><h1 class="p-h1">{% if term %}{{ term|en:"name" }}{% else %}{{ title }}{% endif %}</h1>
     {% if term and kind == "category" %}{% if form.active.value %}<span class="p-pill">{% translate "Visible" %}</span>{% else %}<span class="p-pill off">{% translate "Hidden" %}</span>{% endif %}{% endif %}
   </div>
   <div class="p-edithead-acts p-termacts">

@@ -124,14 +124,14 @@ def test_search_name_it_en_and_sku(owner_client, make_product):
     b = make_product("Giglio", name_en="Lily")
     sku_b = Variant.objects.get(product=b).sku
 
-    def names(**params):
+    def names(**params):  # the list shows the English name, else the Italian one (D0012)
         html = owner_client.get(url("product_list"), params).content.decode()
-        return [n for n in ("Rosa rossa", "Giglio") if n in html]
+        return [n for n in ("Rosa rossa", "Lily") if n in html]
 
     assert names(q="rossa") == ["Rosa rossa"]
-    assert names(q="lily") == ["Giglio"]
-    assert names(q=sku_b.lower()) == ["Giglio"]
-    assert a.pk != b.pk and names() == ["Rosa rossa", "Giglio"]
+    assert names(q="giglio") == ["Lily"]
+    assert names(q=sku_b.lower()) == ["Lily"]
+    assert a.pk != b.pk and names() == ["Rosa rossa", "Lily"]
 
 
 @pytest.mark.django_db
@@ -1349,3 +1349,16 @@ def test_new_variant_dialog_has_an_it_en_switch(owner_client, make_product):
         url("product_variant_edit", product_id=product.pk, variant_id=variant.pk) + "?modal=1", **HX
     ).content.decode()
     assert "data-lang-set" not in edit
+
+
+def test_portal_shows_english_names_first(owner_client, make_product):
+    """Owner 2026-12-28: the portal's default language is English. Names show in English (else
+    Italian), the list sorts by that name, and the editor's IT/EN tabs open on EN."""
+    make_product("Zucca", name_en="Apple")
+    make_product("Mela")
+    html = owner_client.get(url("product_list")).content.decode()
+    assert html.index("Apple") < html.index("Mela")  # Apple < Mela, though Zucca > Mela
+    product = make_product("Giglio", name_en="Lily")
+    page = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    assert '<h1 class="p-h1 pe-h1">Lily</h1>' in page
+    assert page.count('data-tab="en" aria-selected="true"') == 2

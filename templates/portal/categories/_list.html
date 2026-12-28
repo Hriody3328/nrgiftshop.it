@@ -1,4 +1,4 @@
-{% load i18n %}{% comment %}The terms of one kind (also the HTMX answer of an up / down arrow, which swaps #term-list).
+{% load i18n portal_tags %}{% comment %}The terms of one kind (also the HTMX answer of an up / down arrow, which swaps #term-list).
 Phones: a card per term (picture | name, English name | arrows; products and pills under the name). From
 768 px a table: picture | name | products | status | order. A hidden category is muted with a "Hidden" pill.
 Context: `terms`, `kind`, `new_label`.{% endcomment %}
@@ -12,7 +12,7 @@ Context: `terms`, `kind`, `new_label`.{% endcomment %}
         <a class="s-link t-link" href="{% url 'portal:taxonomy_edit' kind=kind term_id=t.pk %}">
           {% if t.image %}<img class="s-thumb" src="{{ t.image.url }}" alt="" width="48" height="48" loading="lazy">{% else %}<span class="s-thumb s-thumb-empty" aria-hidden="true">{% include "portal/partials/icon.html" with name="image" %}</span>{% endif %}
           <span class="s-text">
-            <strong class="s-name">{{ t.name_it }}</strong>
+            <strong class="s-name">{{ t|en:"name" }}</strong>
             <small class="s-sku">{% if t.name_en %}{{ t.name_en }}{% else %}{% translate "No English name" %}{% endif %}</small>
           </span>
           <span class="t-count">{% blocktranslate count n=t.product_count %}{{ n }} product{% plural %}{{ n }} products{% endblocktranslate %}</span>

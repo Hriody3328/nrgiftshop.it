@@ -249,8 +249,11 @@ class ConfirmForm(forms.Form):
 
 
 def product_labels(ids: set[int] | list[int]) -> list[Choice]:
-    """Names of the chosen products for the chips (one query, by Italian name)."""
+    """Names of the chosen products for the chips (one query): English, else Italian (D0012)."""
     if not ids:
         return []
     rows = Product.objects.filter(pk__in=list(ids)).order_by("name_it", "id")
-    return [Choice(p["id"], p["name_it"]) for p in rows.values("id", "name_it")]
+    return [
+        Choice(p["id"], p["name_en"] or p["name_it"])
+        for p in rows.values("id", "name_it", "name_en")
+    ]

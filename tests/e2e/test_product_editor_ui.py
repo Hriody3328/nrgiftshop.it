@@ -19,6 +19,7 @@ import time
 from collections.abc import Iterator
 
 import pytest
+from editor import italian_tab
 from playwright.sync_api import Browser, BrowserContext, Page, expect
 from spa import page_change
 from test_mobile_layout import CHECK_JS, WIDTHS, _login_as_owner, _watch_console, limits
@@ -91,6 +92,7 @@ def test_editor_layout_chips_save_bar_and_discard(
     # save bar: hidden, then shown after typing; Discard restores the value
     bar = page.locator(".pe-savebar")
     expect(bar).to_be_hidden()
+    italian_tab(page)
     name = page.locator("#id_name_it")
     original = name.input_value()
     name.fill(original + " E2E")
@@ -135,6 +137,7 @@ def test_variants_in_dialogs(new_page, e2e_base_url: str, owner_credentials) -> 
     _login_as_owner(page, e2e_base_url, *owner_credentials)
     name = f"E2E Tazza {int(time.time())}"
     page.goto(f"{e2e_base_url}/portal/products/new/", wait_until="networkidle")
+    italian_tab(page)
     page.fill("#id_name_it", name)
     page.select_option("#id_category", index=1)
     page.fill("#id_price", "12,00")

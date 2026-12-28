@@ -366,9 +366,9 @@ class VariantForm(OwnerPriceMixin, forms.Form):
         self.option_fields: list[str] = []
         for option in product.options.all():
             name = f"value{option.position}"
-            self.fields[name] = forms.ModelChoiceField(
+            field = forms.ModelChoiceField(
                 OptionValue.objects.filter(option_id=option.pk),
-                label=option.name_it,
+                label=option.name_en or option.name_it,  # the portal shows English (D0012)
                 empty_label=None,
                 widget=_ValueSelect(
                     attrs={
@@ -377,6 +377,8 @@ class VariantForm(OwnerPriceMixin, forms.Form):
                     }
                 ),
             )
+            field.label_from_instance = _english_value  # type: ignore[method-assign,assignment]
+            self.fields[name] = field
             self.option_fields.append(name)
         self.fields["image"].queryset = ProductImage.objects.filter(product_id=product.pk)  # type: ignore[attr-defined]
         self.init_price_fields(owner=owner)
@@ -411,6 +413,10 @@ class VariantForm(OwnerPriceMixin, forms.Form):
             kwargs["sku"] = c["sku"]
         kwargs.update(self.price_changes())
         return kwargs
+
+
+def _english_value(value: OptionValue) -> str:
+    return value.value_en or value.value_it
 
 
 class _ValueSelect(forms.Select):

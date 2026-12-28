@@ -4,6 +4,10 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [x] Product editor redesign + options/variants in dialogs + portal English names by default (2026-12-28 office PC, committed + pushed; RESUME first section)
+- [ ] Delete TEST product 200 "TEST Tazza (prova varianti)" from the office dev DB before the release data copy
+- [ ] Owner to decide: `docs/user pass.txt` (untracked) -> move out of the repo or add to .gitignore
+- [ ] Maybe: copy the default variant's weight when generating variants (ask the owner)
 - [ ] **plan-015 Go-live, release 1 on Fri 2027-01-01** (docs/plan-015/plan.md v1.1, Review 1 written in): owner answers §9 (domain/DNS, company data, legal texts, opening stock, email, backup OAuth) -> Tue 29 C2/C4-C6 + DNS + holding page -> Wed 30 full tests, code freeze 18:00 -> Thu 31 fresh DB + data copy + go/no-go 18:00. Stage 2 (checkout) after the PayPal proofs. plan-026 after the release (owner to confirm), then plan-027.
 - [x] Portal design pass 2026-12-27 (office PC): purchase/return detail split, report modal (slim icons + Share PDF), supplier Ledger in modal, adjustments rows, stock card redesign + transaction numbers, adjust/damaged forms. Committed + pushed.
 - [ ] After the design pass: (e2e reports / stock fixed in G-pre 2026-12-28); Italian for the new strings (Share PDF, Tap again to share, Download PDF/Excel, Sale, Details, mode hints); test Share PDF on a real phone after a VPS deploy (needs https).

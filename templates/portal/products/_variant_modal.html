@@ -1,4 +1,4 @@
-{% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}{% comment %}
+{% load i18n shop_format portal_tags %}{% get_current_language as LANGUAGE_CODE %}{% comment %}
 One variant in the product editor's dialog (#pe-modal; full page: variant.html). Same fields as the page:
 which values, price and old price, SKU and weight, low-stock level, photo, active. Saving answers with the
 variants panel and closes the dialog (views/parts.py `_variant_saved`); a refused save comes back here.
@@ -8,13 +8,13 @@ variants panel and closes the dialog (views/parts.py `_variant_saved`); a refuse
   {% if variant %}{{ form.loaded_at }}{% endif %}
   <header class="pe-dlg-head">
     <div class="pe-dlg-title">
-      <h2 id="pe-modal-title">{% if variant %}{% if variant.value1 %}{{ variant.value1.value_it }}{% if variant.value2 %} / {{ variant.value2.value_it }}{% endif %}{% else %}{% translate "Standard" %}{% endif %}{% else %}{% translate "New variant" %}{% endif %}</h2>
-      <p>{% if variant %}{{ product.name_it }} · {{ variant.sku }}{% else %}<span data-text-it="{{ product.name_it }}" data-text-en="{{ product.name_en|default:product.name_it }}">{{ product.name_it }}</span>{% endif %}</p>
+      <h2 id="pe-modal-title">{% if variant %}{% if variant.value1 %}{{ variant.value1|en:"value" }}{% if variant.value2 %} / {{ variant.value2|en:"value" }}{% endif %}{% else %}{% translate "Standard" %}{% endif %}{% else %}{% translate "New variant" %}{% endif %}</h2>
+      <p>{% if variant %}{{ product|en:"name" }} · {{ variant.sku }}{% else %}<span data-text-it="{{ product.name_it }}" data-text-en="{{ product.name_en|default:product.name_it }}">{{ product|en:"name" }}</span>{% endif %}</p>
     </div>
     {% if not variant and form.option_fields %}
     <div class="pe-lang" role="group" aria-label="{% translate 'Language of the names' %}">
-      <button type="button" data-lang-set="it" aria-pressed="true">IT</button>
-      <button type="button" data-lang-set="en" aria-pressed="false">EN</button>
+      <button type="button" data-lang-set="it" aria-pressed="false">IT</button>
+      <button type="button" data-lang-set="en" aria-pressed="true">EN</button>
     </div>
     {% endif %}
     <button class="pe-dlg-x" type="button" data-pe-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button>
@@ -61,7 +61,7 @@ variants panel and closes the dialog (views/parts.py `_variant_saved`); a refuse
       <div class="p-imgpick pe-imgpick" role="radiogroup" aria-label="{% translate 'Photo of this variant' %}">
         <label class="p-imgtile p-imgnone"><input type="radio" name="image" value=""{% if not form.image.value %} checked{% endif %}>{% include "portal/partials/icon.html" with name="image" %}<span>{% translate "None" %}</span></label>
         {% for img in product.images.all %}
-        <label class="p-imgtile"><input type="radio" name="image" value="{{ img.pk }}"{% if form.image.value|stringformat:"s" == img.pk|stringformat:"s" %} checked{% endif %}><img src="{{ img.thumb.url }}" alt="{{ img.alt_it|default:product.name_it }}" width="480" height="600" loading="lazy"></label>
+        <label class="p-imgtile"><input type="radio" name="image" value="{{ img.pk }}"{% if form.image.value|stringformat:"s" == img.pk|stringformat:"s" %} checked{% endif %}><img src="{{ img.thumb.url }}" alt="{{ img|en:'alt'|default:product.name_it }}" width="480" height="600" loading="lazy"></label>
         {% endfor %}
       </div>
       {% if not product.images.all %}<p class="pe-note">{% translate "Add photos on the product page; then pick the one that shows this variant." %}</p>{% endif %}

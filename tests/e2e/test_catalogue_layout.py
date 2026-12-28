@@ -26,6 +26,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from editor import italian_tab
 from playwright.sync_api import Browser, BrowserContext, Page
 from spa import page_change
 from test_mobile_layout import (
@@ -117,6 +118,7 @@ def test_owner_renames_a_product_and_the_table_shows_it(
     _login(page, e2e_base_url, owner_credentials)
     edit_path = _first_edit_path(page, e2e_base_url)
     page.goto(f"{e2e_base_url}{edit_path}", wait_until="networkidle")
+    italian_tab(page)
     field = page.locator("#id_name_it")
     original = field.input_value()
     renamed = f"{original} E2E"
@@ -131,6 +133,7 @@ def test_owner_renames_a_product_and_the_table_shows_it(
         assert page.locator("table").first.get_by_text(renamed).count() >= 1
     finally:
         page.goto(f"{e2e_base_url}{edit_path}", wait_until="networkidle")
+        italian_tab(page)
         restore = page.locator("#id_name_it")
         if restore.input_value() != original:
             restore.fill(original)

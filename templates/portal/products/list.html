@@ -1,5 +1,5 @@
 {% extends "portal/base.html" %}
-{% load i18n static %}
+{% load i18n static portal_tags %}
 {% block title %}{% translate "Products" %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/products.css' %}">{% endblock %}
 {% block content %}
@@ -41,7 +41,7 @@
         <div class="p-toolbar-row">
           <select name="cat" data-combo aria-label="{% translate 'Category' %}">
             <option value="">{% translate "All categories" %}</option>
-            {% for c in categories %}<option value="{{ c.pk }}"{% if values.cat == c.pk %} selected{% endif %}>{{ c.name_it }}</option>{% endfor %}
+            {% for c in categories %}<option value="{{ c.pk }}"{% if values.cat == c.pk %} selected{% endif %}>{{ c|en:"name" }}</option>{% endfor %}
           </select>
           <select name="tag" data-combo aria-label="{% translate 'Tag' %}">
             {% for val, label in tag_choices %}<option value="{{ val }}"{% if values.tag|default:'' == val %} selected{% endif %}>{{ label }}</option>{% endfor %}

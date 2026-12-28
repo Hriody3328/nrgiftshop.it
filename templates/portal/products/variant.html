@@ -1,5 +1,5 @@
 {% extends "portal/base.html" %}
-{% load i18n static shop_format %}{% get_current_language as LANGUAGE_CODE %}
+{% load i18n static shop_format portal_tags %}{% get_current_language as LANGUAGE_CODE %}
 {% block title %}{% if variant %}{{ variant.sku }}{% else %}{% translate "New variant" %}{% endif %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% endblock %}
 {% block content %}
@@ -12,7 +12,7 @@ phones. One Save (the sticky bar at the bottom), Cancel goes back to the product
   <div class="p-edithead-title">
     <div class="p-vtitle">
       <h1 class="p-h1">{% if variant %}{{ variant.sku }}{% else %}{% translate "New variant" %}{% endif %}</h1>
-      <span class="p-vprod">{{ product.name_it }}</span>
+      <span class="p-vprod">{{ product|en:"name" }}</span>
     </div>
     {% if variant %}{% if variant.active %}<span class="p-pill p-dot">{% translate "Active" %}</span>{% else %}<span class="p-pill off p-dot">{% translate "Inactive" %}</span>{% endif %}{% endif %}
   </div>
@@ -58,7 +58,7 @@ phones. One Save (the sticky bar at the bottom), Cancel goes back to the product
         <div class="p-imgpick" role="radiogroup" aria-label="{% translate 'Photo of this variant' %}">
           <label class="p-imgtile p-imgnone"><input type="radio" name="image" value=""{% if not form.image.value %} checked{% endif %}>{% include "portal/partials/icon.html" with name="image" %}<span>{% translate "None" %}</span></label>
           {% for img in product.images.all %}
-          <label class="p-imgtile"><input type="radio" name="image" value="{{ img.pk }}"{% if form.image.value|stringformat:"s" == img.pk|stringformat:"s" %} checked{% endif %}><img src="{{ img.thumb.url }}" alt="{{ img.alt_it|default:product.name_it }}" width="480" height="600" loading="lazy"></label>
+          <label class="p-imgtile"><input type="radio" name="image" value="{{ img.pk }}"{% if form.image.value|stringformat:"s" == img.pk|stringformat:"s" %} checked{% endif %}><img src="{{ img.thumb.url }}" alt="{{ img|en:'alt'|default:product.name_it }}" width="480" height="600" loading="lazy"></label>
           {% endfor %}
         </div>
         {% if not product.images.all %}<p class="help">{% translate "Add photos on the product page; then pick the one that shows this variant." %}</p>{% endif %}
