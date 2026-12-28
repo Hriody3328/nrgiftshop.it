@@ -1,7 +1,16 @@
 # Resume
 _Last updated: 2026-12-28 (office PC, evening). **Latest: product editor redesign + variants/options in dialogs + portal shows English names by default — all COMMITTED and PUSHED (see the first section). Another PC: `git pull`, then `/resume`.** Earlier notes below (plan-027 / plan-028 / PayPal) still hold; plan-027 G-pre and plan-015 docs are committed too._
 
-## 2026-12-28 home PC (night): plan-029 written, package A built (latest)
+## 2026-12-28 home PC (late night): plan-029 B, C, D built (latest)
+- Owner: "b,c,d banaw", everything on `main` (no other branches, see `.x/.memory/feedback-one-branch.md`).
+- **B** Reports > Stock ledger (owner + staff): `stock/selectors/stock_ledger.py`, `portal/stock/{stock_ledger_report,views_stock_ledger}.py`. **C** Reports > Price changes (owner): `catalogue/price_history.py`, `portal/catalogue/{price_report,views/price_report}.py`. **D** last change line + dialog in the product editor. No migration. Not deployed.
+- Reviewed (3 minors fixed) and security audited (nothing found). e2e: `test_stock_ledger_ui.py` 8/8, reports 12/12, product editor 6/6. Lighthouse not run on the new pages.
+- **Redesign** of both report pages, their PDF and every Excel export (owner: more modern): `static/portal/reports-data.css`, `portal/reports/_data_*.html`, `.r-data` in `report-doc.css`, `core/xlsx_export.py` (`Head`, `Col.tone`). See the plan's Build notes.
+- Checks: full suite 9020 passed, 3 failed: 2 known + `test_pages_have_no_invalid` (fixed; the 3563 related tests rerun: only the known timing failure). Committed and pushed.
+- Next asked by the owner: design work on the product edit page (`/portal/products/<id>/`), details to come.
+- Next: nothing open in plan-029. Before plan-027 starts, refresh its baselines (routes, inventory, test count) in `docs/plan-027/gates.md`.
+
+## 2026-12-28 home PC (night): plan-029 written, package A built
 - Owner: price changes must show where they came from (product page or purchase number), and a stock ledger per product and range (opening, movements, balance) with filters by transaction, customer / supplier and type.
 - `docs/plan-029/plan.md` v1.1 (adversarial review written in). **A built:** `PriceSource` in `catalogue/services/prices.py`, required on `set_variant_price`, `add_variant`, `update_variant`; `apply_sale_prices` takes the purchase id and number. Logged in `data["source"]`, shown in the product history and activity log. No migration.
 - Next: B stock ledger, C price report, D editor line + dialog, after the release and the portal design, before plan-026 / plan-027; then refresh the plan-027 baselines. Short re-check of v1.1 before B.

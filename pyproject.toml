@@ -115,6 +115,7 @@ files = [
     "apps/orders/customer_selectors.py",
     "apps/orders/customer_list_selectors.py",
     "apps/orders/privacy.py",
+    "apps/catalogue/price_history.py",
     "apps/catalogue/wishlist_selectors.py",
     "apps/catalogue/privacy.py",
     "apps/content/privacy.py",
@@ -145,9 +146,11 @@ files = [
     "apps/portal/checks.py",
     "apps/portal/reports",
     "apps/portal/catalogue/export.py",
+    "apps/portal/catalogue/price_report.py",
     "apps/portal/orders/reports.py",
     "apps/portal/orders/views_reports.py",
     "apps/portal/stock/ledger_report.py",
+    "apps/portal/stock/stock_ledger_report.py",
     "integrations",
 ]
 ignore_missing_imports = true

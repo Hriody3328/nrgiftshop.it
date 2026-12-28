@@ -1,0 +1,8 @@
+{% load i18n %}{% comment %}Top of a data report document (plan-029): title, and what was asked in a row of facts.{% endcomment %}
+<h1>{{ heading }}</h1>
+<table class="r-facts"><tr>
+  <td><span>{% translate "Product" %}</span>{{ title }}</td>
+  <td><span>{% translate "Period" %}</span>{{ range_label }}</td>
+  {% if filter_words %}<td><span>{% translate "Filter" %}</span>{{ filter_words }}</td>{% endif %}
+  <td><span>{% translate "Printed on" %}</span>{{ printed_at|date:"d/m/Y H:i" }}</td>
+</tr></table>

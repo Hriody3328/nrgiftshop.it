@@ -407,5 +407,11 @@ def products_with_bad_default() -> QuerySet[Product]:
     ).exclude(defaults=1)
 
 
+def product_name(product_id: int) -> str | None:
+    """The English name, else the Italian one; None when there is no such product."""
+    names = Product.objects.filter(pk=product_id).values_list("name_en", "name_it").first()
+    return (names[0] or names[1]) if names else None
+
+
 def product_history(product_id: int) -> QuerySet[ActivityLog]:
     return for_object("catalogue.product", product_id).select_related("actor")

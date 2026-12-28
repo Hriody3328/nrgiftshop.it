@@ -1,0 +1,8 @@
+{% load i18n %}{% comment %}Product, From and To of a data report's filter form (plan-029). `id`: prefix of the ids.{% endcomment %}
+<div class="fld rx-wide rx-product"><label for="{{ id }}-product">{% translate "Product" %}</label>
+  <span class="rx-ico">{% include "portal/partials/icon.html" with name="gift" %}<select id="{{ id }}-product" name="product" data-combo data-autosubmit data-combo-src="{% url 'portal:stock_ledger_products' %}">
+    <option value="">{% translate "All products" %}</option>
+    {% if product %}<option value="{{ product.id }}" selected>{{ product.name }}</option>{% endif %}
+  </select></span></div>
+<div class="fld"><label for="{{ id }}-from">{% translate "From" %}</label><input id="{{ id }}-from" type="date" name="from" value="{{ asked.range.date_from|date:'Y-m-d' }}"></div>
+<div class="fld"><label for="{{ id }}-to">{% translate "To" %}</label><input id="{{ id }}-to" type="date" name="to" value="{{ asked.range.date_to|date:'Y-m-d' }}"></div>

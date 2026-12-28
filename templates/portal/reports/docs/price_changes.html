@@ -1,0 +1,28 @@
+{% extends "portal/reports/doc_base.html" %}
+{% load i18n shop_format %}
+{% comment %}The price changes document (plan-029 C), owner only, without links. Only Inter latin characters: old and
+new price are two columns, no arrow.{% endcomment %}
+{% block title %}{% translate "Price changes" %}{% endblock %}
+{% block doc_class %}r-landscape r-wide r-data{% endblock %}
+{% block doc %}
+{% translate "Price changes" as heading %}{% include "portal/reports/docs/_data_top.html" %}
+{% if page_count > 1 %}<p class="r-muted r-small">{% blocktranslate with p=page_number n=page_count %}Page {{ p }} of {{ n }}{% endblocktranslate %}</p>{% endif %}
+{% if cut %}<p class="r-box">{% blocktranslate with n=shown m=count %}Showing the newest {{ n }} of {{ m }} rows; download Excel for all.{% endblocktranslate %}</p>{% endif %}
+{% if rows %}
+<table class="r-table">
+  <thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Product" %}</th><th scope="col">{% translate "SKU" %}</th><th scope="col" class="num">{% translate "Old price" %}</th><th scope="col" class="num">{% translate "New price" %}</th><th scope="col">{% translate "Compare-at price" %}</th><th scope="col">{% translate "Changed from" %}</th><th scope="col">{% translate "By" %}</th></tr></thead>
+  <tbody>
+  {% for x in rows %}{% with c=x.c %}<tr>
+    <td class="r-main">{{ c.at|date:"d/m/Y H:i" }}</td>
+    <td data-label="{% translate 'Product' %}">{{ x.product }}{% if x.variant %} <span class="r-muted r-small">{{ x.variant }}</span>{% endif %}</td>
+    <td data-label="{% translate 'SKU' %}">{{ c.sku }}</td>
+    <td class="num" data-label="{% translate 'Old price' %}">{% if c.old is None %}{% translate "none" %}{% else %}{{ c.old|money }}{% endif %}</td>
+    <td class="num c-bal" data-label="{% translate 'New price' %}">{% if c.new is None %}{% translate "none" %}{% else %}{{ c.new|money }}{% endif %}{% if x.percent %} <span class="r-small {% if x.up %}c-in{% else %}c-out{% endif %}">{{ x.percent }}</span>{% endif %}</td>
+    <td data-label="{% translate 'Compare-at price' %}">{% if c.compare_changed %}{% if c.compare_old is None %}{% translate "none" %}{% else %}{{ c.compare_old|money }}{% endif %} {% translate "to" %} {% if c.compare_new is None %}{% translate "none" %}{% else %}{{ c.compare_new|money }}{% endif %}{% endif %}</td>
+    <td data-label="{% translate 'Changed from' %}">{{ x.source }}{% if c.purchase_number %} {{ c.purchase_number }}{% endif %}</td>
+    <td data-label="{% translate 'By' %}">{{ x.by }}</td>
+  </tr>{% endwith %}{% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="r-empty">{% translate "No price change recorded" %}</p>{% endif %}
+{% endblock %}

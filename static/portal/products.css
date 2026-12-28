@@ -511,3 +511,9 @@ html:not(.js) .pe-lang { display: none; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .pe-lang button { min-height: 30px; min-width: 40px; font-size: 12px; }
 }
+
+/* ---- plan-029: price changes --------------------------------------------------------------------------
+   The editor's line about the last change. The table of the dialog is in reports-data.css. */
+.pe-lastprice { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.pe-lastprice a { display: inline-flex; align-items: center; min-height: 44px; color: var(--red-t); font-weight: 600; text-decoration: underline; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .pe-lastprice a { min-height: 24px; } }

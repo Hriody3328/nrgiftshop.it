@@ -1,5 +1,5 @@
 # Plan 029: Product stock ledger and price change report
-Status: planned (**v1.1**, adversarial review 1 written in). **Package A built 2026-12-28**; B to D not built · Created: 2026-12-28 · Requirement: owner 2026-12-28 (chat), BRD [05-reports](../BRD/05-reports.md) R11
+Status: planned (**v1.1**, adversarial review 1 written in). **Packages A to D built 2026-12-28** (see Build notes; not deployed) · Created: 2026-12-28 · Requirement: owner 2026-12-28 (chat), BRD [05-reports](../BRD/05-reports.md) R11
 
 ## 1. Requirement
 Owner's words, in short:
@@ -120,6 +120,15 @@ New `apps/catalogue/price_history.py` (reads only): `price_changes(filters)` and
 **Order with plan-027.** B, C and D add routes and guards. They are built either before plan-027 Phase 0 freezes the parity baseline, or after Phase 1, never in between. A and B to D make the G-pre baselines stale: after the last plan-029 package and before Phase 0, re-run the inventory generator, the route count and the test baselines and log them in `docs/plan-027/gates.md`.
 
 Keys after plan-027 (added to `capabilities.md`): ledger page `stock.view`; customer name `orders.view`; supplier name `suppliers.view`; return number `purchase_returns.view`; cost and note `costs.view`; price report and dialog `products.history`. A column whose key is missing is neither selected, shown nor searched.
+
+### Build notes (B to D, 2026-12-28)
+- The owner asked for B to D now, on `main` (no separate branch), instead of after the release.
+- The transaction filter is "contains", not "start of": people type the last digits.
+- Export caps, measured on 100 000 movements: ledger page 1.1 s for a product with 30 000 rows; a PDF of 500 rows took 16 s, so the PDF holds the newest **250** rows; Excel holds up to **10 000** (above that the page asks for a shorter period).
+- The table becomes cards by container width (under 700 px of room), "By" stands under the date.
+- Paths: `/portal/reports/stock-ledger/`, `/portal/reports/price-changes/` with `doc/`, `.pdf`, `.xlsx`; the quick ranges and date checks are shared in `portal/reports/ranges.py`.
+- Review of the diff: 3 minors, all fixed (IVA label of equal costs, variant name on the editor line, product lookups moved to selectors). Security audit: nothing found; idea kept: one Excel export at a time, like the PDF lock.
+- **Redesign (owner, same day: "aro modern", nicer filters, a good-looking PDF and Excel).** Page: `static/portal/reports-data.css` (`.rx-*`) with the partials `portal/reports/_data_{head,period,fields}.html`: period bar, filter card with icons, coloured type chips, key figures, table that becomes cards. PDF: the `.r-data` look in `report-doc.css` (also on the supplier ledger and Tax Free documents). Excel: `Head` block with logo and key figures, red heading row, striped rows, A4 print setup in `core/xlsx_export.py`, so every Excel export has it. Checked in real Excel and as rendered PDF pages.
 
 ## 6. Data and migrations
 None planned. If the measured ledger (§8) is slow, one index is added in its own migration and the plan is updated first.

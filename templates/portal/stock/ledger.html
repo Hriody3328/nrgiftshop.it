@@ -1,0 +1,39 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Stock ledger" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/reports-data.css' %}">{% endblock %}
+{% block content %}
+{% comment %}plan-029 B: every stock movement of a product in a range, with the balance after each. The rows are
+here, not in the report frame: their numbers are links. Print opens the report modal.{% endcomment %}
+<div class="s-page s-listpage rx">
+  {% translate "Stock ledger" as heading %}{% translate "What came in, what went out and what is left" as intro %}
+  {% include "portal/reports/_data_head.html" with has_rows=rows %}
+  <form class="rx-filter" method="get" action="{{ page_url }}" novalidate>
+    {% include "portal/reports/_data_period.html" %}
+    {% if asked.variant %}<input type="hidden" name="variant" value="{{ asked.variant.variant_id }}">{% endif %}
+    {% if asked.type %}<input type="hidden" name="type" value="{{ asked.type }}">{% endif %}
+    <div class="rx-fields">
+      {% include "portal/reports/_data_fields.html" with id="lg" %}
+      <div class="fld"><label for="lg-number">{% translate "Transaction no" %}</label><span class="rx-ico">{% include "portal/partials/icon.html" with name="hash" %}<input id="lg-number" type="search" name="number" value="{{ asked.number }}" maxlength="40" autocomplete="off" placeholder="{% translate 'Any' %}"></span></div>
+      <div class="fld"><label for="lg-party">{% translate "Customer / supplier" %}</label><span class="rx-ico">{% include "portal/partials/icon.html" with name="users" %}<input id="lg-party" type="search" name="party" value="{{ asked.party }}" maxlength="100" autocomplete="off" placeholder="{% translate 'Any' %}"></span></div>
+      <div class="rx-acts rx-wide">
+        <button type="submit" class="btn btn-primary">{% translate "Apply" %}</button>
+        {% if asked.type or has_words %}<a class="btn btn-line" href="{{ clear_url }}">{% translate "Clear filters" %}</a>{% endif %}
+      </div>
+    </div>
+  </form>
+  {% if asked.range.errors %}<div class="p-alert" role="alert">{% for e in asked.range.errors %}<p>{{ e }}</p>{% endfor %}<p>{% translate "The dates were not used." %}</p></div>{% endif %}
+  <nav class="rx-chips" aria-label="{% translate 'Transaction type' %}">
+    {% for c in types %}<a href="{{ c.url }}" class="rx-t-{{ c.key }}{% if c.on %} on{% endif %}"{% if c.on %} aria-current="true"{% endif %}><i aria-hidden="true">{% include "portal/partials/icon.html" with name=c.icon %}</i>{{ c.label }}</a>{% endfor %}
+  </nav>
+  {% if variant_chips %}<nav class="rx-chips is-plain" aria-label="{% translate 'Variants' %}">
+    {% for c in variant_chips %}<a href="{{ c.url }}"{% if c.on %} class="on" aria-current="true"{% endif %}>{{ c.label }}</a>{% endfor %}
+  </nav>{% endif %}
+  {% if ready %}{% include "portal/stock/_ledger_rows.html" %}
+  {% else %}<div class="rx-empty">
+    <i aria-hidden="true">{% include "portal/partials/icon.html" with name="search" %}</i>
+    <h2 class="p-h2">{% translate "Choose what to look at" %}</h2>
+    <p>{% translate "Choose a product, or a transaction, customer or supplier." %}</p>
+  </div>{% endif %}
+</div>
+{% endblock %}

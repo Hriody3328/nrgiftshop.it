@@ -1,0 +1,5 @@
+{% load i18n %}{% comment %}The quick ranges, then the product and the two dates of a data report's filter form.
+Context: `quick`, `product`, `asked`, `id` (prefix of the field ids).{% endcomment %}
+<nav class="rx-seg" aria-label="{% translate 'Period' %}">
+  {% for c in quick %}<a href="{{ c.url }}"{% if c.on %} class="on" aria-current="true"{% endif %}>{{ c.label }}</a>{% endfor %}
+</nav>

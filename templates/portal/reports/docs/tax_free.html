@@ -1,7 +1,7 @@
 {% extends "portal/reports/doc_base.html" %}
 {% load i18n shop_format %}
 {% block title %}{% translate "Tax Free list" %} {{ month }}{% endblock %}
-{% block doc_class %}r-landscape r-wide{% endblock %}
+{% block doc_class %}r-landscape r-wide r-data{% endblock %}
 {% block doc %}
 <h1>{% translate "Tax Free list" %}</h1>
 <p class="r-meta">{{ month_label }}</p>
@@ -12,15 +12,15 @@
   <tbody>
     {% for r in rows %}
     <tr>
-      <td class="r-main">{{ r.sale_date|date:"d/m/Y" }}</td>
-      <td data-label="{% translate 'Order' %}">{{ r.number }}</td>
+      <td class="r-main c-fix">{{ r.sale_date|date:"d/m/Y" }}</td>
+      <td class="c-fix" data-label="{% translate 'Order' %}">{{ r.number }}</td>
       <td class="num" data-label="{% translate 'Total' %}">{{ r.total|money }}</td>
       <td class="num" data-label="{% translate 'Total after credits' %}">{{ r.net_total|money }}</td>
       <td data-label="{% translate 'Operator' %}">{{ r.operator }}</td>
       <td data-label="{% translate 'Form number' %}">{{ r.form_number }}</td>
-      <td data-label="{% translate 'State' %}">{{ r.state_label }}</td>
-      <td data-label="{% translate 'Validated on' %}">{{ r.validated_at|date:"d/m/Y" }}</td>
-      <td data-label="{% translate 'Recorded on' %}">{{ r.recorded_at|date:"d/m/Y" }}</td>
+      <td class="c-fix" data-label="{% translate 'State' %}">{{ r.state_label }}</td>
+      <td class="c-fix" data-label="{% translate 'Validated on' %}">{{ r.validated_at|date:"d/m/Y" }}</td>
+      <td class="c-fix" data-label="{% translate 'Recorded on' %}">{{ r.recorded_at|date:"d/m/Y" }}</td>
     </tr>
     {% endfor %}
   </tbody>

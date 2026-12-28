@@ -1489,3 +1489,4 @@ html[data-theme=dark] .s-vcard { --in: #8fd6ad; --in-bg: #213d2e; --out-bg: #4a2
   .s-adjust .s-mode { min-height: 84px; }
   .s-adj-fields input[inputmode=numeric], .s-adj-fields input[inputmode=decimal] { font-size: 16px; }
 }
+.s-vc-links { display: inline-flex; flex-wrap: wrap; gap: 0 14px; }

@@ -17,7 +17,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import require_role
-from apps.catalogue import selectors
+from apps.catalogue import price_history, selectors
 from apps.catalogue.errors import CatalogueError, StaleEditError, ValidationFailed
 from apps.catalogue.models import Product
 from apps.catalogue.services import products as product_services
@@ -28,7 +28,7 @@ from apps.portal.reports.http import safe_filename, xlsx_response
 from apps.portal.selectors import PER_PAGE_CHOICES
 from apps.portal.services import InvalidPreferenceError
 
-from .. import tables
+from .. import price_report, tables
 from ..export import SHEET_NAME, products_sheet
 from ..forms.products import (
     MAX_EXPORT_IDS,
@@ -267,6 +267,9 @@ def _form_page(
         context["max_images"] = int(settings.PRODUCT_IMAGES_MAX)
         context["missing_variants"] = selectors.missing_variant_count(product)
         context["on_offer"] = offer_selectors.offer_for_product(product.pk)
+        if is_owner(request):
+            last = price_report.present(price_history.last_changes(product.pk, 1))
+            context["last_price"] = last[0] if last else None
     return render(request, "portal/products/edit.html", context, status=status)
 
 

@@ -47,6 +47,29 @@ p { margin: 0 0 .5em; }
 .r-sum .num { text-align: right; }
 .r-sum .r-total th, .r-sum .r-total td { font-weight: 600; border-top: 1px solid #1c1b1a; }
 
+/* data reports (.r-data, plan-029): one look for the ledgers and lists. Facts in a row, the key figures in
+   tinted cells, a red table head and striped rows. Tables, not flex: WeasyPrint keeps them on one line. */
+.r-data h1 { color: #861016; font-size: 1.9em; margin-bottom: .35em; }
+.r-facts, .r-kpis { width: 100%; border-collapse: separate; border-spacing: 0; break-inside: avoid; }
+.r-facts { margin: 0 0 1em; }
+.r-facts td { padding: 0 1.2em 0 0; vertical-align: top; font-weight: 600; }
+.r-facts td:last-child { padding-right: 0; }
+.r-facts span, .r-kpis span { display: block; color: #6f6b66; font-size: .78em; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; }
+.r-kpis { margin: 0 -6px 1em; width: calc(100% + 12px); border-spacing: 6px 0; table-layout: fixed; }
+.r-kpis td { padding: .65em .9em; border-radius: 8px; background: #f6f2ec; vertical-align: top; }
+.r-kpis b { display: block; font-size: 1.7em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.r-kpis small { color: #6f6b66; font-size: .78em; }
+.r-kpis .is-in b, .r-data .c-in { color: #1f7a4d; }
+.r-kpis .is-out b, .r-data .c-out { color: #b3261e; }
+.r-kpis .is-main { background: #861016; color: #fff; }
+.r-kpis .is-main span, .r-kpis .is-main small { color: #f3dede; }
+.r-data .c-in, .r-data .c-out, .r-data .c-bal { font-weight: 600; }
+.r-data .r-table th { padding: .7em .6em; background: #861016; color: #fff; border: 0; }
+.r-data .r-table td { padding: .55em .6em; }
+.r-data .c-fix { white-space: nowrap; }  /* dates, numbers, states: never cut inside */
+.r-data .r-table th { overflow-wrap: break-word; }
+.r-data .r-table tbody tr:nth-child(even) td { background: #fbf9f6; }
+
 @media screen {
   body { font-size: 14px; }
   .r-doc { padding: 16px; }
@@ -86,3 +109,11 @@ p { margin: 0 0 .5em; }
 @media screen and (max-width: 639px) {
   .r-wide .r-sheet { padding: 14px; }
 }
+@media screen and (max-width: 639px) {
+  .r-facts, .r-facts tbody, .r-facts tr, .r-facts td { display: block; }
+  .r-facts td { padding: 0 0 .5em; }
+  .r-kpis, .r-kpis tbody { display: block; width: 100%; margin: 0 0 1em; }
+  .r-kpis tr { display: flex; flex-wrap: wrap; gap: 6px; }
+  .r-kpis td { flex: 1 1 40%; }
+}
+@media screen and (max-width: 899px) { .r-data .r-table tbody tr:nth-child(even) td { background: none; } }

@@ -1,0 +1,15 @@
+{% extends "portal/base.html" %}
+{% load i18n static portal_tags %}
+{% block title %}{% translate "Price changes" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}"><link rel="stylesheet" href="{% static 'portal/reports-data.css' %}">{% endblock %}
+{% block content %}
+<div class="p-histpage">
+<header class="p-edithead">
+  <a class="btn btn-line p-back" href="{% url 'portal:product_edit' product.pk %}" aria-label="{% translate 'Back to the product' %}">&larr;</a>
+  <div class="p-edithead-title"><div class="p-vtitle"><h1 class="p-h1">{% translate "Price changes" %}</h1><span class="p-vprod">{{ product|en:"name" }}</span></div></div>
+  <div class="p-edithead-acts"><a class="btn btn-line" href="{{ all_url }}">{% translate "All changes" %}</a></div>
+</header>
+{% if rows %}<section class="rx rx-box">{% include "portal/products/_price_rows.html" with one_product=True %}</section>
+{% else %}<div class="p-empty"><h2 class="p-h2">{% translate "No price change recorded" %}</h2></div>{% endif %}
+</div>
+{% endblock %}

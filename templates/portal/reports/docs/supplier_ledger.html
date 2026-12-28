@@ -5,6 +5,7 @@ every cell names itself with data-label and an unused cell stays empty (no space
 The total is the last body row: a tfoot would repeat on every PDF page. Only characters of the Inter
 latin subset (no arrows): the PDF would fall back to another font.{% endcomment %}
 {% block title %}{% translate "Supplier ledger" %}{% endblock %}
+{% block doc_class %}r-data{% endblock %}
 {% block doc %}
 <h1>{% translate "Supplier ledger" %}</h1>
 <p class="r-strong">{{ supplier.name }}{% if not supplier.active %} <span class="r-muted r-small">({% translate "Inactive" %})</span>{% endif %}</p>

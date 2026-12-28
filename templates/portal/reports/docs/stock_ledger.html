@@ -1,0 +1,42 @@
+{% extends "portal/reports/doc_base.html" %}
+{% load i18n shop_format %}
+{% comment %}The stock ledger document (plan-029 B): the page's rows without links. Cards on a narrow frame, so
+every cell names itself and an unused cell stays empty (td:empty). Only Inter latin characters.{% endcomment %}
+{% block title %}{% translate "Stock ledger" %}{% endblock %}
+{% block doc_class %}r-landscape r-wide r-data{% endblock %}
+{% block doc %}
+{% translate "Stock ledger" as heading %}{% include "portal/reports/docs/_data_top.html" %}
+<table class="r-kpis"><tr>
+  {% if has_balance %}<td><span>{% translate "Opening stock" %}</span><b>{{ led.opening }}</b>{% if filtered %}<small>{% translate "all movements" %}</small>{% endif %}</td>{% endif %}
+  <td class="is-in"><span>{% translate "In" %}</span><b>{{ led.total_in }}</b>{% if filtered %}<small>{% translate "rows shown" %}</small>{% endif %}</td>
+  <td class="is-out"><span>{% translate "Out" %}</span><b>{{ led.total_out }}</b>{% if filtered %}<small>{% translate "rows shown" %}</small>{% endif %}</td>
+  {% if has_balance %}<td class="is-main"><span>{% translate "Closing stock" %}</span><b>{{ led.closing }}</b>{% if filtered %}<small>{% translate "all movements" %}</small>{% endif %}</td>{% endif %}
+  {% if has_damaged %}<td><span>{% translate "Damaged" %}</span><b>{{ led.total_damaged }}</b>{% if filtered %}<small>{% translate "rows shown" %}</small>{% endif %}</td>{% endif %}
+</tr></table>
+{% if led.pages > 1 %}<p class="r-muted r-small">{% blocktranslate with p=led.page n=led.pages %}Page {{ p }} of {{ n }}{% endblocktranslate %}</p>{% endif %}
+{% if has_balance and filtered %}<p class="r-muted r-small">{% translate "Hidden rows also change the balance." %}</p>{% endif %}
+{% if cut %}<p class="r-box">{% blocktranslate with n=shown m=led.count %}Showing the newest {{ n }} of {{ m }} rows; download Excel for all.{% endblocktranslate %}</p>{% endif %}
+{% if rows %}
+<table class="r-table">
+  <thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Type" %}</th><th scope="col">{% translate "Transaction" %}</th><th scope="col">{% translate "Customer / supplier" %}</th>{% if show_variant %}<th scope="col">{% if has_balance %}{% translate "Variant" %}{% else %}{% translate "Product" %}{% endif %}</th>{% endif %}<th scope="col" class="num">{% translate "Rate" %}</th><th scope="col" class="num">{% translate "In" %}</th><th scope="col" class="num">{% translate "Out" %}</th>{% if has_damaged %}<th scope="col" class="num">{% translate "Damaged" %}</th>{% endif %}{% if has_balance %}<th scope="col" class="num">{% translate "Balance" %}</th>{% endif %}<th scope="col">{% translate "By" %}</th></tr></thead>
+  <tbody>
+  {% if brought is not None %}<tr><td class="r-main">{% translate "Balance brought forward" %}</td><td></td><td></td><td></td>{% if show_variant %}<td></td>{% endif %}<td></td><td></td><td></td>{% if has_damaged %}<td></td>{% endif %}<td class="num c-bal" data-label="{% translate 'Balance' %}">{{ brought }}</td><td></td></tr>{% endif %}
+  {% for x in rows %}{% with r=x.r %}<tr>
+    <td class="r-main">{{ r.at|date:"d/m/Y H:i" }}</td>
+    <td data-label="{% translate 'Type' %}">{{ x.type }}{% if x.reason %} <span class="r-muted r-small">{{ x.reason }}</span>{% endif %}</td>
+    <td data-label="{% translate 'Transaction' %}">{{ r.number }}{% if x.dated %} <span class="r-muted r-small">{% blocktranslate with d=x.dated|date:"d/m/Y" %}dated {{ d }}{% endblocktranslate %}</span>{% endif %}{% if is_owner and r.note %} <span class="r-muted r-small">{{ r.note }}</span>{% endif %}</td>
+    <td data-label="{% translate 'Customer / supplier' %}">{{ r.party }}</td>
+    {% if show_variant %}<td data-label="{% if has_balance %}{% translate 'Variant' %}{% else %}{% translate 'Product' %}{% endif %}">{% if has_balance %}{{ x.variant_label|default:x.sku }}{% else %}{{ x.variant }}{% endif %}</td>{% endif %}
+    <td class="num" data-label="{% translate 'Rate' %}">{% if x.rate is not None %}{{ x.rate|money }}{% endif %}{% if x.rate_note %} <span class="r-muted r-small">{{ x.rate_note }}</span>{% endif %}</td>
+    <td class="num c-in" data-label="{% translate 'In' %}">{% if r.qty_in %}+{{ r.qty_in }}{% endif %}</td>
+    <td class="num c-out" data-label="{% translate 'Out' %}">{% if r.qty_out %}&minus;{{ r.qty_out }}{% endif %}</td>
+    {% if has_damaged %}<td class="num" data-label="{% translate 'Damaged' %}">{% if r.damaged %}{{ r.damaged|stringformat:"+d" }}{% endif %}</td>{% endif %}
+    {% if has_balance %}<td class="num c-bal" data-label="{% translate 'Balance' %}">{{ r.balance }}</td>{% endif %}
+    <td data-label="{% translate 'By' %}">{{ x.by }}</td>
+  </tr>{% endwith %}{% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="r-empty">{% if filtered %}{% translate "No movement matches the filters in this period." %}{% else %}{% translate "No movements in this period." %}{% endif %}</p>
+{% endif %}
+{% endblock %}

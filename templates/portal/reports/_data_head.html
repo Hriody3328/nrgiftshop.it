@@ -1,0 +1,10 @@
+{% load i18n %}{% comment %}Head of a data report page (plan-029): title, what is on show, and Print / PDF / Excel.
+Context: `heading`, `title`, `range_label`, `has_rows`, `report` (as for _modal_link.html).{% endcomment %}
+<header class="rx-head">
+  <div><h1 class="p-h1">{{ heading }}</h1><p class="rx-sub">{% if title %}{{ title }} · {{ range_label }}{% if filter_words %} · {{ filter_words }}{% endif %}{% else %}{{ intro }}{% endif %}</p></div>
+  {% if has_rows %}<div class="rx-out" role="group" aria-label="{% translate 'Report actions' %}">
+    {% translate "Print" as words %}{% include "portal/reports/_modal_link.html" with cls="btn btn-line" icon="printer" text=words %}
+    <a class="btn btn-line" href="{{ report.pdf_url }}" hx-boost="false">{% include "portal/partials/icon.html" with name="file" %}<span>PDF</span></a>
+    <a class="btn btn-line" href="{{ report.xlsx_url }}" hx-boost="false">{% include "portal/partials/icon.html" with name="sheet" %}<span>Excel</span></a>
+  </div>{% endif %}
+</header>

@@ -1,0 +1,38 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Price changes" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/reports-data.css' %}">{% endblock %}
+{% block content %}
+{% comment %}plan-029 C (owner only): every change of a selling price, newest first, with where it came from.{% endcomment %}
+<div class="s-page s-listpage rx">
+  {% translate "Price changes" as heading %}
+  {% include "portal/reports/_data_head.html" with has_rows=rows %}
+  <form class="rx-filter" method="get" action="{{ page_url }}" novalidate>
+    {% include "portal/reports/_data_period.html" %}
+    {% if asked.source %}<input type="hidden" name="source" value="{{ asked.source }}">{% endif %}
+    <div class="rx-fields">
+      {% include "portal/reports/_data_fields.html" with id="pc" %}
+      <div class="fld rx-wide"><label for="pc-person">{% translate "Person" %}</label><span class="rx-ico">{% include "portal/partials/icon.html" with name="users" %}<select id="pc-person" name="person" data-combo data-autosubmit>
+        <option value="">{% translate "Everyone" %}</option>
+        {% for key, label in people %}<option value="{{ key }}"{% if key == asked.person %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></span></div>
+      <div class="rx-acts rx-wide">
+        <button type="submit" class="btn btn-primary">{% translate "Apply" %}</button>
+        {% if product or asked.source or asked.person %}<a class="btn btn-line" href="{{ clear_url }}">{% translate "Clear filters" %}</a>{% endif %}
+      </div>
+    </div>
+  </form>
+  {% if asked.range.errors %}<div class="p-alert" role="alert">{% for e in asked.range.errors %}<p>{{ e }}</p>{% endfor %}<p>{% translate "The dates were not used." %}</p></div>{% endif %}
+  <nav class="rx-chips" aria-label="{% translate 'Changed from' %}">
+    {% for c in sources %}<a href="{{ c.url }}" class="rx-t-{{ c.key }}{% if c.on %} on{% endif %}"{% if c.on %} aria-current="true"{% endif %}><i aria-hidden="true">{% include "portal/partials/icon.html" with name=c.icon %}</i>{{ c.label }}</a>{% endfor %}
+  </nav>
+  {% if rows %}
+  <section class="rx-box" aria-label="{{ title }}">{% include "portal/products/_price_rows.html" %}</section>
+  {% include "portal/stock/_pager.html" %}
+  {% else %}<div class="rx-empty">
+    <i aria-hidden="true">{% include "portal/partials/icon.html" with name="history" %}</i>
+    <h2 class="p-h2">{% translate "No price change recorded" %}</h2>
+    <p>{% translate "Try another period or remove a filter." %}</p>
+  </div>{% endif %}
+</div>
+{% endblock %}

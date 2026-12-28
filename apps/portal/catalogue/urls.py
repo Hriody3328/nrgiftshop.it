@@ -5,7 +5,7 @@ Specific routes come before `products/<int:product_id>/` so they are never read 
 
 from django.urls import URLPattern, URLResolver, path
 
-from .views import bulk, parts, products, taxonomy
+from .views import bulk, parts, price_report, products, taxonomy
 
 P = "products/<int:product_id>/"
 
@@ -24,6 +24,11 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path(P + "duplicate/", products.product_duplicate, name="product_duplicate"),
     path(P + "delete/", products.product_delete, name="product_delete"),
     path(P + "history/", products.product_history, name="product_history"),
+    path(P + "prices/", price_report.product_prices, name="product_prices"),
+    path("reports/price-changes/", price_report.price_changes, name="price_changes"),
+    path("reports/price-changes/doc/", price_report.price_changes_doc, name="price_changes_doc"),
+    path("reports/price-changes.pdf", price_report.price_changes_pdf, name="price_changes_pdf"),
+    path("reports/price-changes.xlsx", price_report.price_changes_xlsx, name="price_changes_xlsx"),
     path(P + "images/", parts.product_image_add, name="product_image_add"),
     path(P + "images/<int:image_id>/", parts.product_image_edit, name="product_image_edit"),
     path(

@@ -172,6 +172,19 @@ GROUPS: tuple[MenuGroup, ...] = (
             MenuItem("reports-stock", _("Stock report"), plan="plan-014"),
             MenuItem("reports-purchases", _("Purchases report"), plan="plan-014"),
             MenuItem(
+                "reports-stock-ledger",
+                _("Stock ledger"),
+                path="/portal/reports/stock-ledger/",
+                icon="layers",
+            ),
+            MenuItem(
+                "reports-price-changes",
+                _("Price changes"),
+                OWNER_ONLY,
+                path="/portal/reports/price-changes/",
+                icon="history",
+            ),
+            MenuItem(
                 "reports-supplier-ledger",
                 _("Supplier ledger"),
                 OWNER_ONLY,

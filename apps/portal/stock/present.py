@@ -34,7 +34,7 @@ def thumb_url(name: str | None) -> str:
     """Public URL of a stored thumbnail path ("" when the product has no photo)."""
     if not name:
         return ""
-    return str(ProductImage._meta.get_field("thumb").storage.url(name))  # type: ignore[attr-defined]
+    return str(ProductImage._meta.get_field("thumb").storage.url(name))
 
 
 def label_of(row: dict[str, Any]) -> str:

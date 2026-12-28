@@ -1,0 +1,33 @@
+{% load i18n shop_format %}{% comment %}The ledger's figures and rows (plan-029 B): stock_ledger_report.document's context. A table
+from 700 px of room, a card per movement below that. Staff rows hold no cost and no note.{% endcomment %}
+<dl class="rx-kpis">
+  {% if has_balance %}<div class="rx-kpi is-open"><dt>{% translate "Opening stock" %}{% if filtered %}<small>{% translate "all movements" %}</small>{% endif %}</dt><dd>{{ led.opening }}</dd></div>{% endif %}
+  <div class="rx-kpi is-in"><dt>{% translate "In" %}{% if filtered %}<small>{% translate "of the rows shown" %}</small>{% endif %}</dt><dd>{% if led.total_in %}+{% endif %}{{ led.total_in }}</dd></div>
+  <div class="rx-kpi is-out"><dt>{% translate "Out" %}{% if filtered %}<small>{% translate "of the rows shown" %}</small>{% endif %}</dt><dd>{% if led.total_out %}&minus;{% endif %}{{ led.total_out }}</dd></div>
+  {% if has_balance %}<div class="rx-kpi is-main"><dt>{% translate "Closing stock" %}{% if filtered %}<small>{% translate "all movements" %}</small>{% endif %}</dt><dd>{{ led.closing }}</dd></div>{% endif %}
+  {% if has_damaged %}<div class="rx-kpi"><dt>{% translate "Damaged" %}{% if filtered %}<small>{% translate "of the rows shown" %}</small>{% endif %}</dt><dd>{{ led.total_damaged }}</dd></div>{% endif %}
+</dl>
+{% if has_balance and filtered %}<p class="rx-note">{% translate "Hidden rows also change the balance." %}</p>{% endif %}
+{% if reserved %}<p class="rx-note">{% blocktranslate count n=reserved %}{{ n }} piece is reserved for open orders and still counts in the stock.{% plural %}{{ n }} pieces are reserved for open orders and still count in the stock.{% endblocktranslate %}</p>{% endif %}
+{% if rows %}
+<section class="rx-box" aria-label="{{ title }}">
+  <table class="rx-tb">
+    <thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Type" %}</th><th scope="col">{% translate "Transaction" %}</th><th scope="col">{% translate "Customer / supplier" %}</th><th scope="col" class="num">{% translate "Rate" %}</th><th scope="col" class="num">{% translate "In" %}</th><th scope="col" class="num">{% translate "Out" %}</th>{% if has_damaged %}<th scope="col" class="num">{% translate "Damaged" %}</th>{% endif %}{% if has_balance %}<th scope="col" class="num">{% translate "Balance" %}</th>{% endif %}</tr></thead>
+    <tbody>
+    {% if brought is not None %}<tr class="rx-edge"><td colspan="{{ columns }}">{% translate "Balance brought forward" %}</td><td class="num c-edge">{{ brought }}</td></tr>{% endif %}
+    {% for x in rows %}{% with r=x.r %}<tr>
+      <td class="c-date">{{ r.at|date:"d/m/Y H:i" }}<small>{{ x.by }}</small></td>
+      <td class="c-type"><span class="rx-type rx-t-{{ r.type }}">{% include "portal/partials/icon.html" with name=x.icon %}{{ x.type }}</span></td>
+      <td class="c-ref">{% if x.url %}<a href="{{ x.url }}">{{ r.number }}</a>{% else %}{{ r.number }}{% endif %}{% if x.reason %}<small>{{ x.reason }}</small>{% endif %}{% if x.dated %}<small>{% blocktranslate with d=x.dated|date:"d/m/Y" %}dated {{ d }}{% endblocktranslate %}</small>{% endif %}{% if is_owner and r.note %}<small>{{ r.note }}</small>{% endif %}</td>
+      <td class="c-party">{{ r.party }}{% if show_variant %}<small>{% if has_balance %}{{ x.variant_label|default:x.sku }}{% else %}{{ x.variant }}{% endif %}</small>{% endif %}</td>
+      <td class="num c-rate">{% if x.rate is not None %}{{ x.rate|money }}{% endif %}{% if x.rate_note %}<small>{{ x.rate_note }}</small>{% endif %}</td>
+      <td class="num c-in">{% if r.qty_in %}+{{ r.qty_in }}{% endif %}</td>
+      <td class="num c-out">{% if r.qty_out %}&minus;{{ r.qty_out }}{% endif %}</td>
+      {% if has_damaged %}<td class="num c-dmg" data-label="{% translate 'Damaged' %}">{% if r.damaged %}{{ r.damaged|stringformat:"+d" }}{% endif %}</td>{% endif %}
+      {% if has_balance %}<td class="num c-bal" data-label="{% translate 'Balance' %}">{{ r.balance }}</td>{% endif %}
+    </tr>{% endwith %}{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% include "portal/stock/_pager.html" %}
+{% else %}<div class="rx-empty"><i aria-hidden="true">{% include "portal/partials/icon.html" with name="layers" %}</i><h2 class="p-h2">{% if filtered %}{% translate "No movement matches the filters in this period." %}{% else %}{% translate "No movements in this period." %}{% endif %}</h2><p>{% translate "Try another period or remove a filter." %}</p></div>{% endif %}

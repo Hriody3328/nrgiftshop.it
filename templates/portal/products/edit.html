@@ -1,7 +1,7 @@
 {% extends "portal/base.html" %}
-{% load i18n static portal_tags %}
+{% load i18n static portal_tags shop_format %}
 {% block title %}{% if product %}{{ product|en:"name" }}{% else %}{% translate "New product" %}{% endif %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% if on_offer %}<link rel="stylesheet" href="{% static 'portal/offers.css' %}">{% endif %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% if last_price %}<link rel="stylesheet" href="{% static 'portal/reports-data.css' %}">{% endif %}{% if on_offer %}<link rel="stylesheet" href="{% static 'portal/offers.css' %}">{% endif %}{% endblock %}
 {% block content %}
 {% comment %}
 Product editor (owner 2026-12-28: one modern layout). Phone: header, section chips, cards in one column,
@@ -24,6 +24,7 @@ a save bar that slides up once something changed. From 1024 px: main column + a 
           <form method="post" action="{% url 'portal:product_duplicate' product.pk %}">{% csrf_token %}<button type="submit">{% translate "Duplicate" %}</button></form>
           {% if is_owner %}
           <a href="{% url 'portal:product_history' product.pk %}">{% translate "History" %}</a>
+          <a href="{% url 'portal:product_prices' product.pk %}">{% translate "Price changes" %}</a>
           <a class="p-danger" href="{% url 'portal:product_delete' product.pk %}">{% translate "Delete" %}</a>
           {% endif %}
         </div>
@@ -87,6 +88,7 @@ a save bar that slides up once something changed. From 1024 px: main column + a 
         <div class="pe-cardhead">
           <h2 class="pe-h2">{% include "portal/partials/icon.html" with name="receipt" %}<span>{% if single %}{% translate "Price & shipping" %}{% else %}{% translate "Price & variants" %}{% endif %}</span></h2>
         </div>
+        {% if last_price %}{% with c=last_price.c %}<p class="pe-lastprice"><span>{% translate "Last change" %}: {% if not single %}{{ last_price.variant|default:c.sku }} {% endif %}{% if c.price_changed %}{% if c.old is None %}{% translate "none" %}{% else %}{{ c.old|money }}{% endif %} &rarr; {% if c.new is None %}{% translate "none" %}{% else %}{{ c.new|money }}{% endif %}{% else %}{% translate "Compare-at price" %}{% endif %} · {{ last_price.source }}{% if c.purchase_number %} {{ c.purchase_number }}{% endif %} · {{ c.at|date:"d/m/Y" }} · {{ last_price.by }}</span> <a href="{% url 'portal:product_prices' product.pk %}" hx-get="{% url 'portal:product_prices' product.pk %}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false">{% translate "Price changes" %}</a></p>{% endwith %}{% endif %}
         {% if single %}
         <div class="pe-grid2">
           {% if has_price %}

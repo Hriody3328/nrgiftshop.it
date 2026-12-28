@@ -49,7 +49,7 @@ green, out red, damaged amber), then the rate panel (owner). From 1024 px: lots 
         {% include "portal/stock/_lots.html" %}
       </section>
       <section class="p-section s-vc-box" aria-labelledby="s-moves-h">
-        <div class="s-card-head"><h2 class="p-h2" id="s-moves-h">{% translate "Movements" %}</h2><a class="s-vc-all" href="{{ moves_url }}">{% translate "All movements" %}{% include "portal/partials/icon.html" with name="chev-right" %}</a></div>
+        <div class="s-card-head"><h2 class="p-h2" id="s-moves-h">{% translate "Movements" %}</h2><span class="s-vc-links"><a class="s-vc-all" href="{% url 'portal:stock_ledger' %}?variant={{ card.variant_id }}">{% translate "Ledger" %}{% include "portal/partials/icon.html" with name="chev-right" %}</a><a class="s-vc-all" href="{{ moves_url }}">{% translate "All movements" %}{% include "portal/partials/icon.html" with name="chev-right" %}</a></span></div>
         {% include "portal/stock/_moves.html" %}
       </section>
     </div>
