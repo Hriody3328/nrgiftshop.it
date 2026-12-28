@@ -251,7 +251,8 @@ def focused_label(page: Page) -> str | None:
 
 def test_products_header_and_filter_bar_layout(make_page, e2e_base_url) -> None:
     """Row 1: title + count, then Select / Export / New on the right.
-    Row 2: one filter card with search, the four dropdowns and Table | Site view, on one line."""
+    Row 2: one filter card with search, the three dropdowns and Table | Site view, on one line
+    (status moved to the count cards in the stock list pattern, 4de335b)."""
     page = make_page(1440, 900)
     page.goto(f"{e2e_base_url}/portal/products/", wait_until="networkidle")
 
@@ -265,7 +266,7 @@ def test_products_header_and_filter_bar_layout(make_page, e2e_base_url) -> None:
 
     title, new = box(".p-products .p-h1"), box(".p-products .p-new")
     assert abs(mid(title) - mid(new)) <= 6 and new["x"] > 1000
-    combos = [box(f"{combo(n)} .p-combo-input") for n in ("cat", "status", "tag", "sort")]
+    combos = [box(f"{combo(n)} .p-combo-input") for n in ("cat", "tag", "sort")]
     row = [box(".p-search input"), *combos, box(".p-filterbar .p-seg")]
     centres = [mid(b) for b in row]
     assert max(centres) - min(centres) <= 6, f"filter bar is not one row: {centres}"
@@ -280,7 +281,7 @@ def test_dropdown_is_searchable_and_keyboard_driven(make_page, e2e_base_url) -> 
     errors = _watch_console(page)
     page.goto(f"{e2e_base_url}/portal/products/", wait_until="networkidle")
     cat = page.locator(f"{combo('cat')} .p-combo-input")
-    status = page.locator(f"{combo('status')} .p-combo-input")
+    tag = page.locator(f"{combo('tag')} .p-combo-input")  # the next dropdown after cat
     assert cat.get_attribute("role") == "combobox"
     page.locator(".p-search input").focus()
     page.keyboard.press("Tab")
@@ -294,7 +295,7 @@ def test_dropdown_is_searchable_and_keyboard_driven(make_page, e2e_base_url) -> 
     page.keyboard.press("Escape")
     assert cat.get_attribute("aria-expanded") == "false"
     page.keyboard.press("Tab")  # a closed dropdown lets Tab go to the next field
-    assert focused_label(page) == status.get_attribute("aria-label")
+    assert focused_label(page) == tag.get_attribute("aria-label")
     # typing filters (accent and case blind) and Enter picks the first hit -> the list narrows
     name = page.locator(f"{combo('cat')} option:not([value=''])").first.inner_text().strip()
     total = page.locator(".p-count").inner_text()

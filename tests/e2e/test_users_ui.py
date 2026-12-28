@@ -155,7 +155,7 @@ def test_staff_life_cycle_and_owner_protection(owner, e2e_base_url: str, owner_c
 
     try:
         # the new card shows Staff / Active
-        page.goto(f"{e2e_base_url}{USERS}", wait_until="networkidle")
+        page.goto(f"{e2e_base_url}{USERS}?q={email}", wait_until="networkidle")  # the list pages
         card = _card(page, email)
         assert card.count() == 1
         assert "is-off" not in (card.get_attribute("class") or "")
@@ -171,7 +171,7 @@ def test_staff_life_cycle_and_owner_protection(owner, e2e_base_url: str, owner_c
         page.wait_for_load_state("networkidle")
         _open_confirm(page)
         _submit(page, "form.p-form button[type='submit']", password)
-        page.goto(f"{e2e_base_url}{USERS}", wait_until="networkidle")
+        page.goto(f"{e2e_base_url}{USERS}?q={email}", wait_until="networkidle")  # the list pages
         card = _card(page, email)
         assert "is-off" in (card.get_attribute("class") or "")
         assert re.search(r"inactive|inattiv|non attiv", card.inner_text(), re.I)
@@ -188,7 +188,7 @@ def test_staff_life_cycle_and_owner_protection(owner, e2e_base_url: str, owner_c
         page.wait_for_load_state("networkidle")
         _open_confirm(page)
         _submit(page, "form.p-form button[type='submit']", password)
-        page.goto(f"{e2e_base_url}{USERS}", wait_until="networkidle")
+        page.goto(f"{e2e_base_url}{USERS}?q={email}", wait_until="networkidle")  # the list pages
         card = _card(page, email)
         assert "is-off" not in (card.get_attribute("class") or "")
         assert not re.search(r"inactive|inattiv|non attiv", card.inner_text(), re.I)
@@ -199,10 +199,11 @@ def test_staff_life_cycle_and_owner_protection(owner, e2e_base_url: str, owner_c
         if toggle.count() and "btn-primary" not in (toggle.get_attribute("class") or ""):
             _open_confirm(page)
             _submit(page, "form.p-form button[type='submit']", password)
-    page.goto(f"{e2e_base_url}{USERS}", wait_until="networkidle")
+    page.goto(f"{e2e_base_url}{USERS}?q={email}", wait_until="networkidle")
     assert "is-off" in (_card(page, email).get_attribute("class") or "")
 
     # the owner's own page: no demote / deactivate buttons, a reason line instead
+    page.goto(f"{e2e_base_url}{USERS}?q={owner_email}", wait_until="networkidle")
     with page_change(page):
         page.locator("li.p-usercard", has_text=owner_email).locator("a.p-userlink").tap()
     page.wait_for_load_state("networkidle")
@@ -216,7 +217,7 @@ def test_staff_cannot_sign_in_with_a_password_and_anonymous_is_redirected(
 ) -> None:
     # the invited staff user has an unusable password: a guessed one is refused
     owner_page = owner(360)
-    owner_page.goto(f"{e2e_base_url}{USERS}", wait_until="networkidle")
+    owner_page.goto(f"{e2e_base_url}{USERS}?q=e2e-staff-", wait_until="networkidle")
     staff = owner_page.locator("li.p-usercard .p-useremail", has_text="e2e-staff-")
     assert staff.count() >= 1, "run the life-cycle test first"
     staff_email = staff.first.inner_text().strip()

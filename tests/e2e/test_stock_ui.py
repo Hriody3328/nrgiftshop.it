@@ -893,7 +893,7 @@ def test_e5_staff_sees_own_purchase_rates_but_stock_pages_show_no_euro(
         page.goto(f"{e2e_base_url}/portal/stock/?q={stamp}", wait_until="networkidle")
         assert page.locator("li.s-row", has_text=f"{stamp} Rosa").count() == 1
         assert "€" not in page.locator("main, .s-page").first.inner_text()
-        assert page.locator(".s-summary, .s-value").count() == 0
+        assert page.locator(".s-summary, .s-value, .s-stat.is-value").count() == 0
 
         # staff books a purchase: the detail page shows own rates and total
         page.goto(f"{e2e_base_url}/portal/purchases/new/", wait_until="networkidle")
@@ -1169,7 +1169,8 @@ def test_e7_damaged_mark_write_off_and_repair(
         assert r.count() == 1
         assert _number(r.locator(".s-big").inner_text()) == 6
         assert re.search(r"60[.,]00", r.inner_text()), r.inner_text()  # cost at risk, owner only
-        assert page.locator(".s-summary").count() == 1
+        # the owner's "At risk" tile (was .s-summary before the stock list pattern, 4de335b)
+        assert page.locator(".s-stat.is-value").count() == 1
 
         def act(name: str, qty: str, note: str) -> None:
             with page_change(page):
@@ -1246,7 +1247,7 @@ def test_e8_staff_403_on_owner_pages_and_damaged_has_no_money(
         assert _number(row.locator(".s-big").inner_text()) == 2
         body = page.locator(".s-page").inner_text()
         assert "€" not in body, body
-        assert page.locator(".s-summary").count() == 0
+        assert page.locator(".s-summary, .s-stat.is-value").count() == 0
         assert page.locator(".s-dacts, a[href*='write-off'], a[href*='repair']").count() == 0
         assert not re.search(r"\d+[.,]\d{2}", body.replace(stamp, "")), body
 

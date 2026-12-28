@@ -283,10 +283,10 @@ def test_back_arrow_goes_to_the_page_it_came_from(
     _go(page, f"li.s-suprow a.s-link[href='{sup}']")
     assert _here(page) == sup and _arrow(page) == listed
 
-    # each related page goes back to the supplier
+    # each related page goes back to the supplier (the Ledger opens the report modal over the
+    # supplier page since the 2026-12-27 design pass, so it has no back arrow: checked below)
     for opener in (
         "a.s-surlink",  # a recent purchase
-        "a.s-supbar-btn[href$='/ledger/']",
         "a.s-supbar-btn[href*='/purchase-returns/new/']",
         "a.s-suppay",
     ):
@@ -294,6 +294,13 @@ def test_back_arrow_goes_to_the_page_it_came_from(
         assert _arrow(page) == sup, (opener, _here(page))
         _go(page, "a.p-back")
         assert _here(page) == sup, opener
+    # the Ledger opens in the report modal; closing it leaves the supplier page as it was
+    _tap(page, "a.s-supbar-btn[data-report-modal][href$='/ledger/']")
+    expect(page.locator("#report-modal[open]")).to_have_count(1)
+    assert _here(page) == sup, "the ledger link left the supplier page"
+    page.keyboard.press("Escape")
+    expect(page.locator("#report-modal[open]")).to_have_count(0)
+    assert _here(page) == sup and _arrow(page) == listed
     _go(page, "a.s-suppay")
     assert page.locator("a.s-spay-cancel").get_attribute("href") == sup
     _go(page, "a.s-spay-cancel")

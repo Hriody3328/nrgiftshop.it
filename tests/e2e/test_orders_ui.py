@@ -430,6 +430,9 @@ def test_tax_free_add_and_validate_on_a_counter_sale(
     chip = page.locator("#find-results .sa-chip", has_text=day["rosa"])
     chip.first.wait_for()
     _tap(page, chip)
+    # wait until htmx has settled the new ticket: a change fired before its listener is lost
+    expect(page.locator("#ticket .sa-line", has_text=day["rosa"])).to_be_visible()
+    page.wait_for_function("!document.querySelector('#ticket.htmx-settling, #ticket .htmx-added')")
     qty = page.locator("#ticket input[name='qty[]']").first
     qty.fill("3")  # 3 x 25.00 = 75.00, over the 70.01 minimum
     qty.blur()

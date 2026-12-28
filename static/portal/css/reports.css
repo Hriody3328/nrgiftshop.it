@@ -118,10 +118,6 @@ html.rm-lock { overflow: hidden; }
   .rm-tools { gap: 4px; }
   .rm-close { margin: 2px 8px 2px 2px; }
 }
-@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
-  .rm-tools .rv-tool, .rm-close { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
-  .rm-tools .rv-tool .pi { width: 18px; height: 18px; }
-}
 @keyframes rm-busy { to { opacity: .25; } }
 @keyframes rm-again { 50% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .rm-tools .rv-tool.is-busy, .rm-tools .rv-tool.is-again { animation: none; } }

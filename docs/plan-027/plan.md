@@ -1,6 +1,6 @@
 # Plan 027 — Dynamic roles and capabilities
 
-Status: **v1.4 (owner's non-regression contract, §1a)**, not built · Created 2026-12-28 · approved defaults (owner 2026-12-28) · v1.4 2026-12-28: §1a hard gates; §1a is stricter than any other section and wins where they differ
+Status: **v1.5 (G-pre done, §13; build-ready on the owner's word)**, not built · Created 2026-12-28 · approved defaults (owner 2026-12-28) · v1.4 2026-12-28: §1a hard gates; §1a is stricter than any other section and wins where they differ
 Catalogue: [capabilities.md](capabilities.md) · Decision: [D0015](../decisions/0015-dynamic-roles-and-capabilities.md) · Inventory: [inventory.md](inventory.md) · Rules: D0006, D0008, D0009, D0011, D0012 · BRD 04 §4, BRD 08
 Review 1 (adversarial + security, 2026-12-28) and its re-check are folded in ([Review 1](#review-1-2026-12-28), [Review 2](#review-2-2026-12-28), [Review 3](#review-3-2026-12-28): adversarial **build-ready**, security **buildable**). An independent adversarial review (CLAUDE.md §6) runs again after Phase 1 and Phase 2.
 
@@ -281,10 +281,10 @@ WP1 runs alone on the plan-027 branch. **WP2-WP5 build in the main working tree,
 
 | WP | Owns (no other WP edits these) | Content |
 |---|---|---|
-| **1 Engine** (first) | `apps/accounts/{capabilities,actors,permissions,models,role_services,role_flag,selectors,checks}.py`, `apps/portal/middleware.py`, `config/settings/base.py`, `pyproject.toml` + `uv.lock` (`django-allauth[mfa]>=65.23,<66`), `apps/accounts/services.py` (only `ensure_system_roles` calls, StaffRole locks, refresh), migrations 0006-0008, `capability_tags.py`, root `conftest.py` fixture, `docker/compose.prod.yml`, `deploy/update.sh`, `docs/ops/deploy.md` | Registry, models, triggers, `has_cap`, guards, `require_role` / mixin declaring themselves, `CapabilityDeclaredMiddleware` switched on, fixture, architecture tests, startup wait. Nothing converted. Gate: full suite + harness. |
+| **1 Engine** (first) | `apps/accounts/{capabilities,actors,permissions,models,role_services,role_flag,selectors,checks}.py`, `apps/portal/middleware.py`, `config/settings/base.py`, `pyproject.toml` + `uv.lock` (`django-allauth[mfa]>=65.23,<66`; the mypy `files` list, §13), `apps/accounts/services.py` (only `ensure_system_roles` calls, StaffRole locks, refresh), migrations 0006-0008, `capability_tags.py`, root `conftest.py` fixture, `docker/compose.prod.yml`, `deploy/update.sh`, `docs/ops/deploy.md` | Registry, models, triggers, `has_cap`, guards, `require_role` / mixin declaring themselves, `CapabilityDeclaredMiddleware` switched on, fixture, architecture tests, startup wait. Nothing converted. Gate: full suite + harness. |
 | **2 Catalogue, marketing, content** | `apps/catalogue/services/*`, `apps/marketing/{services/*,selectors*}`, `apps/content/services/*`, `apps/portal/{catalogue,marketing,content}/*`, their templates, `apps/portal/tests/` catalogue, coupon, offer, banner and page tests | `columns_for(user)`; `owner=` flags become `can_price`, `can_slug`, `view_personal`, `see_cost`. |
 | **3 Stock** | `apps/stock/{rules,tasks}.py` (digest recipients: **only here**), `apps/stock/services/*`, `apps/stock/selectors/*`, `apps/portal/stock/*`, their templates, `apps/portal/tests/` stock, purchase, supplier, damaged, adjustment and rate tests | D3 shape; sale column = `products.price` and `costs.view`; `is-staff` and `data-totals` keep their names; per-key map of the per-page pref. |
-| **4 Orders, payments, returns** (one agent: "cancel paid" moves in one piece) | `apps/orders/*`, `apps/payments/*`, `apps/fulfilment/*`, `apps/portal/{orders,sales,payments,returns,customers}/*`, their templates, `apps/portal/tests/` order, counter, delivery, record-payment, payments, returns, customers, Tax Free and online-badge tests | §4.1; `_refuse`, `_owner_confirm_redirect`, stale fallback; the order-page activity block uses the §7.5 area filter; `order_owner_action` requires the key of its slug **before** reauth; `views_owner._state` passes the user's keys; the order-detail owner block splits into cost / activity / money / coupon / action flags; `alert_portal_users` and `orders/emails.py` use `portal_users_with("orders.view")`. |
+| **4 Orders, payments, returns** (one agent: "cancel paid" moves in one piece) | `apps/orders/*`, `apps/payments/*`, `apps/fulfilment/*`, `apps/portal/{orders,sales,payments,returns,customers}/*`, `tests/e2e/ops_seed.py` (calls `start_cancel` :164 and `cancel_held` :189 directly; pass `confirmed=True` where the order holds money, §13), their templates, `apps/portal/tests/` order, counter, delivery, record-payment, payments, returns, customers, Tax Free and online-badge tests | §4.1; `_refuse`, `_owner_confirm_redirect`, stale fallback; the order-page activity block uses the §7.5 area filter; `order_owner_action` requires the key of its slug **before** reauth; `views_owner._state` passes the user's keys; the order-detail owner block splits into cost / activity / money / coupon / action flags; `alert_portal_users` and `orders/emails.py` use `portal_users_with("orders.view")`. |
 | **5 Shell, settings, team, accounts, activity** | `apps/portal/{menu,views,templatetags}*`, `apps/portal/{shopsettings,team,activity}/*`, `apps/shop/services/*`, `apps/audit/services.py`, `apps/accounts/services.py` (after WP1), `apps/notify/*`, `templates/portal/{home.html,base.html,partials,users,settings}`, `apps/portal/tests/` portal, home, users, settings, activity and placeholder tests | Menu by key (**`MenuItem.roles`, `OWNER_ONLY` / `ALL` and `groups_for(str)` / `bottom_bar_for(str)` keep working** as a shim until WP6: a string means the owner, or the seeded Staff keys); Home cards per key (profit and rate jumps `costs.view`; needs review `payments.review`; order cards `orders.view`; low stock `stock.view`); `lock_settings(actor, ..., cap)`; `_lock` requires `users.manage` and applies §7.4; `add_staff`, reactivation and email change become owner-kind rules; `grant_verified` needs `customers.verify`; activity rules of §7.5 except the search change; the detached refusal row of §7.3. |
 | **6 Cleanup and proof** (last) | removal of the `legacy_role` declaration and the menu shim, updating the menu pins in the five shared test files (`test_coupon_pages.py`, `test_offer_pages.py`, `test_adjustment_pages.py`, `test_damaged_pages.py`, `test_payments_portal.py`, plus `test_portal.py`, `test_home.py`), of `present.is_owner` / `role_of`, per-app `require_owner`, unused `require_role`; `apps/portal/tests/test_capability_matrix.py`; `tests/test_architecture.py` | No `Role.OWNER` / `is_owner` outside an allow-list; every portal view declares; AC8 / AC15 leak matrix (below); BRD 04 §4 updated. |
 
@@ -297,7 +297,7 @@ Shared signatures (`home_counts(owner=)`, `detail_context`) stay until the ownin
 **Existing tests that may change, and only so:**
 - menu pins on `MenuItem.roles` / `menu.OWNER_ONLY` / `ALL`: `test_portal.py`, `test_coupon_pages.py`, `test_offer_pages.py`, `test_adjustment_pages.py`, `test_damaged_pages.py` (same expectation, asked of `visible_to(user)`);
 - `groups_for("staff")` / `bottom_bar_for` with a string: `test_payments_portal.py`, `test_home.py`;
-- `ActionState(role=...)` / `state(role=)` builders (`test_actions_matrix.py`, `test_portal_selectors.py` near :276 and :346): add `caps=` (all keys for owner, `STAFF_DEFAULT` for staff); expected action sets unchanged;
+- `ActionState(role=...)` / `state(role=)` builders (`apps/orders/tests/test_actions_matrix.py` local `state()` :25 / `acts()` :36; `apps/orders/tests/test_portal_selectors.py` :276 and :346 call the selector methods `state(role=...)` at `apps/orders/portal_selectors.py:383` / `:512`; `ActionState` is `apps/orders/actions.py:72`): add `caps=` (all keys for owner, `STAFF_DEFAULT` for staff); expected action sets unchanged;
 - `tests/test_actors.py` re-export identity (:9-10) if a `_common` re-export goes;
 - service tests where an owner cancels or refuses a paid order directly: add `confirmed=True`;
 - tests calling `columns_for(role)` or a renamed `owner=` argument;
@@ -404,7 +404,7 @@ python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py migrate accounts && python manage.py migrate accounts 0005 && python manage.py migrate
 ruff check . && ruff format --check .
-mypy apps config integrations
+mypy                                          # the curated `files` list in pyproject.toml (237 files at b0eb691); WP1 adds the new accounts / portal middleware modules to it
 lint-imports
 PARITY=1 TEST_DB_NAME=nr_parity pytest -q -n 6 tests/parity     # three times in a row at the end of Phase 0
 PARITY=1 TEST_DB_NAME=nr_parity pytest -q -n 6 tests/parity --cov=apps --cov-report= && python -m tests.parity.check_coverage
@@ -430,6 +430,54 @@ None open: answered by the approved defaults. **Chosen beyond the brief (say if 
 8. A new permission added by a later plan is given to Staff only if that plan says so.
 9. Staff can no longer find a personal coupon by typing its code (Phase 2).
 10. Role changes ask for the password every time.
+
+## 13. G-pre: plan checked against the code (2026-12-28, office PC, baseline `b0eb691`)
+
+R2 asked for every claim the plan had not checked to be checked against the code. The work was split this way:
+- three read-only scouts: capability line references in two halves, and callers / budgets / test references;
+- the main session: routes, versions, allauth source, context7, the inventory re-run, the test baselines.
+
+Results are in `docs/plan-027/gates.md`.
+
+| Claim | Result | Change |
+|---|---|---|
+| 195 portal routes | **195** (resolver walk) | none |
+| allauth 65.23 suspend / resume | 65.23.1 installed. `allauth.account.authentication.get_authentication_records` is public; each record has `at` and `reauthenticated`. `ReauthenticationRequired` (`allauth.core.exceptions`) is handled by `AccountMiddleware.process_exception`, which calls `suspend_request`. `resume_request` replays the stored POST through `resolve(path).func` **inside the reauth view's request**. | New note (below): the runtime net does not see a resumed request, so the wrapper must keep its own check. |
+| `time-machine` / coverage APIs (context7) | `travel(dest, tick=True)` as a context manager. `Coverage.current()` (≥ 5.0) and `switch_context()` (≥ 5.0; returns the previous context from 7.16), `CoverageData.contexts_by_lineno()`. Installed: coverage 7.18.0, pytest-cov 7.1.0; time-machine is not installed yet (Phase 0 adds it to the dev group). | §5.6: do **not** use pytest-cov `--cov-context` (it calls `switch_context` per test and would overwrite the harness's per-cell context); each xdist worker has its own `Coverage.current()`. |
+| Query budgets | Online badge 4 (`test_online_badge.py:157`), PayPal status 7 (`test_counter_paypal_pages.py:312`), service counts 31 / 24 / 11 (`stock/tests/test_returns.py:677`, `test_supplier_payments.py:457`, `test_refunds.py:276`): exact, all match. Team 9 / 12 are **max** caps (`test_users_pages.py:181,185,192`). | wording only |
+| `User.save()` callers | Full saves in non-test code: only `create_demo_customer.py:42` (customer row; already on the allow-list), the INSERT in `managers.create_user`, allauth `save_user` on Google sign-up (INSERT, customer), and `docs/ops/deploy.md:74` (WP1 changes it to `update_fields=["password"]`). Every other save names its fields; `set_role` / `change_role` save `[role, is_staff]`. No `post_save` receiver on User. No bulk `.update(role=)` outside tests. | none: the trigger cases of §3.2 cover these |
+| Tests that make staff without a service | `.update(role=...)` in 9 test files; `create_user(role=STAFF)` in `test_users_pages.py`; `User.objects.create(role="staff")` at `accounts/tests/test_accounts.py:40`. Pytest runs migrations (no `--nomigrations`), so the seeded Staff row exists outside `transaction=True` tests. | none: the trigger gives these the system Staff role; 45 `transaction=True` modules (no `live_server`) get the §3.2 fixture |
+| Non-view callers of `start_cancel` / `refuse_delivery` / `cancel_held` | `counter_paypal.cancel_held` → `start_cancel` (service to service) and `tests/e2e/ops_seed.py:164, :189`. No task, command or script. | WP4 owns `ops_seed.py` |
+| Compose and deploy | `tick` (`docker/compose.prod.yml:100`) and `watchdog` (:113) run `loop.sh` directly; `deploy/update.sh:34-35` still says "restore the pre-deploy dump". | as planned in WP1 |
+| capabilities.md references | 106 checked: 97 right, 9 corrected (`decline_cancellation`, the counter functions, `collect_status` / `paypal_status`, return approve and exception lines, Tax Free lines, the full `payments/services/gate.py` path, the meaning of `options.py:188`, the purchase history block) | capabilities.md fixed |
+| inventory.md | The generator re-run at HEAD gives the same 692 production and 482 test lines (only line endings differ). The header names `inventory-notes.md`, which does not exist: the semantic notes are `sources/scout-S1..S4.md`. | note only |
+| `mypy apps config integrations` (§11) | Wrong command: it checks every module and the tests, and gives 6797 errors in 437 files at `b0eb691`. The project runs `mypy` over the curated `files` list in `pyproject.toml`: no issues in 237 files. | §11 fixed; WP1 adds `apps/accounts/{capabilities,actors,permissions,role_services,role_flag,role_selectors}.py` and `apps/portal/middleware.py` to that list (owns `pyproject.toml` already) |
+| Test baseline | Unit (`pytest apps tests --ignore=tests/e2e -n 6 -p no:randomly`): **8905 passed, 1 skipped, 2 failed**, exactly the two known ones of R4. e2e: see `gates.md`. | R4 baseline |
+
+**New rule from G-pre (allauth resume).** Every capability wrapper and `fresh_password_required` checks inside the wrapped function, never only in middleware. A POST resumed after the password prompt runs inside the reauth view's request, where `CapabilityDeclaredMiddleware.process_view` has already passed. Test (WP1): a role without the key is refused on the resumed POST.
+
+**e2e preconditions found in G-pre.** These hold for every gate:
+- e2e runs only with `-m mobile`;
+- the e2e DB must hold the demo customer (`create_demo_customer` with DEBUG on in the shell) whose newest order has no cancel request (`.x/.tmp/plan027/seed_customer_order.py`, rerun-safe; run it before every e2e run, because the cancel test uses up that order);
+- the files run one after another (facts 2026-12-22), against the `--noreload` server, which is restarted after any template or Python change;
+- `E2E_CUSTOMER_EMAIL` / `E2E_CUSTOMER_PASSWORD` are passed.
+
+Before G-pre, 63 e2e failures came from stale tests, a missing seed, one race and one real tap-target bug (`gates.md`). They were fixed before the baseline was frozen, so G0 starts from a fully green e2e.
+
+## 14. Before the first build step (checklist)
+| # | Item | State |
+|---|---|---|
+| 1 | Plan claims checked against the code (G-pre, §13) | done 2026-12-28 |
+| 2 | Unit, static and e2e baselines recorded (`gates.md`) | done 2026-12-28 |
+| 3 | G-pre fixes (2 CSS fixes, 6 e2e test files) and plan v1.5 committed; e2e 636 / 636 green after the fixes (`gates.md`) | done 2026-12-28 |
+| 4 | Push, so the other PC has the same commit (§9.1) | on the owner's word |
+| 5 | The owner names the **build PC**; the other PC stops editing `apps/portal/**`, `templates/portal/**` and the §6 services (§9.2) | owner |
+| 6 | The tree is clean at the freeze: uncommitted work of other sessions (on 2026-12-28 the plan-028 docs, `docs/plan-028/` and D0016) is committed or set aside first (§9.6) | owner |
+| 7 | Branch `plan-027` from that commit; `expected/baseline.txt` = its sha | first build step |
+| 8 | plan-026 and plan-028 are not built at the same time (§9.4; plan-028 depends on plan-027) | rule |
+
+Items 4-6 need the owner. Then the build starts with Phase 0 (no production change) and stops at every red gate (R7).
+
 
 ## Review 1 (2026-12-28)
 Sources: `.x/.tmp/plan027/review-adversarial.md` (A1-A16), `review-security.md` (S1-S10). `.x/.tmp/` is git-ignored, so the table says what each finding was.
@@ -506,4 +554,5 @@ Confirmation re-checks of v1.2: adversarial verdict **build-ready** (all new fin
 ## Change log
 | Version | Date | By | Change |
 |---|---|---|---|
+| v1.5 | 2026-12-28 | G-pre | §13 results. capabilities.md: 9 references corrected. WP4 also owns `tests/e2e/ops_seed.py`. §6 test-list paths made exact. No pytest-cov `--cov-context`. New rule: wrappers check inside the function (allauth resume). Unit and e2e baselines in `gates.md`. Before the freeze, 63 e2e failures were fixed: 2 CSS fixes (report modal tools 44 px, activity-log links 44 px below 1024 px), 6 e2e test files brought up to date, and the e2e customer and order seeded. §11 mypy command fixed; §13 e2e preconditions; §14 pre-build checklist. No design change. |
 | v1.4 | 2026-12-28 | owner direction | Added §1a, the non-regression contract (R1-R11): G-pre plan check against the code, a full gate after every package (suite, harness, e2e, manual smoke), frozen known failures, a stop rule with one commit per package, gate log `gates.md`, `main` stays deployable, a two-step rehearsed deploy, and a post-migrate deploy check. Added AC17 (parity invariant). No design change; the §6 order line now names the gates. |

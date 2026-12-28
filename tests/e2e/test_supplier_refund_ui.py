@@ -223,21 +223,29 @@ def test_record_refund_then_void_it(
     assert "€8.00" in refund_item.inner_text() and "TRN-REF-1" in refund_item.inner_text()
     page.screenshot(path=str(screenshot_dir / f"srefund-history-{width}.png"))
 
-    # the ledger shows the return (-) and the refund (+), never a Payment row
-    _in_place(page, "a.s-supbar-btn[href$='/ledger/']", "the ledger link")
-    expect(page.locator(".rv[data-state=ready]")).to_have_count(1)  # plan-025: the viewer
-    body = page.frame_locator("#r-frame").locator(".r-doc").inner_text()
+    # the ledger shows the return (-) and the refund (+), never a Payment row; since the
+    # 2026-12-27 design pass the Ledger button opens the report modal over the supplier page
+    here = page.url
+    _tap(page, "a.s-supbar-btn[data-report-modal][href$='/ledger/']")
+    expect(page.locator("#report-modal[open]")).to_have_count(1)
+    expect(page.locator("#report-modal [data-report-modal-box][data-state=ready]")).to_have_count(
+        1, timeout=20000
+    )
+    assert page.url == here, "the ledger link left the supplier page"
+    doc = page.frame_locator("#rm-frame").locator(".r-doc")
+    expect(doc).to_contain_text("Purchase return")
+    body = doc.inner_text()
     assert "Purchase return" in body and "Refund received" in body, body
     assert d["ret_number"] in body and "NC-E2E" in body, body
     assert "Payment" not in body.replace("Payments to", ""), body
     # the column heads show on the paper layout (a frame of 640 px or more); narrower frames get
     # cards whose labels are CSS content. The heads are upper case on screen.
-    if page.evaluate("() => document.getElementById('r-frame').clientWidth >= 640"):
+    if page.evaluate("() => document.getElementById('rm-frame').clientWidth >= 640"):
         heads = body.lower()
         assert "owed (+)" in heads and "paid / returned (\u2212)" in heads, body
-    page.go_back()
-    page.wait_for_load_state("networkidle")
-    page.evaluate("() => { window.__spa = 1; }")
+    page.keyboard.press("Escape")  # close the modal: the supplier page is still there
+    expect(page.locator("#report-modal[open]")).to_have_count(0)
+    assert page.evaluate("() => window.__spa === 1"), "closing the ledger reloaded the page"
 
     # void the refund: the credit is back to 20.00
     _in_place(page, "#payments .s-sph-item:has-text('Refund received') a.s-payvoid", "refund void")

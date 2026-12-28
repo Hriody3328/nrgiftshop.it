@@ -24,9 +24,9 @@
   .al-at { color: var(--muted); font-size: 13px; }
   .al-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 13px; }
   .al-what { font-size: 14px; }
-  .al-obj a { min-height: 0; min-width: 0; }
   .al-obj .s-pna { display: inline; }
 }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .al-older .btn { min-height: 36px; }
+  .al-obj a { min-height: 24px; min-width: 0; }
 }
