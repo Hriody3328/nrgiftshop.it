@@ -266,6 +266,31 @@ def test_a_pending_attempt_declined_by_paypal_is_closed(stocked):
     assert status_of(att) == AttemptStatus.DECLINED
 
 
+def test_a_declined_capture_is_an_answer_not_an_error(stocked):
+    """PayPal keeps showing the DECLINED capture of a closed attempt (sandbox, 2026-12-28)."""
+    from integrations.paypal.fake import declined_capture
+
+    att = closed(stocked, AttemptStatus.DECLINED)
+    done = completed_order(
+        order_id=att.paypal_order_id,
+        capture_id="CAPNO",
+        amount=f"{att.amount:.2f}",
+        custom_id=str(att.public_id),
+        invoice_id=att.invoice_id,
+    )
+    done["purchase_units"][0]["payments"]["captures"][0]["status"] = "DECLINED"
+    FakePayPalClient.script_always("get_order", done)
+    FakePayPalClient.script(
+        "get_capture",
+        declined_capture(id="CAPNO", amount=f"{att.amount:.2f}", order_id=att.paypal_order_id),
+    )
+    stats = reconcile.run_reconcile()
+    assert stats["final_checks"] == 1
+    assert stats["declined"] == 1 and stats["errors"] == 0 and stats["late_captures"] == 0
+    assert status_of(att) == AttemptStatus.DECLINED
+    assert not Payment.objects.filter(order_id=att.order_id).exists()
+
+
 # --- A2 final check ----------------------------------------------------------------------------
 def closed(stocked, status=AttemptStatus.VOIDED, **ago) -> PaymentAttempt:
     att = start(new_a(stocked))

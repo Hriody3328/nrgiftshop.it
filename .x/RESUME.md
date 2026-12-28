@@ -1,6 +1,11 @@
 # Resume
 _Last updated: 2026-12-27 (office PC, evening). **Latest: a portal design pass (purchase / return detail split, report modal: slim icon head + Share PDF, supplier Ledger in the modal, adjustments list rows, stock card redesign with transaction numbers, adjust / mark damaged forms) is COMMITTED and PUSHED with plan-026 docs (`0ecdcd9`). Another PC: `git pull`, then `/resume`.** **The VPS runs `e40840f` since 2026-12-27** (home PC deploy, owner "vps ee deploy kore daw"): everything up to plan-009 slice B + plan-024, with the VPS DB replaced by the home PC dev DB + dev media (no old-DB backup, owner's choice; `.x/.memory/vps.md`). NOT deployed: `0ecdcd9` (plan-026 docs, login 768) and `4f5aa3c` (this design pass)._
 
+## 2026-12-28 home PC, night: PayPal sandbox run (latest)
+- Money paths pass against the real sandbox: `.x/.test/plan-006-sandbox-results.md` (table, open items). Popup login, real phone, 3DS and a real dispute are still open.
+- **Committed and pushed 2026-12-28:** two fixes (cookie notice under the PayPal buttons; declined payments no longer counted as reconcile errors) + these notes. The VPS does not have them.
+- Buyer login goes into `.x/.tmp/sandbox/buyer.txt` (git-ignored); it was empty during the run.
+
 ## 2026-12-27 office PC (evening): portal design pass, committed + pushed (latest)
 Owner asked page by page ("ei design ta thik koro"); each change checked at 360/390/768/1280 (+1536/1920 where asked).
 - **Purchase detail** `/portal/purchases/<id>/` and **purchase return detail**: `.s-pview-split` two columns from 1024 px

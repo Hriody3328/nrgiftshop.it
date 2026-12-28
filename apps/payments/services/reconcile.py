@@ -430,6 +430,8 @@ def _guarded(work: Callable[[], None], label: str, stats: Stats) -> None:
     """One bad item must not stop the run: log it, count it, go on."""
     try:
         work()
+    except PaymentDeclined:  # PayPal's answer, already in the attempt
+        stats["declined"] += 1
     except (PayPalError, PaymentsError, OrderError) as exc:
         stats["errors"] += 1
         logger.warning("reconcile %s: %s", label, type(exc).__name__)
@@ -457,6 +459,7 @@ def run_reconcile(*, budget_seconds: int = 60, limit: int = 20) -> dict[str, int
             "refunds_finished",
             "returns_synced",
             "return_alerts",
+            "declined",
             "flagged",
             "errors",
         ),
