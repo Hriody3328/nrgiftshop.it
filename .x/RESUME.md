@@ -1,6 +1,24 @@
 # Resume
 _Last updated: 2026-12-28 (home PC, morning). **Latest: PayPal sandbox run + two fixes, and plan-027 Dynamic roles planned (next: build only on the owner's word); both sections below, all committed and pushed.** **A new PC also needs its own `.env` and dev DB: they are not in git.** **Before that (office PC, 2026-12-27): a portal design pass (purchase / return detail split, report modal: slim icon head + Share PDF, supplier Ledger in the modal, adjustments list rows, stock card redesign with transaction numbers, adjust / mark damaged forms) is COMMITTED and PUSHED with plan-026 docs (`0ecdcd9`). Another PC: `git pull`, then `/resume`.** **The VPS runs `e40840f` since 2026-12-27** (home PC deploy, owner "vps ee deploy kore daw"): everything up to plan-009 slice B + plan-024, with the VPS DB replaced by the home PC dev DB + dev media (no old-DB backup, owner's choice; `.x/.memory/vps.md`). NOT deployed: `0ecdcd9` (plan-026 docs, login 768) and `4f5aa3c` (this design pass)._
 
+## 2026-12-28 office PC (later): plan-028 Portal / storefront hosts PLANNED and REVIEWED (not built, not committed)
+- Owner: portal on `portal.nrgiftshop.it` (open it -> login -> dashboard / home / orders by privileges), shop on `nrgiftshop.it`, cookies apart; after the first release: IP + device restriction for the portal and a request checker for the storefront. "tomi ei planing golo likhe rakho".
+- Files: `docs/plan-028/plan.md` **v1.1** (2 scouts, architect, adversarial review: 3 blockers + 11 majors + 11 minors written in), `docs/decisions/0016-*.md` (Proposed), ROADMAP + decisions README rows, status + tasks rows.
+- Shape: ONE URL table + `HostGuardMiddleware` (not two URL modules: `reverse()` would break), `PORTAL_URL` empty = single host as today, account kind tied to the host, `__Host-sessionid`, pay links / QR always on the shop host. Later phases L1 IP, L2 devices, L3 storefront guard are sections in the plan.
+- Next: the owner answers the 9 decisions (defaults are in the plan). Build after plan-027, switch on with plan-015, only on the owner's word.
+- Same day earlier: demo data in the office dev DB (stock, coupons / offers, banners / pages): scripts in `.x/.tmp/demo_stock/`, notes in `.x/.memory/facts.md`.
+
+## 2026-12-28 office PC: plan-027 G-pre DONE -> v1.5 (build-ready; waiting for the owner's word)
+- Owner: "build start korar agee ki ki korte hobe sob complete kore ... plan update koro. testing lagle kore naw".
+- G-pre (plan §13, `docs/plan-027/gates.md`):
+  - three scouts plus the main session checked the plan against the code at `b0eb691`;
+  - capabilities.md: 9 references fixed; the §11 mypy command fixed (the curated list); WP4 owns `tests/e2e/ops_seed.py`;
+  - new rule: wrappers check inside the function (allauth resume).
+- Baselines:
+  - unit 8905 passed / 1 skipped / 2 known failures; ruff, format, mypy (237), lint-imports 7/7, check and makemigrations all clean;
+  - e2e: 63 failures fixed. Seeded the e2e customer and an order; 2 CSS fixes (report modal tools 44 px, activity-log links 44 px below 1024 px); 6 stale e2e tests updated. A full re-run follows.
+- §14 pre-build checklist. Left for the owner: push, name the build PC, and the plan-028 docs of the other session (uncommitted) committed or set aside before the freeze.
+
 ## 2026-12-28 office PC: plan-027 -> v1.4 (owner's non-regression contract)
 - Owner: "role priviliges dinamic korleo jeno bortoman role priviliges ee jamela na hoy ... harness chara sorasori conversion ee jawa jabe na. full testing chara agaba na."
 - Added plan §1a, R1-R11:

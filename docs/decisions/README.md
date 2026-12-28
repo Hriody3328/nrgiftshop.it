@@ -18,3 +18,4 @@ One file per decision: `NNNN-short-title.md` with Context, Decision, Consequence
 | [0013](0013-report-viewer-pdf-excel.md) | Reports: framed viewer, PDF and Excel, no CSV |
 | [0014](0014-own-visitor-analytics.md) | Visitor analytics: own server-side system, no cookie banner |
 | [0015](0015-dynamic-roles-and-capabilities.md) | Dynamic roles: capabilities in code, roles in the database |
+| [0016](0016-portal-and-storefront-hosts.md) | Portal and storefront on separate hosts, one process |
