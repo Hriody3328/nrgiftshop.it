@@ -1,6 +1,6 @@
 # Plan 027 — Dynamic roles and capabilities
 
-Status: **v1.3 (confirmation re-checks folded in)**, not built · Created 2026-12-28 · approved defaults (owner 2026-12-28)
+Status: **v1.4 (owner's non-regression contract, §1a)**, not built · Created 2026-12-28 · approved defaults (owner 2026-12-28) · v1.4 2026-12-28: §1a hard gates; §1a is stricter than any other section and wins where they differ
 Catalogue: [capabilities.md](capabilities.md) · Decision: [D0015](../decisions/0015-dynamic-roles-and-capabilities.md) · Inventory: [inventory.md](inventory.md) · Rules: D0006, D0008, D0009, D0011, D0012 · BRD 04 §4, BRD 08
 Review 1 (adversarial + security, 2026-12-28) and its re-check are folded in ([Review 1](#review-1-2026-12-28), [Review 2](#review-2-2026-12-28), [Review 3](#review-3-2026-12-28): adversarial **build-ready**, security **buildable**). An independent adversarial review (CLAUDE.md §6) runs again after Phase 1 and Phase 2.
 
@@ -26,6 +26,65 @@ The owner sees what each role contains, edits the Staff role, creates new roles 
 | AC14 | No role changes a money invariant: PayPal money only through `record_verified_capture`, own-order ban, append-only ledger, stock and refund guards. |
 | AC15 | A role without a data key never receives that data in HTML, JSON, HTMX fragments, error re-renders, Excel, PDF, `data-*` attributes or notifications. **Carve-outs, as today:** (a) D3: the author sees the money of their own purchase for 24 h without `costs.view`; (b) selling prices; (c) "To collect" on Home and Orders is part of `orders.view` (`customers.see_totals` covers the Customers page). |
 | AC16 | Roles pages work at 360 / 390 / 768 / 1280 px (no horizontal scroll, targets ≥ 44 px, no console errors), after a boosted click and on direct load. |
+| AC17 | **Parity invariant (owner, v1.4).** Until the owner creates a second role or changes the Staff role, every owner, staff user and customer sees and can do exactly what they see and do today, on every page, fragment, export, alert and service, after Phase 1, after Phase 2 and after each deploy. The only exceptions are the listed Phase 2 changes (§5.7), and each of them needs the owner's OK before it is built. |
+
+## 1a. Non-regression contract (owner direction 2026-12-28)
+
+The owner's rule: making roles dynamic must not disturb today's roles and privileges in any way. **No conversion without the harness, and no step forward without full testing.** These rules beat the schedule and every other section of this plan.
+
+**R1 Harness first.** No production file changes until gate G0 is green and the frozen `expected/` files are committed. The order is fixed: G-pre → Phase 0 → G0 → WP1 → G1 → WP2 → G2 → WP3 → G3 → WP4 → G4 → WP5 → G5 → WP6 → G6 → reviews → Phase 2 → G7. Nothing runs in parallel, and no step is skipped "because it is small".
+
+**R2 Plan check before the harness (gate G-pre).** Everything this plan says without having checked it (§11 "Not checked while planning") is checked against the code at the baseline commit before the harness is written:
+- line references in capabilities.md and inventory.md;
+- the query budgets (online badge 4, PayPal status 7, service counts 31 / 24 / 11, team 9 / 12);
+- allauth 65.23 suspend / resume, and the `time-machine` and coverage-context APIs (context7);
+- every `User.save()` caller in `apps/`, management commands, `deploy/`, `docker/` and `docs/ops/`;
+- every caller of `start_cancel`, `refuse_delivery` and `cancel_held` that is not a view (commands, tasks, scripts);
+- every `role` / `is_owner` test the inventory missed (fresh scan at HEAD).
+
+Each wrong claim is fixed in the plan (version bump, change log at the end) before Phase 0 starts.
+
+**R3 Full gate after every step.** Gates G0-G7 each run **all** of the following, on a clean committed tree:
+1. `manage.py check`, `makemigrations --check --dry-run`, the migration round trip (from G1 on);
+2. whole-project `ruff`, `ruff format --check`, `mypy`, `lint-imports`;
+3. the full unit suite;
+4. the parity harness, the 2-key matrix slice, `check_frozen`;
+5. the full e2e suite;
+6. a manual smoke test with a real owner and a real staff account on the dev server, at 360 and 1280 px: Home, an order flow (confirm, ship, record payment), a counter sale, a purchase, stock card, suppliers, the menus.
+
+G0 and G6 run the harness three times in a row, then coverage and the mutation sweep. G6 also runs the full leak matrix. The per-package checks in §6 are only a minimum while a package is being built; they never replace a gate.
+
+**R4 Known failures are frozen too.** G-pre records the baseline: today `test_env_example_lists_every_settings_key` fails, and `test_hostile_input_is_fast[lt]` is flaky under `-n 6` (re-run it alone). Any other failing or newly skipped test blocks the gate, even if it looks unrelated.
+
+**R5 Frozen files are never changed to make a test pass.** A harness difference is either a bug, so the code is fixed, or a gap in the plan, so the build stops (R6). A test that asserts who is allowed or refused is never weakened (§6).
+
+**R6 Fix as you go, and say so.** When a step or a gate shows that the plan is wrong (a missed caller, a missing world state, a wrong budget, a guard in an unexpected place), the fix is made in the same step: in the code, the harness world or tables, or the plan text, with a change-log row. A fix that would change any visible behaviour, or any permission of owner, staff or customer, needs the **owner's OK before it is made**.
+
+**R7 Stop rule.** A red gate stops the build: the next package does not start. If the failure cannot be fixed inside the package, the package is undone. Each package is its own commit on branch `plan-027`, committed with the owner's OK, so `git revert` restores the last green gate.
+
+**R8 Gate log.** `docs/plan-027/gates.md` records each gate: the date, the commit sha, every command, its real result (passed / failed / skipped counts), the known failures, and the manual checks with their widths. A gate without a log entry did not happen.
+
+**R9 `main` stays deployable.** All work is on branch `plan-027`. It is merged into `main` only after G6 and the reviewer, security-auditor and adversarial architect reviews, and only on the owner's word.
+
+**R10 Deploy in two steps, each rehearsed.**
+- **Step 1: Phase 1 alone.** It is invisible, and nobody holds a custom role yet. The rehearsal runs first:
+  - a copy of the production DB (with the owner's OK; kept only in `.x/.tmp/`, never committed) is restored into a local database;
+  - `migrate` runs on it, then the post-migrate check (R11);
+  - an owner and a staff account sign in with their old sessions, and the smoke test of R3.6 runs;
+  - the rollback is rehearsed (`migrate accounts 0005`, the old code, then forward again).
+- Phase 1 then runs in production for a period the owner chooses, with no custom role.
+- **Step 2: Phase 2**, with the same rehearsal.
+- No deploy happens without the owner's word (§9.5).
+
+**R11 Extra guards for the known risks.**
+- `deploy/update.sh` runs a post-migrate check **before** the new containers take traffic, and stops the deploy if it fails. The check passes only if:
+  - the system Staff row exists;
+  - every staff-kind user has `staff_role`;
+  - until Phase 2, every staff user's `capabilities` equals `STAFF_DEFAULT`.
+- At G1, the resolver test shows **zero** undeclared portal views before any build with the runtime net (§4) reaches a server.
+- At G1, every `User` save path found in R2 runs at least once with the triggers on, in the harness or in an existing test.
+- At G4, every non-view caller of a service that gains `confirmed=` is listed and covered.
+- CI is red on configuration (§10.9), so gates run locally. Fixing CI is a separate task, done only with the owner's OK.
 
 ## 2. Approach and rejected alternatives
 
@@ -229,7 +288,7 @@ WP1 runs alone on the plan-027 branch. **WP2-WP5 build in the main working tree,
 | **5 Shell, settings, team, accounts, activity** | `apps/portal/{menu,views,templatetags}*`, `apps/portal/{shopsettings,team,activity}/*`, `apps/shop/services/*`, `apps/audit/services.py`, `apps/accounts/services.py` (after WP1), `apps/notify/*`, `templates/portal/{home.html,base.html,partials,users,settings}`, `apps/portal/tests/` portal, home, users, settings, activity and placeholder tests | Menu by key (**`MenuItem.roles`, `OWNER_ONLY` / `ALL` and `groups_for(str)` / `bottom_bar_for(str)` keep working** as a shim until WP6: a string means the owner, or the seeded Staff keys); Home cards per key (profit and rate jumps `costs.view`; needs review `payments.review`; order cards `orders.view`; low stock `stock.view`); `lock_settings(actor, ..., cap)`; `_lock` requires `users.manage` and applies §7.4; `add_staff`, reactivation and email change become owner-kind rules; `grant_verified` needs `customers.verify`; activity rules of §7.5 except the search change; the detached refusal row of §7.3. |
 | **6 Cleanup and proof** (last) | removal of the `legacy_role` declaration and the menu shim, updating the menu pins in the five shared test files (`test_coupon_pages.py`, `test_offer_pages.py`, `test_adjustment_pages.py`, `test_damaged_pages.py`, `test_payments_portal.py`, plus `test_portal.py`, `test_home.py`), of `present.is_owner` / `role_of`, per-app `require_owner`, unused `require_role`; `apps/portal/tests/test_capability_matrix.py`; `tests/test_architecture.py` | No `Role.OWNER` / `is_owner` outside an allow-list; every portal view declares; AC8 / AC15 leak matrix (below); BRD 04 §4 updated. |
 
-Order: 1 → 2 → harness → 3 → harness → 4 → harness → 5 → harness → full suite + e2e + whole-project checks → 6 → reviewer + security-auditor + **adversarial architect** → max 2 fix rounds.
+Order (v1.4, §1a): G-pre → Phase 0 → **G0** → 1 → **G1** → 2 → **G2** → 3 → **G3** → 4 → **G4** → 5 → **G5** → 6 → **G6** → reviewer + security-auditor + **adversarial architect** → max 2 fix rounds, each followed by a full gate again. Every Gn is the full gate of §1a R3: whole-project checks, the full suite, the harness, e2e and the manual smoke test, after **every** package, not only after WP5.
 Shared signatures (`home_counts(owner=)`, `detail_context`) stay until the owning package renames them. A package never edits another's file; it reports the need.
 **Each package proves parity** by: its app tests, `ruff` and `mypy` **on its own files**, and the harness when it is finished. Whole-project `ruff`, `mypy` and `lint-imports`, the full suite and e2e run at the gate after WP5; then coverage and the mutation sweep again.
 
@@ -443,3 +502,8 @@ Confirmation re-checks of v1.2: adversarial verdict **build-ready** (all new fin
 | SF2 | Nonce without expiry | accepted | §7 |
 | SF3 | Leak matrix misses POST re-renders | accepted | §6 matrix, §5.6 budget |
 | (orch.) | Full leak matrix would slow the normal `pytest -q` by up to 15 min | changed | §6 matrix "Run switch": full run only with `PARITY=1`, 2-key smoke slice always |
+
+## Change log
+| Version | Date | By | Change |
+|---|---|---|---|
+| v1.4 | 2026-12-28 | owner direction | Added §1a, the non-regression contract (R1-R11): G-pre plan check against the code, a full gate after every package (suite, harness, e2e, manual smoke), frozen known failures, a stop rule with one commit per package, gate log `gates.md`, `main` stays deployable, a two-step rehearsed deploy, and a post-migrate deploy check. Added AC17 (parity invariant). No design change; the §6 order line now names the gates. |
