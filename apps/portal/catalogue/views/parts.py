@@ -32,6 +32,7 @@ from ._common import (
     detail_or_404,
     edit_url,
     error_lines,
+    is_htmx,
     is_owner,
     product_or_404,
     respond_panel,
@@ -232,6 +233,12 @@ def product_variants_generate(
     return respond_panel(request, product_id, "variants", success=note)
 
 
+def _in_modal(request: HttpRequest) -> bool:
+    """The product editor opens the variant form in its dialog (`?modal=1` on an htmx request);
+    a direct visit or a boosted link still gets the full page."""
+    return is_htmx(request) and request.GET.get("modal") == "1"
+
+
 def _variant_page(
     request: HttpRequest,
     form: VariantForm,
@@ -248,7 +255,24 @@ def _variant_page(
         "is_owner": is_owner(request),
         "error_lines": lines or [],
     }
-    return render(request, "portal/products/variant.html", context, status=status)
+    modal = _in_modal(request)
+    if modal:  # the editor page has its own id_loaded_at, id_price ...: keep the dialog's ids apart
+        form.auto_id = "vm_%s"
+    template = "portal/products/_variant_modal.html" if modal else "portal/products/variant.html"
+    return render(request, template, context, status=status)
+
+
+def _variant_saved(request: HttpRequest, product_id: int, note: str) -> HttpResponse:
+    """Saved from the dialog: the variants panel takes the answer's place and the dialog closes;
+    from the full page: a flash message and back to the product."""
+    if _in_modal(request):
+        response = respond_panel(request, product_id, "variants")
+        response["HX-Retarget"] = "#panel-variants"
+        response["HX-Reswap"] = "outerHTML"
+        response["HX-Trigger"] = "peModalClose"
+        return response
+    messages.success(request, note)
+    return redirect(edit_url(product_id, "panel-variants"))
 
 
 @require_role(Role.OWNER, Role.STAFF)
@@ -277,8 +301,7 @@ def product_variant_new(request: HttpRequest, product_id: int, **kwargs: int | s
         return _variant_page(
             request, form, product_id, None, status=status_for(exc), lines=error_lines(exc)
         )
-    messages.success(request, _("Variant added."))
-    return redirect(edit_url(product_id, "panel-variants"))
+    return _variant_saved(request, product_id, _("Variant added."))
 
 
 @require_role(Role.OWNER, Role.STAFF)
@@ -312,8 +335,7 @@ def product_variant_edit(
         return _variant_page(
             request, form, product_id, variant, status=status_for(exc), lines=error_lines(exc)
         )
-    messages.success(request, _("Variant saved."))
-    return redirect(edit_url(product_id, "panel-variants"))
+    return _variant_saved(request, product_id, _("Variant saved."))
 
 
 @require_role(Role.OWNER, Role.STAFF)

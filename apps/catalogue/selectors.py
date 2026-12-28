@@ -158,6 +158,20 @@ def single_variant(product: Product) -> Variant | None:
     return None
 
 
+def missing_variant_count(product: Product) -> int:
+    """How many option-value combinations have no variant yet (what "Generate missing variants"
+    would create). Reads the prefetch of `product_detail`."""
+    options = list(product.options.all())
+    if not options:
+        return 0
+    have = {(v.value1_id, v.value2_id) for v in product.variants.all()}
+    first = [v.pk for v in options[0].values.all()]
+    second: list[int | None] = [None]
+    if len(options) > 1:
+        second = [v.pk for v in options[1].values.all()]
+    return sum(1 for a in first for b in second if (a, b) not in have)
+
+
 def current_single_variant(product_id: int) -> Variant | None:
     """Same rule as `single_variant`, read fresh from the database (for use under a lock)."""
     if ProductOption.objects.filter(product_id=product_id).exists():
@@ -300,7 +314,7 @@ def product_detail(product_id: int) -> Product | None:
             Prefetch("images", queryset=ProductImage.objects.order_by("sort", "id")),
             Prefetch(
                 "variants",
-                queryset=Variant.objects.select_related("value1", "value2").order_by("id"),
+                queryset=Variant.objects.select_related("value1", "value2", "image").order_by("id"),
             ),
             "options__values",
         )

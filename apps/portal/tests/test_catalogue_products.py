@@ -617,7 +617,8 @@ def test_options_values_generate_and_variant_pages(owner_client, staff_client, m
     gen = owner_client.post(url("product_variants_generate", product_id=product.pk), **HX)
     assert gen.status_code == 200 and product.variants.count() == 3
     html = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
-    assert gt("Make default") in html and gt("Generate missing variants") in html
+    assert gt("Make default") in html
+    assert "pv-missing" not in html  # every combination has its variant: no "Create n variants"
 
     variant = product.variants.exclude(is_default=True).first()
     page = owner_client.get(
@@ -653,6 +654,66 @@ def test_options_values_generate_and_variant_pages(owner_client, staff_client, m
         url("product_variant_default", product_id=product.pk, variant_id=variant.pk), **HX
     )
     assert default.status_code == 200 and Variant.objects.get(pk=variant.pk).is_default
+
+
+@pytest.mark.django_db
+def test_missing_combinations_are_counted_and_offered(owner_client, make_product):
+    product = make_product("Box")
+    owner_client.post(
+        url("product_option_add", product_id=product.pk),
+        {"name_it": "Colore", "values": "Rosso, Blu, Verde"},
+        **HX,
+    )
+    html = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    assert "2 combinations have no variant yet." in html and "Create 2 variants" in html
+    owner_client.post(url("product_variants_generate", product_id=product.pk), **HX)
+    html = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    assert "pv-missing" not in html and product.variants.count() == 3
+
+
+@pytest.mark.django_db
+def test_variant_form_in_the_editor_dialog(owner_client, make_product):
+    """Owner 2026-12-28: a variant opens in the editor's dialog. ?modal=1 on an htmx request gives
+    the form alone (own field ids); a good save answers with the variants panel and closes the
+    dialog; a bad one comes back into the dialog (422). Without ?modal=1 the full page stays."""
+    product = make_product("Box")
+    owner_client.post(
+        url("product_option_add", product_id=product.pk),
+        {"name_it": "Taglia", "values": "S, L"},
+        **HX,
+    )
+    owner_client.post(url("product_variants_generate", product_id=product.pk), **HX)
+    variant = product.variants.exclude(is_default=True).get()
+    target = url("product_variant_edit", product_id=product.pk, variant_id=variant.pk)
+    modal = target + "?modal=1"
+
+    form = owner_client.get(modal, **HX)
+    html = form.content.decode()
+    assert form.status_code == 200 and "<html" not in html and 'id="vm_price"' in html
+    assert 'id="id_loaded_at"' not in html  # the editor page keeps the only id_loaded_at
+    assert "<html" in owner_client.get(target, **HX).content.decode()  # boosted link: the page
+
+    data = {
+        "loaded_at": variant.updated_at.isoformat(),
+        "value1": variant.value1_id,
+        "sku": "BOX-L",
+        "price": "9,50",
+        "weight_g": "10",
+        "low_stock_threshold": "3",
+        "active": "on",
+    }
+    bad = owner_client.post(modal, {**data, "price": "1.2.3"}, **HX)
+    assert bad.status_code == 422 and 'id="vm_price"' in bad.content.decode()
+    assert "HX-Trigger" not in bad
+    saved = owner_client.post(modal, data, **HX)
+    assert saved.status_code == 200
+    assert saved["HX-Trigger"] == "peModalClose" and saved["HX-Retarget"] == "#panel-variants"
+    assert 'id="panel-variants"' in saved.content.decode()
+    variant.refresh_from_db()
+    assert (variant.sku, variant.price) == ("BOX-L", Decimal("9.50"))
+
+    new = owner_client.get(url("product_variant_new", product_id=product.pk) + "?modal=1", **HX)
+    assert new.status_code == 200 and "<html" not in new.content.decode()
 
 
 @pytest.mark.django_db
@@ -1105,15 +1166,34 @@ def test_bulk_preview_problem_is_english_in_the_portal(owner_client, make_produc
 
 
 @pytest.mark.django_db
-def test_edit_layout_choice_is_saved_and_changes_the_screen(owner_client, make_product):
+def test_editor_has_one_layout_one_save_and_the_online_switch(owner_client, make_product):
+    """Owner 2026-12-28: one layout (no Page / Form switch), section chips, the Online switch in the
+    header and a single submit button bound to the form (the save bar's button only presses it)."""
     product = make_product("Rosa")
-    edit = url("product_edit", product_id=product.pk)
-    assert 'class="p-pdp"' in owner_client.get(edit).content.decode()  # default: shop-page look
-    response = owner_client.post(url("product_edit_layout_pref"), {"layout": "form", "next": edit})
-    assert response.status_code == 302 and response["Location"] == edit
-    html = owner_client.get(edit).content.decode()
-    assert 'class="p-pdp"' not in html and "p-c-texts" in html
-    assert owner_client.post(url("product_edit_layout_pref"), {"layout": "x"}).status_code == 400
+    html = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    assert "p-layoutseg" not in html and "edit-layout" not in html
+    assert len(re.findall(r'<button[^>]*type="submit"[^>]*form="product-form"', html)) == 1
+    for section in ("pe-photos", "pe-details", "pe-price", "pe-text", "pe-tags", "pe-preview"):
+        assert f'href="#{section}"' in html and f'id="{section}"' in html, section
+    assert 'role="switch"' in html and 'aria-checked="false"' in html
+    assert "data-pe-submit" in html and "data-pe-discard" in html
+    new_html = owner_client.get(url("product_new")).content.decode()
+    assert 'href="#pe-photos"' not in new_html and "data-pe-discard" not in new_html
+
+
+@pytest.mark.django_db
+def test_photo_panel_answer_also_refreshes_the_online_switch(
+    owner_client, make_product, make_upload
+):
+    """Adding the first photo clears a blocker: the header switch comes along out of band."""
+    product = make_product("Rosa")
+    response = owner_client.post(
+        url("product_image_add", product_id=product.pk), {"image": make_upload()}, **HX
+    )
+    html = response.content.decode()
+    assert response.status_code == 200
+    assert re.search(r'id="panel-status" hx-swap-oob="true"', html)
+    assert html.count('id="id_loaded_at"') <= 1  # the switch does not repeat the page stamp
 
 
 @pytest.mark.django_db
@@ -1172,14 +1252,12 @@ def test_old_variant_form_cannot_undo_a_newer_price(owner_client, owner, make_pr
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("layout", ["page", "form"])
 def test_each_product_field_is_rendered_once_and_bound_to_the_form(
-    owner_client, owner, make_product, layout
+    owner_client, owner, make_product
 ):
     """Review test gap: fields sit outside the <form>, so each must carry form="product-form"
-    in both layouts (a dropped checkbox would quietly save False)."""
+    (a dropped checkbox would quietly save False)."""
     product = make_product("Rosa")
-    assert owner_client.post(url("product_edit_layout_pref"), {"layout": layout}).status_code == 302
     html = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
     for name in (
         "name_it", "name_en", "short_it", "description_it", "contents_it", "origin_it",
@@ -1187,11 +1265,11 @@ def test_each_product_field_is_rendered_once_and_bound_to_the_form(
     ):  # fmt: skip
         tags = re.findall(rf'<(?:input|select|textarea)[^>]*\bname="{name}"[^>]*>', html)
         if name == "loaded_at":  # the hidden stamp sits inside the form itself
-            assert len(tags) == 1, (layout, name)
+            assert len(tags) == 1, name
             continue
         # other panels have their own forms with fields of the same name (e.g. "no-it" option form)
         bound = [t for t in tags if 'form="product-form"' in t]
-        assert len(bound) == 1, (layout, name, len(bound))
+        assert len(bound) == 1, (name, len(bound))
 
 
 @pytest.mark.django_db
@@ -1217,3 +1295,57 @@ def test_status_cards_count_what_each_status_lists(staff_client, owner, category
     for status in ("active", "inactive", "no_price", "demo"):
         # the chosen status does not change the cards, only the list
         assert read(q="rosa", status=status) == (counts, counts[status])
+
+
+def test_new_option_takes_english_values_by_position(owner_client, make_product):
+    """Owner 2026-12-28: the add-option dialog has an EN list next to the IT one.
+    Names pair by position; `Rosso=Red` in the IT list still wins; an empty slot keeps its place;
+    more English names than Italian values is refused (422) and adds nothing."""
+    product = make_product("Mug")
+    add = url("product_option_add", product_id=product.pk)
+    too_many = owner_client.post(
+        add, {"name_it": "Colore", "values": "Rosso", "values_en": "Red, Blue"}, **HX
+    )
+    assert too_many.status_code == 422 and not product.options.exists()
+
+    owner_client.post(
+        add,
+        {
+            "name_it": "Colore",
+            "name_en": "Colour",
+            "values": "Rosso, Blu=Navy, Verde, Giallo",
+            "values_en": "Red, Blue, , Yellow",
+        },
+        **HX,
+    )
+    option = product.options.get()
+    assert [(v.value_it, v.value_en) for v in option.values.all()] == [
+        ("Rosso", "Red"),
+        ("Blu", "Navy"),
+        ("Verde", ""),
+        ("Giallo", "Yellow"),
+    ]
+
+
+def test_new_variant_dialog_has_an_it_en_switch(owner_client, make_product):
+    """Owner 2026-12-28: the new-variant dialog shows the option names in IT or EN (switch); the
+    markup carries both (EN falls back to IT). The edit dialog keeps Italian only, no switch."""
+    product = make_product("Mug")
+    owner_client.post(
+        url("product_option_add", product_id=product.pk),
+        {"name_it": "Colore", "name_en": "Colour", "values": "Rosso=Red, Blu"},
+        **HX,
+    )
+    html = owner_client.get(
+        url("product_variant_new", product_id=product.pk) + "?modal=1", **HX
+    ).content.decode()
+    assert "data-lang-scope" in html and 'data-lang-set="en"' in html
+    assert 'data-label-it="Colore"' in html and 'data-label-en="Colour"' in html
+    assert 'data-text-it="Rosso"' in html and 'data-text-en="Red"' in html
+    assert 'data-text-en="Blu"' in html  # no English name: the Italian one
+
+    variant = product.variants.get(is_default=True)
+    edit = owner_client.get(
+        url("product_variant_edit", product_id=product.pk, variant_id=variant.pk) + "?modal=1", **HX
+    ).content.decode()
+    assert "data-lang-set" not in edit

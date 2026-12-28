@@ -95,6 +95,7 @@ def panel_context(request: HttpRequest, product_id: int) -> dict[str, Any]:
         "is_owner": is_owner(request),
         "problems": [_(p) for p in product_services.activation_problems(product)],
         "max_images": int(settings.PRODUCT_IMAGES_MAX),
+        "missing_variants": selectors.missing_variant_count(product),
     }
 
 
@@ -114,6 +115,8 @@ def respond_panel(
     if is_htmx(request):
         context = {**panel_context(request, product_id), **(extra or {})}
         context["error_lines"] = error_lines(exc) if exc else []
+        # images / variants panels also refresh the header's Online switch (what still blocks it)
+        context["panel_response"] = True
         # Refresh the page's `loaded_at` only if the page was current before this action.
         context["oob"] = getattr(request, "page_in_sync", True)
         status = status_for(exc) if exc else 200

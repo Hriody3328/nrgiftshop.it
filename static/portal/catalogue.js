@@ -481,17 +481,194 @@
     setTimeout(() => { try { field.focus(); if (field.reportValidity) field.reportValidity(); } catch (_) { /* not focusable */ } }, 0);
   }, true);
 
-  /* ---- layout switch on the product page: typed changes are lost, so ask first ---- */
-  // the edited box itself is kept: once another page replaced it (D0011), nothing is unsaved any more
-  let editDirty = null;
-  document.addEventListener("input", (e) => {
-    const box = e.target instanceof Element ? e.target.closest(".p-edit-cols") : null;
-    if (box) editDirty = box;
-  });
+  /* ---- product editor (edit.html, [data-pe]): save bar, Discard, section chips, leave guard ----
+     Dirty = a field of #product-form changed (panel forms for photos / options post on their own and do
+     not count). The bar's Save presses the header's Save (the one submit button bound to the form). */
+  const LEAVE_PE = "Leave without saving? Your changes will be lost.";
+  const editor = () => document.querySelector("[data-pe]");
+  const peForm = () => document.getElementById("product-form");
+  const isDirty = () => { const pe = editor(); return !!pe && pe.classList.contains("is-dirty"); };
+  const fieldOfForm = (el) => el instanceof Element && "form" in el && el.form && el.form.id === "product-form";
+  function markDirty(e) {
+    const pe = editor();
+    if (pe && fieldOfForm(e.target)) pe.classList.add("is-dirty");
+  }
+  document.addEventListener("input", markDirty);
+  document.addEventListener("change", markDirty);
   document.addEventListener("click", (e) => {
-    const btn = e.target instanceof Element ? e.target.closest(".p-layoutseg button") : null;
-    if (!btn || !editDirty || !editDirty.isConnected) return;
-    if (!window.confirm(btn.dataset.confirm || "Unsaved changes will be lost. Continue?")) e.preventDefault();
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    if (t.closest("[data-pe-submit]")) {
+      const form = peForm();
+      const save = document.querySelector("button.pe-save[form='product-form']");
+      if (form) { if (form.requestSubmit) form.requestSubmit(save || undefined); else if (save) save.click(); }
+      return;
+    }
+    if (t.closest("[data-pe-discard]")) {
+      const form = peForm();
+      const pe = editor();
+      if (!form || !pe) return;
+      form.reset();  // also resets the fields bound with form="product-form"
+      document.querySelectorAll("[data-pe] [data-tabs]").forEach((g) => {
+        const b = g.querySelector("[data-tab]");
+        if (b) selectTab(g, b.dataset.tab);
+      });
+      // refresh the live card preview (it listens for change inside the editor), then mark clean
+      const any = pe.querySelector("[form='product-form']");
+      if (any) any.dispatchEvent(new Event("change", { bubbles: true }));
+      pe.classList.remove("is-dirty");
+      return;
+    }
+    const jump = t.closest("a[data-pe-jump]");
+    if (jump) {
+      const target = document.querySelector(jump.getAttribute("href"));
+      if (!target) return;
+      e.preventDefault();  // no hash in the address, no history entry
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // land the card just under the sticky chips (and the sticky header on a wide screen)
+      // where the chips will be once they stick (at the very top of the page they are lower)
+      const nav = jump.closest(".pe-nav");
+      const offset = (nav ? (parseFloat(getComputedStyle(nav).top) || 0) + nav.offsetHeight : 0) + 12;
+      const y = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
+      setJump(jump.getAttribute("href").slice(1), true);
+      const from = window.scrollY;
+      window.scrollTo({ top: y, behavior: reduce ? "auto" : "smooth" });
+      // a browser that does not animate (a background tab) is still taken there
+      setTimeout(() => { if (Math.abs(window.scrollY - from) < 2 && Math.abs(from - y) > 2) window.scrollTo(0, y); }, 600);
+    }
+  });
+  let jumpLock = 0;  // while a chip's scroll runs, the spy does not light the cards passed on the way
+  function setJump(id, fromChip) {
+    if (fromChip) jumpLock = Date.now() + 1000;
+    document.querySelectorAll("a[data-pe-jump]").forEach((a) => {
+      const on = a.getAttribute("href") === "#" + id;
+      a.classList.toggle("on", on);
+      if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+      if (on && a.parentElement && a.parentElement.scrollWidth > a.parentElement.clientWidth) {
+        // never smooth: a second smooth scroll would stop the page's own smooth scroll (Chrome)
+        a.parentElement.scrollTo({ left: a.offsetLeft - 16, behavior: "auto" });
+      }
+    });
+  }
+  // the chip of the section at the top of the screen is lit while scrolling
+  let peSpy = null;
+  function initEditor() {
+    const pe = editor();
+    if (peSpy) { peSpy.disconnect(); peSpy = null; }
+    if (!pe || !("IntersectionObserver" in window)) return;
+    const seen = new Map();
+    peSpy = new IntersectionObserver((entries) => {
+      entries.forEach((en) => seen.set(en.target.id, en.isIntersecting));
+      const ids = Array.from(document.querySelectorAll("a[data-pe-jump]")).map((a) => a.getAttribute("href").slice(1));
+      const first = ids.find((id) => seen.get(id));
+      if (first && Date.now() > jumpLock) setJump(first);
+    }, { rootMargin: "-150px 0px -55% 0px" });
+    pe.querySelectorAll(".pe-card[id]").forEach((c) => peSpy.observe(c));
+  }
+  document.addEventListener("htmx:load", (e) => {
+    const t = e.target;
+    if (t instanceof Element && (t.matches("[data-pe]") || t.querySelector("[data-pe]"))) initEditor();
+  });
+  window.addEventListener("beforeunload", (e) => {
+    if (!isDirty()) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+  // a boosted link or form away from the editor (saving the product form is not leaving)
+  document.addEventListener("htmx:beforeRequest", (e) => {
+    const d = e.detail;
+    if (!d || !d.boosted || !isDirty()) return;
+    if (d.elt && (d.elt.id === "product-form" || fieldOfForm(d.elt) || d.elt.closest("[data-pe-submit]"))) return;
+    if (d.elt instanceof HTMLButtonElement && d.elt.form && d.elt.form.id === "product-form") return;
+    if (!window.confirm(LEAVE_PE)) e.preventDefault();
+    else editor().classList.remove("is-dirty");
+  }, true);
+
+  /* ---- product editor dialogs (variants panel + the variant form, owner 2026-12-28) ----
+     [data-pe-open="<dialog id>"] opens a dialog; [data-pe-close] or a tap on the backdrop closes it.
+     A link aimed at #pe-modal-body opens #pe-modal at once (loading) and the server's form fills it;
+     the server's HX-Trigger "peModalClose" closes it after a save. The variants panel re-renders its own
+     dialogs: one that was open is opened again when it is marked data-pe-keep or the answer is an error,
+     with the focus back in the same field. */
+  function lockPage() { document.documentElement.classList.toggle("pe-lock", !!document.querySelector("dialog.pe-dlg[open]")); }
+  function openDialog(dlg, focusId) {
+    if (!(dlg instanceof HTMLDialogElement)) return;
+    if (!dlg.open) dlg.showModal();
+    lockPage();
+    const want = focusId ? dlg.querySelector("#" + CSS.escape(focusId)) : null;
+    const fields = Array.from(dlg.querySelectorAll("input:not([type=hidden]):not([type=radio]), select, textarea"));
+    const first = want || fields.find((f) => f.getClientRects().length > 0);
+    if (first && window.matchMedia("(hover: hover) and (pointer: fine)").matches) first.focus({ preventScroll: true });
+  }
+  function closeDialog(dlg) {
+    if (dlg instanceof HTMLDialogElement && dlg.open) dlg.close();
+    lockPage();
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    const opener = t.closest("[data-pe-open]");
+    if (opener) { openDialog(document.getElementById(opener.dataset.peOpen)); return; }
+    const closer = t.closest("[data-pe-close]");
+    if (closer) { closeDialog(closer.closest("dialog")); return; }
+    if (t instanceof HTMLDialogElement && t.classList.contains("pe-dlg")) {
+      const r = t.getBoundingClientRect();  // a click on the backdrop lands on the dialog itself
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeDialog(t);
+    }
+  });
+  document.addEventListener("close", lockPage, true);  // Escape
+  document.addEventListener("htmx:beforeRequest", (e) => {
+    const elt = e.detail && e.detail.elt;
+    if (!(elt instanceof Element) || elt.closest("#pe-modal")) return;
+    if (elt.getAttribute("hx-target") !== "#pe-modal-body") return;
+    const body = document.getElementById("pe-modal-body");
+    const dlg = document.getElementById("pe-modal");
+    if (!body || !dlg) return;
+    body.replaceChildren();
+    const p = document.createElement("p");
+    p.className = "pe-dlg-loading";
+    p.setAttribute("role", "status");
+    p.textContent = "Loading…";
+    body.append(p);
+    openDialog(dlg);
+  });
+  document.addEventListener("htmx:afterSwap", (e) => {
+    const t = e.detail && e.detail.target;
+    if (t instanceof Element && t.id === "pe-modal-body") openDialog(document.getElementById("pe-modal"));
+  });
+  document.addEventListener("peModalClose", () => closeDialog(document.getElementById("pe-modal")));
+  let reopen = null;  // { id, focus, failed } of the variants panel's open dialog
+  document.addEventListener("htmx:beforeSwap", (e) => {
+    const t = e.detail && e.detail.target;
+    if (!(t instanceof Element) || t.id !== "panel-variants") return;
+    const open = t.querySelector("dialog[open]");
+    const active = document.activeElement;
+    reopen = open ? { id: open.id, focus: active && open.contains(active) ? active.id : "", failed: e.detail.xhr && e.detail.xhr.status >= 400 } : null;
+  });
+  document.addEventListener("htmx:afterSettle", () => {
+    if (!reopen) { lockPage(); return; }
+    const dlg = document.getElementById(reopen.id);
+    const again = dlg && (dlg.hasAttribute("data-pe-keep") || reopen.failed);
+    if (again) openDialog(dlg, reopen.focus);
+    reopen = null;
+    lockPage();
+  });
+
+  /* ---- IT | EN switch of the new-variant dialog (owner 2026-12-28) ----
+     In a [data-lang-scope], a [data-lang-set] button shows the names in its language: elements and
+     select choices with data-text-it / data-text-en, and the labels of selects with data-label-it /
+     data-label-en. Only the text on screen changes; the values sent stay the same. */
+  document.addEventListener("click", (e) => {
+    const btn = e.target instanceof Element ? e.target.closest("[data-lang-set]") : null;
+    const root = btn && btn.closest("[data-lang-scope]");
+    if (!root) return;
+    const lang = btn.dataset.langSet === "en" ? "en" : "it";
+    root.querySelectorAll("[data-lang-set]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    root.querySelectorAll("[data-text-" + lang + "]").forEach((el) => { el.textContent = el.getAttribute("data-text-" + lang); });
+    root.querySelectorAll("select[data-label-" + lang + "]").forEach((sel) => {
+      const label = sel.id ? root.querySelector('label[for="' + CSS.escape(sel.id) + '"]') : null;
+      if (label) label.textContent = sel.getAttribute("data-label-" + lang);
+    });
   });
 
   /* ---- image box: show the chosen picture before saving ---- */
@@ -507,6 +684,6 @@
     reader.readAsDataURL(file);
   });
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => initAll(document));
-  else initAll(document);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { initAll(document); initEditor(); });
+  else { initAll(document); initEditor(); }
 })();

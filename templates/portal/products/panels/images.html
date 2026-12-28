@@ -1,6 +1,6 @@
 {% load i18n %}{% with images=product.images.all %}
 <section class="p-section" id="panel-images">
-  <h2 class="p-h2">{% translate "Photos" %} <span class="p-count">{{ images|length }} / {{ max_images }}</span></h2>
+  <h2 class="p-h2">{% include "portal/partials/icon.html" with name="image" %}<span>{% translate "Photos" %}</span> <span class="p-count">{{ images|length }} / {{ max_images }}</span></h2>
   {% include "portal/products/_banner.html" %}
   <ul class="p-thumbs">
     {% for img in images %}
@@ -41,3 +41,4 @@
   {% if images|length >= max_images %}<p class="help">{% translate "Photo limit reached. Remove one to add another." %}</p>{% endif %}
 </section>
 {% endwith %}
+{% if panel_response %}{% include "portal/products/panels/status.html" with status_oob=True oob=False error_lines=None %}{% endif %}

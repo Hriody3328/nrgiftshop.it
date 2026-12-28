@@ -3,241 +3,189 @@
 {% block title %}{% if product %}{{ product.name_it }}{% else %}{% translate "New product" %}{% endif %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% if on_offer %}<link rel="stylesheet" href="{% static 'portal/offers.css' %}">{% endif %}{% endblock %}
 {% block content %}
-<header class="p-edithead p-prodhead">
-  <a class="btn btn-line p-back" href="{% url 'portal:product_list' %}" aria-label="{% translate 'Back to products' %}">&larr;</a>
-  <div class="p-edithead-title">
-    <h1 class="p-h1">{% if product %}{{ product.name_it }}{% else %}{% translate "New product" %}{% endif %}</h1>
-    {% if product %}{% if product.active %}<span class="p-pill">{% translate "Online" %}</span>{% else %}<span class="p-pill off">{% translate "Offline" %}</span>{% endif %}{% endif %}
-  </div>
-  <div class="p-edithead-acts">
-    <form class="p-seg p-layoutseg" method="post" action="{% url 'portal:product_edit_layout_pref' %}" aria-label="{% translate 'Screen layout' %}">
-      {% csrf_token %}
-      <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <button type="submit" name="layout" value="page" data-confirm="{% translate 'Unsaved changes will be lost. Continue?' %}" title="{% translate 'Looks like the shop page. Unsaved changes are lost.' %}"{% if layout == "page" %} class="on" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}><span>{% translate "Page" %}</span></button>
-      <button type="submit" name="layout" value="form" data-confirm="{% translate 'Unsaved changes will be lost. Continue?' %}" title="{% translate 'Plain form, one card per topic. Unsaved changes are lost.' %}"{% if layout != "page" %} class="on" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}><span>{% translate "Form" %}</span></button>
-    </form>
-    {% if product %}
-    <details class="p-menu">
-      <summary class="p-edit-link" aria-label="{% translate 'More actions' %}">&#8943;</summary>
-      <div class="p-menu-list">
-        <form method="post" action="{% url 'portal:product_duplicate' product.pk %}">{% csrf_token %}<button type="submit">{% translate "Duplicate" %}</button></form>
-        {% if is_owner %}
-        <a href="{% url 'portal:product_history' product.pk %}">{% translate "History" %}</a>
-        <a class="p-danger" href="{% url 'portal:product_delete' product.pk %}">{% translate "Delete" %}</a>
-        {% endif %}
-      </div>
-    </details>
-    {% endif %}
-    <button class="btn btn-primary p-save" type="submit" form="product-form">{% translate "Save" %}</button>
-  </div>
-</header>
+{% comment %}
+Product editor (owner 2026-12-28: one modern layout). Phone: header, section chips, cards in one column,
+a save bar that slides up once something changed. From 1024 px: main column + a sticky side column
+(shop card preview, classification). Every product field sits outside the <form> with form="product-form".
+{% endcomment %}
+<div class="pe{% if not product %} is-new{% endif %}{% if form.errors or stale %} has-errors{% endif %}" data-pe>
+  <header class="pe-head">
+    <a class="pe-back" href="{% url 'portal:product_list' %}" aria-label="{% translate 'Back to products' %}">{% include "portal/partials/icon.html" with name="chev-left" %}</a>
+    <div class="pe-title">
+      <h1 class="p-h1 pe-h1">{% if product %}{{ product.name_it }}{% else %}{% translate "New product" %}{% endif %}</h1>
+      {% if product %}<p class="pe-sub">{{ product.category.name_it }}{% with n=product.variants.all|length %} · {% blocktranslate count counter=n %}{{ counter }} variant{% plural %}{{ counter }} variants{% endblocktranslate %}{% endwith %}</p>{% else %}<p class="pe-sub">{% translate "Fill in the basics and save. Photos and options come next." %}</p>{% endif %}
+    </div>
+    <div class="pe-acts">
+      {% if product %}{% include "portal/products/panels/status.html" with error_lines=None %}{% endif %}
+      {% if product %}
+      <details class="p-menu pe-menu">
+        <summary class="pe-iconbtn" aria-label="{% translate 'More actions' %}">{% include "portal/partials/icon.html" with name="dots" %}</summary>
+        <div class="p-menu-list">
+          <form method="post" action="{% url 'portal:product_duplicate' product.pk %}">{% csrf_token %}<button type="submit">{% translate "Duplicate" %}</button></form>
+          {% if is_owner %}
+          <a href="{% url 'portal:product_history' product.pk %}">{% translate "History" %}</a>
+          <a class="p-danger" href="{% url 'portal:product_delete' product.pk %}">{% translate "Delete" %}</a>
+          {% endif %}
+        </div>
+      </details>
+      {% endif %}
+      <button class="btn btn-primary pe-save" type="submit" form="product-form">{% translate "Save" %}</button>
+    </div>
+  </header>
 
-{% if stale %}<div class="p-alert" role="alert"><p>{% translate "This product was changed by someone else after you opened it. Nothing was saved." %}{% if product %} <a href="{% url 'portal:product_edit' product.pk %}">{% translate "Reload the latest version" %}</a>{% endif %}</p></div>{% endif %}
-{% include "portal/products/_banner.html" %}
-{% if on_offer %}<p class="of-onoffer" role="note">{% include "portal/partials/icon.html" with name="percent" %}<span>{% blocktranslate with title=on_offer.title_en pct=on_offer.max_pct until=on_offer.ends_at|date:"d/m" %}On offer: {{ title }} −{{ pct }} % until {{ until }}{% endblocktranslate %}</span>{% if is_owner %} <a href="{% url 'portal:offer_detail' on_offer.offer_id %}">{% translate "Open the offer" %}</a>{% endif %}</p>{% endif %}
-{% if form.errors %}<div class="p-alert" role="alert"><p>{% translate "Please check the fields marked in red." %}</p>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for e in form.loaded_at.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  <nav class="pe-nav" aria-label="{% translate 'Sections' %}">
+    {% if product %}<a href="#pe-photos" data-pe-jump>{% translate "Photos" %}</a>{% endif %}
+    <a href="#pe-details" data-pe-jump>{% translate "Details" %}</a>
+    <a href="#pe-price" data-pe-jump>{% if single %}{% translate "Price" %}{% else %}{% translate "Variants" %}{% endif %}</a>
+    <a href="#pe-text" data-pe-jump>{% translate "Description" %}</a>
+    <a href="#pe-tags" data-pe-jump>{% translate "Classification" %}</a>
+    <a href="#pe-preview" data-pe-jump>{% translate "Preview" %}</a>
+  </nav>
 
-<div class="p-edit-cols{% if layout != "page" %} is-form{% endif %}">
-  <form id="product-form" class="p-form-shell" method="post" action="{% if product %}{% url 'portal:product_edit' product.pk %}{% else %}{% url 'portal:product_new' %}{% endif %}">
+  {% if stale %}<div class="p-alert" role="alert"><p>{% translate "This product was changed by someone else after you opened it. Nothing was saved." %}{% if product %} <a href="{% url 'portal:product_edit' product.pk %}">{% translate "Reload the latest version" %}</a>{% endif %}</p></div>{% endif %}
+  {% include "portal/products/_banner.html" %}
+  {% if on_offer %}<p class="of-onoffer" role="note">{% include "portal/partials/icon.html" with name="percent" %}<span>{% blocktranslate with title=on_offer.title_en pct=on_offer.max_pct until=on_offer.ends_at|date:"d/m" %}On offer: {{ title }} −{{ pct }} % until {{ until }}{% endblocktranslate %}</span>{% if is_owner %} <a href="{% url 'portal:offer_detail' on_offer.offer_id %}">{% translate "Open the offer" %}</a>{% endif %}</p>{% endif %}
+  {% if form.errors %}<div class="p-alert" role="alert"><p>{% translate "Please check the fields marked in red." %}</p>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for e in form.loaded_at.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+
+  <form id="product-form" class="pe-formshell" method="post" action="{% if product %}{% url 'portal:product_edit' product.pk %}{% else %}{% url 'portal:product_new' %}{% endif %}">
     {% csrf_token %}
     {{ form.loaded_at }}
     {% if single and product %}{{ form.variant_id }}{{ form.variant_loaded_at }}{% endif %}
   </form>
 
-  <div class="p-col-main">
-    {% if layout == "page" %}
-    <article class="p-pdp" data-tabs>
-      <div class="p-pdp-bar">
-        <p class="p-pdp-hint">{% translate "Product page, as customers see it. Fill it in right here." %}</p>
-        <div class="p-tabs p-tabs-pill" role="tablist" aria-label="{% translate 'Language' %}">
-          <button type="button" data-tab="it" aria-selected="true">IT</button>
-          <button type="button" data-tab="en">EN</button>
+  <div class="pe-cols">
+    <div class="pe-main">
+      {% if product %}
+      <div class="pe-card pe-photos" id="pe-photos">{% include "portal/products/panels/images.html" %}</div>
+      {% endif %}
+
+      <section class="pe-card" id="pe-details" data-tabs>
+        <div class="pe-cardhead">
+          <h2 class="pe-h2">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Details" %}</span></h2>
+          <div class="p-tabs p-tabs-pill pe-lang" role="tablist" aria-label="{% translate 'Language' %}">
+            <button type="button" data-tab="it" aria-selected="true">IT</button>
+            <button type="button" data-tab="en">EN</button>
+          </div>
         </div>
-      </div>
-
-      <div class="p-pdp-top">
-        <div class="p-pdp-gallery p-c-photos">
-          {% if product %}{% include "portal/products/panels/images.html" %}{% else %}
-          <div class="p-pdp-nophoto"><svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-2h6l2 2h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg><p>{% translate "Save the product first. Then you can add photos and options, and put it online." %}</p></div>
-          {% endif %}
-        </div>
-
-        <div class="p-pdp-info">
-          <div class="p-pdp-crumb">
-            <span>{% translate "Shop" %} &rsaquo;</span>
-            <div class="p-pdp-cat">{% include "portal/products/_field.html" with field=form.category %}</div>
-          </div>
-          <div class="p-pdp-badges">
-            {% include "portal/products/_field.html" with field=form.is_new %}
-            {% include "portal/products/_field.html" with field=form.is_bestseller_pin %}
-          </div>
-
-          <div data-tab-panel="it" class="p-pdp-name">
-            {% include "portal/products/_field.html" with field=form.name_it %}
-            {% include "portal/products/_field.html" with field=form.short_it %}
-          </div>
-          <div data-tab-panel="en" class="p-pdp-name">
-            <p class="help">{% translate "Italian is shown for every field left empty here." %}</p>
-            {% include "portal/products/_field.html" with field=form.name_en %}
-            {% include "portal/products/_field.html" with field=form.short_en %}
-          </div>
-
-          <div class="p-pdp-price p-c-price">
-            {% if single %}
-            <div class="p-pair">
-              {% if has_price %}
-              {% include "portal/products/_field.html" with field=form.price %}
-              {% include "portal/products/_field.html" with field=form.compare_at_price %}
-              {% else %}
-              <div class="fld"><span class="lbl">{% translate "Price" %}</span>
-                <p class="p-readonly">{% translate "Price set by the owner" %}{% if current_price %}: <strong>{% include "portal/products/_price_text.html" with price=current_price %}</strong>{% endif %}</p>
-              </div>
-              {% endif %}
-            </div>
-            {% elif product %}
-            <p class="help">{% translate "This product has several variants. Prices, SKU and weight are set on each variant below." %}</p>
-            {% endif %}
-          </div>
-
-          {% if product %}
-          <div class="p-c-variants">{% include "portal/products/panels/variants.html" %}</div>
-          {% endif %}
-
-          {% if single %}
-          <div class="p-pdp-meta p-pair">
-            {% include "portal/products/_field.html" with field=form.sku %}
-            {% include "portal/products/_field.html" with field=form.weight_g %}
-          </div>
-          {% endif %}
-        </div>
-      </div>
-
-      <div class="p-pdp-details">
         <div data-tab-panel="it">
-          <h2 class="p-pdp-h">{% translate "Description" %}</h2>
+          {% include "portal/products/_field.html" with field=form.name_it %}
+          {% include "portal/products/_field.html" with field=form.short_it %}
+        </div>
+        <div data-tab-panel="en">
+          <p class="pe-note">{% translate "Italian is shown for every field left empty here." %}</p>
+          {% include "portal/products/_field.html" with field=form.name_en %}
+          {% include "portal/products/_field.html" with field=form.short_en %}
+        </div>
+        {% include "portal/products/_field.html" with field=form.category %}
+        <div class="pe-flags">
+          {% include "portal/products/_field.html" with field=form.is_new %}
+          {% include "portal/products/_field.html" with field=form.is_bestseller_pin %}
+        </div>
+      </section>
+
+      <section class="pe-card" id="pe-price">
+        <div class="pe-cardhead">
+          <h2 class="pe-h2">{% include "portal/partials/icon.html" with name="receipt" %}<span>{% if single %}{% translate "Price & shipping" %}{% else %}{% translate "Price & variants" %}{% endif %}</span></h2>
+        </div>
+        {% if single %}
+        <div class="pe-grid2">
+          {% if has_price %}
+          {% include "portal/products/_field.html" with field=form.price %}
+          {% include "portal/products/_field.html" with field=form.compare_at_price %}
+          {% else %}
+          <div class="fld pe-span2"><span class="lbl">{% translate "Price" %}</span>
+            <p class="p-readonly">{% translate "Price set by the owner" %}{% if current_price %}: <strong>{% include "portal/products/_price_text.html" with price=current_price %}</strong>{% endif %}</p>
+          </div>
+          {% endif %}
+          {% include "portal/products/_field.html" with field=form.sku %}
+          {% include "portal/products/_field.html" with field=form.weight_g %}
+        </div>
+        {% elif product %}
+        <p class="pe-note">{% translate "This product has several variants. Prices, SKU and weight are set on each variant below." %}</p>
+        {% endif %}
+        {% if product %}<div class="pe-variants">{% include "portal/products/panels/variants.html" %}</div>{% endif %}
+      </section>
+
+      <section class="pe-card" id="pe-text" data-tabs>
+        <div class="pe-cardhead">
+          <h2 class="pe-h2">{% include "portal/partials/icon.html" with name="file" %}<span>{% translate "Description" %}</span></h2>
+          <div class="p-tabs p-tabs-pill pe-lang" role="tablist" aria-label="{% translate 'Language' %}">
+            <button type="button" data-tab="it" aria-selected="true">IT</button>
+            <button type="button" data-tab="en">EN</button>
+          </div>
+        </div>
+        <div data-tab-panel="it">
           {% include "portal/products/_field.html" with field=form.description_it %}
-          <div class="p-pair">
+          <div class="pe-grid2">
             {% include "portal/products/_field.html" with field=form.contents_it %}
             {% include "portal/products/_field.html" with field=form.origin_it %}
           </div>
         </div>
         <div data-tab-panel="en">
-          <h2 class="p-pdp-h">{% translate "Description" %}</h2>
           {% include "portal/products/_field.html" with field=form.description_en %}
-          <div class="p-pair">
+          <div class="pe-grid2">
             {% include "portal/products/_field.html" with field=form.contents_en %}
             {% include "portal/products/_field.html" with field=form.origin_en %}
           </div>
         </div>
-      </div>
-    </article>
-    {% else %}
-    <section class="p-section p-c-texts" data-tabs>
-      <div class="p-sechead">
-        <h2 class="p-h2">{% translate "Texts" %}</h2>
-        <div class="p-tabs p-tabs-pill" role="tablist">
-          <button type="button" data-tab="it" aria-selected="true">IT</button>
-          <button type="button" data-tab="en">EN</button>
-        </div>
-      </div>
-      <div data-tab-panel="it">
-        {% include "portal/products/_field.html" with field=form.name_it %}
-        {% include "portal/products/_field.html" with field=form.short_it %}
-        {% include "portal/products/_field.html" with field=form.description_it %}
-        <div class="p-pair">
-          {% include "portal/products/_field.html" with field=form.contents_it %}
-          {% include "portal/products/_field.html" with field=form.origin_it %}
-        </div>
-      </div>
-      <div data-tab-panel="en">
-        <p class="help">{% translate "Italian is shown for every field left empty here." %}</p>
-        {% include "portal/products/_field.html" with field=form.name_en %}
-        {% include "portal/products/_field.html" with field=form.short_en %}
-        {% include "portal/products/_field.html" with field=form.description_en %}
-        <div class="p-pair">
-          {% include "portal/products/_field.html" with field=form.contents_en %}
-          {% include "portal/products/_field.html" with field=form.origin_en %}
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
 
-    {% if product %}
-    <div class="p-c-photos">{% include "portal/products/panels/images.html" %}</div>
-    {% endif %}
-
-    {% if single %}
-    <section class="p-section p-c-price">
-      <h2 class="p-h2">{% translate "Price & shipping" %}</h2>
-      <div class="p-pair">
-        {% if has_price %}
-        {% include "portal/products/_field.html" with field=form.price %}
-        {% include "portal/products/_field.html" with field=form.compare_at_price %}
-        {% else %}
-        <div class="fld"><span class="lbl">{% translate "Price" %}</span>
-          <p class="p-readonly">{% translate "Price set by the owner" %}{% if current_price %}: <strong>{% include "portal/products/_price_text.html" with price=current_price %}</strong>{% endif %}</p>
+    <aside class="pe-side">
+      <section class="pe-card pe-preview-card" id="pe-preview">
+        <div class="pe-cardhead">
+          <h2 class="pe-h2">{% include "portal/partials/icon.html" with name="store" %}<span>{% translate "Shop card" %}</span></h2>
+          <span class="pe-live">{% translate "Live" %}</span>
         </div>
+        <div id="card-preview" class="p-preview" hx-disinherit="*" hx-post="{% if product %}{% url 'portal:product_preview' product.pk %}{% else %}{% url 'portal:product_new_preview' %}{% endif %}" hx-trigger="input from:.pe delay:400ms, change from:.pe delay:400ms" hx-include="#product-form" hx-swap="innerHTML">
+          {% include "portal/products/_card.html" %}
+        </div>
+        <p class="pe-note">{% translate "Updates while you type. Nothing is saved until you press Save." %}</p>
+      </section>
+
+      <section class="pe-card" id="pe-tags">
+        <div class="pe-cardhead">
+          <h2 class="pe-h2">{% include "portal/partials/icon.html" with name="sliders" %}<span>{% translate "Classification" %}</span></h2>
+        </div>
+        <div class="fld"><span class="lbl" id="lbl-occasions">{{ form.occasions.label }}</span>
+          <div class="p-chipbox" role="group" aria-labelledby="lbl-occasions">{% for c in form.occasions %}<label class="p-chipitem">{{ c.tag }}<span>{{ c.choice_label }}</span></label>{% endfor %}</div>
+        </div>
+        <div class="fld"><span class="lbl" id="lbl-recipients">{{ form.recipients.label }}</span>
+          <div class="p-chipbox" role="group" aria-labelledby="lbl-recipients">{% for c in form.recipients %}<label class="p-chipitem">{{ c.tag }}<span>{{ c.choice_label }}</span></label>{% endfor %}</div>
+        </div>
+        <div class="fld{% if form.returnable.errors %} has-error{% endif %}"><span class="lbl" id="lbl-returnable">{{ form.returnable.label }}</span>
+          <div class="p-chipbox" role="radiogroup" aria-labelledby="lbl-returnable">{% for r in form.returnable %}<label class="p-chipitem">{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+          {% for e in form.returnable.errors %}<p class="err">{{ e }}</p>{% endfor %}
+        </div>
+        {% if form.slug_it %}
+        <details class="p-more pe-adv"{% if form.slug_it.errors or form.slug_en.errors %} open{% endif %}>
+          <summary>{% translate "Advanced: web address" %}</summary>
+          {% include "portal/products/_field.html" with field=form.slug_it %}
+          {% include "portal/products/_field.html" with field=form.slug_en %}
+        </details>
         {% endif %}
-        {% include "portal/products/_field.html" with field=form.sku %}
-        {% include "portal/products/_field.html" with field=form.weight_g %}
-      </div>
-    </section>
-    {% elif product %}
-    <section class="p-section p-c-price">
-      <h2 class="p-h2">{% translate "Price & shipping" %}</h2>
-      <p class="help">{% translate "This product has several variants. Prices, SKU and weight are set on each variant below." %}</p>
-    </section>
-    {% endif %}
+      </section>
 
-    {% if product %}
-    <div class="p-c-variants">{% include "portal/products/panels/variants.html" %}</div>
-    {% else %}
-    <section class="p-section p-c-variants">
-      <h2 class="p-h2">{% translate "Photos, options and status" %}</h2>
-      <p class="help">{% translate "Save the product first. Then you can add photos and options, and put it online." %}</p>
-    </section>
-    {% endif %}
-    {% endif %}
+      {% if not product %}
+      <section class="pe-card pe-next">
+        <h2 class="pe-h2">{% include "portal/partials/icon.html" with name="image" %}<span>{% translate "Photos and options" %}</span></h2>
+        <p class="pe-note">{% translate "Save the product first. Then you can add photos and options, and put it online." %}</p>
+      </section>
+      {% endif %}
+    </aside>
   </div>
 
-  <aside class="p-col-side">
-    <h2 class="p-side-h{% if layout != "page" %} is-form{% endif %}">{% translate "Settings (not shown on the page)" %}</h2>
-    {% if product %}<div class="p-c-status">{% include "portal/products/panels/status.html" %}</div>{% endif %}
+  {% if product %}
+  {# variant form dialog: panels/variants.html loads the form into #pe-modal-body; saving closes it #}
+  <dialog class="pe-dlg" id="pe-modal" aria-labelledby="pe-modal-title">
+    <div id="pe-modal-body" class="pe-dlg-shell"><p class="pe-dlg-loading" role="status">{% translate "Loading…" %}</p></div>
+  </dialog>
+  {% endif %}
 
-    <section class="p-section p-c-org">
-      <h2 class="p-h2">{% translate "Classification" %}</h2>
-      {% if layout != "page" %}{% include "portal/products/_field.html" with field=form.category %}{% endif %}
-      <div class="fld"><span class="lbl" id="lbl-occasions">{{ form.occasions.label }}</span>
-        <div class="p-chipbox" role="group" aria-labelledby="lbl-occasions">{% for c in form.occasions %}<label class="p-chipitem">{{ c.tag }}<span>{{ c.choice_label }}</span></label>{% endfor %}</div>
-      </div>
-      <div class="fld"><span class="lbl" id="lbl-recipients">{{ form.recipients.label }}</span>
-        <div class="p-chipbox" role="group" aria-labelledby="lbl-recipients">{% for c in form.recipients %}<label class="p-chipitem">{{ c.tag }}<span>{{ c.choice_label }}</span></label>{% endfor %}</div>
-      </div>
-      <div class="fld{% if form.returnable.errors %} has-error{% endif %}"><span class="lbl" id="lbl-returnable">{{ form.returnable.label }}</span>
-        <div class="p-chipbox" role="radiogroup" aria-labelledby="lbl-returnable">{% for r in form.returnable %}<label class="p-chipitem">{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
-        {% for e in form.returnable.errors %}<p class="err">{{ e }}</p>{% endfor %}
-      </div>
-      {% if layout != "page" %}
-      <div class="p-flags">
-        {% include "portal/products/_field.html" with field=form.is_new %}
-        {% include "portal/products/_field.html" with field=form.is_bestseller_pin %}
-      </div>
-      {% endif %}
-      {% if form.slug_it %}
-      <details class="p-more"{% if form.slug_it.errors or form.slug_en.errors %} open{% endif %}>
-        <summary>{% translate "Advanced" %}</summary>
-        {% include "portal/products/_field.html" with field=form.slug_it %}
-        {% include "portal/products/_field.html" with field=form.slug_en %}
-      </details>
-      {% endif %}
-    </section>
-
-    <section class="p-section p-c-preview">
-      <h2 class="p-h2">{% translate "Shop card" %}</h2>
-      <div id="card-preview" class="p-preview" hx-disinherit="*" hx-post="{% if product %}{% url 'portal:product_preview' product.pk %}{% else %}{% url 'portal:product_new_preview' %}{% endif %}" hx-trigger="input from:.p-edit-cols delay:400ms, change from:.p-edit-cols delay:400ms" hx-include="#product-form" hx-swap="innerHTML">
-        {% include "portal/products/_card.html" %}
-      </div>
-      <p class="help">{% translate "Updates while you type. Nothing is saved until you press Save." %}</p>
-    </section>
-  </aside>
+  <div class="pe-savebar" data-pe-bar role="region" aria-label="{% translate 'Unsaved changes' %}">
+    <p class="pe-savebar-msg"><span class="pe-dot" aria-hidden="true"></span>{% if product %}{% translate "Unsaved changes" %}{% else %}{% translate "New product, not saved yet" %}{% endif %}</p>
+    {% if product %}<button class="btn btn-line" type="button" data-pe-discard>{% translate "Discard" %}</button>{% endif %}
+    <button class="btn btn-primary" type="button" data-pe-submit>{% translate "Save" %}</button>
+  </div>
 </div>
 {% endblock %}

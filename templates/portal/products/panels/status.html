@@ -1,14 +1,23 @@
 {% load i18n %}{% if oob %}<input type="hidden" id="id_loaded_at" name="loaded_at" value="{{ product.updated_at.isoformat }}" hx-swap-oob="true">{% endif %}
-<section class="p-section" id="panel-status">
-  <h2 class="p-h2">{% translate "Status" %}</h2>
-  {% include "portal/products/_banner.html" %}
-  <p>{% if product.active %}<span class="p-pill">{% translate "Online: customers can see it" %}</span>{% else %}<span class="p-pill off">{% translate "Offline: hidden from customers" %}</span>{% endif %}</p>
+{% comment %}Online / Offline switch in the product editor's header. One tap posts the opposite state; the
+service decides (photo, price ...). What still blocks going online, and a refused switch, open under it.{% endcomment %}
+<div class="pe-status{% if product.active %} is-on{% endif %}" id="panel-status"{% if status_oob %} hx-swap-oob="true"{% endif %}>
   <form method="post" action="{% url 'portal:product_active' product.pk %}" hx-post="{% url 'portal:product_active' product.pk %}" hx-target="#panel-status" hx-swap="outerHTML">
     {% csrf_token %}
     <input type="hidden" name="active" value="{% if product.active %}0{% else %}1{% endif %}">
-    <button class="btn {% if product.active %}btn-line{% else %}btn-primary{% endif %}" type="submit">{% if product.active %}{% translate "Take offline" %}{% else %}{% translate "Put online" %}{% endif %}</button>
+    <button class="pe-switch" type="submit" role="switch" aria-checked="{% if product.active %}true{% else %}false{% endif %}" title="{% if product.active %}{% translate 'Online: customers can see it' %}{% else %}{% translate 'Offline: hidden from customers' %}{% endif %}">
+      <span class="pe-track" aria-hidden="true"><span class="pe-knob"></span></span>
+      <span class="pe-switch-text">{% if product.active %}{% translate "Online" %}{% else %}{% translate "Offline" %}{% endif %}</span>
+      <span class="sr-only">{% if product.active %}{% translate "Take offline" %}{% else %}{% translate "Put online" %}{% endif %}</span>
+    </button>
   </form>
-  {% if not product.active and problems %}
-  <div class="help"><p>{% translate "Before it can go online:" %}</p><ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
+  {% if error_lines or not product.active and problems %}
+  <details class="pe-blockers"{% if error_lines %} open{% endif %}>
+    <summary aria-label="{% translate 'Before it can go online' %}">{% include "portal/partials/icon.html" with name="alert" %}<span class="pe-blockers-n">{% if error_lines %}{{ error_lines|length }}{% else %}{{ problems|length }}{% endif %}</span></summary>
+    <div class="pe-blockers-pop" role="{% if error_lines %}alert{% else %}note{% endif %}">
+      <p class="pe-blockers-h">{% translate "Before it can go online:" %}</p>
+      <ul>{% if error_lines %}{% for line in error_lines %}<li>{{ line }}</li>{% endfor %}{% else %}{% for p in problems %}<li>{{ p }}</li>{% endfor %}{% endif %}</ul>
+    </div>
+  </details>
   {% endif %}
-</section>
+</div>

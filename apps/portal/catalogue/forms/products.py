@@ -370,6 +370,12 @@ class VariantForm(OwnerPriceMixin, forms.Form):
                 OptionValue.objects.filter(option_id=option.pk),
                 label=option.name_it,
                 empty_label=None,
+                widget=_ValueSelect(
+                    attrs={
+                        "data-label-it": option.name_it,
+                        "data-label-en": option.name_en or option.name_it,
+                    }
+                ),
             )
             self.option_fields.append(name)
         self.fields["image"].queryset = ProductImage.objects.filter(product_id=product.pk)  # type: ignore[attr-defined]
@@ -407,6 +413,27 @@ class VariantForm(OwnerPriceMixin, forms.Form):
         return kwargs
 
 
+class _ValueSelect(forms.Select):
+    """Each choice carries its IT and EN name, for the IT | EN switch of the new-variant dialog."""
+
+    def create_option(
+        self,
+        name: str,
+        value: Any,
+        label: Any,
+        selected: bool,
+        index: int,
+        subindex: int | None = None,
+        attrs: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        value_obj = getattr(value, "instance", None)
+        if isinstance(value_obj, OptionValue):
+            option["attrs"]["data-text-it"] = value_obj.value_it
+            option["attrs"]["data-text-en"] = value_obj.value_en or value_obj.value_it
+        return option
+
+
 class OptionForm(forms.Form):
     """New option: name plus its values. Values: comma or line separated, `Rosso=Red` for EN."""
 
@@ -419,21 +446,70 @@ class OptionForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 2}),
     )
 
+    values_en = forms.CharField(
+        label=_("Values (EN)"),
+        help_text=_("English names in the same order, separated with commas."),
+        max_length=MAX_VALUES_TEXT,
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+    @staticmethod
+    def _chunks(text: str) -> list[str]:
+        return text.replace("\n", ",").split(",")
+
     def clean_values(self) -> str:
         text = self.cleaned_data["values"]
-        for chunk in text.replace("\n", ",").split(","):
+        for chunk in self._chunks(text):
             it, _sep, en = chunk.partition("=")
             if len(it.strip()) > 60 or len(en.strip()) > 60:
                 raise forms.ValidationError(_("A value can have at most 60 characters."))
         return text
 
-    def value_pairs(self) -> list[tuple[str, str]]:
+    def clean_values_en(self) -> str:
+        text = self.cleaned_data["values_en"]
+        if any(len(chunk.strip()) > 60 for chunk in self._chunks(text)):
+            raise forms.ValidationError(_("A value can have at most 60 characters."))
+        return text
+
+    def clean(self) -> dict[str, Any]:
+        cleaned = super().clean() or {}
+        if "values" in cleaned and "values_en" in cleaned:
+            n_it = len(self._italian())
+            n_en = len(self._english())
+            if n_en > n_it:
+                self.add_error(
+                    "values_en",
+                    _("There are more English names (%(en)d) than Italian values (%(it)d).")
+                    % {"en": n_en, "it": n_it},
+                )
+        return cleaned
+
+    def _italian(self) -> list[tuple[str, str]]:
         pairs = []
-        for chunk in self.cleaned_data["values"].replace("\n", ",").split(","):
+        for chunk in self._chunks(self.cleaned_data["values"]):
             it, _sep, en = chunk.partition("=")
             if it.strip():
                 pairs.append((it.strip(), en.strip()))
         return pairs
+
+    def _english(self) -> list[str]:
+        """The English list, by position. Empty items keep their place (`Red, , Green`)."""
+        text = self.cleaned_data.get("values_en", "")
+        if not text.strip():
+            return []
+        names = [chunk.strip() for chunk in self._chunks(text)]
+        while names and not names[-1]:
+            names.pop()
+        return names
+
+    def value_pairs(self) -> list[tuple[str, str]]:
+        """(IT, EN) per value. `Rosso=Red` in the Italian list wins over the English list."""
+        english = self._english()
+        return [
+            (it, en or (english[i] if i < len(english) else ""))
+            for i, (it, en) in enumerate(self._italian())
+        ]
 
 
 class OptionRenameForm(forms.Form):

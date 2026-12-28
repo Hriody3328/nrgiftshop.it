@@ -59,10 +59,10 @@ def first_category_value(page: Page) -> str:
 
 
 def open_add_option(page: Page) -> None:
-    """The 'Add an option' form sits in a closed <details>."""
-    details = page.locator("#panel-variants details.p-more:has(#no-it)").first
-    if not details.evaluate("d => d.open"):
-        details.locator("summary").click()
+    """The 'Add an option' form sits in a dialog of the variants panel (owner 2026-12-28)."""
+    if not page.locator("#pv-dlg-new").evaluate("d => d.open"):
+        page.locator("#panel-variants [data-pe-open='pv-dlg-new']").first.click()
+    page.wait_for_selector("#pv-dlg-new[open] #no-it")
 
 
 def add_option(page: Page) -> None:
