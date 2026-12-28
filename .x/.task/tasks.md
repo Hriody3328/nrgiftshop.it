@@ -4,6 +4,7 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [ ] **plan-015 Go-live, release 1 on Fri 2027-01-01** (docs/plan-015/plan.md v1.1, Review 1 written in): owner answers §9 (domain/DNS, company data, legal texts, opening stock, email, backup OAuth) -> Tue 29 C2/C4-C6 + DNS + holding page -> Wed 30 full tests, code freeze 18:00 -> Thu 31 fresh DB + data copy + go/no-go 18:00. Stage 2 (checkout) after the PayPal proofs. plan-026 after the release (owner to confirm), then plan-027.
 - [x] Portal design pass 2026-12-27 (office PC): purchase/return detail split, report modal (slim icons + Share PDF), supplier Ledger in modal, adjustments rows, stock card redesign + transaction numbers, adjust/damaged forms. Committed + pushed.
 - [ ] After the design pass: (e2e reports / stock fixed in G-pre 2026-12-28); Italian for the new strings (Share PDF, Tap again to share, Download PDF/Excel, Sale, Details, mode hints); test Share PDF on a real phone after a VPS deploy (needs https).
 - [ ] **plan-026 Visitor analytics** (docs/plan-026/plan.md v1.1, Review 1 written in, 2026-12-27): final v1.2 (owner: own system, no cookie banner, defaults) -> build WP0..WP8 when the owner says. Adviser check of texts + LIA before go-live.
