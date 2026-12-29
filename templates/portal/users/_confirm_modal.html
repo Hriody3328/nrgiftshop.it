@@ -1,0 +1,17 @@
+{% load i18n %}{% comment %}Role or active change in the dialog (#pe-modal; full page: confirm.html). A good answer moves to the
+user's page (HX-Location); a refused one comes back here.{% endcomment %}
+<form class="pe-dlg-form" method="post" action="{{ form_action }}" hx-post="{{ form_action }}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" hx-disabled-elt="find button[type=submit]" data-nav-problem novalidate>
+  <header class="pe-dlg-head pv-dlg-head">
+    <span class="pv-badge" aria-hidden="true">{% if kind == "role" %}{% include "portal/partials/icon.html" with name="user-shield" %}{% elif deactivate %}{% include "portal/partials/icon.html" with name="lock" %}{% else %}{% include "portal/partials/icon.html" with name="check" %}{% endif %}</span>
+    <div class="pe-dlg-title"><h2 id="pe-modal-title">{% include "portal/users/_confirm_title.html" %}</h2><p>{{ target.email }}</p></div>
+    <button class="pe-dlg-x" type="button" data-pe-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button>
+  </header>
+  <div class="pe-dlg-body">
+    {% include "portal/users/_confirm_body.html" %}
+    {% if not block_reason %}{% include "portal/users/_confirm_fields.html" %}{% endif %}
+  </div>
+  <footer class="pe-dlg-foot">
+    <button class="btn btn-line" type="button" data-pe-close>{% if block_reason %}{% translate "Close" %}{% else %}{% translate "Cancel" %}{% endif %}</button>
+    {% if not block_reason %}{% include "portal/users/_confirm_button.html" %}{% endif %}
+  </footer>
+</form>

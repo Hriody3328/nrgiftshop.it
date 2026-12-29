@@ -1,0 +1,15 @@
+{% extends "portal/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Help" %} · {{ title }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}"><link rel="stylesheet" href="{% static 'portal/settings.css' %}">{% endblock %}
+{% block content %}
+{% comment %}A settings page's guide as a full page (direct load; the Help button opens _help_modal.html).{% endcomment %}
+<div class="pe st">
+  <header class="pe-head st-head">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="pe-title"><h1 class="p-h1 pe-h1">{% translate "Help" %}</h1><p class="pe-sub">{{ title }}</p></div>
+  </header>
+  {% include "portal/settings/_tabs.html" %}
+  <section class="pe-card st-card">{% include "portal/settings/_help_body.html" %}</section>
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% load i18n %}{% comment %}A settings page's history in the dialog (#pe-modal; full page: history.html).{% endcomment %}
+{% translate "History" as dtitle %}{% include "portal/partials/_dialog_head.html" with icon="history" title=dtitle subtitle=title %}
+<div class="pe-dlg-body ph-dlg">
+  {% include "portal/products/_timeline.html" %}
+  {% if page.has_next %}<p class="st-more"><a class="btn btn-line" href="{% url 'portal:settings_history' section=section %}?page={{ page.next_page_number }}" hx-boost="true">{% translate "Older changes" %}</a></p>{% endif %}
+</div>

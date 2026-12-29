@@ -1,0 +1,4 @@
+{% comment %}Card heading of a settings page. Context: `icon`, `title`, optional `note` (one line under it).{% endcomment %}<div class="pe-cardhead st-cardhead">
+  <h2 class="pe-h2">{% include "portal/partials/icon.html" with name=icon %}<span>{{ title }}</span></h2>
+</div>
+{% if note %}<p class="st-note">{{ note }}</p>{% endif %}

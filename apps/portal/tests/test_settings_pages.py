@@ -450,7 +450,7 @@ def test_menu_links_are_real_and_hidden_from_staff(client, make_user):
 
 def test_tabs_link_users_through_the_menu_item(owner_client):
     html = owner_client.get(SHOP).content.decode()
-    assert 'class="p-chips p-settabs"' in html
+    assert "st-tabs p-settabs" in html
     assert 'href="/portal/users/"' in html
     for url in PAGES:
         assert f'href="{url}"' in html
@@ -535,7 +535,7 @@ def test_history_queries_do_not_grow(owner_client, owner, django_assert_max_num_
     owner_client.get(HISTORY[0])
     with django_assert_max_num_queries(8):
         response = owner_client.get(HISTORY[0])
-    assert response.content.decode().count("p-histitem") >= 6
+    assert response.content.decode().count('class="ph-item') >= 6  # the timeline (owner 2026-12-29)
 
 
 # V11 history
@@ -748,3 +748,72 @@ def test_turning_off_is_refused_with_a_link_while_c_orders_wait(owner_client, mo
     assert "2 deposit or pay-later orders still wait." in html
     assert "/portal/orders/?f=bc_new" in html
     assert ShopSettings.objects.get(pk=1).manual_confirm_enabled is True
+
+
+def test_history_opens_in_the_dialog(owner_client, owner):
+    """Owner 2026-12-29: History opens in the dialog from the settings header."""
+    stamp = ShopSettings.objects.get(pk=1).shop_info_updated_at
+    settings_service.update_shop_info(actor=owner, loaded_at=stamp, shop_name="Shop X")
+    page = owner_client.get(SHOP).content.decode()
+    assert f'hx-get="{HISTORY[0]}?modal=1"' in page and 'id="pe-modal"' in page
+    assert 'data-pe-form="settings-form"' in page
+    html = owner_client.get(HISTORY[0] + "?modal=1", HTTP_HX_REQUEST="true").content.decode()
+    assert "<html" not in html and 'id="pe-modal-title"' in html and 'class="ph-item' in html
+
+
+HELP = {s: f"/portal/settings-{s}/help/" for s in ("shipping", "payments")}
+
+
+@pytest.mark.parametrize("section", ["shipping", "payments"])
+def test_help_opens_in_the_dialog_in_three_languages(owner_client, section):
+    """Owner 2026-12-29: a Help button before History opens the page's guide in the dialog, with an
+    EN / BN / IT switch; English shows first, the other panels are hidden until picked."""
+    page = owner_client.get(f"/portal/settings-{section}/").content.decode()
+    assert f'hx-get="{HELP[section]}?modal=1"' in page
+    assert page.index(HELP[section]) < page.index(f"/portal/settings-{section}/history/")
+    html = owner_client.get(HELP[section] + "?modal=1", HTTP_HX_REQUEST="true").content.decode()
+    assert "<html" not in html and 'id="pe-modal-title"' in html and "data-help" in html
+    for code in ("en", "bn", "it"):
+        assert f'data-help-lang="{code}"' in html and f'data-help-panel="{code}"' in html
+    assert 'data-help-panel="en">' in html and 'data-help-panel="bn" hidden' in html
+    assert not INLINE_SCRIPT.search(html) and not STYLE_ATTR.search(html)
+    full = owner_client.get(HELP[section]).content.decode()  # a direct load is a whole page
+    assert "<html" in full and "data-help" in full
+
+
+def test_help_only_where_a_guide_is_written(owner_client):
+    assert "/portal/settings-shop/help/" not in owner_client.get(SHOP).content.decode()
+    assert owner_client.get("/portal/settings-shop/help/").status_code == 404
+
+
+def test_help_is_owner_only(client, make_user):
+    client.force_login(make_user("help-staff@example.test", "staff"))
+    response = client.get(HELP["payments"] + "?modal=1", HTTP_HX_REQUEST="true")
+    assert response.status_code in (302, 403, 404)
+
+
+def _labels(form) -> set[str]:
+    return {str(f.label) for f in form.fields.values() if f.label and not f.widget.is_hidden}
+
+
+def test_help_names_every_field_in_every_language(owner_client):
+    """The guide must not fall behind the page: each field label of Shipping and Payments is
+    written (as on the screen, English) in the English, Bangla and Italian guide."""
+    from django.template.loader import render_to_string
+
+    from apps.portal.shopsettings.forms import PaymentsForm, ShippingForm
+    from apps.shop import selectors as shop_selectors
+
+    row = ShopSettings.objects.get(pk=1)
+    forms = {
+        "shipping": ShippingForm(row=row, methods=shop_selectors.shipping_methods()),
+        "payments": PaymentsForm(row=row),
+    }
+    for section, form in forms.items():
+        with translation.override("en"):  # the portal's screen language (D0012)
+            labels = _labels(form)
+        assert labels
+        for lang in ("en", "bn", "it"):
+            text = render_to_string(f"portal/settings/help/{section}_{lang}.html")
+            missing = sorted(lab for lab in labels if lab not in text)
+            assert not missing, f"{section}_{lang}.html does not explain: {missing}"

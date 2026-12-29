@@ -1,0 +1,5 @@
+{% load i18n %}{% comment %}Save bar that slides up once something changed (catalogue.js product editor module, data-pe-form).{% endcomment %}<div class="pe-savebar" data-pe-bar role="region" aria-label="{% translate 'Unsaved changes' %}">
+  <p class="pe-savebar-msg"><span class="pe-dot" aria-hidden="true"></span>{% if is_new %}{% translate "Not saved yet" %}{% else %}{% translate "Unsaved changes" %}{% endif %}</p>
+  {% if not is_new %}<button class="btn btn-line" type="button" data-pe-discard>{% translate "Discard" %}</button>{% endif %}
+  <button class="btn btn-primary" type="button" data-pe-submit>{{ save_label|default:_("Save") }}</button>
+</div>

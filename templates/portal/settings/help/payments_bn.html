@@ -1,0 +1,134 @@
+{% comment %}Guide of Settings > Payments, Bangla. Field names stay in English, as on the screen (a test checks them).{% endcomment %}
+<div class="sh-sum">
+  <h3>{% include "portal/partials/icon.html" with name="star" %}<span>এক নজরে</span></h3>
+  <ul>
+    <li><strong>অনলাইনে পুরো টাকা (PayPal)</strong> সবসময় চালু। এটাই সবচেয়ে নিরাপদ: টাকা এলে তবেই order confirm হয়।</li>
+    <li><strong>Deposit + ক্যাশ</strong> আর <strong>Pay later</strong> বাড়তি option। এগুলোর জন্য Manual confirm লাগে, আর staff প্রতিটা order নিজে দেখে confirm করে।</li>
+    <li>টাকা-না-দেওয়া order অল্প সময়ের জন্য জিনিস আটকে রাখে, তারপর expire হয়, জিনিস আবার বিক্রিতে ফেরে।</li>
+    <li>বদল শুধু নতুন order-এ খাটে।</li>
+  </ul>
+</div>
+
+<div class="sh-flow">
+  <p class="sh-flow-t">Checkout-এ কাস্টমার যা দেখে</p>
+  <ol class="sh-steps">
+    <li><span><strong>Delivery বেছে নেয়</strong>Pickup, Standard বা Express।</span></li>
+    <li><span><strong>তার জন্য অনুমতি থাকা পেমেন্টের উপায় দেখে</strong>পুরো টাকা সবসময়। Deposit আর Pay later শুধু চালু থাকলে, আর তার account ও delivery-তে অনুমতি থাকলে (নিচের টেবিল দেখুন)।</span></li>
+    <li><span><strong>Order শেষ করে</strong>পুরো টাকা দিলে order নিজে থেকেই confirm হয়। Deposit বা Pay later হলে staff confirm না করা পর্যন্ত order অপেক্ষায় থাকে।</span></li>
+  </ol>
+</div>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="card" title="Ways to pay" line="Checkout-এ কাস্টমার কী বেছে নিতে পারে।" %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Pay in full (PayPal)</p><p>Option A। পুরো টাকা অনলাইনে, কার্ড বা PayPal account দিয়ে। সবসময় চালু, কিছু ঠিক করতে হয় না।</p></div>
+    <div class="sh-f"><p class="sh-fl">Manual confirm (deposit / pay later)</p><p>নিচের দুই option-এর মূল switch। Off: প্রতিটা order-এ পুরো টাকা অনলাইনে। On করে Save করলে Deposit আর Pay later চালু করা যায়।</p></div>
+    <div class="sh-f"><p class="sh-fl">Deposit + cash on delivery</p><p>Option B। কাস্টমার এখন অনলাইনে deposit দেয়, বাকিটা ডেলিভারির সময় বা দোকান থেকে নেওয়ার সময় ক্যাশে।</p></div>
+    <div class="sh-f"><p class="sh-fl">Pay later</p><p>Option C। কাস্টমার এখন কিছুই দেয় না। দোকান order confirm করে, কাস্টমার পরে টাকা দেয়।</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">কে কোনটা বেছে নিতে পারে</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>কাস্টমার</th><th class="c">A · পুরো</th><th class="c">B · Deposit</th><th class="c">C · পরে</th></tr></thead>
+        <tbody>
+          <tr><td>Guest<small>account নেই</small></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td><td class="c"><span class="sh-n" role="img" aria-label="না">✕</span></td><td class="c"><span class="sh-n" role="img" aria-label="না">✕</span></td></tr>
+          <tr><td>Registered</td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td><td class="c"><span class="sh-n" role="img" aria-label="না">✕</span></td></tr>
+          <tr><td>Verified<small>বিশ্বস্ত কাস্টমার</small></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">কোন delivery-তে B আর C চলে</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>Delivery</th><th class="c">B আর C</th></tr></thead>
+        <tbody>
+          <tr><td>Pickup in the shop</td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td></tr>
+          <tr><td>Express<small>CAP দুই list-এই আছে: Express আর cash on delivery</small></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td></tr>
+          <tr><td>Express<small>কোনো একটা list-এ CAP নেই</small></td><td class="c"><span class="sh-n" role="img" aria-label="না">✕</span></td></tr>
+          <tr><td>Standard delivery</td><td class="c"><span class="sh-n" role="img" aria-label="না">✕</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>কোনো Deposit বা Pay later order confirm-এর অপেক্ষায় থাকলে Manual confirm বন্ধ করা যায় না। আগে সেগুলো confirm বা cancel করুন, অথবা expire হতে দিন। পেজে সেগুলোর link দেখায়।</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="cash" title="Deposit" line="Deposit order-এ এখন অনলাইনে কত দিতে হয়।" %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Deposit (%)</p><p>Total-এর কত ভাগ এখন অনলাইনে দিতে হয়।</p></div>
+    <div class="sh-f"><p class="sh-fl">Minimum deposit (€)</p><p>Deposit কখনো এর কম না, আর কখনো total-এর বেশিও না। Deposit চালু থাকলে এটা কমপক্ষে €1 হতে হয়, কারণ PayPal €0 নিতে পারে না।</p></div>
+    <div class="sh-f"><p class="sh-fl">Full payment when the total is up to (€)</p><p>এই অঙ্ক পর্যন্ত ছোট order-এ সব টাকা অনলাইনে, ক্যাশের অংশ থাকে না। 0 দিলে এই নিয়ম বন্ধ।</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">উদাহরণ: 30% · minimum 20 · full payment up to 40</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>Order total</th><th class="n">এখন অনলাইনে</th><th class="n">ডেলিভারিতে ক্যাশ</th></tr></thead>
+        <tbody>
+          <tr><td>€35<small>40 পর্যন্ত: সব এখন</small></td><td class="n">€35</td><td class="n">€0</td></tr>
+          <tr><td>€50<small>30% = €15, minimum-এর কম</small></td><td class="n">€20</td><td class="n">€30</td></tr>
+          <tr><td>€200<small>30%</small></td><td class="n">€60</td><td class="n">€140</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>Save করার পর পেজের ওপরের হলুদ লাইনে আপনার সংখ্যা দিয়ে €60-এর order-এর deposit দেখায়।</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="clock" title="Pay later and order limits" line="সময় আর পরিমাণের সীমা, যা stock আর টাকা রক্ষা করে।" %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Pay-later limit (€)</p><p>এর বেশি total-এর order-এ Pay later চলে না।</p></div>
+    <div class="sh-f"><p class="sh-fl">Deposit when a delivery is refused</p><p>কাস্টমার দরজায় Deposit order নিতে অস্বীকার করলে: Keep the deposit (দোকান রাখে), অথবা Refund the deposit (ফেরত দেয়)। এটা সাধারণ নিয়ম; owner প্রতিটা order-এ আলাদা সিদ্ধান্ত নিতে পারে।</p></div>
+    <div class="sh-f"><p class="sh-fl">Unpaid PayPal order expires after (minutes)<span class="sh-range">15–120</span></p><p>কাস্টমার অনলাইনে টাকা দিচ্ছে এমন সময় জিনিসগুলো তার জন্য আটকে থাকে। এই সময়ের মধ্যে PayPal নিশ্চিত না করলে order expire হয়, জিনিস আবার বিক্রিতে ফেরে।</p></div>
+    <div class="sh-f"><p class="sh-fl">Pay-later order waits for confirmation (hours)<span class="sh-range">1–168</span></p><p>দোকান এই সময়ের মধ্যে Pay later order confirm না করলে সেটা expire হয়, জিনিস আবার বিক্রিতে ফেরে।</p></div>
+    <div class="sh-f"><p class="sh-fl">Open unpaid orders per customer<span class="sh-range">1–10</span></p><p>একজন কাস্টমার একসাথে কয়টা টাকা-না-দেওয়া order খোলা রাখতে পারে। কেউ টাকা না দেওয়া order দিয়ে stock আটকে রাখলে তা ঠেকায়।</p></div>
+    <div class="sh-f"><p class="sh-fl">Most units of one item per order<span class="sh-range">1–99</span></p><p>এক order-এ একটা জিনিসের (একটা variant) সর্বোচ্চ কয়টা।</p></div>
+    <div class="sh-f"><p class="sh-fl">Most units in one order<span class="sh-range">1–999</span></p><p>পুরো order-এ সর্বোচ্চ কয়টা জিনিস।</p></div>
+    <div class="sh-f"><p class="sh-fl">Return window (days)</p><p>ডেলিভারির পর কত দিনের মধ্যে কাস্টমার return চাইতে পারে। বদলালে আগে ডেলিভারি হওয়া order-এও খাটে।</p></div>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>PayPal-এর সময় কম রাখলে (যেমন ৩০ মিনিট) কেউ টাকা না দিয়ে চলে গেলে জিনিস তাড়াতাড়ি বিক্রিতে ফেরে।</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="pin" title="Cash on delivery area" line="ডেলিভারির লোক কোথায় ক্যাশ নিতে পারে।" %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">CAPs where cash on delivery works</p><p>যেসব CAP-এ (পোস্ট কোড) দরজায় ক্যাশ নেওয়া যায়। প্রতি লাইনে একটা, অথবা কমা দিয়ে। "CAPs where Express is offered"-এর (Settings › Shipping) সাথে মিলে কাজ করে।</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">উদাহরণ: Express list 50121, 50122, 50123 · এই list 50121, 50122</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>কাস্টমারের CAP</th><th class="c">Express</th><th class="c">Express-এ B বা C</th></tr></thead>
+        <tbody>
+          <tr><td>50121</td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td></tr>
+          <tr><td>50123<small>শুধু Express list-এ</small></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td><td class="c"><span class="sh-n" role="img" aria-label="না">✕</span></td></tr>
+          <tr><td>20121</td><td class="c"><span class="sh-n" role="img" aria-label="না">✕</span></td><td class="c"><span class="sh-n" role="img" aria-label="না">✕</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="receipt" title="Tax Free (counter sales)" line="দোকানে বিদেশি পর্যটক tax-free ফর্ম চাইলে।" %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Tax Free minimum sale (€)</p><p>Tax Free record রাখতে কাউন্টারের বিক্রি পুরো টাকা দেওয়া আর অন্তত এই অঙ্কের হতে হয়।</p></div>
+    <div class="sh-f"><p class="sh-fl">Tax Free operators</p><p>যে কোম্পানি দিয়ে ফর্ম করা হয়, যেমন Global Blue বা Planet। প্রতি লাইনে একটা, সর্বোচ্চ ১০টা। "Other" সবসময় থাকে।</p></div>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>এটা শুধু একটা নোট যে ফর্ম করা হয়েছে। দাম, VAT বা stock কিছুই বদলায় না। পাসপোর্টের তথ্য operator-এর app-এ থাকে, এই system-এ কখনো না।</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="chart" title="Accounting" line="কেনার খরচ কীভাবে লেখা হয়।" %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Purchase prices include IVA</p><p>On: stock-এ লেখা কেনার দাম (খরচ) IVA (VAT) সহ। Off: IVA ছাড়া। লাভের হিসাব এই খরচ থেকে হয়।</p></div>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>একবার ঠিক করে রেখে দিন। পরে বদলালে খরচের history দুই ভাগ হয়ে যায়, কারণ দুই রকম খরচ কখনো মেশানো হয় না।</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="chat" title="সাধারণ প্রশ্ন" line="যা সবচেয়ে বেশি জিজ্ঞেস করা হয়, তার ছোট উত্তর।" %}
+  <div class="sh-in">
+    <dl class="sh-qa"><dt>Deposit আর Pay later-এর switch ধূসর হয়ে আছে।</dt><dd>আগে Manual confirm চালু করে Save করুন। তারপর এগুলো চালু করা যাবে।</dd></dl>
+    <dl class="sh-qa"><dt>কাস্টমার Pay later দেখছে না।</dt><dd>এগুলোর কোনো একটা: তার account Verified না, total Pay-later limit-এর বেশি, Standard delivery বেছেছে, তার CAP দুই list-এ নেই, অথবা Pay later বন্ধ।</dd></dl>
+    <dl class="sh-qa"><dt>কাস্টমার দেখছে "We cannot take a new order right now"।</dt><dd>তার অনেকগুলো টাকা-না-দেওয়া order খোলা আছে, অথবা সম্প্রতি কয়েকটা order expire হয়েছে। সে একটা খোলা order-এর টাকা দিতে পারে, অথবা সেটা expire হওয়া পর্যন্ত অপেক্ষা করতে পারে।</dd></dl>
+    <dl class="sh-qa"><dt>পেজের ওপরের হলুদ লাইনগুলো কী?</dt><dd>Save করা settings-এর check: একটা উদাহরণ order-এর deposit, আর সতর্কবার্তা, যেমন খুব কম deposit, খালি cash-on-delivery list বা বেশি Pay-later limit।</dd></dl>
+  </div>
+</details>

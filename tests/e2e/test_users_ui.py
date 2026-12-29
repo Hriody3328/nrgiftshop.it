@@ -103,11 +103,25 @@ def _without_hidden_file_inputs(page: Page, problems: list[str]) -> list[str]:
     return kept
 
 
-def _open_confirm(page: Page) -> None:
-    """Tap the Deactivate / Reactivate link on a user page and wait for the confirm page."""
-    with page_change(page):
-        page.locator("a[href$='/active/']").first.tap()
-    assert re.search(r"/portal/users/\d+/active/$", page.url), page.url
+def _confirm_active_in_dialog(page: Page, password: str) -> None:
+    """Tap Deactivate / Reactivate on a user page: the question opens in the dialog (owner
+    2026-12-29). Confirm it; when the password is asked in the dialog, type it and confirm again.
+    The answer moves to the user page without a reload."""
+    user_url = page.url
+    page.locator("a[href$='/active/']").first.tap()
+    page.wait_for_selector("#pe-modal[open] .pe-dlg-foot button[type='submit']")
+    assert page.url == user_url  # a dialog, not a page change
+    for _ in range(2):
+        page.locator("#pe-modal .pe-dlg-foot button[type='submit']").tap()
+        page.wait_for_function(
+            "() => !document.querySelector('#pe-modal[open]')"
+            " || document.querySelector('#pe-modal[open] input[name=password]')"
+        )
+        if not page.locator("#pe-modal[open] input[name='password']").count():
+            break
+        page.fill("#pe-modal input[name='password']", password)
+        page.locator("#pe-modal .pw-step button[type='submit']").tap()
+        page.wait_for_selector("#pe-modal[open] .pe-dlg-foot button[type='submit']")
     page.wait_for_load_state("networkidle")
 
 
@@ -169,8 +183,7 @@ def test_staff_life_cycle_and_owner_protection(owner, e2e_base_url: str, owner_c
         with page_change(page):
             card.locator("a.p-userlink").tap()
         page.wait_for_load_state("networkidle")
-        _open_confirm(page)
-        _submit(page, "form.p-form button[type='submit']", password)
+        _confirm_active_in_dialog(page, password)
         page.goto(f"{e2e_base_url}{USERS}?q={email}", wait_until="networkidle")  # the list pages
         card = _card(page, email)
         assert "is-off" in (card.get_attribute("class") or "")
@@ -186,8 +199,7 @@ def test_staff_life_cycle_and_owner_protection(owner, e2e_base_url: str, owner_c
         with page_change(page):
             card.locator("a.p-userlink").tap()
         page.wait_for_load_state("networkidle")
-        _open_confirm(page)
-        _submit(page, "form.p-form button[type='submit']", password)
+        _confirm_active_in_dialog(page, password)
         page.goto(f"{e2e_base_url}{USERS}?q={email}", wait_until="networkidle")  # the list pages
         card = _card(page, email)
         assert "is-off" not in (card.get_attribute("class") or "")
@@ -196,9 +208,8 @@ def test_staff_life_cycle_and_owner_protection(owner, e2e_base_url: str, owner_c
         # leave the staff user deactivated (users cannot be deleted)
         page.goto(f"{e2e_base_url}{edit_url.removeprefix(e2e_base_url)}", wait_until="networkidle")
         toggle = page.locator("a[href$='/active/']").first
-        if toggle.count() and "btn-primary" not in (toggle.get_attribute("class") or ""):
-            _open_confirm(page)
-            _submit(page, "form.p-form button[type='submit']", password)
+        if toggle.count() and "is-danger" in (toggle.get_attribute("class") or ""):
+            _confirm_active_in_dialog(page, password)
     page.goto(f"{e2e_base_url}{USERS}?q={email}", wait_until="networkidle")
     assert "is-off" in (_card(page, email).get_attribute("class") or "")
 

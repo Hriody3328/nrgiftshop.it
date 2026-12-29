@@ -9,4 +9,5 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("settings-shipping/", views.settings_shipping, name="settings_shipping"),
     path("settings-payments/", views.settings_payments, name="settings_payments"),
     path("settings-<str:section>/history/", views.settings_history, name="settings_history"),
+    path("settings-<str:section>/help/", views.settings_help, name="settings_help"),
 ]

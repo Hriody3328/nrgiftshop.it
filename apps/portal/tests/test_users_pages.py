@@ -270,7 +270,8 @@ def test_list_card_shows_last_sign_in(owner_client, owner, staff):
 def test_users_pages_load_the_settings_stylesheet(owner_client, staff):
     for url in (LIST, NEW, edit_url(staff), f"{edit_url(staff)}role/"):
         html = owner_client.get(url).content.decode()
-        assert "portal/settings.css" in html and "portal/users.css" in html
+        assert "portal/settings.css" in html
+    assert "portal/users.css" in owner_client.get(LIST).content.decode()  # the list's rows
 
 
 # ---- W4 create --------------------------------------------------------------
@@ -463,7 +464,7 @@ def test_recent_changes_have_human_lines_without_pii(owner_client, owner, staff)
 @pytest.mark.django_db
 def test_role_confirm_page_shows_consequences_and_tick(owner_client, staff):
     html = owner_client.get(f"{edit_url(staff)}role/").content.decode()
-    assert "An owner sees cost and profit, can refund and reverse payments" in html
+    assert "Sees cost and profit." in html and "Can refund and reverse payments." in html
     assert "Django admin access" in html
     assert 'name="confirm"' in html and "I understand" in html
     assert f'action="/portal/users/{staff.pk}/role/"' in html
@@ -634,7 +635,7 @@ def test_no_inline_code_and_explicit_actions(owner_client, owner, staff):
             if "logout" in action or "language" in action:
                 continue
             assert action.startswith("/portal/users/") and "?" not in action, (url, action)
-        assert "users.css" in html
+        assert "settings.css" in html
 
 
 @pytest.mark.django_db
@@ -794,3 +795,54 @@ def test_auth_pages_render_in_the_portal_layout(client, owner, staff):
     html = client.get("/accounts/reauthenticate/").content.decode()
     assert 'name="password"' in html and "portal.css" in html
     assert not INLINE_SCRIPT.search(html) and not STYLE_ATTR.search(html)
+
+
+# ---- dialogs (owner 2026-12-29) ----------------------------------------------
+MODAL = {"HTTP_HX_REQUEST": "true"}
+
+
+@pytest.mark.django_db
+def test_role_and_active_open_in_the_dialog(owner_client, staff):
+    """The user page opens Make owner / Deactivate in the dialog (`?modal=1`); the GET needs no
+    password, as on the full page."""
+    page = owner_client.get(edit_url(staff)).content.decode()
+    assert f'hx-get="{edit_url(staff)}role/?modal=1"' in page
+    assert f'hx-get="{edit_url(staff)}active/?modal=1"' in page
+    assert 'id="pe-modal"' in page and 'data-pe-form="user-form"' in page
+    for suffix in ("role/", "active/"):
+        html = owner_client.get(f"{edit_url(staff)}{suffix}?modal=1", **MODAL).content.decode()
+        assert "<html" not in html and 'id="pe-modal-title"' in html
+        assert f'hx-post="{edit_url(staff)}{suffix}?modal=1"' in html
+
+
+@pytest.mark.django_db
+def test_dialog_post_asks_for_the_password_and_keeps_nothing(owner_client, staff):
+    url = f"{edit_url(staff)}role/?modal=1"
+    response = owner_client.post(url, {"role": "owner", "confirm": "1"}, **MODAL)
+    html = response.content.decode()
+    assert response.status_code == 200 and 'name="password"' in html and "<html" not in html
+    assert User.objects.get(pk=staff.pk).role == Role.STAFF
+    assert "account_reauthentication_state" not in owner_client.session
+
+
+@pytest.mark.django_db
+def test_dialog_change_moves_to_the_user_page(owner_client, staff):
+    reauth(owner_client)
+    url = f"{edit_url(staff)}active/?modal=1"
+    response = owner_client.post(url, {"active": "0"}, **MODAL)
+    assert response.status_code == 204 and edit_url(staff) in response["HX-Location"]
+    assert not User.objects.get(pk=staff.pk).is_active
+    refused = owner_client.post(
+        f"{edit_url(staff)}role/?modal=1", {"role": "owner"}, **MODAL
+    )  # no tick
+    assert refused.status_code == 422 and "Tick the box to confirm." in refused.content.decode()
+
+
+@pytest.mark.django_db
+def test_recent_changes_leave_out_sign_ins(owner_client, owner, staff):
+    """The timeline shows changes; the last sign-in has its own line (owner 2026-12-29)."""
+    ActivityLog.objects.create(
+        actor=staff, action="auth.login", object_type="accounts.user", object_id=str(staff.pk)
+    )
+    html = owner_client.get(edit_url(staff)).content.decode()
+    assert "auth.login" not in html[html.index("Recent changes") :]

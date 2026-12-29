@@ -482,13 +482,15 @@
   }, true);
 
   /* ---- product editor (edit.html, [data-pe]): save bar, Discard, section chips, leave guard ----
-     Dirty = a field of #product-form changed (panel forms for photos / options post on their own and do
-     not count). The bar's Save presses the header's Save (the one submit button bound to the form). */
+     Dirty = a field of the editor's form changed: #product-form, or the form named by data-pe-form
+     (settings and user pages, owner 2026-12-29). Panel forms for photos / options post on their own and
+     do not count. The bar's Save presses the header's Save (the one submit button bound to the form). */
   const LEAVE_PE = "Leave without saving? Your changes will be lost.";
   const editor = () => document.querySelector("[data-pe]");
-  const peForm = () => document.getElementById("product-form");
+  const peFormId = () => { const pe = editor(); return (pe && pe.dataset.peForm) || "product-form"; };
+  const peForm = () => document.getElementById(peFormId());
   const isDirty = () => { const pe = editor(); return !!pe && pe.classList.contains("is-dirty"); };
-  const fieldOfForm = (el) => el instanceof Element && "form" in el && el.form && el.form.id === "product-form";
+  const fieldOfForm = (el) => el instanceof Element && "form" in el && el.form && el.form.id === peFormId();
   function markDirty(e) {
     const pe = editor();
     if (pe && fieldOfForm(e.target)) pe.classList.add("is-dirty");
@@ -500,7 +502,7 @@
     if (!t) return;
     if (t.closest("[data-pe-submit]")) {
       const form = peForm();
-      const save = document.querySelector("button.pe-save[form='product-form']");
+      const save = document.querySelector("button.pe-save[form='" + peFormId() + "']");
       if (form) { if (form.requestSubmit) form.requestSubmit(save || undefined); else if (save) save.click(); }
       return;
     }
@@ -508,13 +510,13 @@
       const form = peForm();
       const pe = editor();
       if (!form || !pe) return;
-      form.reset();  // also resets the fields bound with form="product-form"
+      form.reset();  // also resets the fields bound with form="<the form>"
       document.querySelectorAll("[data-pe] [data-tabs]").forEach((g) => {
         const b = g.querySelector("[data-tab]");
         if (b) selectTab(g, b.dataset.tab);
       });
       // refresh the live card preview (it listens for change inside the editor), then mark clean
-      const any = pe.querySelector("[form='product-form']");
+      const any = pe.querySelector("[form='" + peFormId() + "']");
       if (any) any.dispatchEvent(new Event("change", { bubbles: true }));
       pe.classList.remove("is-dirty");
       return;
@@ -529,8 +531,8 @@
   document.addEventListener("htmx:beforeRequest", (e) => {
     const d = e.detail;
     if (!d || !d.boosted || !isDirty()) return;
-    if (d.elt && (d.elt.id === "product-form" || fieldOfForm(d.elt) || d.elt.closest("[data-pe-submit]"))) return;
-    if (d.elt instanceof HTMLButtonElement && d.elt.form && d.elt.form.id === "product-form") return;
+    if (d.elt && (d.elt.id === peFormId() || fieldOfForm(d.elt) || d.elt.closest("[data-pe-submit]"))) return;
+    if (d.elt instanceof HTMLButtonElement && d.elt.form && d.elt.form.id === peFormId()) return;
     if (!window.confirm(LEAVE_PE)) e.preventDefault();
     else editor().classList.remove("is-dirty");
   }, true);
@@ -837,6 +839,31 @@
     const lang = btn.dataset.langSet === "en" ? "en" : "it";
     root.querySelectorAll("[data-lang-set]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
     root.querySelectorAll("[data-text-" + lang + "]").forEach((el) => { el.textContent = el.getAttribute("data-text-" + lang); });
+  });
+
+  /* ---- settings guide ([data-help], owner 2026-12-29): EN | BN | IT shows one language panel; the
+     choice is remembered on this device and used the next time a guide opens. */
+  const HELP_KEY = "nr.help.lang";
+  function helpShow(root, lang) {
+    if (!root.querySelector('[data-help-panel="' + lang + '"]')) return;
+    root.querySelectorAll("[data-help-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.helpLang === lang)));
+    root.querySelectorAll("[data-help-panel]").forEach((p) => { p.hidden = p.dataset.helpPanel !== lang; });
+  }
+  document.addEventListener("click", (e) => {
+    const btn = e.target instanceof Element ? e.target.closest("[data-help-lang]") : null;
+    const root = btn && btn.closest("[data-help]");
+    if (!root) return;
+    helpShow(root, btn.dataset.helpLang);
+    try { localStorage.setItem(HELP_KEY, btn.dataset.helpLang); } catch (_) { /* private mode */ }
+  });
+  document.addEventListener("htmx:load", (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    if (!el) return;
+    let lang = null;
+    try { lang = localStorage.getItem(HELP_KEY); } catch (_) { return; }
+    if (!lang) return;
+    const roots = el.matches("[data-help]") ? [el] : Array.from(el.querySelectorAll("[data-help]"));
+    roots.forEach((r) => helpShow(r, lang));
   });
 
   /* ---- variant dialog ([data-vm]): a combination that has a variant already is dimmed on the chips, and

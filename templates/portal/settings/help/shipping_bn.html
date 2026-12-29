@@ -1,0 +1,101 @@
+{% comment %}Guide of Settings > Shipping, Bangla. Field names stay in English, as on the screen (a test checks them).{% endcomment %}
+<div class="sh-sum">
+  <h3>{% include "portal/partials/icon.html" with name="star" %}<span>এক নজরে</span></h3>
+  <ul>
+    <li>কাস্টমার তিনভাবে order পায়: <strong>Standard</strong> (courier, পুরো ইতালি), <strong>Express</strong> (দ্রুত, শুধু আপনার CAP list-এ) অথবা <strong>Pickup</strong> (দোকান থেকে নেওয়া, free)।</li>
+    <li>কোনো method বন্ধ করলে কাস্টমার আর সেটা দেখে না।</li>
+    <li>Free shipping-এর অঙ্ক পার হলে কাস্টমারকে delivery-র টাকা দিতে হয় না।</li>
+    <li>বদল শুধু নতুন order-এ খাটে। পুরোনো order-এর fee একই থাকে।</li>
+  </ul>
+</div>
+
+<div class="sh-flow">
+  <p class="sh-flow-t">Checkout-এ কাস্টমার যা দেখে</p>
+  <ol class="sh-steps">
+    <li><span><strong>Delivery-র ঠিকানা লেখে</strong>CAP (পোস্ট কোড) সহ।</span></li>
+    <li><span><strong>Delivery method দেখে</strong>Standard আর Pickup, যদি চালু থাকে। Express শুধু তখন, যখন CAP আপনার Express list-এ আছে।</span></li>
+    <li><span><strong>Method-এর fee দেয়</strong>Pickup-এ €0, আর জিনিসের দাম free shipping-এর অঙ্কে পৌঁছালেও €0।</span></li>
+  </ol>
+</div>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="gift" title="Free shipping" line="একটা অঙ্কের ওপরে delivery free।" %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Free shipping from (€)</p><p>Cart-এর জিনিসের দাম এই অঙ্কে পৌঁছালে Standard আর Express-এর জন্য কাস্টমারকে €0 দিতে হয়। দাম ধরা হয় coupon discount বাদ দিয়ে, shipping ছাড়া।</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">উদাহরণ: 80 দেওয়া, Standard fee 7</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>Cart-এর জিনিসের দাম</th><th class="n">Delivery-র জন্য কাস্টমার দেয়</th></tr></thead>
+        <tbody><tr><td>€85</td><td class="n">€0</td></tr><tr><td>€80</td><td class="n">€0</td></tr><tr><td>€60</td><td class="n">€7</td></tr></tbody>
+      </table></div>
+    </div>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>কখনো free shipping দিতে না চাইলে ঘরটা খালি রাখুন। "Free shipping" coupon তবুও আলাদাভাবে কাজ করে।</span></p>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>কাস্টমারের জন্য free মানে দোকানের জন্য free না: courier-এর টাকা দোকান তবুও দেয়।</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="truck" title="Standard delivery" line="ইতালির যেকোনো জায়গায় courier delivery।" %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Offer this method</p><p>On: কাস্টমার এটা বেছে নিতে পারে। Off: checkout থেকে উধাও হয়ে যায়।</p></div>
+    <div class="sh-f"><p class="sh-fl">Name (Italian)</p><p>Italian কাস্টমার checkout আর email-এ যে নাম পড়ে, যেমন "Spedizione standard"।</p></div>
+    <div class="sh-f"><p class="sh-fl">Name (English)</p><p>English কাস্টমারের জন্য নাম। খালি থাকলে Italian নামটাই দেখায়।</p></div>
+    <div class="sh-f"><p class="sh-fl">Fee (€)</p><p>Delivery-র জন্য কাস্টমার যত দেয়। Order total-এ যোগ হয়।</p></div>
+    <div class="sh-f"><p class="sh-fl">Cost to the shop (€)</p><p>Courier-কে দোকান যত দেয়। শুধু owner দেখে। Order confirm হওয়ার সময় প্রতিটা order-এ save হয়, আর order-এর লাভের হিসাবে দেখায়।</p></div>
+    <div class="sh-f"><p class="sh-fl">Carrier</p><p>কে delivery করে: Sendcloud, Own staff বা None। এখন এটা শুধু তথ্য। পার্সেল পাঠানোর সময় courier আর tracking number order পেজে বেছে নিতে হয়।</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">উদাহরণ: delivery-তে দোকানের লাভ</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th></th><th class="n">কাস্টমার দেয়</th><th class="n">দোকান courier-কে দেয়</th><th class="n">দোকানের লাভ</th></tr></thead>
+        <tbody>
+          <tr><td>সাধারণ order</td><td class="n">€7</td><td class="n">€5</td><td class="n">+€2</td></tr>
+          <tr><td>Free shipping</td><td class="n">€0</td><td class="n">€5</td><td class="n">−€5</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>Pickup আর Express-এও একই ঘর, একইভাবে কাজ করে।</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="store" title="Pickup in the shop" line="কাস্টমার নিজে দোকান থেকে নেয়। সবসময় free।" %}
+  <div class="sh-in">
+    <p>Standard delivery-র মতোই ঘর। পার্থক্য:</p>
+    <ul>
+      <li><strong>Fee (€)</strong> নেওয়া হয় না: Pickup কাস্টমারের জন্য সবসময় €0।</li>
+      <li><strong>Cost to the shop (€)</strong> সাধারণত 0, আর <strong>Carrier</strong> None।</li>
+    </ul>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>Order হাতে তুলে দেওয়ার কেউ না থাকলে Pickup বন্ধ রাখুন, যেমন দোকান অনেক দিন বন্ধ থাকলে।</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="clock" title="Express delivery" line="দ্রুত delivery, শুধু list-এর CAP-গুলোতে।" %}
+  <div class="sh-in">
+    <p>Standard delivery-র সব ঘর, সাথে আরও দুটো:</p>
+    <div class="sh-f"><p class="sh-fl">Order before (cut-off time)</p><p>এই সময়ের পরের order-ও নেওয়া হয়, কিন্তু checkout-এ কাস্টমারকে জানায়: "The Express cut-off has passed: your order ships on the next working day."। খালি মানে কোনো cut-off নেই।</p></div>
+    <div class="sh-f"><p class="sh-fl">CAPs where Express is offered</p><p>যেসব CAP-এ (পোস্ট কোড) Express যায়। প্রতি লাইনে একটা, অথবা কমা দিয়ে। বক্সের নিচে দেখায় কয়টা save আছে।</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">উদাহরণ: list 50121, 50122, 50123 · cut-off 14:00</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>কাস্টমার</th><th class="c">Standard</th><th class="c">Express</th><th class="c">Pickup</th></tr></thead>
+        <tbody>
+          <tr><td>ফ্লোরেন্স 50122<small>সকাল ১১টায়</small></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td></tr>
+          <tr><td>ফ্লোরেন্স 50122<small>বিকেল ৪টায়: পরের working day-এ যাবে</small></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td></tr>
+          <tr><td>মিলান 20121</td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td><td class="c"><span class="sh-n" role="img" aria-label="না">✕</span></td><td class="c"><span class="sh-y" role="img" aria-label="হ্যাঁ">✓</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>এই list ক্যাশ পেমেন্টের জন্যও জরুরি। Deposit + cash on delivery আর Pay later Express-এ শুধু তখন চলে, যখন CAP এই list-এ <strong>এবং</strong> "CAPs where cash on delivery works"-এ (Settings › Payments) দুটোতেই আছে।</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="chat" title="সাধারণ প্রশ্ন" line="যা সবচেয়ে বেশি জিজ্ঞেস করা হয়, তার ছোট উত্তর।" %}
+  <div class="sh-in">
+    <dl class="sh-qa"><dt>কাস্টমার Express দেখছে না।</dt><dd>তার CAP Express list-এ নেই, অথবা Express বন্ধ। CAP যোগ করে Save করুন।</dd></dl>
+    <dl class="sh-qa"><dt>কাস্টমার delivery-র জন্য €0 দিল কেন?</dt><dd>জিনিসের দাম free shipping-এর অঙ্কে পৌঁছেছে, free shipping coupon ব্যবহার করেছে, অথবা Pickup বেছে নিয়েছে।</dd></dl>
+    <dl class="sh-qa"><dt>Fee বদলালাম। পুরোনো order কি বদলাবে?</dt><dd>না। শুধু নতুন order নতুন fee পায়।</dd></dl>
+    <dl class="sh-qa"><dt>Delivery-তে দোকানের কত খরচ হলো কোথায় দেখব?</dt><dd>Order পেজে, লাভের অংশে (শুধু owner দেখে)।</dd></dl>
+  </div>
+</details>

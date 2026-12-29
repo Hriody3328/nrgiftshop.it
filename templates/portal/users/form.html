@@ -1,67 +1,90 @@
 {% extends "portal/base.html" %}
 {% load i18n static %}
 {% block title %}{% if is_new %}{% translate "New staff" %}{% else %}{{ target.full_name|default:target.email }}{% endif %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/settings.css' %}"><link rel="stylesheet" href="{% static 'portal/users.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/dialog.css' %}"><link rel="stylesheet" href="{% static 'portal/products.css' %}"><link rel="stylesheet" href="{% static 'portal/settings.css' %}">{% endblock %}
 {% block content %}
-<header class="p-edithead p-sethead">
-  <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
-  <div class="p-edithead-title"><h1 class="p-h1">{% if is_new %}{% translate "New staff" %}{% else %}{{ target.full_name|default:target.email }}{% endif %}</h1></div>
-  <div class="p-edithead-acts">
-    <button type="submit" class="btn btn-primary p-save" form="user-form">{% if is_new %}{% translate "Add" %}{% else %}{% translate "Save" %}{% endif %}</button>
-  </div>
-</header>
-{% include "portal/settings/_tabs.html" %}
-{% if stale %}<div class="p-alert" role="alert"><p>{% translate "This user was changed by someone else after you opened the page. Nothing was saved." %} <a class="btn btn-line" href="{{ form_action }}">{% translate "Reload the latest version" %}</a></p></div>{% endif %}
-{% if form.errors or error_lines %}{% if not stale %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}{% endif %}
-<div class="p-userpage">
-  <form id="user-form" method="post" action="{{ form_action }}" class="p-form p-sform" novalidate>
-    {% csrf_token %}
-    {% if not is_new %}{{ form.token }}{% endif %}
-    <section class="p-section">
-      <h2 class="p-h2">{% if is_new %}{% translate "Staff member" %}{% else %}{% translate "Profile" %}{% endif %}</h2>
-      {% if is_new %}<p class="help">{% translate "No password is typed here. An invite link is emailed, and the new user chooses their own password." %}</p>{% endif %}
-      {% include "portal/products/_field.html" with field=form.full_name %}
-      {% if is_new or form.email_editable %}
-      {% include "portal/products/_field.html" with field=form.email %}
-      {% else %}
-      <div class="fld"><label>{% translate "Email" %}</label><p class="p-readonly">{{ target.email }}</p><p class="help">{% translate "An owner's email cannot be changed here." %}</p></div>
-      {% endif %}
-      {% include "portal/products/_field.html" with field=form.username %}
-    </section>
-  </form>
-  {% if not is_new %}
-  <section class="p-section p-access">
-    <h2 class="p-h2">{% translate "Access" %}</h2>
-    <p class="p-userpills">
-      <span class="p-pill{% if target.role != 'owner' %} warn{% endif %}">{% if target.role == 'owner' %}{% translate "Owner" %}{% else %}{% translate "Staff" %}{% endif %}</span>
-      {% if is_self %}<span class="p-pill p-you">{% translate "You" %}</span>{% endif %}
-      <span class="p-pill{% if not target.is_active %} off{% endif %}">{% if target.is_active %}{% translate "Active" %}{% else %}{% translate "Inactive" %}{% endif %}</span>
-    </p>
-    <div class="p-accessbtns">
-      {% if target.is_active %}
-      <form method="post" action="{% url 'portal:user_reset' user_id=target.pk %}">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-line">{% translate "Send password reset link" %}</button>
-      </form>
-      {% else %}
-      <p class="help">{% translate "Reactivating emails a link to set a new password." %}</p>
-      {% endif %}
-      {% if block_reason %}
-      <p class="p-reason" role="note">{{ block_reason }}</p>
-      {% else %}
-      <a class="btn btn-line" href="{% url 'portal:user_role' user_id=target.pk %}">{% if target.role == 'owner' %}{% translate "Make staff" %}{% else %}{% translate "Make owner" %}{% endif %}</a>
-      <a class="btn {% if target.is_active %}btn-line p-dangerline{% else %}btn-primary{% endif %}" href="{% url 'portal:user_active' user_id=target.pk %}">{% if target.is_active %}{% translate "Deactivate" %}{% else %}{% translate "Reactivate" %}{% endif %}</a>
-      {% endif %}
+{% comment %}
+A user (owner 2026-12-29: the product editor's look). Phone: header, profile card, access card, recent changes.
+From 1024 px: the profile on the left, access and changes on the right. Role and active changes open in the
+dialog (users/_confirm_modal.html); a save bar slides up once the profile changed.
+{% endcomment %}
+<div class="pe st{% if is_new %} is-new{% endif %}{% if form.errors or stale or error_lines %} has-errors{% endif %}" data-pe data-pe-form="user-form">
+  {% if is_new %}{% translate "New staff" as title %}{% translate "An invite link is emailed; they choose their own password." as subtitle %}{% translate "Add" as save_label %}{% else %}{% firstof target.full_name target.email as title %}{% endif %}
+  <header class="pe-head st-head">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back to users' %}">&larr;</a>
+    <div class="pe-title">
+      <h1 class="p-h1 pe-h1">{{ title }}</h1>
+      <p class="pe-sub">{% if is_new %}{{ subtitle }}{% else %}{% if target.role == 'owner' %}{% translate "Owner" %}{% else %}{% translate "Staff" %}{% endif %} · {% if target.is_active %}{% translate "Active" %}{% else %}{% translate "Inactive" %}{% endif %}{% endif %}</p>
     </div>
-  </section>
-  <section class="p-section p-recent">
-    <h2 class="p-h2">{% translate "Recent changes" %}</h2>
-    {% if history %}
-    <ul class="p-histlist">
-      {% for h in history %}<li><time datetime="{{ h.at|date:'c' }}">{{ h.at|date:"d/m/Y H:i" }}</time> · {% for line in h.lines %}{{ line }}{% endfor %}</li>{% endfor %}
-    </ul>
-    {% else %}<p class="help">{% translate "No changes yet." %}</p>{% endif %}
-  </section>
-  {% endif %}
+    <div class="pe-acts">
+      <button type="submit" class="btn btn-primary pe-save p-save" form="user-form">{% if is_new %}{% translate "Add" %}{% else %}{% translate "Save" %}{% endif %}</button>
+    </div>
+  </header>
+  {% include "portal/settings/_tabs.html" %}
+  {% if stale %}<div class="p-alert" role="alert"><p>{% translate "This user was changed by someone else after you opened the page. Nothing was saved." %} <a href="{{ form_action }}">{% translate "Reload the latest version" %}</a></p></div>{% endif %}
+  {% if form.errors or error_lines %}{% if not stale %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}{% endif %}
+
+  <div class="pe-cols">
+    <div class="pe-main">
+      <form id="user-form" method="post" action="{{ form_action }}" class="p-form st-form" novalidate>
+        {% csrf_token %}
+        {% if not is_new %}{{ form.token }}{% endif %}
+        <section class="pe-card st-card">
+          {% if is_new %}{% translate "Staff member" as t %}{% translate "No password is typed here. An invite link is emailed, and the new user chooses their own password." as n %}{% else %}{% translate "Profile" as t %}{% translate "Name, email and the username they can sign in with." as n %}{% endif %}
+          {% include "portal/settings/_card_head.html" with icon="users" title=t note=n %}
+          <div class="pe-grid2">
+            <div class="pe-span2">{% include "portal/products/_field.html" with field=form.full_name %}</div>
+            {% if is_new or form.email_editable %}
+            {% include "portal/products/_field.html" with field=form.email %}
+            {% else %}
+            <div class="fld"><span class="lbl">{% translate "Email" %}</span><p class="st-readonly">{{ target.email }}</p><p class="help">{% translate "An owner's email cannot be changed here." %}</p></div>
+            {% endif %}
+            {% include "portal/products/_field.html" with field=form.username %}
+          </div>
+        </section>
+      </form>
+    </div>
+    {% if not is_new %}
+    <aside class="pe-side">
+      <section class="pe-card st-card st-access">
+        {% translate "Access" as t %}{% include "portal/settings/_card_head.html" with icon="user-shield" title=t note="" %}
+        <div class="st-person">
+          <span class="st-avatar{% if target.role != 'owner' %} is-staff{% endif %}" aria-hidden="true">{{ initials }}</span>
+          <div class="st-person-t"><strong>{{ target.full_name|default:target.email }}</strong><span>{{ target.email }}{% if target.username %} · @{{ target.username }}{% endif %}</span></div>
+        </div>
+        <p class="st-pills">
+          <span class="p-pill{% if target.role != 'owner' %} warn{% endif %}">{% if target.role == 'owner' %}{% translate "Owner" %}{% else %}{% translate "Staff" %}{% endif %}</span>
+          {% if is_self %}<span class="p-pill p-you">{% translate "You" %}</span>{% endif %}
+          <span class="p-pill{% if not target.is_active %} off{% endif %}">{% if target.is_active %}{% translate "Active" %}{% else %}{% translate "Inactive" %}{% endif %}</span>
+        </p>
+        <dl class="st-facts">
+          <div><dt>{% translate "Last sign-in" %}</dt><dd>{% if target.last_login %}<time datetime="{{ target.last_login|date:'c' }}">{{ target.last_login|date:"d/m/Y H:i" }}</time>{% else %}{% translate "never" %}{% endif %}</dd></div>
+          <div><dt>{% translate "Added" %}</dt><dd><time datetime="{{ target.date_joined|date:'c' }}">{{ target.date_joined|date:"d/m/Y" }}</time></dd></div>
+        </dl>
+        <div class="st-actions">
+          {% if target.is_active %}
+          <form method="post" action="{% url 'portal:user_reset' user_id=target.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="st-action">{% include "portal/partials/icon.html" with name="mail" %}<span><strong>{% translate "Send password reset link" %}</strong><small>{% translate "They choose a new password from the email." %}</small></span></button>
+          </form>
+          {% endif %}
+          {% if block_reason %}
+          <p class="st-reason p-reason" role="note">{% include "portal/partials/icon.html" with name="lock" %}<span>{{ block_reason }}</span></p>
+          {% else %}
+          {% url 'portal:user_role' user_id=target.pk as role_url %}{% url 'portal:user_active' user_id=target.pk as active_url %}
+          <a class="st-action" href="{{ role_url }}" hx-get="{{ role_url }}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" data-nav-problem>{% include "portal/partials/icon.html" with name="user-shield" %}<span><strong>{% if target.role == 'owner' %}{% translate "Make staff" %}{% else %}{% translate "Make owner" %}{% endif %}</strong><small>{% if target.role == 'owner' %}{% translate "No cost, profit or refunds." %}{% else %}{% translate "Everything, also cost, profit and refunds." %}{% endif %}</small></span></a>
+          <a class="st-action{% if target.is_active %} is-danger{% else %} is-go{% endif %}" href="{{ active_url }}" hx-get="{{ active_url }}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" data-nav-problem>{% if target.is_active %}{% include "portal/partials/icon.html" with name="lock" %}{% else %}{% include "portal/partials/icon.html" with name="check" %}{% endif %}<span><strong>{% if target.is_active %}{% translate "Deactivate" %}{% else %}{% translate "Reactivate" %}{% endif %}</strong><small>{% if target.is_active %}{% translate "Signs them out; they cannot sign in." %}{% else %}{% translate "Reactivating emails a link to set a new password." %}{% endif %}</small></span></a>
+          {% endif %}
+        </div>
+      </section>
+      <section class="pe-card st-card st-histcard">
+        {% translate "Recent changes" as t %}{% include "portal/settings/_card_head.html" with icon="history" title=t note="" %}
+        {% include "portal/products/_timeline.html" %}
+      </section>
+    </aside>
+    {% endif %}
+  </div>
+  {% include "portal/settings/_savebar.html" %}
+  {% include "portal/partials/_dialog.html" %}
 </div>
 {% endblock %}

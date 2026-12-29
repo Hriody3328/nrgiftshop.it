@@ -1,0 +1,101 @@
+{% comment %}Guide of Settings > Shipping, Italian. Field names stay in English, as on the screen (a test checks them).{% endcomment %}
+<div class="sh-sum">
+  <h3>{% include "portal/partials/icon.html" with name="star" %}<span>In breve</span></h3>
+  <ul>
+    <li>Il cliente riceve l'ordine in tre modi: <strong>Standard</strong> (corriere, tutta Italia), <strong>Express</strong> (veloce, solo nei tuoi CAP) o <strong>Ritiro</strong> (in negozio, gratis).</li>
+    <li>Se spegni un metodo, il cliente non lo vede più.</li>
+    <li>Dalla soglia di spedizione gratuita in su, la consegna non costa nulla al cliente.</li>
+    <li>Le modifiche valgono solo per i nuovi ordini. Quelli vecchi mantengono il loro costo.</li>
+  </ul>
+</div>
+
+<div class="sh-flow">
+  <p class="sh-flow-t">Cosa vede il cliente al checkout</p>
+  <ol class="sh-steps">
+    <li><span><strong>Scrive l'indirizzo di consegna</strong>con il CAP.</span></li>
+    <li><span><strong>Vede i metodi di consegna</strong>Standard e Ritiro se attivi. Express solo se il CAP è nella lista Express.</span></li>
+    <li><span><strong>Paga il costo del metodo</strong>oppure €0 con il ritiro, e €0 quando la merce raggiunge la soglia di spedizione gratuita.</span></li>
+  </ol>
+</div>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="gift" title="Free shipping" line="Consegna gratis sopra un importo." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Free shipping from (€)</p><p>Quando la merce nel carrello raggiunge questo importo, Standard ed Express costano €0 al cliente. La merce si conta dopo lo sconto di un coupon, spedizione esclusa.</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">Esempio: impostato a 80, costo Standard 7</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>Merce nel carrello</th><th class="n">Il cliente paga la consegna</th></tr></thead>
+        <tbody><tr><td>€85</td><td class="n">€0</td></tr><tr><td>€80</td><td class="n">€0</td></tr><tr><td>€60</td><td class="n">€7</td></tr></tbody>
+      </table></div>
+    </div>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>Lascia il campo vuoto se non vuoi mai la spedizione gratuita. Un coupon "spedizione gratuita" funziona comunque da solo.</span></p>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>Gratis per il cliente non vuol dire gratis per il negozio: il corriere va pagato lo stesso.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="truck" title="Standard delivery" line="Consegna con corriere in tutta Italia." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Offer this method</p><p>Acceso: il cliente può sceglierlo. Spento: sparisce dal checkout.</p></div>
+    <div class="sh-f"><p class="sh-fl">Name (Italian)</p><p>Il nome che i clienti italiani leggono al checkout e nelle email, per esempio "Spedizione standard".</p></div>
+    <div class="sh-f"><p class="sh-fl">Name (English)</p><p>Il nome per i clienti inglesi. Se vuoto, si mostra quello italiano.</p></div>
+    <div class="sh-f"><p class="sh-fl">Fee (€)</p><p>Quanto paga il cliente per la consegna. Si aggiunge al totale dell'ordine.</p></div>
+    <div class="sh-f"><p class="sh-fl">Cost to the shop (€)</p><p>Quanto il negozio paga al corriere. Lo vede solo il titolare. Viene salvato su ogni ordine alla conferma e compare nel margine dell'ordine.</p></div>
+    <div class="sh-f"><p class="sh-fl">Carrier</p><p>Chi consegna: Sendcloud, Own staff (personale del negozio) o None. Per ora è solo un'annotazione. Corriere e numero di tracking si scelgono nella pagina dell'ordine alla spedizione.</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">Esempio: quanto guadagna il negozio sulla consegna</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th></th><th class="n">Paga il cliente</th><th class="n">Paga il negozio</th><th class="n">Guadagno</th></tr></thead>
+        <tbody>
+          <tr><td>Ordine normale</td><td class="n">€7</td><td class="n">€5</td><td class="n">+€2</td></tr>
+          <tr><td>Spedizione gratuita</td><td class="n">€0</td><td class="n">€5</td><td class="n">−€5</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>Ritiro ed Express hanno gli stessi campi e funzionano allo stesso modo.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="store" title="Pickup in the shop" line="Il cliente ritira in negozio. Sempre gratis." %}
+  <div class="sh-in">
+    <p>Gli stessi campi della consegna Standard. Le differenze:</p>
+    <ul>
+      <li><strong>Fee (€)</strong> non si applica: il ritiro costa sempre €0 al cliente.</li>
+      <li><strong>Cost to the shop (€)</strong> di solito è 0, e <strong>Carrier</strong> None.</li>
+    </ul>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>Spegni il ritiro quando nessuno può consegnare gli ordini, per esempio durante una lunga chiusura.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="clock" title="Express delivery" line="Consegna veloce, solo nei CAP della lista." %}
+  <div class="sh-in">
+    <p>Gli stessi campi della consegna Standard, più due:</p>
+    <div class="sh-f"><p class="sh-fl">Order before (cut-off time)</p><p>Gli ordini dopo quest'ora passano lo stesso, ma il checkout avvisa il cliente: "The Express cut-off has passed: your order ships on the next working day." Vuoto significa nessun orario limite.</p></div>
+    <div class="sh-f"><p class="sh-fl">CAPs where Express is offered</p><p>I CAP in cui arriva l'Express. Uno per riga, o separati da virgole. Sotto il riquadro vedi quanti ne sono salvati.</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">Esempio: lista 50121, 50122, 50123 · orario limite 14:00</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>Cliente</th><th class="c">Standard</th><th class="c">Express</th><th class="c">Ritiro</th></tr></thead>
+        <tbody>
+          <tr><td>Firenze 50122<small>alle 11:00</small></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td></tr>
+          <tr><td>Firenze 50122<small>alle 16:00: parte il giorno lavorativo dopo</small></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td></tr>
+          <tr><td>Milano 20121</td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>Questa lista conta anche per i contanti. Deposit + cash on delivery e Pay later funzionano con l'Express solo se il CAP è in questa lista <strong>e</strong> in "CAPs where cash on delivery works" (Settings › Payments).</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="chat" title="Domande frequenti" line="Risposte rapide alle domande più comuni." %}
+  <div class="sh-in">
+    <dl class="sh-qa"><dt>Un cliente non vede l'Express.</dt><dd>Il suo CAP non è nella lista Express, oppure l'Express è spento. Aggiungi il CAP e salva.</dd></dl>
+    <dl class="sh-qa"><dt>Perché un cliente ha pagato €0 di consegna?</dt><dd>La merce ha raggiunto la soglia di spedizione gratuita, ha usato un coupon "spedizione gratuita", oppure ha scelto il ritiro.</dd></dl>
+    <dl class="sh-qa"><dt>Ho cambiato un costo. Cambiano gli ordini vecchi?</dt><dd>No. Solo i nuovi ordini usano il nuovo costo.</dd></dl>
+    <dl class="sh-qa"><dt>Dove vedo quanto è costata la consegna al negozio?</dt><dd>Nella pagina dell'ordine, nella parte del margine (solo il titolare).</dd></dl>
+  </div>
+</details>

@@ -1,0 +1,8 @@
+{% comment %}A yes / no field as a switch row: name and help on the left, the switch on the right (a real checkbox,
+styled). Context: `field` (BoundField of a BooleanField).{% endcomment %}<div class="st-switchrow{% if field.errors %} has-error{% endif %}">
+  <label class="st-switch" for="{{ field.id_for_label }}">
+    <span class="st-switch-t"><strong>{{ field.label }}</strong>{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</span>
+    {{ field }}
+  </label>
+  {% for error in field.errors %}<p class="err">{{ error }}</p>{% endfor %}
+</div>

@@ -1,58 +1,75 @@
 {% extends "portal/base.html" %}
 {% load i18n static %}
 {% block title %}{% translate "Shop info" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/settings.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/dialog.css' %}"><link rel="stylesheet" href="{% static 'portal/products.css' %}"><link rel="stylesheet" href="{% static 'portal/settings.css' %}">{% endblock %}
 {% block content %}
-{% translate "Shop info" as title %}
-{% include "portal/settings/_head.html" %}
-<form id="settings-form" method="post" action="{{ form_action }}" enctype="multipart/form-data" class="p-form p-sform" novalidate>
-  {% csrf_token %}
-  {{ form.loaded_at }}
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Shop" %}</h2>
-    {% include "portal/products/_field.html" with field=form.shop_name %}
-    {% include "portal/products/_field.html" with field=form.legal_name %}
-    {% include "portal/products/_field.html" with field=form.vat_number %}
-  </section>
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Address" %}</h2>
-    {% include "portal/products/_field.html" with field=form.address_street %}
-    <div class="p-pair">
-      {% include "portal/products/_field.html" with field=form.address_cap %}
-      {% include "portal/products/_field.html" with field=form.address_city %}
+{% comment %}Shop info (owner 2026-12-29: the product editor's look): cards with an icon heading; from 1024 px a main
+column and a side column (logo, social). A save bar slides up once something changed.{% endcomment %}
+{% translate "Shop info" as title %}{% translate "Name, address and contacts shown on the shop, receipts and mails." as subtitle %}
+<div class="pe st{% if form.errors or stale or error_lines %} has-errors{% endif %}" data-pe data-pe-form="settings-form">
+  {% include "portal/settings/_head.html" %}
+  <form id="settings-form" method="post" action="{{ form_action }}" enctype="multipart/form-data" class="p-form st-form" novalidate>
+    {% csrf_token %}
+    {{ form.loaded_at }}
+    <div class="pe-cols">
+      <div class="pe-main">
+        <section class="pe-card st-card">
+          {% translate "Shop" as t %}{% translate "The names on receipts, invoices and the footer." as n %}{% include "portal/settings/_card_head.html" with icon="store" title=t note=n %}
+          <div class="pe-grid2">
+            {% include "portal/products/_field.html" with field=form.shop_name %}
+            {% include "portal/products/_field.html" with field=form.legal_name %}
+            <div class="pe-span2">{% include "portal/products/_field.html" with field=form.vat_number %}</div>
+          </div>
+        </section>
+        <section class="pe-card st-card">
+          {% translate "Address" as t %}{% include "portal/settings/_card_head.html" with icon="pin" title=t note="" %}
+          <div class="pe-grid2">
+            <div class="pe-span2">{% include "portal/products/_field.html" with field=form.address_street %}</div>
+            {% include "portal/products/_field.html" with field=form.address_cap %}
+            {% include "portal/products/_field.html" with field=form.address_city %}
+            {% include "portal/products/_field.html" with field=form.address_province %}
+          </div>
+        </section>
+        <section class="pe-card st-card">
+          {% translate "Contact" as t %}{% translate "Customers see these on the contact page and in mails." as n %}{% include "portal/settings/_card_head.html" with icon="phone" title=t note=n %}
+          <div class="pe-grid2">
+            {% include "portal/products/_field.html" with field=form.phone %}
+            {% include "portal/products/_field.html" with field=form.email %}
+          </div>
+        </section>
+        <section class="pe-card st-card">
+          {% translate "Opening hours" as t %}{% translate "One line per day or period, up to 10 lines." as n %}{% include "portal/settings/_card_head.html" with icon="clock" title=t note=n %}
+          <div class="pe-grid2">
+            {% include "portal/products/_field.html" with field=form.opening_hours_it %}
+            {% include "portal/products/_field.html" with field=form.opening_hours_en %}
+          </div>
+        </section>
+      </div>
+      <aside class="pe-side">
+        <section class="pe-card st-card p-termimg{% if form.logo.errors %} has-error{% endif %}">
+          {% include "portal/settings/_card_head.html" with icon="image" title=form.logo.label note="" %}
+          <div class="p-imgbox st-logo" data-imgbox>
+            {% if form.row.logo %}<img class="p-imgprev" src="{{ form.row.logo.url }}" alt="" width="240" height="240" data-imgprev>{% else %}<img class="p-imgprev" src="" alt="" width="240" height="240" data-imgprev hidden>{% endif %}
+            <label class="p-addbox" for="{{ form.logo.id_for_label }}">
+              {% include "portal/partials/icon.html" with name="plus" %}
+              <strong>{% if form.row.logo %}{% translate "Change logo" %}{% else %}{% translate "Add logo" %}{% endif %}</strong>
+              <small>{% translate "Camera or gallery" %}</small>
+            </label>
+            {{ form.logo }}
+          </div>
+          {% for e in form.logo.errors %}<p class="err">{{ e }}</p>{% endfor %}
+          {% if form.row.logo %}{% include "portal/settings/_switch.html" with field=form.clear_logo %}{% endif %}
+        </section>
+        <section class="pe-card st-card">
+          {% translate "Social and WhatsApp" as t %}{% include "portal/settings/_card_head.html" with icon="chat" title=t note="" %}
+          {% include "portal/products/_field.html" with field=form.whatsapp %}
+          {% include "portal/products/_field.html" with field=form.instagram_url %}
+          {% include "portal/products/_field.html" with field=form.facebook_url %}
+        </section>
+      </aside>
     </div>
-    {% include "portal/products/_field.html" with field=form.address_province %}
-  </section>
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Contact" %}</h2>
-    {% include "portal/products/_field.html" with field=form.phone %}
-    {% include "portal/products/_field.html" with field=form.email %}
-  </section>
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Social and WhatsApp" %}</h2>
-    {% include "portal/products/_field.html" with field=form.whatsapp %}
-    {% include "portal/products/_field.html" with field=form.instagram_url %}
-    {% include "portal/products/_field.html" with field=form.facebook_url %}
-  </section>
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Opening hours" %}</h2>
-    <p class="help">{% translate "One line per day or period, up to 10 lines." %}</p>
-    {% include "portal/products/_field.html" with field=form.opening_hours_it %}
-    {% include "portal/products/_field.html" with field=form.opening_hours_en %}
-  </section>
-  <section class="p-section p-termimg{% if form.logo.errors %} has-error{% endif %}">
-    <h2 class="p-h2">{{ form.logo.label }}</h2>
-    <div class="p-imgbox" data-imgbox>
-      {% if form.row.logo %}<img class="p-imgprev" src="{{ form.row.logo.url }}" alt="" width="240" height="240" data-imgprev>{% else %}<img class="p-imgprev" src="" alt="" width="240" height="240" data-imgprev hidden>{% endif %}
-      <label class="p-addbox" for="{{ form.logo.id_for_label }}">
-        <svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        <strong>{% if form.row.logo %}{% translate "Change logo" %}{% else %}{% translate "Add logo" %}{% endif %}</strong>
-        <small>{% translate "Camera or gallery" %}</small>
-      </label>
-      {{ form.logo }}
-    </div>
-    {% for e in form.logo.errors %}<p class="err">{{ e }}</p>{% endfor %}
-    {% if form.row.logo %}<label class="chk p-clearimg" for="{{ form.clear_logo.id_for_label }}">{{ form.clear_logo }}<span>{{ form.clear_logo.label }}</span></label>{% endif %}
-  </section>
-</form>
+  </form>
+  {% include "portal/settings/_savebar.html" %}
+  {% include "portal/partials/_dialog.html" %}
+</div>
 {% endblock %}

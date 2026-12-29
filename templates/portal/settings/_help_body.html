@@ -1,0 +1,18 @@
+{% load i18n %}{% comment %}
+The guide of a settings page (owner 2026-12-29): an EN / BN / IT switch, then one panel per language
+(help/<section>_<lang>.html). English shows first and without JS; the switch remembers the last language.
+Context: `langs` (code, short, name, template).
+{% endcomment %}
+<div class="sh" data-help>
+  <div class="sh-top">
+    <p class="sh-intro">{% translate "What each setting on this page does, card by card. Field names are written as they appear on the screen." %}</p>
+    <div class="pe-lang" role="group" aria-label="{% translate 'Language of the guide' %}">
+      {% for l in langs %}<button type="button" data-help-lang="{{ l.code }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}" title="{{ l.name }}">{{ l.short }}</button>{% endfor %}
+    </div>
+  </div>
+  {% for l in langs %}
+  <article class="sh-panel" lang="{{ l.code }}" data-help-panel="{{ l.code }}"{% if not forloop.first %} hidden{% endif %}>
+    {% include l.template %}
+  </article>
+  {% endfor %}
+</div>

@@ -1,0 +1,7 @@
+{% load i18n %}{% csrf_token %}
+{% if kind == "role" %}
+<input type="hidden" name="role" value="{{ to_role }}">
+{% if promote %}<label class="st-switch st-tick" for="confirm"><span class="st-switch-t"><strong>{% translate "I understand" %}</strong><small>{% translate "An owner can do everything in the portal." %}</small></span><input type="checkbox" id="confirm" name="confirm" value="1"></label>{% endif %}
+{% else %}
+<input type="hidden" name="active" value="{% if deactivate %}0{% else %}1{% endif %}">
+{% endif %}

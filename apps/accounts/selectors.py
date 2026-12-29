@@ -108,13 +108,13 @@ def reset_link_sent_recently(user_id: int) -> bool:
     return not base.filter(action="user.password_reset_failed", id__gt=latest.id).exists()
 
 
-def user_history(user_id: int, limit: int = 10) -> list[ActivityLog]:
-    """The latest changes made to this user (newest first)."""
-    return list(
-        ActivityLog.objects.filter(object_type="accounts.user", object_id=str(user_id))
-        .select_related("actor")
-        .order_by("-at", "-id")[:limit]
-    )
+def user_history(user_id: int, limit: int = 10, *, changes_only: bool = False) -> list[ActivityLog]:
+    """The latest changes made to this user (newest first). `changes_only`: leave out sign-ins and
+    sign-outs (`auth.*`), as the user page shows the last sign-in on its own."""
+    rows = ActivityLog.objects.filter(object_type="accounts.user", object_id=str(user_id))
+    if changes_only:
+        rows = rows.exclude(action__startswith="auth.")
+    return list(rows.select_related("actor").order_by("-at", "-id")[:limit])
 
 
 class CustomerLevel:

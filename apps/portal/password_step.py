@@ -67,9 +67,15 @@ def _password_page(request: HttpRequest) -> HttpResponse:
     return response
 
 
-def password_first(view: View) -> View:
-    """Put it under `require_role`: a role that may not open the page never sees the password."""
-    gated = reauthentication_required()(view)
+def password_first(view: View | None = None, *, allow_get: bool = False) -> Any:
+    """Put it under `require_role`: a role that may not open the page never sees the password.
+
+    `allow_get=True` (the user pages, owner 2026-12-29): the form opens without the password and
+    only its POST asks for it, as allauth's `allow_get` does for a full page. In the dialog the
+    password then comes before a new, empty form (the POST is not kept)."""
+    if view is None:
+        return lambda v: password_first(v, allow_get=allow_get)
+    gated = reauthentication_required(allow_get=allow_get)(view)
 
     @wraps(view)
     @sensitive_post_parameters("password")
@@ -79,6 +85,9 @@ def password_first(view: View) -> View:
                 # sent without htmx: allauth would keep the whole POST, password too, in the session
                 return HttpResponseRedirect(request.path, status=303)
             return gated(request, *args, **kwargs)
+
+        if allow_get and request.method == "GET":
+            return view(request, *args, **kwargs)
 
         @reauthentication_required()
         def step(request: HttpRequest) -> HttpResponse:

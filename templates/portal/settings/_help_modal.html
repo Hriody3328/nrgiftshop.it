@@ -1,0 +1,5 @@
+{% load i18n %}{% comment %}A settings page's guide in the dialog (#pe-modal; full page: help.html).{% endcomment %}
+{% translate "Help" as dtitle %}{% include "portal/partials/_dialog_head.html" with icon="help" title=dtitle subtitle=title %}
+<div class="pe-dlg-body sh-dlg">
+  {% include "portal/settings/_help_body.html" %}
+</div>

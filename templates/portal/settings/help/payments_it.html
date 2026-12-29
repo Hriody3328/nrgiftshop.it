@@ -1,0 +1,134 @@
+{% comment %}Guide of Settings > Payments, Italian. Field names stay in English, as on the screen (a test checks them).{% endcomment %}
+<div class="sh-sum">
+  <h3>{% include "portal/partials/icon.html" with name="star" %}<span>In breve</span></h3>
+  <ul>
+    <li><strong>Il pagamento completo online (PayPal)</strong> è sempre attivo. È il più sicuro: l'ordine si conferma solo quando i soldi sono arrivati.</li>
+    <li><strong>Acconto + contanti</strong> e <strong>Paga dopo</strong> sono opzioni in più. Richiedono Manual confirm, e il personale controlla a mano ognuno di questi ordini.</li>
+    <li>Un ordine non pagato tiene gli articoli solo per poco tempo, poi scade e gli articoli tornano in vendita.</li>
+    <li>Le modifiche valgono solo per i nuovi ordini.</li>
+  </ul>
+</div>
+
+<div class="sh-flow">
+  <p class="sh-flow-t">Cosa vede il cliente al checkout</p>
+  <ol class="sh-steps">
+    <li><span><strong>Sceglie la consegna</strong>Ritiro, Standard o Express.</span></li>
+    <li><span><strong>Vede i modi di pagamento permessi a lui</strong>Il pagamento completo sempre. Acconto e Paga dopo solo se attivi e permessi per il suo account e la sua consegna (tabelle sotto).</span></li>
+    <li><span><strong>Conclude l'ordine</strong>Pagamento completo: l'ordine si conferma da solo. Acconto o Paga dopo: l'ordine aspetta la conferma del personale.</span></li>
+  </ol>
+</div>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="card" title="Ways to pay" line="Cosa può scegliere il cliente al checkout." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Pay in full (PayPal)</p><p>Opzione A. Tutto il totale online, con carta o conto PayPal. Sempre attiva, niente da impostare.</p></div>
+    <div class="sh-f"><p class="sh-fl">Manual confirm (deposit / pay later)</p><p>L'interruttore principale delle due opzioni sotto. Spento: ogni ordine si paga per intero online. Acceso e poi Salva: puoi attivare Acconto e Paga dopo.</p></div>
+    <div class="sh-f"><p class="sh-fl">Deposit + cash on delivery</p><p>Opzione B. Il cliente paga ora un acconto online e il resto in contanti alla consegna o al ritiro.</p></div>
+    <div class="sh-f"><p class="sh-fl">Pay later</p><p>Opzione C. Il cliente non paga nulla ora. Il negozio conferma l'ordine e il cliente paga dopo.</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">Chi può scegliere cosa</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>Cliente</th><th class="c">A · Intero</th><th class="c">B · Acconto</th><th class="c">C · Dopo</th></tr></thead>
+        <tbody>
+          <tr><td>Ospite<small>senza account</small></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td></tr>
+          <tr><td>Registrato</td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td></tr>
+          <tr><td>Verificato<small>cliente di fiducia</small></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">Con quale consegna funzionano B e C</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>Consegna</th><th class="c">B e C</th></tr></thead>
+        <tbody>
+          <tr><td>Ritiro in negozio</td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td></tr>
+          <tr><td>Express<small>CAP in entrambe le liste: Express e contrassegno</small></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td></tr>
+          <tr><td>Express<small>CAP assente da una delle liste</small></td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td></tr>
+          <tr><td>Standard</td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>Manual confirm non si può spegnere finché ci sono ordini con acconto o Paga dopo in attesa di conferma. Prima confermali o annullali, oppure lasciali scadere. La pagina mostra il link.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="cash" title="Deposit" line="Quanto paga subito online un ordine con acconto." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Deposit (%)</p><p>La parte del totale pagata subito online.</p></div>
+    <div class="sh-f"><p class="sh-fl">Minimum deposit (€)</p><p>L'acconto non è mai inferiore a questo, e mai superiore al totale. Con l'acconto attivo deve essere almeno €1, perché PayPal non può addebitare €0.</p></div>
+    <div class="sh-f"><p class="sh-fl">Full payment when the total is up to (€)</p><p>Gli ordini piccoli fino a questo totale pagano tutto online, senza contanti. 0 disattiva la regola.</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">Esempio: 30% · minimo 20 · pagamento completo fino a 40</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>Totale ordine</th><th class="n">Subito online</th><th class="n">Contanti alla consegna</th></tr></thead>
+        <tbody>
+          <tr><td>€35<small>fino a 40: tutto subito</small></td><td class="n">€35</td><td class="n">€0</td></tr>
+          <tr><td>€50<small>30% = €15, sotto il minimo</small></td><td class="n">€20</td><td class="n">€30</td></tr>
+          <tr><td>€200<small>30%</small></td><td class="n">€60</td><td class="n">€140</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>Dopo il salvataggio, la riga gialla in cima alla pagina mostra l'acconto di un ordine da €60 con i tuoi valori.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="clock" title="Pay later and order limits" line="Limiti di tempo e quantità che proteggono merce e incassi." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Pay-later limit (€)</p><p>Gli ordini sopra questo totale non possono usare Paga dopo.</p></div>
+    <div class="sh-f"><p class="sh-fl">Deposit when a delivery is refused</p><p>Se il cliente rifiuta alla porta un ordine con acconto: Keep the deposit (il negozio lo trattiene) o Refund the deposit (lo rimborsa). È la scelta abituale; il titolare può decidere diversamente su ogni ordine.</p></div>
+    <div class="sh-f"><p class="sh-fl">Unpaid PayPal order expires after (minutes)<span class="sh-range">15–120</span></p><p>Mentre il cliente paga online, gli articoli restano riservati. Se PayPal non conferma in tempo, l'ordine scade e gli articoli tornano in vendita.</p></div>
+    <div class="sh-f"><p class="sh-fl">Pay-later order waits for confirmation (hours)<span class="sh-range">1–168</span></p><p>Un ordine Paga dopo non confermato dal negozio entro questo tempo scade, e gli articoli tornano in vendita.</p></div>
+    <div class="sh-f"><p class="sh-fl">Open unpaid orders per customer<span class="sh-range">1–10</span></p><p>Quanti ordini non pagati può avere aperti un cliente nello stesso momento. Impedisce di bloccare la merce con ordini mai pagati.</p></div>
+    <div class="sh-f"><p class="sh-fl">Most units of one item per order<span class="sh-range">1–99</span></p><p>Il numero massimo di pezzi di un articolo (una variante) in un ordine.</p></div>
+    <div class="sh-f"><p class="sh-fl">Most units in one order<span class="sh-range">1–999</span></p><p>Il numero massimo di pezzi in tutto l'ordine.</p></div>
+    <div class="sh-f"><p class="sh-fl">Return window (days)</p><p>Entro quanti giorni dalla consegna il cliente può chiedere un reso. La modifica vale anche per gli ordini già consegnati.</p></div>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>Un tempo PayPal breve (per esempio 30 minuti) rimette in vendita presto gli articoli quando qualcuno rinuncia a pagare.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="pin" title="Cash on delivery area" line="Dove il fattorino può incassare contanti." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">CAPs where cash on delivery works</p><p>I CAP in cui si possono incassare contanti alla porta. Uno per riga, o separati da virgole. Funziona insieme a "CAPs where Express is offered" (Settings › Shipping).</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">Esempio: lista Express 50121, 50122, 50123 · questa lista 50121, 50122</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>CAP del cliente</th><th class="c">Express</th><th class="c">Express con B o C</th></tr></thead>
+        <tbody>
+          <tr><td>50121</td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td></tr>
+          <tr><td>50123<small>solo nella lista Express</small></td><td class="c"><span class="sh-y" role="img" aria-label="Sì">✓</span></td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td></tr>
+          <tr><td>20121</td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="receipt" title="Tax Free (counter sales)" line="Per i viaggiatori che chiedono il modulo tax free in negozio." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Tax Free minimum sale (€)</p><p>Una registrazione Tax Free richiede una vendita al banco, pagata per intero, di almeno questo importo.</p></div>
+    <div class="sh-f"><p class="sh-fl">Tax Free operators</p><p>Le società con cui fai i moduli, per esempio Global Blue o Planet. Una per riga, al massimo 10. "Other" c'è sempre.</p></div>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>È solo una nota che il modulo è stato fatto. Non cambia prezzi, IVA o magazzino. I dati del passaporto restano nell'app dell'operatore, mai in questo sistema.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="chart" title="Accounting" line="Come si scrivono i costi di acquisto." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Purchase prices include IVA</p><p>Acceso: i prezzi di acquisto (costi) che scrivi in magazzino includono l'IVA. Spento: sono senza IVA. Il margine si calcola da questi costi.</p></div>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>Sceglilo una volta e non cambiarlo. Cambiarlo dopo divide in due lo storico dei costi, perché i due tipi di costo non si mescolano mai.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="chat" title="Domande frequenti" line="Risposte rapide alle domande più comuni." %}
+  <div class="sh-in">
+    <dl class="sh-qa"><dt>Gli interruttori Acconto e Paga dopo sono grigi.</dt><dd>Prima accendi Manual confirm e salva. Poi si possono usare.</dd></dl>
+    <dl class="sh-qa"><dt>Un cliente non vede Paga dopo.</dt><dd>Uno di questi motivi: il suo account non è verificato, il totale supera il Pay-later limit, ha scelto la consegna Standard, il suo CAP non è in entrambe le liste, oppure Paga dopo è spento.</dd></dl>
+    <dl class="sh-qa"><dt>Un cliente vede "We cannot take a new order right now".</dt><dd>Ha troppi ordini non pagati aperti, oppure diversi suoi ordini sono scaduti da poco. Può pagare un ordine aperto, o aspettare che scada.</dd></dl>
+    <dl class="sh-qa"><dt>Cosa sono le righe gialle in cima alla pagina?</dt><dd>Controlli delle impostazioni salvate: l'acconto di un ordine di esempio, e avvisi come un acconto molto basso, una lista contrassegno vuota o un Pay-later limit alto.</dd></dl>
+  </div>
+</details>

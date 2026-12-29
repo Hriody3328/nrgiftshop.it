@@ -1,4 +1,5 @@
-{% load i18n %}{% comment %}Settings chips + History link. Context: `tabs` (label, url, on), `history_url`.{% endcomment %}
-<nav class="p-chips p-settabs" aria-label="{% translate 'Settings' %}">
-  {% for t in tabs %}<a href="{{ t.url }}"{% if t.on %} class="on" aria-current="page"{% endif %}>{{ t.label }}</a>{% endfor %}
+{% load i18n %}{% comment %}Settings tabs (owner 2026-12-29: icon pills, one row that scrolls sideways on a phone).
+Context: `tabs` (label, url, icon, on). `p-settabs` is a test hook.{% endcomment %}
+<nav class="st-tabs p-settabs" aria-label="{% translate 'Settings' %}">
+  {% for t in tabs %}<a class="st-tab{% if t.on %} on{% endif %}" href="{{ t.url }}"{% if t.on %} aria-current="page"{% endif %}>{% include "portal/partials/icon.html" with name=t.icon %}<span>{{ t.label }}</span></a>{% endfor %}
 </nav>

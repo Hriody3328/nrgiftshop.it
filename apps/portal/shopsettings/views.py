@@ -25,6 +25,7 @@ from apps.shop.services import settings as settings_service
 from apps.shop.services import shipping as shipping_service
 
 from .. import menu
+from ..dialogs import in_modal
 from . import history, texts
 from .forms import PaymentsForm, ShippingForm, ShopInfoForm, StampedForm
 
@@ -36,11 +37,23 @@ SECTION_PAGES = {
     "payments": ("portal:settings_payments", gettext_lazy("Payments")),
 }
 
+# Pages with a written guide (owner 2026-12-29): portal/settings/help/<section>_<lang>.html
+HELP_SECTIONS = ("shipping", "payments")
+HELP_LANGS = (("en", "EN", "English"), ("bn", "BN", "বাংলা"), ("it", "IT", "Italiano"))
+
 
 def _tabs(current: str) -> list[dict[str, Any]]:
     """Chips row. Users comes from the menu item so its URL is never reversed here."""
     items = {i.key: i for i in menu.all_items()}
-    return [{"label": items[k].label, "url": items[k].url, "on": k == current} for k in TAB_KEYS]
+    return [
+        {
+            "label": items[k].label,
+            "url": items[k].url,
+            "icon": items[k].icon_name,
+            "on": k == current,
+        }
+        for k in TAB_KEYS
+    ]
 
 
 def _context(
@@ -51,7 +64,13 @@ def _context(
         "form": form,
         "tabs": _tabs(f"settings-{section}"),
         "history_url": reverse("portal:settings_history", kwargs={"section": section}),
+        "help_url": (
+            reverse("portal:settings_help", kwargs={"section": section})
+            if section in HELP_SECTIONS
+            else ""
+        ),
         "form_action": reverse(SECTION_PAGES[section][0]),
+        "back_url": reverse("portal:home"),
         "warnings": [
             texts.translate(w)
             for w in selectors.warnings_for(section, row=row, methods=extra.get("methods"))
@@ -195,19 +214,57 @@ def settings_history(request: HttpRequest, section: str) -> HttpResponse:
     if section not in SECTION_PAGES:
         raise Http404("Unknown section")
     page = Paginator(selectors.settings_history(section), 50).get_page(request.GET.get("page"))
-    entries = [
-        {"at": e.at, "who": history.actor_name(e), "lines": history.lines_for(e)}
-        for e in page.object_list
-    ]
-    return render(
-        request,
-        "portal/settings/history.html",
-        {
-            "section": section,
-            "title": SECTION_PAGES[section][1],
-            "tabs": _tabs(f"settings-{section}"),
-            "back_url": reverse(SECTION_PAGES[section][0]),
-            "entries": entries,
-            "page": page,
-        },
-    )
+    # the product history's timeline (products/_timeline.html): one card per day, newest first
+    entries = []
+    for e in page.object_list:
+        lines = history.lines_for(e)
+        entries.append(
+            {
+                "at": e.at,
+                "who": history.actor_name(e),
+                "lines": lines,
+                "fields": lines,
+                "title": _("Settings changed"),
+                "icon": "pencil",
+                "tone": "edit",
+            }
+        )
+    context = {
+        "section": section,
+        "title": SECTION_PAGES[section][1],
+        "tabs": _tabs(f"settings-{section}"),
+        "back_url": reverse(SECTION_PAGES[section][0]),
+        "entries": entries,
+        "page": page,
+        "empty_text": _("No changes yet."),
+    }
+    if in_modal(request):
+        return render(request, "portal/settings/_history_modal.html", context)
+    return render(request, "portal/settings/history.html", context)
+
+
+@require_role(Role.OWNER)
+@require_GET
+def settings_help(request: HttpRequest, section: str) -> HttpResponse:
+    """The written guide of a settings page, in English, Bangla and Italian (a switch picks one);
+    the dialog from the page's Help button, or a full page on a direct load."""
+    if section not in HELP_SECTIONS:
+        raise Http404("No guide for this section")
+    context = {
+        "section": section,
+        "title": SECTION_PAGES[section][1],
+        "tabs": _tabs(f"settings-{section}"),
+        "back_url": reverse(SECTION_PAGES[section][0]),
+        "langs": [
+            {
+                "code": code,
+                "short": short,
+                "name": name,
+                "template": f"portal/settings/help/{section}_{code}.html",
+            }
+            for code, short, name in HELP_LANGS
+        ],
+    }
+    if in_modal(request):
+        return render(request, "portal/settings/_help_modal.html", context)
+    return render(request, "portal/settings/help.html", context)

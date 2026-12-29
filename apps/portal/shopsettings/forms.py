@@ -394,9 +394,11 @@ class ShippingForm(StampedForm):
         }
 
     def cards(self) -> list[dict[str, Any]]:
-        """One entry per method with its bound fields, in the template's order."""
+        """One entry per method with its bound fields: Standard, Pickup, then Express (owner
+        2026-12-29: Pickup sits under Standard; the tall Express card takes the right column)."""
         out = []
-        for m in self.methods:
+        place = {ShippingCode.STANDARD: 0, ShippingCode.PICKUP: 1, ShippingCode.EXPRESS: 2}
+        for m in sorted(self.methods, key=lambda m: place.get(m.code, 3)):
             names = [
                 "name_it",
                 "name_en",

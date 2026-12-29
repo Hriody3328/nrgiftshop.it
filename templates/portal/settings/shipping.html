@@ -1,31 +1,39 @@
 {% extends "portal/base.html" %}
 {% load i18n static %}
 {% block title %}{% translate "Shipping" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/settings.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/dialog.css' %}"><link rel="stylesheet" href="{% static 'portal/products.css' %}"><link rel="stylesheet" href="{% static 'portal/settings.css' %}">{% endblock %}
 {% block content %}
-{% translate "Shipping" as title %}
-{% include "portal/settings/_head.html" %}
-<form id="settings-form" method="post" action="{{ form_action }}" class="p-form p-sform" novalidate>
-  {% csrf_token %}
-  {{ form.loaded_at }}
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Free shipping" %}</h2>
-    {% include "portal/products/_field.html" with field=form.free_shipping_threshold %}
-  </section>
-  {% for card in form.cards %}
-  <section class="p-section">
-    <h2 class="p-h2">{{ card.title }}</h2>
-    <div class="p-pair">
-      {% include "portal/products/_field.html" with field=card.f.name_it %}
-      {% include "portal/products/_field.html" with field=card.f.name_en %}
+{% comment %}Shipping (owner 2026-12-29: the product editor's look): free shipping first, then one card per method with
+its on / off switch at the top. From 1200 px: Standard and Pickup on the left, Express on the right.{% endcomment %}
+{% translate "Shipping" as title %}{% translate "Delivery methods, fees and where Express goes." as subtitle %}
+<div class="pe st{% if form.errors or stale or error_lines %} has-errors{% endif %}" data-pe data-pe-form="settings-form">
+  {% include "portal/settings/_head.html" %}
+  <form id="settings-form" method="post" action="{{ form_action }}" class="p-form st-form" novalidate>
+    {% csrf_token %}
+    {{ form.loaded_at }}
+    <div class="st-grid">
+      <section class="pe-card st-card st-wide">
+        {% translate "Free shipping" as t %}{% include "portal/settings/_card_head.html" with icon="gift" title=t note="" %}
+        {% include "portal/products/_field.html" with field=form.free_shipping_threshold %}
+      </section>
+      {% for card in form.cards %}
+      <section class="pe-card st-card st-method st-m-{{ card.code }}">
+        {% if card.code == "pickup" %}{% include "portal/settings/_card_head.html" with icon="store" title=card.title note="" %}{% elif card.code == "express" %}{% include "portal/settings/_card_head.html" with icon="clock" title=card.title note="" %}{% else %}{% include "portal/settings/_card_head.html" with icon="truck" title=card.title note="" %}{% endif %}
+        {% include "portal/settings/_switch.html" with field=card.f.active %}
+        <div class="pe-grid2">
+          {% include "portal/products/_field.html" with field=card.f.name_it %}
+          {% include "portal/products/_field.html" with field=card.f.name_en %}
+          {% include "portal/products/_field.html" with field=card.f.fee %}
+          {% include "portal/products/_field.html" with field=card.f.cost_to_shop %}
+          {% include "portal/products/_field.html" with field=card.f.carrier %}
+          {% if card.f.cutoff_time %}{% include "portal/products/_field.html" with field=card.f.cutoff_time %}{% endif %}
+        </div>
+        {% if card.code == "express" %}{% include "portal/settings/_caps.html" with field=form.express_caps saved=form.initial.express_caps %}{% endif %}
+      </section>
+      {% endfor %}
     </div>
-    {% include "portal/products/_field.html" with field=card.f.fee %}
-    {% include "portal/products/_field.html" with field=card.f.cost_to_shop %}
-    {% include "portal/products/_field.html" with field=card.f.carrier %}
-    {% if card.f.cutoff_time %}{% include "portal/products/_field.html" with field=card.f.cutoff_time %}{% endif %}
-    {% include "portal/products/_field.html" with field=card.f.active %}
-    {% if card.code == "express" %}{% include "portal/settings/_caps.html" with field=form.express_caps saved=form.initial.express_caps %}{% endif %}
-  </section>
-  {% endfor %}
-</form>
+  </form>
+  {% include "portal/settings/_savebar.html" %}
+  {% include "portal/partials/_dialog.html" %}
+</div>
 {% endblock %}

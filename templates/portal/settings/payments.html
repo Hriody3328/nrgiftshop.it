@@ -1,58 +1,68 @@
 {% extends "portal/base.html" %}
 {% load i18n static %}
 {% block title %}{% translate "Payments" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/settings.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/dialog.css' %}"><link rel="stylesheet" href="{% static 'portal/products.css' %}"><link rel="stylesheet" href="{% static 'portal/settings.css' %}">{% endblock %}
 {% block content %}
-{% translate "Payments" as title %}
-{% include "portal/settings/_head.html" %}
-<p class="help p-setnote">{% translate "Changes apply to new orders only." %}</p>
-<form id="settings-form" method="post" action="{{ form_action }}" class="p-form p-sform" novalidate>
-  {% csrf_token %}
-  {{ form.loaded_at }}
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Payment options" %}</h2>
-    <div class="fld"><p class="chk p-fixed"><span>{% translate "Pay in full (PayPal)" %}</span> <span class="p-pill">{% translate "Always on" %}</span></p></div>
-    {% include "portal/products/_field.html" with field=form.manual_confirm_enabled %}
-    {% if form.manual_confirm_enabled.errors %}<p class="help"><a href="{% url 'portal:orders' %}?f=bc_new">{% translate "Show these orders" %}</a></p>{% endif %}
-    {% include "portal/products/_field.html" with field=form.option_b_enabled %}
-    {% include "portal/products/_field.html" with field=form.option_c_enabled %}
-  </section>
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Deposit" %}</h2>
-    {% include "portal/products/_field.html" with field=form.deposit_pct %}
-    {% include "portal/products/_field.html" with field=form.deposit_min %}
-    {% include "portal/products/_field.html" with field=form.deposit_full_below %}
-  </section>
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Pay later" %}</h2>
-    {% include "portal/products/_field.html" with field=form.pay_later_limit %}
-  </section>
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Order limits" %}</h2>
-    {% include "portal/products/_field.html" with field=form.ab_expiry_minutes %}
-    {% include "portal/products/_field.html" with field=form.c_expiry_hours %}
-    {% include "portal/products/_field.html" with field=form.max_open_unpaid %}
-    {% include "portal/products/_field.html" with field=form.max_line_qty %}
-    {% include "portal/products/_field.html" with field=form.max_order_units %}
-    {% include "portal/products/_field.html" with field=form.refused_deposit_default %}
-  </section>
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Returns" %}</h2>
-    {% include "portal/products/_field.html" with field=form.return_window_days %}
-  </section>
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Cash on delivery area" %}</h2>
-    {% include "portal/settings/_caps.html" with field=form.cod_caps saved=form.initial.cod_caps %}
-  </section>
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Tax Free (counter sales)" %}</h2>
-    <p class="help">{% translate "Only a record that a tax-free form was made. It changes no price, VAT or stock. The operator's app holds the traveller's passport data, not this system." %}</p>
-    {% include "portal/products/_field.html" with field=form.tax_free_min %}
-    {% include "portal/products/_field.html" with field=form.tax_free_operators %}
-  </section>
-  <section class="p-section">
-    <h2 class="p-h2">{% translate "Accounting" %}</h2>
-    {% include "portal/products/_field.html" with field=form.purchase_rates_include_vat %}
-  </section>
-</form>
+{% comment %}Payments (owner 2026-12-29: the product editor's look): the ways to pay as switches, then money and limit
+cards; from 1024 px CAPs, Tax Free and accounting in the side column.{% endcomment %}
+{% translate "Payments" as title %}{% translate "Ways to pay, deposits and limits. Changes apply to new orders only." as subtitle %}
+<div class="pe st{% if form.errors or stale or error_lines %} has-errors{% endif %}" data-pe data-pe-form="settings-form">
+  {% include "portal/settings/_head.html" %}
+  <form id="settings-form" method="post" action="{{ form_action }}" class="p-form st-form" novalidate>
+    {% csrf_token %}
+    {{ form.loaded_at }}
+    <div class="pe-cols">
+      <div class="pe-main">
+        <section class="pe-card st-card">
+          {% translate "Ways to pay" as t %}{% translate "What customers can choose at checkout." as n %}{% include "portal/settings/_card_head.html" with icon="card" title=t note=n %}
+          <div class="st-switchrow st-fixed">
+            <div class="st-switch"><span class="st-switch-t"><strong>{% translate "Pay in full (PayPal)" %}</strong><small>{% translate "Card or PayPal account." %}</small></span><span class="p-pill">{% translate "Always on" %}</span></div>
+          </div>
+          {% include "portal/settings/_switch.html" with field=form.manual_confirm_enabled %}
+          {% if form.manual_confirm_enabled.errors %}<p class="help"><a href="{% url 'portal:orders' %}?f=bc_new">{% translate "Show these orders" %}</a></p>{% endif %}
+          {% include "portal/settings/_switch.html" with field=form.option_b_enabled %}
+          {% include "portal/settings/_switch.html" with field=form.option_c_enabled %}
+        </section>
+        <section class="pe-card st-card">
+          {% translate "Deposit" as t %}{% translate "For orders paid with a deposit and the rest on delivery." as n %}{% include "portal/settings/_card_head.html" with icon="cash" title=t note=n %}
+          <div class="pe-grid2">
+            {% include "portal/products/_field.html" with field=form.deposit_pct %}
+            {% include "portal/products/_field.html" with field=form.deposit_min %}
+            <div class="pe-span2">{% include "portal/products/_field.html" with field=form.deposit_full_below %}</div>
+          </div>
+        </section>
+        <section class="pe-card st-card">
+          {% translate "Pay later and order limits" as t %}{% include "portal/settings/_card_head.html" with icon="clock" title=t note="" %}
+          <div class="pe-grid2">
+            {% include "portal/products/_field.html" with field=form.pay_later_limit %}
+            {% include "portal/products/_field.html" with field=form.refused_deposit_default %}
+            {% include "portal/products/_field.html" with field=form.ab_expiry_minutes %}
+            {% include "portal/products/_field.html" with field=form.c_expiry_hours %}
+            {% include "portal/products/_field.html" with field=form.max_open_unpaid %}
+            {% include "portal/products/_field.html" with field=form.max_line_qty %}
+            {% include "portal/products/_field.html" with field=form.max_order_units %}
+            {% include "portal/products/_field.html" with field=form.return_window_days %}
+          </div>
+        </section>
+      </div>
+      <aside class="pe-side">
+        <section class="pe-card st-card">
+          {% translate "Cash on delivery area" as t %}{% include "portal/settings/_card_head.html" with icon="pin" title=t note="" %}
+          {% include "portal/settings/_caps.html" with field=form.cod_caps saved=form.initial.cod_caps %}
+        </section>
+        <section class="pe-card st-card">
+          {% translate "Tax Free (counter sales)" as t %}{% translate "Only a record that a tax-free form was made. It changes no price, VAT or stock. The operator's app holds the traveller's passport data, not this system." as n %}{% include "portal/settings/_card_head.html" with icon="receipt" title=t note=n %}
+          {% include "portal/products/_field.html" with field=form.tax_free_min %}
+          {% include "portal/products/_field.html" with field=form.tax_free_operators %}
+        </section>
+        <section class="pe-card st-card">
+          {% translate "Accounting" as t %}{% include "portal/settings/_card_head.html" with icon="chart" title=t note="" %}
+          {% include "portal/settings/_switch.html" with field=form.purchase_rates_include_vat %}
+        </section>
+      </aside>
+    </div>
+  </form>
+  {% include "portal/settings/_savebar.html" %}
+  {% include "portal/partials/_dialog.html" %}
+</div>
 {% endblock %}

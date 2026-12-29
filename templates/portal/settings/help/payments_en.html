@@ -1,0 +1,134 @@
+{% comment %}Guide of Settings > Payments, English. Keep every field label of PaymentsForm in here (a test checks it).{% endcomment %}
+<div class="sh-sum">
+  <h3>{% include "portal/partials/icon.html" with name="star" %}<span>In short</span></h3>
+  <ul>
+    <li><strong>Paying in full online (PayPal)</strong> is always on. It is the safest: the order is confirmed only when the money has arrived.</li>
+    <li><strong>Deposit + cash</strong> and <strong>Pay later</strong> are extra options. They need Manual confirm, and staff check each of those orders by hand.</li>
+    <li>An unpaid order holds its items only for a short time, then it expires and the items are back on sale.</li>
+    <li>Changes count for new orders only.</li>
+  </ul>
+</div>
+
+<div class="sh-flow">
+  <p class="sh-flow-t">What the customer sees at checkout</p>
+  <ol class="sh-steps">
+    <li><span><strong>Chooses the delivery</strong>Pickup, Standard or Express.</span></li>
+    <li><span><strong>Sees the ways to pay allowed for them</strong>Pay in full always. Deposit and Pay later only when switched on and allowed for their account and delivery (tables below).</span></li>
+    <li><span><strong>Finishes the order</strong>Pay in full: the order is confirmed by itself. Deposit or Pay later: the order waits until staff confirm it.</span></li>
+  </ol>
+</div>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="card" title="Ways to pay" line="What customers can choose at checkout." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Pay in full (PayPal)</p><p>Option A. The whole total online, by card or PayPal account. Always on, nothing to set.</p></div>
+    <div class="sh-f"><p class="sh-fl">Manual confirm (deposit / pay later)</p><p>The main switch for the two options below. Off: every order is paid in full online. On, then Save: you can switch on Deposit and Pay later.</p></div>
+    <div class="sh-f"><p class="sh-fl">Deposit + cash on delivery</p><p>Option B. The customer pays a deposit online now and the rest in cash on delivery or at pickup.</p></div>
+    <div class="sh-f"><p class="sh-fl">Pay later</p><p>Option C. The customer pays nothing now. The shop confirms the order and the customer pays later.</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">Who can choose what</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>Customer</th><th class="c">A · Full</th><th class="c">B · Deposit</th><th class="c">C · Later</th></tr></thead>
+        <tbody>
+          <tr><td>Guest<small>no account</small></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td></tr>
+          <tr><td>Registered</td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td></tr>
+          <tr><td>Verified<small>trusted customer</small></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">Which delivery allows B and C</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>Delivery</th><th class="c">B and C</th></tr></thead>
+        <tbody>
+          <tr><td>Pickup in the shop</td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td></tr>
+          <tr><td>Express<small>CAP in both lists: Express and cash on delivery</small></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td></tr>
+          <tr><td>Express<small>CAP missing from one of the lists</small></td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td></tr>
+          <tr><td>Standard delivery</td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>Manual confirm cannot be switched off while Deposit or Pay later orders still wait for confirmation. Confirm or cancel them first, or let them expire. The page shows a link to them.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="cash" title="Deposit" line="How much a Deposit order pays online now." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Deposit (%)</p><p>The part of the total paid online now.</p></div>
+    <div class="sh-f"><p class="sh-fl">Minimum deposit (€)</p><p>The deposit is never less than this, and never more than the total. While Deposit is on it must be at least €1, because PayPal cannot charge €0.</p></div>
+    <div class="sh-f"><p class="sh-fl">Full payment when the total is up to (€)</p><p>Small orders up to this total pay everything online, with no cash part. 0 switches this off.</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">Example: 30% · minimum 20 · full payment up to 40</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>Order total</th><th class="n">Online now</th><th class="n">Cash on delivery</th></tr></thead>
+        <tbody>
+          <tr><td>€35<small>up to 40: all now</small></td><td class="n">€35</td><td class="n">€0</td></tr>
+          <tr><td>€50<small>30% = €15, below the minimum</small></td><td class="n">€20</td><td class="n">€30</td></tr>
+          <tr><td>€200<small>30%</small></td><td class="n">€60</td><td class="n">€140</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>After saving, the yellow line at the top of the page shows the deposit of a €60 order with your numbers.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="clock" title="Pay later and order limits" line="Time and size limits that protect stock and money." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Pay-later limit (€)</p><p>Orders above this total cannot use Pay later.</p></div>
+    <div class="sh-f"><p class="sh-fl">Deposit when a delivery is refused</p><p>If a customer refuses a Deposit order at the door: Keep the deposit, or Refund the deposit. This is the usual choice; the owner can decide differently on each order.</p></div>
+    <div class="sh-f"><p class="sh-fl">Unpaid PayPal order expires after (minutes)<span class="sh-range">15–120</span></p><p>While a customer is paying online, the items are held for them. If PayPal does not confirm in time, the order expires and the items are back on sale.</p></div>
+    <div class="sh-f"><p class="sh-fl">Pay-later order waits for confirmation (hours)<span class="sh-range">1–168</span></p><p>A Pay later order that the shop has not confirmed in this time expires, and its items are back on sale.</p></div>
+    <div class="sh-f"><p class="sh-fl">Open unpaid orders per customer<span class="sh-range">1–10</span></p><p>How many unpaid orders one customer may have open at once. It stops people from blocking stock with orders they never pay.</p></div>
+    <div class="sh-f"><p class="sh-fl">Most units of one item per order<span class="sh-range">1–99</span></p><p>The most pieces of one item (one variant) in one order.</p></div>
+    <div class="sh-f"><p class="sh-fl">Most units in one order<span class="sh-range">1–999</span></p><p>The most pieces in a whole order.</p></div>
+    <div class="sh-f"><p class="sh-fl">Return window (days)</p><p>How many days after delivery a customer can ask for a return. A change also counts for orders already delivered.</p></div>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>A short PayPal time (for example 30 minutes) puts items back on sale quickly when someone gives up paying.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="pin" title="Cash on delivery area" line="Where the delivery person can take cash." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">CAPs where cash on delivery works</p><p>The CAPs (postcodes) where cash can be collected at the door. One per line, or separated by commas. It works together with "CAPs where Express is offered" (Settings › Shipping).</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">Example: Express list 50121, 50122, 50123 · this list 50121, 50122</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>Customer CAP</th><th class="c">Express</th><th class="c">Express with B or C</th></tr></thead>
+        <tbody>
+          <tr><td>50121</td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td></tr>
+          <tr><td>50123<small>only in the Express list</small></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td></tr>
+          <tr><td>20121</td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="receipt" title="Tax Free (counter sales)" line="For travellers who ask for a tax-free form in the shop." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Tax Free minimum sale (€)</p><p>A Tax Free record needs a counter sale, fully paid, of at least this amount.</p></div>
+    <div class="sh-f"><p class="sh-fl">Tax Free operators</p><p>The companies you make the forms with, for example Global Blue or Planet. One per line, at most 10. "Other" is always there.</p></div>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>It is only a note that a form was made. It changes no price, VAT or stock. Passport data stays in the operator's app, never in this system.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="chart" title="Accounting" line="How purchase costs are written." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Purchase prices include IVA</p><p>On: the purchase prices (costs) you write in stock include IVA (VAT). Off: they are without IVA. Profit is worked out from these costs.</p></div>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>Choose once and keep it. Changing it later splits the cost history in two, because costs of the two kinds are never mixed.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="chat" title="Common questions" line="Quick answers to what people ask most." %}
+  <div class="sh-in">
+    <dl class="sh-qa"><dt>The Deposit and Pay later switches are grey.</dt><dd>Switch on Manual confirm and Save first. Then they can be used.</dd></dl>
+    <dl class="sh-qa"><dt>A customer does not see Pay later.</dt><dd>One of these: their account is not Verified, the total is above the Pay-later limit, they chose Standard delivery, their CAP is not in both lists, or Pay later is off.</dd></dl>
+    <dl class="sh-qa"><dt>A customer sees "We cannot take a new order right now".</dt><dd>They have too many unpaid orders open, or several of their orders expired recently. They can pay an open order, or wait until it expires.</dd></dl>
+    <dl class="sh-qa"><dt>What are the yellow lines at the top of the page?</dt><dd>Checks of the saved settings: the deposit of an example order, and warnings such as a very low deposit, an empty cash-on-delivery list or a high Pay-later limit.</dd></dl>
+  </div>
+</details>

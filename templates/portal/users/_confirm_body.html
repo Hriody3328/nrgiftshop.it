@@ -1,0 +1,34 @@
+{% load i18n %}{% comment %}
+The question before a role or active change: what it means and the confirm button. Used by the full page
+(confirm.html) and the dialog (_confirm_modal.html; `modal` set). `p-reason` is a test hook.
+Context: target, kind ("role" / "active"), promote, deactivate, to_role, block_reason, error_lines, form_action.
+{% endcomment %}
+<div class="st-ask">
+  {% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  {% if kind == "role" %}
+    {% if promote %}
+    <ul class="st-consq">
+      <li>{% include "portal/partials/icon.html" with name="chart" %}<span>{% translate "Sees cost and profit." %}</span></li>
+      <li>{% include "portal/partials/icon.html" with name="cash" %}<span>{% translate "Can refund and reverse payments." %}</span></li>
+      <li>{% include "portal/partials/icon.html" with name="shield" %}<span>{% translate "Also gets Django admin access." %}</span></li>
+    </ul>
+    {% else %}
+    <ul class="st-consq">
+      <li>{% include "portal/partials/icon.html" with name="chart" %}<span>{% translate "No longer sees cost and profit." %}</span></li>
+      <li>{% include "portal/partials/icon.html" with name="cash" %}<span>{% translate "Cannot refund or reverse payments." %}</span></li>
+      <li>{% include "portal/partials/icon.html" with name="shield" %}<span>{% translate "Loses Django admin access." %}</span></li>
+    </ul>
+    {% endif %}
+  {% elif deactivate %}
+    <ul class="st-consq">
+      <li>{% include "portal/partials/icon.html" with name="logout" %}<span>{% translate "They are signed out at once and cannot sign in." %}</span></li>
+      <li>{% include "portal/partials/icon.html" with name="send" %}<span>{% translate "Their Telegram alerts stop." %}</span></li>
+      <li>{% include "portal/partials/icon.html" with name="lock" %}<span>{% translate "When reactivated they must set a new password." %}</span></li>
+    </ul>
+  {% else %}
+    <ul class="st-consq">
+      <li>{% include "portal/partials/icon.html" with name="mail" %}<span>{% translate "A link to set a new password is emailed. They cannot sign in until they use it." %}</span></li>
+    </ul>
+  {% endif %}
+  {% if block_reason %}<p class="st-reason p-reason" role="note">{% include "portal/partials/icon.html" with name="lock" %}<span>{{ block_reason }}</span></p>{% endif %}
+</div>

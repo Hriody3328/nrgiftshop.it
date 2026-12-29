@@ -1,0 +1,1 @@
+{% load i18n %}<button type="submit" class="btn {% if kind == 'active' and deactivate %}btn-danger{% else %}btn-primary{% endif %}">{% if kind == "role" %}{% if promote %}{% translate "Make owner" %}{% else %}{% translate "Make staff" %}{% endif %}{% elif deactivate %}{% translate "Deactivate" %}{% else %}{% translate "Reactivate" %}{% endif %}</button>

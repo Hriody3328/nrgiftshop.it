@@ -1,0 +1,101 @@
+{% comment %}Guide of Settings > Shipping, English. Keep every field label of ShippingForm in here (a test checks it).{% endcomment %}
+<div class="sh-sum">
+  <h3>{% include "portal/partials/icon.html" with name="star" %}<span>In short</span></h3>
+  <ul>
+    <li>Customers get an order in one of three ways: <strong>Standard</strong> (courier, all of Italy), <strong>Express</strong> (fast, only to your CAP list) or <strong>Pickup</strong> (in the shop, free).</li>
+    <li>Switch a method off and customers no longer see it.</li>
+    <li>From the free-shipping amount up, delivery costs the customer nothing.</li>
+    <li>Changes count for new orders only. Old orders keep their fee.</li>
+  </ul>
+</div>
+
+<div class="sh-flow">
+  <p class="sh-flow-t">What the customer sees at checkout</p>
+  <ol class="sh-steps">
+    <li><span><strong>Writes the delivery address</strong>with its CAP (postcode).</span></li>
+    <li><span><strong>Sees the delivery methods</strong>Standard and Pickup when switched on. Express only when the CAP is in your Express list.</span></li>
+    <li><span><strong>Pays the method's fee</strong>or €0 for Pickup, and €0 when the goods reach the free-shipping amount.</span></li>
+  </ol>
+</div>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="gift" title="Free shipping" line="Delivery is free above an amount." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Free shipping from (€)</p><p>When the goods in the cart reach this amount, Standard and Express cost the customer €0. The goods are counted after a coupon discount, without shipping.</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">Example: set to 80, Standard fee 7</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>Goods in the cart</th><th class="n">Customer pays for delivery</th></tr></thead>
+        <tbody><tr><td>€85</td><td class="n">€0</td></tr><tr><td>€80</td><td class="n">€0</td></tr><tr><td>€60</td><td class="n">€7</td></tr></tbody>
+      </table></div>
+    </div>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>Leave the box empty if you never want free shipping. A "free shipping" coupon still works on its own.</span></p>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>Free for the customer is not free for the shop: the shop still pays the courier.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="truck" title="Standard delivery" line="Courier delivery anywhere in Italy." %}
+  <div class="sh-in">
+    <div class="sh-f"><p class="sh-fl">Offer this method</p><p>On: customers can choose it. Off: it disappears from checkout.</p></div>
+    <div class="sh-f"><p class="sh-fl">Name (Italian)</p><p>The name Italian customers read at checkout and in emails, for example "Spedizione standard".</p></div>
+    <div class="sh-f"><p class="sh-fl">Name (English)</p><p>The name for English customers. If empty, the Italian name is shown.</p></div>
+    <div class="sh-f"><p class="sh-fl">Fee (€)</p><p>What the customer pays for delivery. It is added to the order total.</p></div>
+    <div class="sh-f"><p class="sh-fl">Cost to the shop (€)</p><p>What the shop pays the courier. Only the owner sees it. It is saved on each order when the order is confirmed and shown in the order's profit.</p></div>
+    <div class="sh-f"><p class="sh-fl">Carrier</p><p>Who delivers: Sendcloud, Own staff or None. For now it is a note only. The courier and tracking number are chosen on the order page when the parcel leaves.</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">Example: what the shop earns on delivery</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th></th><th class="n">Customer pays</th><th class="n">Shop pays courier</th><th class="n">Shop earns</th></tr></thead>
+        <tbody>
+          <tr><td>Normal order</td><td class="n">€7</td><td class="n">€5</td><td class="n">+€2</td></tr>
+          <tr><td>Free shipping</td><td class="n">€0</td><td class="n">€5</td><td class="n">−€5</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>Pickup and Express have the same fields and work the same way.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="store" title="Pickup in the shop" line="The customer collects the order. Always free." %}
+  <div class="sh-in">
+    <p>The same fields as Standard delivery. The differences:</p>
+    <ul>
+      <li><strong>Fee (€)</strong> is not charged: Pickup is always €0 for the customer.</li>
+      <li><strong>Cost to the shop (€)</strong> is normally 0, and <strong>Carrier</strong> None.</li>
+    </ul>
+    <p class="sh-tip">{% include "portal/partials/icon.html" with name="check" %}<span>Switch Pickup off when nobody can hand over orders, for example during a long closure.</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="clock" title="Express delivery" line="Fast delivery, only to the CAPs in its list." %}
+  <div class="sh-in">
+    <p>The same fields as Standard delivery, plus two more:</p>
+    <div class="sh-f"><p class="sh-fl">Order before (cut-off time)</p><p>Orders after this time still go through, but checkout tells the customer: "The Express cut-off has passed: your order ships on the next working day." Empty means no cut-off.</p></div>
+    <div class="sh-f"><p class="sh-fl">CAPs where Express is offered</p><p>The CAPs (postcodes) Express goes to. One per line, or separated by commas. Under the box you see how many are saved.</p></div>
+    <div class="sh-ex">
+      <p class="sh-ex-t">Example: list 50121, 50122, 50123 · cut-off 14:00</p>
+      <div class="sh-tw"><table class="sh-tbl">
+        <thead><tr><th>Customer</th><th class="c">Standard</th><th class="c">Express</th><th class="c">Pickup</th></tr></thead>
+        <tbody>
+          <tr><td>Florence 50122<small>at 11:00</small></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td></tr>
+          <tr><td>Florence 50122<small>at 16:00: ships next working day</small></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td></tr>
+          <tr><td>Milan 20121</td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td><td class="c"><span class="sh-n" role="img" aria-label="No">✕</span></td><td class="c"><span class="sh-y" role="img" aria-label="Yes">✓</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <p class="sh-warn">{% include "portal/partials/icon.html" with name="alert" %}<span>This list also matters for cash payments. Deposit + cash on delivery and Pay later work with Express only when the CAP is in this list <strong>and</strong> in "CAPs where cash on delivery works" (Settings › Payments).</span></p>
+  </div>
+</details>
+
+<details class="sh-sec">
+  {% include "portal/settings/help/_fold_head.html" with icon="chat" title="Common questions" line="Quick answers to what people ask most." %}
+  <div class="sh-in">
+    <dl class="sh-qa"><dt>A customer does not see Express.</dt><dd>Their CAP is not in the Express list, or Express is switched off. Add the CAP, then Save.</dd></dl>
+    <dl class="sh-qa"><dt>Why did a customer pay €0 for delivery?</dt><dd>The goods reached the free-shipping amount, they used a free-shipping coupon, or they chose Pickup.</dd></dl>
+    <dl class="sh-qa"><dt>I changed a fee. Do old orders change?</dt><dd>No. Only new orders use the new fee.</dd></dl>
+    <dl class="sh-qa"><dt>Where do I see what delivery cost the shop?</dt><dd>On the order page, in the profit part (owner only).</dd></dl>
+  </div>
+</details>

@@ -1,13 +1,21 @@
-{% load i18n %}{% comment %}Sticky slim top bar + chips + notes. Context: title, form_action, tabs, history_url, form, stale, error_lines, warnings.{% endcomment %}
-<header class="p-edithead p-sethead">
-  <a class="btn btn-line p-back" href="{% url 'portal:home' %}" aria-label="{% translate 'Back' %}">&larr;</a>
-  <div class="p-edithead-title"><h1 class="p-h1">{{ title }}</h1></div>
-  <div class="p-edithead-acts">
-    <button type="submit" class="btn btn-primary p-save" form="settings-form">{% translate "Save" %}</button>
+{% load i18n %}{% comment %}
+Head of a settings page, in the product editor's style (owner 2026-12-29): back, title and a short line on what the
+page is for, History (opens in the dialog), Save; then the tabs and the notes. Context: title, subtitle, back_url,
+help_url, history_url, form_id, save_label, tabs, form, stale, error_lines, warnings.
+{% endcomment %}
+<header class="pe-head st-head">
+  <a class="btn btn-line p-back" href="{{ back_url|default:'/portal/' }}" aria-label="{% translate 'Back' %}">&larr;</a>
+  <div class="pe-title">
+    <h1 class="p-h1 pe-h1">{{ title }}</h1>
+    {% if subtitle %}<p class="pe-sub">{{ subtitle }}</p>{% endif %}
+  </div>
+  <div class="pe-acts">
+    {% if help_url %}<a class="btn btn-line st-histbtn st-helpbtn" href="{{ help_url }}" hx-get="{{ help_url }}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" data-nav-problem>{% include "portal/partials/icon.html" with name="help" %}<span>{% translate "Help" %}</span></a>{% endif %}
+    {% if history_url %}<a class="btn btn-line st-histbtn" href="{{ history_url }}" hx-get="{{ history_url }}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" data-nav-problem>{% include "portal/partials/icon.html" with name="history" %}<span>{% translate "History" %}</span></a>{% endif %}
+    <button type="submit" class="btn btn-primary pe-save p-save" form="{{ form_id|default:'settings-form' }}">{{ save_label|default:_("Save") }}</button>
   </div>
 </header>
 {% include "portal/settings/_tabs.html" %}
-<p class="p-sethist"><a href="{{ history_url }}">{% translate "History" %}</a></p>
 {% if stale %}{% include "portal/settings/_stale.html" %}{% endif %}
 {% if form.errors or error_lines %}{% if not stale %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for e in form.loaded_at.errors %}<p>{{ e }}</p>{% endfor %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}{% endif %}
-{% if warnings %}<div role="status"><ul class="p-setwarn">{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+{% if warnings %}<ul class="st-warn" role="status">{% for w in warnings %}<li>{% include "portal/partials/icon.html" with name="alert" %}<span>{{ w }}</span></li>{% endfor %}</ul>{% endif %}

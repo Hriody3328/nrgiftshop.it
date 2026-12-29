@@ -33,6 +33,8 @@ from apps.accounts.services import (
 )
 
 from .. import menu
+from ..dialogs import go_to, in_modal
+from ..password_step import password_first
 from ..stock.forms import clean_q
 from ..stock.pager import numbered_pager, query_string
 from ..stock.views_purchases import _with_query
@@ -68,6 +70,54 @@ def _owner_write(
     return decorator
 
 
+def _owner_dialog(
+    *methods: str,
+) -> Callable[[Callable[..., HttpResponse]], Callable[..., HttpResponse]]:
+    """Owner only -> method check -> the password on POST; the page also opens in the dialog
+    (`?modal=1`, owner 2026-12-29), where the password is asked inside the dialog."""
+
+    def decorator(view: Callable[..., HttpResponse]) -> Callable[..., HttpResponse]:
+        guarded = password_first(view, allow_get=True)
+        return require_role(Role.OWNER)(require_http_methods(list(methods))(guarded))
+
+    return decorator
+
+
+def _done(request: HttpRequest, target: User) -> HttpResponse:
+    """Back to the user's page: from the dialog without a reload, else a redirect."""
+    url = reverse("portal:user_edit", kwargs={"user_id": target.pk})
+    return go_to(url) if in_modal(request) else redirect(url)
+
+
+# what each kind of change looks like in the user's history timeline (products/_timeline.html)
+HISTORY_LOOK = {
+    "user.staff_created": ("plus", "new"),
+    "user.role_changed": ("user-shield", "price"),
+    "user.deactivated": ("lock", "gone"),
+    "user.reactivated": ("check", "on"),
+    "user.profile_updated": ("pencil", "edit"),
+}
+
+
+def _history_entries(target: User) -> list[dict[str, Any]]:
+    entries = []
+    for e in selectors.user_history(target.pk, changes_only=True):
+        lines = texts.history_lines(e) or [_("Changed")]
+        icon, tone = HISTORY_LOOK.get(e.action, ("history", "edit"))
+        who = (e.actor.full_name or e.actor.email) if e.actor else _("System")
+        entries.append(
+            {
+                "at": e.at,
+                "title": lines[0],
+                "fields": lines[1:],
+                "who": who,
+                "icon": icon,
+                "tone": tone,
+            }
+        )
+    return entries
+
+
 def _forget_replay(request: HttpRequest) -> None:
     """A page that was only looked at must not keep an older POST for replay after re-auth."""
     request.session.pop(REAUTH_STATE_KEY, None)
@@ -75,7 +125,15 @@ def _forget_replay(request: HttpRequest) -> None:
 
 def _tabs() -> list[dict[str, Any]]:
     items = {i.key: i for i in menu.all_items()}
-    return [{"label": items[k].label, "url": items[k].url, "on": k == "users"} for k in TAB_KEYS]
+    return [
+        {
+            "label": items[k].label,
+            "url": items[k].url,
+            "icon": items[k].icon_name,
+            "on": k == "users",
+        }
+        for k in TAB_KEYS
+    ]
 
 
 def _actor(request: HttpRequest) -> User:
@@ -250,9 +308,9 @@ def _edit_context(
         "tabs": _tabs(),
         "is_self": is_self,
         "block_reason": block,
-        "history": [
-            {"at": e.at, "lines": texts.history_lines(e)} for e in selectors.user_history(target.pk)
-        ],
+        "initials": _initials(target),
+        "entries": _history_entries(target),
+        "empty_text": _("No changes yet."),
         "error_lines": [],
         "stale": False,
         **extra,
@@ -336,9 +394,12 @@ def _confirm(
     error_lines: list[str] | None = None,
     **extra: Any,
 ) -> HttpResponse:
+    template = (
+        "portal/users/_confirm_modal.html" if in_modal(request) else "portal/users/confirm.html"
+    )
     return render(
         request,
-        "portal/users/confirm.html",
+        template,
         {
             "target": target,
             "kind": kind,
@@ -361,7 +422,7 @@ def _role_context(target: User) -> dict[str, Any]:
     }
 
 
-@_owner_write("GET", "POST")
+@_owner_dialog("GET", "POST")
 def user_role(request: HttpRequest, user_id: int) -> HttpResponse:
     target = _member(user_id)
     extra = _role_context(target)
@@ -388,10 +449,10 @@ def user_role(request: HttpRequest, user_id: int) -> HttpResponse:
         )
     else:
         messages.success(request, _("Nothing changed."))
-    return redirect("portal:user_edit", user_id=target.pk)
+    return _done(request, target)
 
 
-@_owner_write("GET", "POST")
+@_owner_dialog("GET", "POST")
 def user_active(request: HttpRequest, user_id: int) -> HttpResponse:
     target = _member(user_id)
     extra = {
@@ -417,7 +478,7 @@ def user_active(request: HttpRequest, user_id: int) -> HttpResponse:
                 "Use “Send password reset link” to try again."
             ),
         )
-        return redirect("portal:user_edit", user_id=target.pk)
+        return _done(request, target)
     except TeamError as exc:
         return _confirm(
             request, target, kind="active", status=exc.status, error_lines=[_reason(exc)], **extra
@@ -428,4 +489,4 @@ def user_active(request: HttpRequest, user_id: int) -> HttpResponse:
         messages.success(request, _("Reactivated. A link to set a new password was emailed."))
     else:
         messages.success(request, _("Deactivated."))
-    return redirect("portal:user_edit", user_id=target.pk)
+    return _done(request, target)
