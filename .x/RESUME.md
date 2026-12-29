@@ -1,7 +1,32 @@
 # Resume
-_Last updated: 2026-12-28 (office PC, evening). **Latest: product editor redesign + variants/options in dialogs + portal shows English names by default — all COMMITTED and PUSHED (see the first section). Another PC: `git pull`, then `/resume`.** Earlier notes below (plan-027 / plan-028 / PayPal) still hold; plan-027 G-pre and plan-015 docs are committed too._
+_Last updated: 2026-12-29 (office PC, afternoon). **Latest: Settings/Users redesign + Help guide (`fe8eb79`) and the counter sale on one page + 80 mm till ticket (`cbdc900`) — both COMMITTED and PUSHED. Another PC: `git pull`, then `/resume`.** Earlier notes below still hold._
 
-## 2026-12-28 home PC (late night): plan-029 B, C, D built (latest)
+## 2026-12-29 office PC: counter sale on one page, till ticket, Settings + Help (COMMITTED + PUSHED, latest)
+**Current goal:** portal polish before the plan-015 release (code freeze Wed 30 18:00, go/no-go Thu 31 18:00). No plan is in progress; the next plan work waits for the owner's word.
+
+**Done this session (all on `main`, pushed):**
+- `fe8eb79` Settings + Users pages redesigned; Shipping layout (Pickup under Standard, Express on the right from 1200 px); **Help guide** button before History on Settings > Shipping and Payments: a dialog in EN | BN | IT (hardcoded templates `templates/portal/settings/help/{shipping,payments}_{en,bn,it}.html`, switch remembered in localStorage `nr.help.lang`; drift test checks every field label is named in every language).
+- `cbdc900` Counter sale (`/portal/counter-sale/`):
+  - photos before the name in search chips and ticket lines (`CounterVariant.thumb`, `TicketLine.thumb_url`; variant photo, else product photo, else gift icon);
+  - "Customer (optional)" folded (`_contact.html`, open only when something is typed);
+  - Customer and discount in the dialog (`_extras_modal.html`, `counter_extras`, `counter_extras_link` with `password_first`);
+  - **PayPal QR and "Sale done" open in the counter page's dialog**: a boosted Complete sale redirects to `counter-sale/?paypal=<n>` / `?done=<n>[&replay=1]`, a hidden `hx-trigger="load"` loader opens `…/paypal/<n>/?modal=1` or `…/done/<n>/?modal=1` and `hx-replace-url` cleans the address. PayPal views answer in the dialog when `?modal=1` (`views_counter_paypal._context` adds `?modal=1` to every form URL; 400 becomes 422 in the dialog; paid/switch -> `go_to(done_url(...))`). `_paypal_modal.html` has `data-pe-refresh` (closing reloads the counter page). Old full pages stay for direct links / no JS. Order list/page "Open the PayPal page" -> `present.paypal_open_url`. No money rule changed (D0006 gate untouched).
+  - **80 mm till ticket** (owner): `apps/portal/orders/ticket.py` (TEXTS/METHODS in IT + EN hardcoded, `ticket_data`, `ticket_report`, `pdf_height_mm`), views `order_ticket` (viewer `ticket_viewer.html` with Italiano | English), `order_ticket_doc` (`reports/docs/ticket.html`, logo, `static/portal/css/ticket.css`), `order_ticket_pdf` (one page 80 mm x counted height). Ticket button beside Receipt on the order page and Sale done; the language picked under Sale done (`_ticket_print.html`, `print.js`, localStorage `nr.ticket.lang`) goes into every ticket link. Report modal hides Excel when `data-xlsx` is empty. Says "Documento non fiscale".
+  - Order page "Counter sale" pill: the button is a 44 px tap target, the pill inside keeps its look (fixed 6 failing mobile-layout e2e).
+
+**How to verify (last real results, 2026-12-29 office PC):** ruff + format + mypy clean; `uv run --with pytest-xdist pytest apps/portal apps/orders -n 6 -p no:randomly -q` 4710 passed, 1 skipped; full unit suite (before the ticket work) 9080 passed + the 2 known failures; e2e on 8010 with `-m mobile`: `test_mobile_layout.py` + `test_reports_ui.py` 76 passed, `test_counter_paypal_ui.py` + `test_orders_ui.py` 26 passed. Browser on localhost:8000 (360/390/1280): counter dialogs, ticket viewer + modal, PDF rendered with WeasyPrint (80 x 122 mm, one page). NOT done: a print on a real POS printer; Lighthouse.
+
+**Next steps:**
+1. Owner prints a ticket on the real POS printer (PC USB driver: paper 80 mm, margins None; phone: a print service app such as RawBT, or the PDF). Adjust size / font if asked.
+2. plan-015 go-live tasks (C2 CI, C6 robots/noindex, C4 .env.example, C5 data copy, C1 hide placeholder menu items, L1 legal drafts, DNS) when the owner says.
+3. Delete TEST product 200 before the release data copy.
+
+**Open questions for the owner:**
+- Does the shop have an RT (registratore telematico)? If yes the ticket is only an extra paper; the fiscal document comes from the RT. Owner will find out and tell.
+- Unanswered offers: variant stock pill in the product editor; group the counter search by product; Help guide for Shop info and Users; read-only roles page before plan-027.
+- `docs/user pass.txt` (untracked, never read, never committed): move it out of the repo or git-ignore it.
+- PayPal on this office PC: no PayPal keys in `.env`, so `paypal_ready()` is False and the counter shows no PayPal QR here (home PC has sandbox keys).
+## 2026-12-28 home PC (late night): plan-029 B, C, D built
 - Owner: "b,c,d banaw", everything on `main` (no other branches, see `.x/.memory/feedback-one-branch.md`).
 - **B** Reports > Stock ledger (owner + staff): `stock/selectors/stock_ledger.py`, `portal/stock/{stock_ledger_report,views_stock_ledger}.py`. **C** Reports > Price changes (owner): `catalogue/price_history.py`, `portal/catalogue/{price_report,views/price_report}.py`. **D** last change line + dialog in the product editor. No migration. Not deployed.
 - Reviewed (3 minors fixed) and security audited (nothing found). e2e: `test_stock_ledger_ui.py` 8/8, reports 12/12, product editor 6/6. Lighthouse not run on the new pages.

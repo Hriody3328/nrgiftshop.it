@@ -2,6 +2,11 @@
 
 Conventions, gotchas and decisions learned while working. One bullet each, newest first.
 
+- 2026-12-29: `HtmxBoostMiddleware` (apps/core/middleware.py) removes `HX-Request` from boosted requests; a view that must know "this came from a boosted form" reads `request.htmx_boosted`. Unit tests of that path send `HTTP_HX_REQUEST` + `HTTP_HX_BOOSTED`.
+- 2026-12-29: The office PC has no `msgfmt` (no compilemessages). Text that must exist in Italian AND English regardless of the portal language (Help guide, till ticket) is written in templates / a Python dict, not in .po files.
+- 2026-12-29: Dialog pattern for a page in `#pe-modal`: `?modal=1` on an htmx request (`apps/portal/dialogs.in_modal`), forms inside carry `?modal=1` in their URL so POSTs answer into the dialog; htmx does not swap 400 (`responseHandling` in base.html swaps 409/422/429), so a refused form in a dialog must answer 422; `data-pe-refresh` in the dialog reloads the page behind on close; leave the dialog with `go_to(url)` (204 + HX-Location).
+- 2026-12-29: A report document frame is sized by `.r-doc`'s box (report-viewer.js): margins outside it get cut; put padding inside the `.r-doc` wrapper. The report modal marks "ready" by `meta[name=report-doc]`.
+- 2026-12-29: The e2e server on 8010 must be restarted after code changes (`--noreload`); a stale server makes e2e test old code.
 - 2026-12-28 (G-pre): Full e2e = every `tests/e2e/test_*.py` on its own with `-m mobile` (without it all 636 tests SKIP) plus `E2E_CUSTOMER_EMAIL=e2e-customer@example.it E2E_CUSTOMER_PASSWORD=E2e-Customer-Pass-12345`. The e2e DB needs that customer (`create_demo_customer` refuses with DEBUG off: run it from `manage.py shell -c` after `settings.DEBUG=True`) and one customer order (`.x/.tmp/plan027/seed_customer_order.py`, exec it in `shell -c`; `.x/.tmp/seed_customer.py` no longer exists). About 45 min on the office PC.
 - 2026-12-28 (G-pre): `uv run mypy` checks the curated `files` list in pyproject.toml (237 files); `mypy apps config integrations` gives ~6800 errors (tests and unlisted modules) and is not the project check. New typed modules must be added to that list.
 - 2026-12-28: The users list (`/portal/users/`) is paged; the e2e DB holds 100+ portal users, so e2e must search (`?q=`) instead of expecting a card on page 1.

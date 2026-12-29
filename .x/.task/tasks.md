@@ -4,6 +4,10 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [x] 2026-12-29 office PC: Settings/Users redesign + Help guide EN/BN/IT (`fe8eb79`); counter sale on one page (photos, folded customer, extras / PayPal QR / Sale done dialogs) + 80 mm till ticket + order pill tap target (`cbdc900`). Committed + pushed.
+- [ ] Owner: print a ticket on the real POS printer (PC USB and phone Bluetooth); adjust if needed
+- [ ] Owner: find out whether the shop has an RT (registratore telematico); ticket wording may change
+- [ ] Offers waiting for the owner: variant stock pill in the product editor; counter search grouped by product; Help guide for Shop info + Users; read-only roles page
 - [x] Product editor redesign + options/variants in dialogs + portal English names by default (2026-12-28 office PC, committed + pushed; RESUME first section)
 - [ ] Delete TEST product 200 "TEST Tazza (prova varianti)" from the office dev DB before the release data copy
 - [ ] Owner to decide: `docs/user pass.txt` (untracked) -> move out of the repo or add to .gitignore
