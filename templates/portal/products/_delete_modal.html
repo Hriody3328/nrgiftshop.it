@@ -1,0 +1,25 @@
+{% load i18n portal_tags %}{% comment %}Delete a product from the editor's dialog (#pe-modal; full page: delete.html). A refusal comes back
+here with the reasons; after a delete the server moves to the list (HX-Location).{% endcomment %}
+{% if blockers %}{% translate "This product cannot be deleted" as title %}{% else %}{% translate "Delete this product?" as title %}{% endif %}{% include "portal/partials/_dialog_head.html" with icon="alert" subtitle=product|en:"name" %}
+<div class="pe-dlg-body">
+  {% if blockers %}
+  <div class="p-alert" role="alert"><p>{% translate "It is in use:" %}</p><ul>{% for b in blockers %}<li>{{ b }}</li>{% endfor %}</ul></div>
+  <p class="pd-text">{% translate "Take it offline instead. Customers will not see it, and nothing is lost." %}</p>
+  {% else %}
+  <div class="pd-card">
+    {% with first=product.images.all|first %}{% if first %}<img src="{{ first.thumb.url }}" alt="" width="64" height="80">{% else %}<span class="pd-noimg" aria-hidden="true">{% include "portal/partials/icon.html" with name="gift" %}</span>{% endif %}{% endwith %}
+    <div><strong>{{ product|en:"name" }}</strong>
+      <ul class="ph-fields"><li>{% blocktranslate count counter=variant_count %}{{ counter }} variant{% plural %}{{ counter }} variants{% endblocktranslate %}</li><li>{% blocktranslate count counter=image_count %}{{ counter }} photo{% plural %}{{ counter }} photos{% endblocktranslate %}</li></ul>
+    </div>
+  </div>
+  <p class="pd-text">{% translate "The product, its variants and its photos are deleted. This cannot be undone." %}</p>
+  {% endif %}
+</div>
+<footer class="pe-dlg-foot">
+  <button class="btn btn-line" type="button" data-pe-close>{% if blockers %}{% translate "Close" %}{% else %}{% translate "Cancel" %}{% endif %}</button>
+  {% if not blockers %}
+  <form method="post" action="{% url 'portal:product_delete' product.pk %}" hx-post="{% url 'portal:product_delete' product.pk %}?modal=1" data-nav-problem hx-sync="this:drop" hx-target="#pe-modal-body" hx-swap="innerHTML">{% csrf_token %}<button class="btn btn-danger" type="submit">{% translate "Delete for good" %}</button></form>
+  {% elif product.active %}
+  <form method="post" action="{% url 'portal:product_active' product.pk %}">{% csrf_token %}<input type="hidden" name="active" value="0"><button class="btn btn-primary" type="submit">{% translate "Take offline" %}</button></form>
+  {% endif %}
+</footer>

@@ -413,5 +413,19 @@ def product_name(product_id: int) -> str | None:
     return (names[0] or names[1]) if names else None
 
 
-def product_history(product_id: int) -> QuerySet[ActivityLog]:
-    return for_object("catalogue.product", product_id).select_related("actor")
+# kind -> the start of its log actions; options and their values count as variants
+HISTORY_KINDS: dict[str, tuple[str, ...]] = {
+    "price": ("price_",),
+    "product": ("product_",),
+    "variant": ("variant_", "option_", "value_"),
+    "photo": ("image_",),
+}
+
+
+def product_history(product_id: int, kind: str = "") -> QuerySet[ActivityLog]:
+    """The product's log, newest first; `kind` (a key of HISTORY_KINDS) keeps one sort of change."""
+    rows = for_object("catalogue.product", product_id).select_related("actor")
+    wanted = Q()
+    for start in HISTORY_KINDS.get(kind, ()):
+        wanted |= Q(action__startswith=f"catalogue.{start}")
+    return rows.filter(wanted)

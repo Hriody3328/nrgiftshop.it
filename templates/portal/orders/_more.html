@@ -1,7 +1,8 @@
 {% load i18n shop_format %}{% comment %}
 "More actions", as the purchase page's card: each action is a button that opens its small form (a reason, a
 tracking number); the ones that end the order are red. Each is shown only when its action is in `actions`
-(available_actions). The owner cancelling a paid order is sent to the password page. Record payment is in
+(available_actions). The owner ending an order with money on it gets the owner dialog
+(password, then the reason and the money). Record payment is in
 the Payment card.
 {% endcomment %}
 {% if "reject" in actions or "cancel" in actions or "refuse" in actions or "retrack" in actions %}
@@ -30,7 +31,9 @@ the Payment card.
     </form>
   </details>
   {% endif %}
-  {% if "refuse" in actions %}
+  {% if "refuse" in actions and owner_paid_actions %}
+  {% url 'portal:order_owner_action' number=number action='refuse' as own_url %}<a class="btn btn-line s-danger" href="{{ own_url }}" {% include "portal/partials/_dialog_link.html" with url=own_url %}>{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Delivery refused" %}</span></a>
+  {% elif "refuse" in actions %}
   <details class="o-act is-danger" id="refuse"><summary class="btn btn-line s-danger">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Delivery refused" %}</span></summary>
     <form class="o-form" method="post" action="{{ act_url }}">{% csrf_token %}
       <input type="hidden" name="action" value="refuse">
@@ -39,12 +42,13 @@ the Payment card.
     </form>
   </details>
   {% endif %}
-  {% if "cancel" in actions %}
+  {% if "cancel" in actions and owner_paid_actions %}
+  {% url 'portal:order_owner_action' number=number action='cancel' as own_url %}<a class="btn btn-line s-danger" href="{{ own_url }}" {% include "portal/partials/_dialog_link.html" with url=own_url %}>{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Cancel order" %}</span></a>
+  {% elif "cancel" in actions %}
   <details class="o-act is-danger" id="cancel"><summary class="btn btn-line s-danger">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Cancel order" %}</span></summary>
     <form class="o-form" method="post" action="{{ act_url }}">{% csrf_token %}
       <input type="hidden" name="action" value="cancel">
       <label>{% translate "Reason" %}<input type="text" name="reason" maxlength="300" required autocomplete="off"></label>
-      {% if owner_paid_actions %}<p class="help">{% translate "Money was paid. You will be asked for your password." %}</p>{% endif %}
       <button class="btn btn-danger" type="submit">{% translate "Cancel order" %}</button>
     </form>
   </details>

@@ -105,7 +105,8 @@ def test_undo_note_shows_on_store_orders_only(staff_client):
     )
     assert note in staff_client.get(detail(store)).content.decode()
     online = make_order(number="NR-2000-000779")
-    assert note not in staff_client.get(detail(online)).content.decode()
+    page = staff_client.get(detail(online)).content.decode()
+    assert note not in page and "Online order" in page
 
 
 def test_customer_card_falls_back_to_the_linked_account(staff_client, customer):

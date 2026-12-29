@@ -1,0 +1,22 @@
+{% load i18n %}{% comment %}
+The sorry coupon of one order in the order page's dialog (full page: sorry.html, same form and rules). A refused
+form comes back here (422); a sent coupon moves to the order with its message.{% endcomment %}
+<form class="pe-dlg-form oa oa-sorry" method="post" action="{{ action }}" hx-post="{{ action }}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" hx-disabled-elt="find button[type=submit]" data-nav-problem novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="issued" value="{{ issued }}">
+  {% translate "Send a sorry coupon" as title %}{% include "portal/partials/_dialog_head.html" with icon="ticket" subtitle=number %}
+  <div class="pe-dlg-body">
+    {% if errors %}<div class="p-alert" role="alert">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    <fieldset class="s-seg s-paytiles"><legend class="s-seg-legend">{% translate "What does the customer get?" %}</legend>
+      <div class="s-seg-opts">{% for value, label in kinds %}<label class="s-seg-opt"><input type="radio" name="kind" value="{{ value }}"{% if form.kind.value == value %} checked{% endif %}>{% if value == "percent" %}{% include "portal/partials/icon.html" with name="percent" %}{% elif value == "amount" %}{% include "portal/partials/icon.html" with name="cash" %}{% else %}{% include "portal/partials/icon.html" with name="truck" %}{% endif %}<span>{{ label }}</span></label>{% endfor %}</div></fieldset>
+    <div class="oa-pair">
+      <div class="oa-value">{% include "portal/products/_field.html" with field=form.value %}</div>
+      {% include "portal/products/_field.html" with field=form.valid_days %}
+    </div>
+    <p class="od-note">{% include "portal/partials/icon.html" with name="mail" %}<span>{% translate "The customer gets a personal one-use code by email. It is valid for the days you choose." %}</span></p>
+  </div>
+  <footer class="pe-dlg-foot">
+    <button class="btn btn-line" type="button" data-pe-close>{% translate "Cancel" %}</button>
+    <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="send" %}<span>{% translate "Send the coupon" %}</span></button>
+  </footer>
+</form>

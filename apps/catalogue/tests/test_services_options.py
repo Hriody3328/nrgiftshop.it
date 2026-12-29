@@ -463,3 +463,99 @@ def test_sku_taken_between_check_and_insert_is_a_field_error(owner, make_product
         )
     assert "sku" in caught.value.errors
     assert other.variants.count() == 1  # the failed insert left the transaction usable
+
+
+# --- the edit dialog's one Save ------------------------------------------------------
+
+
+def _shown(option) -> list[tuple[str, str]]:
+    return list(OptionValue.objects.filter(option=option).values_list("value_it", "value_en"))
+
+
+@pytest.fixture
+def sizes(owner, make_product):
+    """Option Taglia with S, M, L; the product's only variant uses S and has a price."""
+    product = make_product(price=Decimal("10.00"))
+    option = options.add_option(product, actor=owner, name_it="Taglia", values=["S", "M", "L"])
+    return option, {v.value_it: v.pk for v in option.values.all()}
+
+
+def _save(option, actor, rows, known, name="Taglia"):
+    options.save_option(option, actor=actor, name_it=name, rows=rows, known=known)
+
+
+def test_save_option_renames_adds_removes_and_orders_at_once(owner, sizes):
+    option, ids = sizes
+    rows = [(None, "XL", ""), (ids["S"], "S", "Small"), (ids["L"], "Grande", "")]
+    _save(option, owner, rows, ids.values(), name="Misura")
+    assert _shown(option) == [("XL", ""), ("S", "Small"), ("Grande", "")]
+    option.refresh_from_db()
+    assert option.name_it == "Misura"
+    assert option.product.variants.get().value1_id == ids["S"]
+
+
+def test_save_option_can_swap_names(owner, staff, sizes):
+    option, ids = sizes
+    _save(
+        option, owner, [(ids["S"], "M", ""), (ids["M"], "S", ""), (ids["L"], "L", "")], ids.values()
+    )
+    assert list(option.values.values_list("pk", "value_it")) == [
+        (ids["S"], "M"),
+        (ids["M"], "S"),
+        (ids["L"], "L"),
+    ]
+    with pytest.raises(PermissionDeniedError):  # still the owner's: ids["S"] is on a priced variant
+        _save(option, staff, [(ids["S"], "S", ""), (ids["M"], "M", "")], ids.values())
+    assert _shown(option) == [("M", ""), ("S", ""), ("L", "")]
+
+
+def test_save_option_is_all_or_nothing(owner, sizes):
+    option, ids = sizes
+    with pytest.raises(InUseError):  # S is on a variant
+        _save(
+            option, owner, [(ids["M"], "Medio", ""), (None, "XL", "")], ids.values(), name="Nuovo"
+        )
+    assert _shown(option) == [("S", ""), ("M", ""), ("L", "")]
+    option.refresh_from_db()
+    assert option.name_it == "Taglia"
+
+
+def test_save_option_keeps_a_value_removed_and_typed_again(owner, sizes):
+    option, ids = sizes
+    _save(option, owner, [(None, "S", "Small")], ids.values())
+    assert list(option.values.values_list("pk", "value_en")) == [(ids["S"], "Small")]
+
+
+def test_save_option_can_replace_every_unused_value(owner, sizes):
+    option, ids = sizes
+    Variant.objects.filter(value1=ids["S"]).update(value1=None)
+    _save(option, owner, [(None, "Uno", ""), (None, "Due", "")], ids.values())
+    assert _shown(option) == [("Uno", ""), ("Due", "")]
+
+
+def test_save_option_leaves_a_value_someone_else_added(owner, sizes):
+    option, ids = sizes
+    options.add_value(option, actor=owner, value_it="XXL")
+    _save(option, owner, [(ids["L"], "L", ""), (ids["S"], "S", "")], ids.values())
+    assert [it for it, _en in _shown(option)] == ["L", "S", "XXL"]
+
+
+def test_save_option_refuses_a_value_that_is_gone_or_foreign(owner, sizes, make_product):
+    option, ids = sizes
+    other = options.add_option(make_product(), actor=owner, name_it="Colore", values=["Rosso"])
+    foreign = other.values.get()
+    with pytest.raises(ConflictError):
+        _save(option, owner, [(ids["S"], "S", ""), (foreign.pk, "Preso", "")], ids.values())
+    foreign.refresh_from_db()
+    assert foreign.value_it == "Rosso"
+    # a foreign id in `known` removes nothing over there
+    _save(option, owner, [(ids["S"], "S", "")], [*ids.values(), foreign.pk])
+    assert OptionValue.objects.filter(pk=foreign.pk).exists()
+
+
+def test_save_option_staff_cannot_relabel_a_priced_value(staff, sizes):
+    option, ids = sizes
+    with pytest.raises(PermissionDeniedError):
+        _save(option, staff, [(ids["S"], "XXL", ""), (ids["M"], "M", "")], ids.values())
+    _save(option, staff, [(ids["S"], "S", ""), (ids["M"], "Medio", "")], ids.values())
+    assert _shown(option) == [("S", ""), ("Medio", "")]

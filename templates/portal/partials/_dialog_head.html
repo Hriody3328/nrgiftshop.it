@@ -1,0 +1,6 @@
+{% load i18n %}{% comment %}Head of a dialog that the server fills (#pe-modal). Context: `icon`, `title`, `subtitle`.{% endcomment %}
+<header class="pe-dlg-head pv-dlg-head">
+  <span class="pv-badge" aria-hidden="true">{% include "portal/partials/icon.html" with name=icon %}</span>
+  <div class="pe-dlg-title"><h2 id="pe-modal-title">{{ title }}</h2><p>{{ subtitle }}</p></div>
+  <button class="pe-dlg-x" type="button" data-pe-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button>
+</header>

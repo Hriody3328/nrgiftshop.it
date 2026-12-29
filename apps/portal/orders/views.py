@@ -42,6 +42,7 @@ from apps.orders import portal_selectors as ps
 from apps.orders.errors import OrderError, PermissionDeniedError, ValidationFailed
 from apps.orders.models import Order
 from apps.portal import services as portal_services
+from apps.portal.dialogs import go_to, in_modal
 from apps.portal.reports.http import report_link
 from apps.portal.services import InvalidPreferenceError
 from apps.portal.stock.pager import numbered_pager, paginate
@@ -118,6 +119,12 @@ def see_other(url: str) -> HttpResponseRedirect:
 def detail_url(number: str, anchor: str = "") -> str:
     url = reverse("portal:order_detail", kwargs={"number": number})
     return f"{url}#{anchor}" if anchor else url
+
+
+def to_order(request: HttpRequest, number: str) -> HttpResponse:
+    """Back to the order with its flash message; from the dialog without a reload."""
+    url = detail_url(number)
+    return go_to(url) if in_modal(request) else see_other(url)
 
 
 def order_id_of(number: str) -> int:

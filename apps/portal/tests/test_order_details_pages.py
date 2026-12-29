@@ -198,3 +198,29 @@ def test_the_form_knows_every_editable_field():
     from apps.portal.orders.forms_details import _TEXT
 
     assert set(_TEXT) == set(DETAIL_FIELDS)
+
+
+def test_the_form_opens_in_the_order_page_dialog(staff_client, owner_client):
+    """Owner 2026-12-29: "Edit details" opens over the order. Same rules as the page: a refused save
+    comes back into the dialog, a stale one with the fresh values, a good one moves to the order."""
+    order = online()
+    modal, hx = edit_url(order) + "?modal=1", {"HTTP_HX_REQUEST": "true"}
+    detail = staff_client.get(url_of("order_detail", order)).content.decode()
+    assert f'hx-get="{modal}"' in detail and 'id="pe-modal-body"' in detail
+    form = staff_client.get(modal, **hx)
+    html = form.content.decode()
+    assert "<html" not in html and f'hx-post="{modal}"' in html and 'value="Via Roma 1"' in html
+    assert "no-store" in form["Cache-Control"] and "buyer@example.test" not in html
+
+    bad = staff_client.post(modal, post_data(order, name=""), **hx)
+    assert bad.status_code == 422 and "<html" not in bad.content.decode()
+    stale_post = post_data(order, name="Staff Late")
+    done = owner_client.post(modal, post_data(order, name="Owner First"), **hx)
+    assert done.status_code == 204 and url_of("order_detail", order) in done["HX-Location"]
+    assert "Details saved." in messages_of(owner_client.get(url_of("order_detail", order)))
+    stale = staff_client.post(modal, stale_post, **hx)
+    assert stale.status_code == 409 and 'value="Owner First"' in stale.content.decode()
+
+    Order.objects.filter(pk=order.pk).update(status="shipped")
+    late = staff_client.get(modal, **hx)
+    assert late.status_code == 204 and "HX-Location" in late

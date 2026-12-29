@@ -1,10 +1,13 @@
+from collections.abc import Iterable
 from typing import Any
 
 from django import template
 
 from apps.accounts.models import Role
+from apps.catalogue.models import OptionValue, Variant
 
 from .. import menu
+from ..catalogue.option_presets import OPTION_PRESETS, Preset
 from ..payments.selectors import choice_label
 
 register = template.Library()
@@ -47,6 +50,20 @@ def portal_nav(context: template.Context) -> dict[str, Any]:
         "active": active,
         "is_owner": role == Role.OWNER,
     }
+
+
+@register.simple_tag
+def option_presets() -> tuple[Preset, ...]:
+    """The ready-made options of the product editor's "Add an option" dialog."""
+    return OPTION_PRESETS
+
+
+@register.simple_tag
+def option_value_use(variants: Iterable[Variant], value: OptionValue) -> dict[str, bool]:
+    """Whether a variant uses the value (it cannot go), and one with a price (relabelling is the
+    owner's). `variants` is the page's list, so this asks the database nothing."""
+    using = [v for v in variants if value.pk in (v.value1_id, v.value2_id)]
+    return {"used": bool(using), "priced": any(v.price is not None for v in using)}
 
 
 @register.filter

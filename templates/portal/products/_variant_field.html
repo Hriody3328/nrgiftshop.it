@@ -1,0 +1,5 @@
+{% comment %}One text field of the variant dialog. Context: `field`; `label`; `pre` / `post` = the unit inside the box; `wide`, `money`.{% endcomment %}<div class="fld{% if field.errors %} has-error{% endif %}{% if wide %} vm-wide{% endif %}{% if money %} vm-money{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ label }}</label>
+  <div class="vm-in{% if pre %} is-pre{% elif post %} is-post{% endif %}">{% if pre or post %}<i aria-hidden="true">{{ pre }}{{ post }}</i>{% endif %}{{ field }}</div>
+  {% for error in field.errors %}<p class="err">{{ error }}</p>{% endfor %}
+</div>

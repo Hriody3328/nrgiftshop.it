@@ -2,9 +2,10 @@
 
 `/portal/orders/<number>/owner/<action>/`: GET shows a confirm page, POST acts. The view is
 `require_role(owner)` outermost (staff get a 403 and never see a password prompt) and then allauth
-`reauthentication_required()` WITHOUT `allow_get`: the password comes before the form. allauth
-keeps a POST that hit the password wall and replays it through this view after the password, so
-every POST must be safe to run twice and must not act on an old page. The choice, in order:
+`reauthentication_required()` (through `password_first`) WITHOUT `allow_get`: the password comes
+before the form. allauth keeps a POST that hit the password wall and replays it through this view
+after the password, so every POST must be safe to run twice and must not act on an old
+page. The choice, in order:
 
 1. a one-time `form_key` is issued with each GET and kept in the session together with its issue
    time; the POST consumes it, so a replay of a POST that already acted (or a second tap) finds no
@@ -16,7 +17,10 @@ every POST must be safe to run twice and must not act on an old page. The choice
    the write, and raise `StaleOrder` on a mismatch (this is the real guard);
 3. the services also re-check status, role and the money rules under that lock.
 
-No HTMX on these forms. A missing reason is a 422 (the page again, with the error)."""
+The order page opens these forms in its dialog (`?modal=1`): the password comes in the
+dialog too, a POST that hits the wall there is dropped (never replayed), and the rules above are
+the same. The full pages stay without HTMX. A missing reason is a 422 (the page again,
+with the error)."""
 
 import time
 from collections.abc import Callable
@@ -24,7 +28,6 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import uuid4
 
-from allauth.account.decorators import reauthentication_required
 from django.contrib import messages
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import render
@@ -40,10 +43,12 @@ from apps.orders.errors import OrderError, StaleOrder, ValidationFailed
 from apps.orders.models import Order
 from apps.orders.selectors import Balance, balance, cancel_request_is_open
 from apps.orders.services import lifecycle, verified
+from apps.portal.dialogs import in_modal
+from apps.portal.password_step import password_first
 from apps.shop import selectors as shop_selectors
 
 from . import formage, forms, present, texts
-from .views import detail_url, fail, protect, see_other
+from .views import detail_url, fail, protect, to_order
 from .views_actions import HANDLERS, BadForm
 
 KEYS = "order_owner_keys"  # session: one-time form key -> "<number>:<action>"
@@ -121,6 +126,15 @@ SPECS: dict[str, Spec] = {
         gettext_lazy("Record refusal"),
         deposit=True,
     ),
+}
+
+ICONS = {  # of the dialog's head
+    actions.SWITCH_TO_C: "swap",
+    actions.RESET_PIN: "lock",
+    actions.ABORT_CANCEL: "undo",
+    actions.CANCEL: "close",
+    actions.APPROVE_CANCEL: "check",
+    actions.REFUSE: "truck",
 }
 
 
@@ -253,6 +267,7 @@ def _page(
 ) -> HttpResponse:
     context = {
         "spec": spec,
+        "icon": ICONS.get(spec.key, "shield"),
         "slug": slug,
         "order": order,
         "status_label": texts.status_label(order.status),
@@ -267,11 +282,12 @@ def _page(
         ),
         "back_url": detail_url(order.number),
     }
-    return protect(render(request, "portal/orders/owner_action.html", context, status=status))
+    name = "_owner_action_modal" if in_modal(request) else "owner_action"
+    return protect(render(request, f"portal/orders/{name}.html", context, status=status))
 
 
 @require_role(Role.OWNER)
-@reauthentication_required()
+@password_first
 @require_http_methods(["GET", "POST"])
 def order_owner_action(request: HttpRequest, number: str, action: str) -> HttpResponse:
     spec = SPECS[action]
@@ -281,7 +297,7 @@ def order_owner_action(request: HttpRequest, number: str, action: str) -> HttpRe
     bal = balance(order)
     if spec.key not in actions.available_actions(_state(request, order, bal)):
         messages.error(request, _("This is not possible now."))
-        return see_other(detail_url(number))
+        return to_order(request, number)
     if request.method == "GET":
         return _page(request, order, bal, action, spec)
 
@@ -305,16 +321,16 @@ def order_owner_action(request: HttpRequest, number: str, action: str) -> HttpRe
     used = _use_key(request, data["form_key"], f"{number}:{action}")
     if used == "old":
         messages.error(request, str(formage.TOO_OLD))
-        return see_other(detail_url(number))
+        return to_order(request, number)
     if used != "ok":
         messages.error(request, _("The order changed since you opened it."))
-        return see_other(detail_url(number))
+        return to_order(request, number)
     try:
         _check_shown(spec, data)
         text = _run(request, order, spec, data)
     except StaleOrder:
         messages.error(request, _("The order changed since you opened it."))
-        return see_other(detail_url(number))
+        return to_order(request, number)
     except BadForm:
         return _page(request, order, bal, action, spec, status=422, posted=data)
     except ValidationFailed as exc:
@@ -322,6 +338,6 @@ def order_owner_action(request: HttpRequest, number: str, action: str) -> HttpRe
         return _page(request, order, bal, action, spec, status=422, posted=data)
     except OrderError as exc:
         fail(request, exc)
-        return see_other(detail_url(number))
+        return to_order(request, number)
     messages.success(request, text)
-    return see_other(detail_url(number))
+    return to_order(request, number)

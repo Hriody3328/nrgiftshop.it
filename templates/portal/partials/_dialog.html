@@ -1,0 +1,5 @@
+{% load i18n %}{% comment %}The dialog that the server fills: a link with hx-target="#pe-modal-body" and ?modal=1 opens it
+(catalogue.js), the header HX-Trigger peModalClose or an HX-Location ends it. Needs portal/css/dialog.css.{% endcomment %}
+<dialog class="pe-dlg" id="pe-modal" aria-labelledby="pe-modal-title">
+  <div id="pe-modal-body" class="pe-dlg-shell"><p class="pe-dlg-loading" role="status">{% translate "Loading…" %}</p></div>
+</dialog>

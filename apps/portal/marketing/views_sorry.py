@@ -1,12 +1,12 @@
 """Send a sorry coupon for an order (plan-011 D8, Q6). Owner only, behind the password like the
-other coupon writes: `require_role(owner)` outermost, allauth `reauthentication_required()`
-without `allow_get`, and a signed issue time on the form (`formage`). The service re-checks the
-owner, picks the recipient (the order's live account, else the order email; an erased address is
-refused), creates the personal coupon and queues the mail."""
+other coupon writes: `require_role(owner)` outermost, the password first (`password_first`,
+no `allow_get`; the order page opens the form in its dialog), and a signed issue
+time on the form (`formage`). The service re-checks the owner, picks the
+recipient (the order's live account, else the order email; an erased address is refused),
+creates the personal coupon and queues the mail."""
 
 from typing import Any
 
-from allauth.account.decorators import reauthentication_required
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
@@ -19,8 +19,10 @@ from apps.accounts.permissions import require_role
 from apps.marketing.errors import CouponNotFound, MarketingError, ValidationFailed
 from apps.marketing.models import CouponKind
 from apps.marketing.services.personal import send_sorry_coupon
+from apps.portal.dialogs import in_modal
 from apps.portal.orders import formage, present
-from apps.portal.orders.views import detail_url, order_id_of, protect, see_other
+from apps.portal.orders.views import detail_url, order_id_of, protect, to_order
+from apps.portal.password_step import password_first
 
 from . import texts
 from .forms import SorryForm
@@ -47,11 +49,12 @@ def _page(
         "action": reverse("portal:coupon_sorry", kwargs={"number": number}),
         "back_url": detail_url(number),
     }
-    return protect(render(request, "portal/coupons/sorry.html", context, status=status))
+    name = "_sorry_modal" if in_modal(request) else "sorry"
+    return protect(render(request, f"portal/coupons/{name}.html", context, status=status))
 
 
 @require_role(Role.OWNER)
-@reauthentication_required()
+@password_first
 @require_http_methods(["GET", "POST"])
 def coupon_sorry(request: HttpRequest, number: str) -> HttpResponse:
     order_id = order_id_of(number)  # 404 for an unknown number
@@ -77,9 +80,9 @@ def coupon_sorry(request: HttpRequest, number: str) -> HttpResponse:
         return _page(request, number, form, status=422, errors=errors)
     except CouponNotFound:
         messages.error(request, _("This order was not found."))
-        return see_other(detail_url(number))
+        return to_order(request, number)
     except MarketingError as exc:
         fail(request, exc)
-        return see_other(detail_url(number))
+        return to_order(request, number)
     messages.success(request, _("The sorry coupon was created and is on its way to the customer."))
-    return see_other(detail_url(number))
+    return to_order(request, number)

@@ -1,11 +1,10 @@
-{% load i18n shop_format %}{% comment %}Price changes (plan-029): `rows` of price_report.present. `one_product`: the product's name is
-already on the page. A card per change; from 700 px of room a table row (reports-data.css).{% endcomment %}
+{% load i18n shop_format %}{% comment %}Price changes (plan-029): `rows` of price_report.present. A card per change; from 700 px of room a table row (reports-data.css).{% endcomment %}
 <table class="rx-tb">
-  <thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col">{% if one_product %}{% translate "Variant" %}{% else %}{% translate "Product" %}{% endif %}</th><th scope="col">{% translate "Price" %}</th><th scope="col">{% translate "Changed from" %}</th></tr></thead>
+  <thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Product" %}</th><th scope="col">{% translate "Price" %}</th><th scope="col">{% translate "Changed from" %}</th></tr></thead>
   <tbody>
   {% for x in rows %}{% with c=x.c %}<tr>
     <td class="c-when">{{ c.at|date:"d/m/Y H:i" }}<small>{{ x.by }}</small></td>
-    <td class="c-prod">{% if not one_product %}{% if x.product_url %}<a href="{{ x.product_url }}">{{ x.product }}</a>{% else %}{{ x.product }}{% endif %}{% endif %}<small>{% if x.variant %}{{ x.variant }} · {% endif %}{{ c.sku }}</small></td>
+    <td class="c-prod">{% if x.product_url %}<a href="{{ x.product_url }}">{{ x.product }}</a>{% else %}{{ x.product }}{% endif %}<small>{% if x.variant %}{{ x.variant }} · {% endif %}{{ c.sku }}</small></td>
     <td class="c-price">{% if c.price_changed %}{% if c.old is None %}<span class="rx-none">{% translate "none" %}</span>{% else %}<s>{{ c.old|money }}</s>{% endif %} &rarr; <b>{% if c.new is None %}{% translate "none" %}{% else %}{{ c.new|money }}{% endif %}</b>{% if x.percent %}<span class="rx-pct{% if x.up %} is-up{% elif x.down %} is-down{% endif %}">{{ x.percent }}</span>{% endif %}{% endif %}{% if c.compare_changed %}<small>{% translate "Compare-at price" %}: {% if c.compare_old is None %}{% translate "none" %}{% else %}{{ c.compare_old|money }}{% endif %} &rarr; {% if c.compare_new is None %}{% translate "none" %}{% else %}{{ c.compare_new|money }}{% endif %}</small>{% endif %}</td>
     <td class="c-src"><span class="rx-type rx-t-{{ x.tone }}">{% include "portal/partials/icon.html" with name=x.icon %}{{ x.source }}</span>{% if x.purchase_url %} <a href="{{ x.purchase_url }}">{{ c.purchase_number }}</a>{% endif %}</td>
   </tr>{% endwith %}{% endfor %}

@@ -1,0 +1,12 @@
+{% load i18n shop_format portal_tags %}{% comment %}
+The money panel in the order page's dialog. Every form posts into the dialog and the panel comes back with the
+result on top; `data-pe-refresh` makes the order page behind it load again when the dialog closes.{% endcomment %}
+<div class="pe-dlg-form pm-dlg" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]"{% if done %} data-pe-refresh{% endif %}>
+  {% translate "Money" as title %}{% include "portal/partials/_dialog_head.html" with icon="cash" subtitle=order.number|add:" · "|add:status_label %}
+  <div class="pe-dlg-body">
+    {% if messages %}<ul class="p-messages" role="status">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+    <div class="pm-page">
+  {% include "portal/payments/_panel.html" %}
+    </div>
+  </div>
+</div>

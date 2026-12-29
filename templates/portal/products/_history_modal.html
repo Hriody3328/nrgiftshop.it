@@ -1,0 +1,3 @@
+{% load i18n portal_tags %}{% comment %}The product's history in the editor's dialog (#pe-modal; full page: history.html).{% endcomment %}
+{% translate "History" as title %}{% include "portal/partials/_dialog_head.html" with icon="history" subtitle=product|en:"name" %}
+<div class="pe-dlg-body ph-dlg">{% include "portal/products/_history_body.html" %}</div>

@@ -18,6 +18,8 @@
  *  - after the swap: scroll to the top or to the #anchor (also one from a redirect), then focus
  *    #main for screen readers;
  *  - the submit buttons of a boosted form are disabled while it is sent (no double submit).
+ *  - a page that a dialog or the server moves to (HX-Location, htmx.ajax into <body>) gets the same
+ *    head merge; the scroll and the focus stay when it is the page that was already shown.
  * CSP-safe: no inline code, no eval; the bar and the banner are styled by classes in nav.css.
  */
 (function () {
@@ -82,7 +84,7 @@
     return new DOMParser().parseFromString(String(html || ""), "text/html");
   }
   function isPageSwap(detail) {
-    return !!(detail && detail.boosted && detail.target === document.body);
+    return !!(detail && detail.target === document.body && (detail.boosted || (detail.xhr && detail.xhr.__navPage)));
   }
   function isNav(detail) {
     if (!detail) return false;
@@ -220,7 +222,7 @@
     }
     pendingBody = doc.body;
   }
-  function afterPageSwap(anchor) {
+  function afterPageSwap(anchor, stay) {
     const src = pendingBody;
     pendingBody = null;
     if (src) {
@@ -248,7 +250,7 @@
       if (!anchor && !location.hash) history.replaceState(history.state, "", location.pathname + location.search + "#" + name);
       if (target instanceof HTMLDetailsElement) target.open = true;
       cssWait.then(() => target.scrollIntoView());
-    } else {
+    } else if (!stay) {
       window.scrollTo(0, 0);
     }
   }
@@ -345,9 +347,24 @@
     barStop(xhr || d);
   });
 
+  // A whole page swapped into <body> without a boosted link: HX-Location or htmx.ajax.
+  function unboostedPage(d) {
+    if (d.target !== document.body || !d.shouldSwap || d.xhr.status >= 400) return;
+    const doc = parse(d.serverResponse);
+    if (!shellOf(doc)) return; // a fragment, not a page
+    const finalUrl = d.xhr.responseURL || absolute(requestPath(d));
+    if (shellOf(doc) !== shellOf(document)) { // logged out meanwhile: the login page
+      d.shouldSwap = false;
+      hardLoad(finalUrl);
+      return;
+    }
+    d.xhr.__navPage = finalUrl.split("#")[0] === location.href.split("#")[0] ? "same" : "new";
+    mergeHead(doc);
+  }
   document.addEventListener("htmx:beforeSwap", (e) => {
     const d = e.detail;
-    if (!d || !d.boosted || !d.xhr) return;
+    if (!d || !d.xhr) return;
+    if (!d.boosted) { unboostedPage(d); return; }
     const xhr = d.xhr;
     const type = xhr.getResponseHeader("Content-Type") || "";
     const finalUrl = xhr.responseURL || absolute(requestPath(d));
@@ -387,13 +404,15 @@
   document.addEventListener("htmx:afterSwap", (e) => {
     const d = e.detail;
     // swapped, not yet settled and styled: html[data-nav-pending] until `nav:done`
-    if (d && d.boosted) root.dataset.navPending = "1";
+    if (d && (d.boosted || isPageSwap(d))) root.dataset.navPending = "1";
     if (!isPageSwap(d)) return;
-    afterPageSwap(d.pathInfo && d.pathInfo.anchor);
+    afterPageSwap(d.pathInfo && d.pathInfo.anchor, d.xhr && d.xhr.__navPage === "same");
   });
 
   document.addEventListener("htmx:afterSettle", (e) => {
-    if (isPageSwap(e.detail)) focusMain();
+    const d = e.detail;
+    if (isPageSwap(d) && !(d.xhr && d.xhr.__navPage === "same")) focusMain();
+    else if (isPageSwap(d)) cssWait.then(pageDone);
     else if (e.detail && e.detail.boosted) cssWait.then(pageDone); // a pager / sort swap
   });
 

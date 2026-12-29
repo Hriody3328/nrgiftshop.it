@@ -127,3 +127,10 @@ html[data-theme=dark] .pm-paid { color: #9bd8b3; }
   .s-table.pm-table .s-pf-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .pm-total .s-pf-v { font-size: 14.5px; }
 }
+
+/* the same panel in the order page's dialog: tinted ground, the cards on it */
+.pm-dlg .pe-dlg-body { padding: 14px 14px calc(18px + var(--safe-b)); background: var(--bg); }
+.pm-dlg .pe-dlg-body .p-messages { margin: 0; }
+.pm-dlg .pm-page { max-width: none; padding: 0; }
+.pm-dlg .pm-formrow + .pm-formrow { border-top: 1px solid var(--line); padding-top: 12px; }
+@media (min-width: 640px) { .pm-dlg .pe-dlg-body { padding: 18px 20px 20px; } }

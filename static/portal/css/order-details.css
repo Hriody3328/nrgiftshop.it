@@ -1,15 +1,42 @@
 /* Order details edit page (plan-022): one column on phones, two from 768 px. 16 px inputs so iOS
-   does not zoom; 44 px taps. Also the "Edit details" link and the old -> new fold on the order. */
+   does not zoom; 44 px taps. Also the old -> new fold on the order. */
 .o-dform { display: grid; gap: 16px; }
 .o-dgrid { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
 .o-dform input[type="text"] { font-size: 16px; min-height: 44px; width: 100%; }
 .o-dform .btn { min-height: 44px; }
 .o-dnote { margin: 0; }
-.o-edit-link { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
 .o-tl-changes { margin-top: 4px; }
 .o-tl-changes summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 .o-tl-changes ul { margin: 0 0 8px; padding-left: 18px; overflow-wrap: anywhere; }
 @media (min-width: 768px) {
   .o-dgrid { grid-template-columns: 1fr 1fr; }
   .o-dgrid .is-wide { grid-column: 1 / -1; }
+}
+
+/* the same form in the order page's dialog (dialog.css): six columns, so CAP, city and province share a row */
+.od .pe-dlg-body { gap: 16px; padding-bottom: 16px; }
+.od-block { display: grid; gap: 10px; min-width: 0; }
+.od-block + .od-block { padding-top: 16px; border-top: 1px solid var(--line); }
+.od-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.od-grid > div { grid-column: span 6; min-width: 0; }
+.pe-dlg .od .fld, .pe-dlg .od-grid .fld { margin: 0; }
+.od-grid .od-addr_cap { grid-column: span 2; }
+.od-grid .od-addr_city { grid-column: span 4; }
+.od-grid .od-addr_province { grid-column: span 2; }
+.od-grid .od-addr_phone { grid-column: span 4; }
+.pe-dlg .od-grid .fld input[type=text], .pe-dlg .od-grid .fld input[type=tel] { min-height: 48px; padding: 0 14px; border-radius: 12px; font-size: 16px; font-weight: 500; }
+.od-addr_province input { text-transform: uppercase; }
+.od-lock, .od-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--hover); color: var(--muted); font-size: 13px; }
+.od-lock .pi, .od-note .pi { flex: none; width: 17px; height: 17px; margin-top: 1px; }
+@media (min-width: 640px) {
+  .od-grid .od-name, .od-grid .od-phone { grid-column: span 3; }
+  .od-grid .od-addr_cap { grid-column: span 1; }
+  .od-grid .od-addr_city { grid-column: span 4; }
+  .od-grid .od-addr_province { grid-column: span 1; }
+  .od-grid .od-addr_phone { grid-column: span 2; }
+  .od-grid .od-addr_notes { grid-column: span 4; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .pe-dlg .od-grid .fld input[type=text], .pe-dlg .od-grid .fld input[type=tel] { min-height: 42px; font-size: 15px; }
+  .pe-dlg .od-grid .fld label { font-size: 12.5px; margin-bottom: 4px; }
 }

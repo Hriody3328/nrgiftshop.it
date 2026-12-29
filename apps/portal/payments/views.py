@@ -6,7 +6,6 @@ from collections.abc import Callable
 from typing import Any
 from uuid import uuid4
 
-from allauth.account.decorators import reauthentication_required
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, HttpResponse
@@ -27,8 +26,11 @@ from apps.orders.services import ledger, review
 from apps.orders.services.pay_token import issue_pay_token
 from apps.payments.models import RefundStatus
 from apps.payments.services import gate, refunds
+from apps.portal.dialogs import in_modal
 from apps.portal.orders import formage
+from apps.portal.orders import texts as order_texts
 from apps.portal.orders.views import see_other
+from apps.portal.password_step import password_first
 from apps.portal.stock.texts import translate
 
 from . import selectors
@@ -300,11 +302,12 @@ ACTIONS: dict[str, Callable[[HttpRequest, Order], None]] = {
 
 
 @require_role(Role.OWNER)
-@reauthentication_required  # no `allow_get`: the password comes BEFORE the form (plan-008 R2)
+@password_first  # no `allow_get`: the password comes BEFORE the form (plan-008 R2)
 @require_http_methods(["GET", "POST"])
 @never_cache
 def order_money(request: HttpRequest, number: str) -> HttpResponse:
     order = _get_order(number)
+    modal = in_modal(request)
     if request.method == "POST":
         handler = ACTIONS.get(request.POST.get("action", ""))
         # allauth replays an abandoned POST after a later password: refuse an old page (M1)
@@ -314,7 +317,9 @@ def order_money(request: HttpRequest, number: str) -> HttpResponse:
             messages.error(request, _("Choose what to do."))
         else:
             handler(request, order)
-        return see_other(reverse("portal:payments_order", kwargs={"number": order.number}))
+        url = reverse("portal:payments_order", kwargs={"number": order.number})
+        # in the dialog the panel comes back with the result; `done`: the order behind it is old now
+        return see_other(f"{url}?modal=1&done=1" if modal else url)
     panel = selectors.money_panel(order)
     for credit in panel.credits:
         if credit.reason == "return":  # written by a return refund; shown, never saved
@@ -334,8 +339,11 @@ def order_money(request: HttpRequest, number: str) -> HttpResponse:
     ]
     response = render(
         request,
-        "portal/payments/order.html",
+        "portal/payments/_order_modal.html" if modal else "portal/payments/order.html",
         {
+            "modal": modal,
+            "done": modal and "done" in request.GET,
+            "status_label": order_texts.status_label(order.status),
             "panel": panel,
             "order": order,
             "refund_rows": refund_rows,

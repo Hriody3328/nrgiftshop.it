@@ -190,6 +190,11 @@ def describe_activity(entry: ActivityLog) -> str:
     return f"{base}{sku}" if "variant" in action and sku else base
 
 
+def action_title(action: str) -> str:
+    """The name of a catalogue action, without its details."""
+    return str(_SIMPLE[action]) if action in _SIMPLE else action
+
+
 def actor_label(entry: ActivityLog) -> str:
     actor = entry.actor
     if actor is None:

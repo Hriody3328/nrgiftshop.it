@@ -3,7 +3,8 @@
 Staff and owner. The view parses and shows; `apps.orders.services.details.edit_details` decides
 (status, shipment, who may change the address, the CAP rule, the stale stamp). Answers: 422 with
 the field errors, 409 with the fresh values after someone else saved first, 303 to the order on
-success (also when nothing changed: a double tap is a success)."""
+success (also when nothing changed: a double tap is a success). The order page opens the form in
+its dialog (`?modal=1`); a direct visit gets the full page."""
 
 from typing import Any
 
@@ -19,12 +20,13 @@ from apps.orders import details_selectors
 from apps.orders.errors import OrderError, StaleOrder, ValidationFailed
 from apps.orders.models import DETAIL_FIELDS, Order
 from apps.orders.services import details
+from apps.portal.dialogs import in_modal
 from apps.portal.stock.texts import translate
 from apps.portal.views import PORTAL_ROLES
 
 from . import present
 from .forms_details import DetailsForm
-from .views import detail_url, fail, protect, see_other
+from .views import detail_url, fail, protect, to_order
 
 
 def _page(
@@ -52,7 +54,8 @@ def _page(
         "action": reverse("portal:order_details", kwargs={"number": order.number}),
         "back_url": detail_url(order.number),
     }
-    response = render(request, "portal/orders/details.html", context, status=status)
+    name = "_details_modal" if in_modal(request) else "details"
+    response = render(request, f"portal/orders/{name}.html", context, status=status)
     return protect(response)
 
 
@@ -72,7 +75,7 @@ def order_details(request: HttpRequest, number: str) -> HttpResponse:
     access = details_selectors.edit_access(order, actor)
     if not access.allowed:
         messages.error(request, _("The details of this order can't be changed now."))
-        return see_other(detail_url(number))
+        return to_order(request, number)
     if request.method == "GET":
         return _page(request, order, _fresh_form(order, access.fields), access)
 
@@ -91,7 +94,7 @@ def order_details(request: HttpRequest, number: str) -> HttpResponse:
         fresh_access = details_selectors.edit_access(fresh, actor)
         if not fresh_access.allowed:
             messages.error(request, _("The details of this order can't be changed now."))
-            return see_other(detail_url(number))
+            return to_order(request, number)
         return _page(
             request,
             fresh,
@@ -111,6 +114,6 @@ def order_details(request: HttpRequest, number: str) -> HttpResponse:
         return _page(request, order, form, access, status=422, error_lines=lines)
     except OrderError as exc:
         fail(request, exc)  # a permission error is a 403; the rest is shown on the order
-        return see_other(detail_url(number))
+        return to_order(request, number)
     messages.success(request, _("Details saved."))
-    return see_other(detail_url(number))
+    return to_order(request, number)

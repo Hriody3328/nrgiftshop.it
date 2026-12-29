@@ -18,6 +18,7 @@ from apps.accounts.permissions import require_role
 from apps.catalogue import price_history
 from apps.catalogue.selectors import product_name
 from apps.core.xlsx_export import workbook_bytes
+from apps.portal.dialogs import in_modal
 from apps.portal.orders.views import protect
 from apps.portal.reports.http import (
     doc_response,
@@ -30,8 +31,9 @@ from apps.portal.reports.ranges import QUICK, read_range
 from apps.portal.stock.forms import int_or_none
 from apps.portal.stock.pager import numbered_pager, query_string
 
+from .. import history
 from .. import price_report as report
-from ._common import is_htmx, product_or_404
+from ._common import product_or_404
 
 _DOC_TEMPLATE = "portal/reports/docs/price_changes.html"
 SYSTEM = "system"
@@ -208,10 +210,10 @@ def price_changes_xlsx(request: HttpRequest, **kwargs: int | str) -> HttpRespons
 def product_prices(request: HttpRequest, product_id: int, **kwargs: int | str) -> HttpResponse:
     """The last changes of one product: the editor's dialog, a page on a direct load."""
     product = product_or_404(product_id)
-    modal = is_htmx(request) and request.GET.get("modal") == "1"
+    modal = in_modal(request)
     context = {
         "product": product,
-        "rows": report.present(price_history.last_changes(product_id, LAST)),
+        "entries": history.of_prices(report.present(price_history.last_changes(product_id, LAST))),
         "all_url": _url("price_changes", {"product": product_id, "range": "all"}),
         "modal": modal,
     }

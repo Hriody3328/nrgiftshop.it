@@ -362,7 +362,7 @@ def test_edit_saves_texts_flags_and_logs(owner_client, owner, make_product, occa
     row = ActivityLog.objects.get(action="catalogue.price_changed", data__new="12.50")
     assert row.data["source"] == {"kind": "product", "ref_id": None, "ref": ""}
     history = owner_client.get(url("product_history", product_id=product.pk)).content.decode()
-    assert "€10.00 → €12.50 · from product page" in history
+    assert "<s>€10.00</s> &rarr; <b>€12.50</b>" in history and "Product page" in history
 
 
 @pytest.mark.django_db
@@ -406,17 +406,14 @@ def test_edit_invalid_price_pair_is_422_and_atomic(owner_client, make_product):
 
 
 @pytest.mark.django_db
-def test_edit_page_shows_multi_variant_note(owner_client, owner, make_product):
+def test_edit_page_of_several_variants_has_no_price_fields(owner_client, owner, make_product):
     product = make_product("Box")
     options.add_option(product, actor=owner, name_it="Size", values=["S", "L"])
     from apps.catalogue.services import variants
 
     variants.generate_variants(product, actor=owner)
     html = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
-    note = (
-        "This product has several variants. Prices, SKU and weight are set on each variant below."
-    )
-    assert gt(note) in html
+    assert html.count('class="pv-row') == 2
     assert 'name="price"' not in html and 'name="variant_id"' not in html
 
 
@@ -539,8 +536,54 @@ def test_history_owner_sees_price_changes_staff_forbidden(
     target = url("product_history", product_id=product.pk)
     assert staff_client.get(target).status_code == 403
     html = owner_client.get(target).content.decode()
-    assert "€49.00 → €53.90" in html or "€49.00 &rarr; €53.90" in html
+    assert "<s>€49.00</s> &rarr; <b>€53.90</b>" in html and "+10%" in html
     assert gt("Product created") in html
+
+
+@pytest.mark.django_db
+def test_history_opens_in_the_editor_dialog_and_filters_by_kind(owner_client, owner, make_product):
+    """Owner 2026-12-29: history, price changes and delete open in the editor's dialog."""
+    product = make_product("Rosa", price=Decimal("10.00"))
+    owner_client.post(url("product_active", product_id=product.pk), {"active": "0"})
+    options.add_option(product, actor=owner, name_it="Taglia", values=["S", "L"])
+    edit = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    for name in ("product_history", "product_prices", "product_delete"):
+        assert f'hx-get="{url(name, product_id=product.pk)}?modal=1"' in edit
+
+    target = url("product_history", product_id=product.pk)
+    dialog = owner_client.get(target, {"modal": 1}, **HX).content.decode()
+    assert "<html" not in dialog and "data-pe-close" in dialog
+    assert "Option added" in dialog and "Product created" in dialog
+    variants = owner_client.get(target, {"modal": 1, "kind": "variant"}, **HX).content.decode()
+    assert "Option added" in variants and "Product created" not in variants
+    assert "No changes yet" in owner_client.get(target, {"kind": "photo"}).content.decode()
+    assert "Product created" in owner_client.get(target, {"kind": "nonsense"}).content.decode()
+
+
+@pytest.mark.django_db
+def test_history_names_the_changed_fields(owner_client, owner, make_product):
+    product = make_product("Rosa")
+    products.update_product(
+        product, actor=owner, loaded_at=product.updated_at, short_it="Bella", returnable=False
+    )
+    html = owner_client.get(url("product_history", product_id=product.pk)).content.decode()
+    assert "<li>Short text (IT)</li>" in html and "short_it" not in html
+
+
+@pytest.mark.django_db
+def test_delete_from_the_editor_dialog(owner_client, make_product):
+    product = make_product("Rosa")
+    target = url("product_delete", product_id=product.pk) + "?modal=1"
+    ask = owner_client.get(target, **HX).content.decode()
+    assert "<html" not in ask and f'hx-post="{target}"' in ask
+    hooks.register_delete_blocker(lambda ids: ["Used in order 5."])
+    blocked = owner_client.post(target, **HX)
+    html = blocked.content.decode()
+    assert blocked.status_code == 409 and "Used in order 5." in html and "<html" not in html
+    hooks.clear_hooks()
+    gone = owner_client.post(target, **HX)
+    assert gone.status_code == 204 and "HX-Location" in gone
+    assert not Product.objects.filter(pk=product.pk).exists()
 
 
 # --- photos, options, variants ------------------------------------------
@@ -722,6 +765,66 @@ def test_variant_form_in_the_editor_dialog(owner_client, make_product):
 
     new = owner_client.get(url("product_variant_new", product_id=product.pk) + "?modal=1", **HX)
     assert new.status_code == 200 and "<html" not in new.content.decode()
+
+
+@pytest.mark.django_db
+def test_variant_is_deleted_from_its_dialog(owner_client, staff_client, make_product, monkeypatch):
+    """Owner 2026-12-29: "Delete variant" sits in the edit dialog too. A refusal comes back into the
+    dialog, whose Save still goes to the edit address; staff have no button and are refused."""
+    product = make_product("Box")
+    owner_client.post(
+        url("product_option_add", product_id=product.pk),
+        {"name_it": "Taglia", "values": "S, L"},
+        **HX,
+    )
+    ids = {"product_id": product.pk, "variant_id": product.variants.get().pk}
+    edit, delete = (url(f"product_variant_{n}", **ids) + "?modal=1" for n in ("edit", "delete"))
+    assert "Delete variant" not in owner_client.get(edit, **HX).content.decode()  # the only one
+
+    owner_client.post(url("product_variants_generate", product_id=product.pk), **HX)
+    ids["variant_id"] = product.variants.exclude(is_default=True).get().pk
+    edit, delete = (url(f"product_variant_{n}", **ids) + "?modal=1" for n in ("edit", "delete"))
+    assert f'hx-post="{delete}"' in owner_client.get(edit, **HX).content.decode()
+    assert "Delete variant" not in staff_client.get(edit, **HX).content.decode()
+    assert staff_client.post(delete, **HX).status_code == 403
+
+    with monkeypatch.context() as patch:
+        patch.setattr("apps.catalogue.hooks.delete_blockers", lambda ids: ["Used in an order."])
+        refused = owner_client.post(delete, **HX)
+    html = refused.content.decode()
+    assert refused.status_code == 409 and "HX-Trigger" not in refused
+    assert "Used in an order." in html and f'hx-post="{edit}"' in html
+
+    done = owner_client.post(delete, **HX)
+    assert done.status_code == 200 and done["HX-Trigger"] == "peModalClose"
+    assert product.variants.count() == 1
+
+
+@pytest.mark.django_db
+def test_new_variant_starts_on_the_first_free_combination(owner_client, make_product):
+    """The dialog knows which combinations exist (data-taken) and picks one that is still free;
+    when all exist nothing is chosen. The edit dialog does not count the variant itself."""
+    product = make_product("Box")
+    owner_client.post(
+        url("product_option_add", product_id=product.pk),
+        {"name_it": "Colore", "values": "Rosso, Blu"},
+        **HX,
+    )
+    new = url("product_variant_new", product_id=product.pk) + "?modal=1"
+    first = product.variants.get()
+    blue = product.options.get().values.get(value_it="Blu")
+    html = owner_client.get(new, **HX).content.decode()
+    assert f'data-taken="{first.value1_id}-0 "' in html
+    assert f'value="{blue.pk}" required checked' in html and html.count("required checked") == 1
+    assert "pv-sw-blue" in html
+
+    owner_client.post(url("product_variants_generate", product_id=product.pk), **HX)
+    html = owner_client.get(new, **HX).content.decode()
+    assert "required checked" not in html and "Every choice has a variant" in html
+    edit = url("product_variant_edit", product_id=product.pk, variant_id=first.pk) + "?modal=1"
+    html = owner_client.get(edit, **HX).content.decode()
+    assert f'data-taken="{blue.pk}-0 "' in html
+    assert f'value="{first.value1_id}" required checked' in html
 
 
 @pytest.mark.django_db
@@ -1175,18 +1278,18 @@ def test_bulk_preview_problem_is_english_in_the_portal(owner_client, make_produc
 
 @pytest.mark.django_db
 def test_editor_has_one_layout_one_save_and_the_online_switch(owner_client, make_product):
-    """Owner 2026-12-28: one layout (no Page / Form switch), section chips, the Online switch in the
+    """Owner 2026-12-28: one layout (no Page / Form switch, no chips), the Online switch in the
     header and a single submit button bound to the form (the save bar's button only presses it)."""
     product = make_product("Rosa")
     html = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
     assert "p-layoutseg" not in html and "edit-layout" not in html
     assert len(re.findall(r'<button[^>]*type="submit"[^>]*form="product-form"', html)) == 1
     for section in ("pe-photos", "pe-details", "pe-price", "pe-text", "pe-tags", "pe-preview"):
-        assert f'href="#{section}"' in html and f'id="{section}"' in html, section
+        assert f'id="{section}"' in html, section
     assert 'role="switch"' in html and 'aria-checked="false"' in html
     assert "data-pe-submit" in html and "data-pe-discard" in html
     new_html = owner_client.get(url("product_new")).content.decode()
-    assert 'href="#pe-photos"' not in new_html and "data-pe-discard" not in new_html
+    assert 'id="pe-photos"' not in new_html and "data-pe-discard" not in new_html
 
 
 @pytest.mark.django_db
@@ -1348,7 +1451,7 @@ def test_new_variant_dialog_has_an_it_en_switch(owner_client, make_product):
         url("product_variant_new", product_id=product.pk) + "?modal=1", **HX
     ).content.decode()
     assert "data-lang-scope" in html and 'data-lang-set="en"' in html
-    assert 'data-label-it="Colore"' in html and 'data-label-en="Colour"' in html
+    assert 'data-text-it="Colore"' in html and 'data-text-en="Colour"' in html
     assert 'data-text-it="Rosso"' in html and 'data-text-en="Red"' in html
     assert 'data-text-en="Blu"' in html  # no English name: the Italian one
 
@@ -1397,3 +1500,27 @@ def test_a_new_product_and_new_variants_log_the_product_page_as_source(owner_cli
     assert product.variants.count() == 3
     assert [r.data["new"] for r in logs.all()] == ["10.00", "11.00", "10.00"]
     assert {r.data["source"]["kind"] for r in logs.all()} == {"product"}
+
+
+@pytest.mark.django_db
+def test_option_dialog_saves_name_values_and_order_together(owner_client, owner, make_product):
+    product = make_product("Box", price=Decimal("20.00"))
+    option = options.add_option(product, actor=owner, name_it="Taglia", values=["S", "M"])
+    s, m = option.values.all()
+    target = url("product_option_edit", product_id=product.pk, option_id=option.pk)
+    html = owner_client.get(url("product_edit", product_id=product.pk)).content.decode()
+    assert html.count('class="pv-lock"') == 1  # S is used by the variant
+    data = {
+        "op": "save",
+        "name_it": "Misura",
+        "name_en": "Size",
+        "known": [s.pk, m.pk],
+        "value_id": ["", s.pk],
+        "value_it": ["XL", "S"],
+        "value_en": ["", "Small"],
+    }
+    assert owner_client.post(target, data, **HX).status_code == 200
+    assert list(option.values.values_list("value_it", "value_en")) == [("XL", ""), ("S", "Small")]
+    refused = owner_client.post(target, {**data, "value_it": ["XL", ""]}, **HX)
+    assert refused.status_code == 422
+    assert "Every value needs its Italian name." in refused.content.decode()

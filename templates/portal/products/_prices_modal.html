@@ -1,7 +1,4 @@
 {% load i18n portal_tags %}{% comment %}The last price changes of a product in the editor's dialog (#pe-modal; full page: prices.html).{% endcomment %}
-<header class="pe-dlg-head">
-  <div class="pe-dlg-title"><h2 id="pe-modal-title">{% translate "Price changes" %}</h2><p>{{ product|en:"name" }}</p></div>
-  <button class="pe-dlg-x" type="button" data-pe-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button>
-</header>
-<div class="pe-dlg-body"><div class="rx rx-box">{% if rows %}{% include "portal/products/_price_rows.html" with one_product=True %}{% else %}<p class="pe-note">{% translate "No price change recorded" %}</p>{% endif %}</div></div>
-<footer class="pe-dlg-foot"><a class="btn btn-line" href="{{ all_url }}">{% translate "All changes" %}</a><button class="btn btn-primary" type="button" data-pe-close>{% translate "Close" %}</button></footer>
+{% translate "Price changes" as title %}{% include "portal/partials/_dialog_head.html" with icon="cash" subtitle=product|en:"name" %}
+<div class="pe-dlg-body ph-dlg">{% translate "No price change recorded" as empty_text %}{% include "portal/products/_timeline.html" %}</div>
+<footer class="pe-dlg-foot"><a class="btn btn-line" href="{{ all_url }}">{% translate "Open in the report" %}</a><button class="btn btn-primary" type="button" data-pe-close>{% translate "Close" %}</button></footer>

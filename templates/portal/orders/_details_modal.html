@@ -1,0 +1,29 @@
+{% load i18n %}{% comment %}Edit the contact and delivery details of an online order in the order page's dialog (#pe-modal; full
+page: details.html, same form and rules). A refused save comes back here (409 / 422); a good one moves to the
+order (HX-Location).{% endcomment %}
+<form class="pe-dlg-form od" method="post" action="{{ action }}" hx-post="{{ action }}?modal=1" data-nav-problem hx-sync="this:drop" hx-target="#pe-modal-body" hx-swap="innerHTML" novalidate>
+  {% csrf_token %}
+  {{ form.details_version }}
+  {% translate "Edit details" as title %}{% include "portal/partials/_dialog_head.html" with icon="pencil" subtitle=number %}
+  <div class="pe-dlg-body">
+    <p class="od-chan"><span class="p-pill o-chan is-online">{% include "portal/partials/icon.html" with name="globe" %}{% translate "Online order" %}</span></p>
+    {% if stale %}<div class="p-alert" role="alert"><p>{% translate "Someone else changed these details. The latest values are shown; nothing was saved." %}</p></div>
+    {% elif form.errors or error_lines %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+    <section class="od-block" aria-labelledby="od-c">
+      <h3 class="vm-h" id="od-c">{% include "portal/partials/icon.html" with name="users" %}{% translate "Customer" %}</h3>
+      <div class="od-grid">{% for field in contact_fields %}<div class="od-{{ field.name }}">{% include "portal/products/_field.html" %}</div>{% endfor %}</div>
+    </section>
+    {% if address_fields or address_locked %}
+    <section class="od-block" aria-labelledby="od-a">
+      <h3 class="vm-h" id="od-a">{% include "portal/partials/icon.html" with name="pin" %}{% translate "Delivery address" %}</h3>
+      {% if address_locked %}<p class="od-lock">{% include "portal/partials/icon.html" with name="lock" %}<span>{% if paid %}{% translate "This order is paid: only the owner can change the address." %}{% else %}{% translate "The address cannot be changed now." %}{% endif %}</span></p>{% endif %}
+      <div class="od-grid">{% for field in address_fields %}<div class="od-{{ field.name }}">{% include "portal/products/_field.html" %}</div>{% endfor %}</div>
+    </section>
+    {% endif %}
+    <p class="od-note">{% include "portal/partials/icon.html" with name="mail" %}<span>{% translate "The customer gets an email that lists what changed. Their email address cannot be changed." %}</span></p>
+  </div>
+  <footer class="pe-dlg-foot">
+    <button class="btn btn-line" type="button" data-pe-close>{% translate "Cancel" %}</button>
+    <button class="btn btn-primary" type="submit">{% translate "Save details" %}</button>
+  </footer>
+</form>

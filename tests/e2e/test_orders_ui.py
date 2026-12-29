@@ -467,17 +467,6 @@ def test_tax_free_add_and_validate_on_a_counter_sale(
 # --- Owner --------------------------------------------------------------------------------------
 
 
-def _reauth_if_asked(page: Page, password: str) -> bool:
-    page.wait_for_load_state("networkidle")
-    if "/accounts/reauthenticate" not in page.url:
-        return False
-    page.fill("input[name='password']", password)
-    with page_change(page):
-        page.locator("form:has(input[name='password']) button[type='submit']").first.click()
-    page.wait_for_load_state("networkidle")
-    return True
-
-
 def _owner_page(new_context, base: str, creds: tuple[str, str]) -> tuple[Page, list[str]]:
     page = new_context(WIDTH).new_page()
     errors = _watch_console(page)
@@ -505,18 +494,23 @@ def test_t47_owner_sees_profit_and_owner_actions(
     _detail(page, base, day["switch_c"])
     link = page.locator(".o-owner-actions a", has_text="Switch to pay-later")
     expect(link).to_be_visible()
-    with page_change(page):
-        _tap(page, link)
-    page.wait_for_load_state("networkidle")
-    assert "/accounts/reauthenticate" in page.url, f"no password prompt first: {page.url}"
+    # all of it in the order page's dialog, without leaving the page (owner 2026-12-29)
+    dialog = page.locator("#pe-modal")
+    url = page.url
+    page.evaluate("window.__spa = 1")
+    _tap(page, link)
+    expect(dialog.locator("input[type=password]")).to_be_visible()
     assert page.locator("textarea[name=reason]").count() == 0  # the form comes after the password
-    _reauth_if_asked(page, password)
-    assert "owner/switch-to-c" in page.url, page.url
-    page.screenshot(path=".x/.tmp/e2e/p8-owner-switch-360.png", full_page=True)
-    page.locator("textarea[name=reason]").fill("Customer asked to pay on delivery")
-    _go(page, page.locator("form.o-form button[type=submit]"))
-    _reauth_if_asked(page, password)
-    _detail(page, base, day["switch_c"])
+    dialog.locator("input[type=password]").fill(password)
+    dialog.locator("button[type=submit]").click()
+    expect(dialog.locator("textarea[name=reason]")).to_be_visible()
+    page.wait_for_timeout(600)  # the dialog's motion, for the picture
+    page.screenshot(path=".x/.tmp/e2e/p8-owner-switch-360.png")
+    dialog.locator("textarea[name=reason]").fill("Customer asked to pay on delivery")
+    dialog.locator("button[type=submit]").click()
+    expect(page.locator(".p-toast", has_text="The order is now pay-later.")).to_be_visible()
+    assert page.url == url and page.evaluate("window.__spa") == 1  # no reload
+    expect(dialog).to_be_hidden()
     meta = page.locator(".o-meta").inner_text()
     assert "Pay later" in meta and "Pay now" not in meta, meta
     expect(page.locator(".o-owner-actions a", has_text="Switch to pay-later")).to_have_count(0)
@@ -524,18 +518,21 @@ def test_t47_owner_sees_profit_and_owner_actions(
     # money panel: Refund cash on a Cancelling order -> Cancelled
     _detail(page, base, day["cancelling"])
     assert "Cancelling" in _status_text(page), _status_text(page)
+    page.evaluate("window.__spa = 1")
     page.locator(f"#owner a[href='/portal/payments/orders/{day['cancelling']}/']").click()
-    _reauth_if_asked(page, password)
-    assert f"/portal/payments/orders/{day['cancelling']}/" in page.url, page.url
+    expect(dialog.locator(".pm-dlg")).to_be_visible()  # the password is still fresh
     refund = page.locator("form:has(input[value=manual_refund])")
     page.locator("details.pm-more", has_text="Refund cash").locator("summary").click()
     refund.locator("input[name=amount]").fill("25.00")
     refund.locator("select[name=reason_code]").select_option(index=0)
     refund.locator("input[name=reason]").fill("E2E refund of a cancelled order")
-    page.screenshot(path=".x/.tmp/e2e/p8-owner-refund-360.png", full_page=True)
-    with page_change(page):
-        _tap(page, refund.locator("button[type=submit]"))
-    _reauth_if_asked(page, password)
-    _detail(page, base, day["cancelling"])
+    page.screenshot(path=".x/.tmp/e2e/p8-owner-refund-360.png")
+    _tap(page, refund.locator("button[type=submit]"))
+    expect(dialog.locator(".p-messages", has_text="The refund was recorded.")).to_be_visible()
+    # closing the dialog brings the order page behind it up to date, without a reload
+    dialog.locator("[data-pe-close]").first.click()
+    expect(dialog).to_be_hidden()
+    expect(page.locator("main")).to_contain_text("Cancelled")
+    assert page.evaluate("window.__spa") == 1
     assert "Cancelled" in _status_text(page), _status_text(page)
     _no_real_errors(errors)

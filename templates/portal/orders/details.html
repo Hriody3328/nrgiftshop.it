@@ -13,7 +13,7 @@ and this page again with the fresh values.{% endcomment %}
     <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
     <div class="p-edithead-title s-head-title">
       <h1 class="p-h1">{% translate "Edit details" %}</h1>
-      <p class="s-head-total"><span class="s-pno">{{ number }}</span></p>
+      <p class="s-head-total"><span class="s-pno">{{ number }}</span> <span class="p-pill o-chan is-online">{% include "portal/partials/icon.html" with name="globe" %}{% translate "Online order" %}</span></p>
     </div>
   </header>
   {% if stale %}<div class="p-alert" role="alert"><p>{% translate "Someone else changed these details. The latest values are shown; nothing was saved." %}</p></div>

@@ -500,7 +500,7 @@ def test_edit_shows_the_selling_price_and_a_price_only_change_is_saved(
     row = ActivityLog.objects.get(action="catalogue.price_changed", data__new="15.00")
     assert row.data["source"] == source
     history = owner_client.get(f"/portal/products/{variant.product_id}/history/").content.decode()
-    assert history.count(f"from purchase {p.number}") == 2
+    assert history.count(f"Purchase {p.number}") == 2
 
 
 def test_line_fragment_unknown_variant_is_404(owner_client):

@@ -147,7 +147,8 @@ def test_account_pages_are_their_own_shell_and_load_normally(owner_client):
 
 def test_money_steps_are_plain_pages():
     """plan-008 R2 (no HTMX on gated forms): the money panel and the owner actions load and post
-    normally; every link into them opts out of the boost."""
+    normally; every link into them opts out of the boost. The order page opens the same forms in
+    its dialog (owner 2026-12-29): `_dialog_link.html` carries that opt-out and the hx-get."""
     for name in ("orders/owner_action.html", "payments/order.html"):
         assert '{% block shell %} data-shell="portal-plain"{% endblock shell %}' in template(name)
     links = {
@@ -157,7 +158,10 @@ def test_money_steps_are_plain_pages():
     }
     for name, count in links.items():
         tags = re.findall(r"<a\b[^>]*(?:money_url|a\.url|payments_order)[^>]*>", template(name))
-        assert len(tags) == count and all('hx-boost="false"' in t for t in tags), name
+        assert len(tags) == count, name
+        dialog = "portal/partials/_dialog_link.html"
+        assert all('hx-boost="false"' in t or dialog in t for t in tags), name
+    assert 'hx-boost="false"' in template("partials/_dialog_link.html")
 
 
 def test_return_money_links_load_normally_and_the_order_find_keeps_to_itself():

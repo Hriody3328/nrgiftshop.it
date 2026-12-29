@@ -2,6 +2,7 @@
 document and the Excel sheet. Owner only."""
 
 from collections.abc import Iterable
+from decimal import Decimal
 from typing import Any
 
 from django.urls import reverse
@@ -38,11 +39,11 @@ SOURCE_ICONS = {
 }
 
 
-def _percent(c: PriceChange) -> str:
+def percent_of(old: Decimal | None, new: Decimal | None) -> str:
     """ "+10%" next to a changed price; "" when there is nothing to compare with."""
-    if not c.old or c.new is None or c.old == c.new:
+    if not old or new is None or old == new:
         return ""
-    value = round((c.new - c.old) / c.old * 100, 1)
+    value = round((new - old) / old * 100, 1)
     return f"{value:+.1f}%".replace(".0%", "%")
 
 
@@ -60,7 +61,7 @@ def present(changes: Iterable[PriceChange]) -> list[dict[str, Any]]:
                 "source": str(SOURCE_LABELS[c.source]),
                 "icon": SOURCE_ICONS[c.source],
                 "tone": c.source,
-                "percent": _percent(c),
+                "percent": percent_of(c.old, c.new),
                 "purchase_url": reverse(
                     "portal:purchase_detail", kwargs={"purchase_id": c.purchase_id}
                 )

@@ -1,0 +1,90 @@
+/* The portal's dialog (owner 2026-12-28): one look for the product editor and the order page. Opened and
+   closed by catalogue.js (#pe-modal, [data-pe-open], [data-pe-close]). Loaded before the page's own CSS. */
+html.pe-lock { overflow: hidden; }
+/* dialog: a sheet from the bottom on phones, a centred panel from 640 px */
+.pe-dlg { width: 100%; max-width: none; max-height: 92dvh; margin: auto 0 0; padding: 0; border: 0; border-radius: 22px 22px 0 0; background: var(--card); color: var(--ink); box-shadow: 0 -10px 40px rgba(0, 0, 0, .25); overflow: hidden; }
+.pe-dlg[open] { display: flex; flex-direction: column; }
+.pe-dlg::backdrop { background: rgba(28, 27, 26, .5); backdrop-filter: blur(5px); }
+/* motion: the sheet slides up on phones, the panel springs in on desktops, and both leave the same way
+   (`allow-discrete`: a browser without it closes at once). What the server puts inside then rises in. */
+@media (prefers-reduced-motion: no-preference) {
+  .pe-dlg { --pe-from: translateY(100%); opacity: 0; transform: var(--pe-from); transition: transform .24s cubic-bezier(.4, 0, 1, 1), opacity .2s ease-in, width .36s cubic-bezier(.2, .9, .25, 1), display .24s allow-discrete, overlay .24s allow-discrete; }
+  .pe-dlg[open] { opacity: 1; transform: none; transition-duration: .42s, .2s, .36s, .42s, .42s; transition-timing-function: cubic-bezier(.2, 1.1, .3, 1), ease-out, cubic-bezier(.2, .9, .25, 1), ease, ease; }
+  @starting-style { .pe-dlg[open] { opacity: 0; transform: var(--pe-from); } }
+  .pe-dlg::backdrop { opacity: 0; transition: opacity .24s ease, display .24s allow-discrete, overlay .24s allow-discrete; }
+  .pe-dlg[open]::backdrop { opacity: 1; }
+  @starting-style { .pe-dlg[open]::backdrop { opacity: 0; } }
+  #pe-modal .pe-dlg-head { animation: pe-in .3s ease-out backwards; }
+  #pe-modal .pe-dlg-body > * { animation: pe-rise .38s cubic-bezier(.2, .8, .2, 1) backwards; }
+  #pe-modal .pe-dlg-body > :nth-child(2) { animation-delay: .05s; }
+  #pe-modal .pe-dlg-body > :nth-child(3) { animation-delay: .1s; }
+  #pe-modal .pe-dlg-body > :nth-child(n+4) { animation-delay: .15s; }
+  #pe-modal .pv-badge { animation: pe-pop .45s cubic-bezier(.2, 1.5, .4, 1) .06s backwards; }
+}
+@keyframes pe-in { from { opacity: 0; } }
+@keyframes pe-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pe-pop { from { opacity: 0; transform: scale(.5) rotate(-14deg); } }
+@keyframes pe-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+@keyframes pe-spin { to { transform: rotate(1turn); } }
+.pe-dlg-shell { display: flex; flex-direction: column; min-height: 0; max-height: 92dvh; }
+.pe-dlg-form { display: flex; flex-direction: column; min-height: 0; max-height: 92dvh; margin: 0; }
+.pe-dlg-head { flex: 0 0 auto; display: flex; align-items: flex-start; gap: 12px; padding: 16px 12px 12px 20px; border-bottom: 1px solid var(--line); }
+.pe-dlg-title { flex: 1 1 auto; min-width: 0; }
+.pe-dlg-title h2 { margin: 0; font: 600 20px/1.25 var(--serif); overflow-wrap: anywhere; }
+.pe-dlg-title p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.pe-dlg-x { flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--muted); }
+.pe-dlg-x:hover { background: var(--hover); color: var(--ink); }
+.pe-dlg-x .pi { width: 20px; height: 20px; }
+.pe-dlg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 8px; display: grid; gap: 14px; align-content: start; }
+.pe-dlg-body > * { min-width: 0; }
+.pe-dlg-body .p-alert { margin: 0; }
+.pe-dlg-foot { flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 20px calc(12px + var(--safe-b)); border-top: 1px solid var(--line); background: var(--card); }
+.pe-dlg-foot .btn { min-height: 48px; }
+.pe-dlg-loading::before { content: ""; display: block; width: 34px; height: 34px; margin: 0 auto 14px; border: 3px solid var(--line); border-top-color: var(--red); border-radius: 50%; animation: pe-spin .8s linear infinite; }
+.pe-dlg-loading { margin: 0; padding: 48px 20px; text-align: center; color: var(--muted); }
+.pe-dlg .fld { margin-bottom: 10px; }
+.pe-dlg .fld select { appearance: none; -webkit-appearance: none; padding-right: 42px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a847d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 18px; }
+@media (min-width: 640px) {
+  .pe-dlg { --pe-from: translateY(18px) scale(.94); width: min(600px, calc(100vw - 48px)); max-height: min(86dvh, 820px); margin: auto; border-radius: 22px; box-shadow: 0 24px 64px rgba(0, 0, 0, .28); }
+  .pe-dlg-shell, .pe-dlg-form { max-height: min(86dvh, 820px); }
+  .pe-dlg-foot { padding-bottom: 14px; }
+}
+.pv-dlg-head { align-items: center; padding-top: 14px; }
+.pv-badge { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: linear-gradient(140deg, #a3151d, var(--red)); color: #fff; }
+.pv-badge .pi { width: 20px; height: 20px; }
+.vm-h small[data-pv-count] { margin-left: 0; color: var(--red-t); font-weight: 700; }
+.vm-h { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; font-size: 14px; font-weight: 700; }
+.vm-h .pi { flex: none; width: 18px; height: 18px; color: var(--red-t); }
+.vm-h small { margin-left: auto; color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.pe-dlg-foot form { margin: 0; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .pe-dlg-x { width: 36px; height: 36px; }
+  .pe-dlg-foot .btn { min-height: 38px; font-size: 13.5px; }
+}
+
+/* the password before a gated form (apps/portal/password_step.py): a small panel with a lock */
+.pw-step { position: relative; }
+.pw-step-x { position: absolute; z-index: 1; top: 10px; right: 10px; }
+.pw-step .pe-dlg-body { gap: 16px; padding: 30px 24px calc(22px + var(--safe-b)); }
+.pw-step-ico { justify-self: center; display: grid; place-items: center; width: 66px; height: 66px; border-radius: 22px; background: linear-gradient(140deg, #a3151d, var(--red)); color: #fff; box-shadow: 0 0 0 8px var(--tint), 0 14px 26px -12px rgba(163, 21, 29, .6); }
+.pw-step-ico .pi { width: 28px; height: 28px; }
+.pw-step-t { text-align: center; }
+.pw-step-t h2 { margin: 4px 0 0; font: 600 23px/1.25 var(--serif); }
+.pw-step-t p { margin: 6px auto 0; max-width: 36ch; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.pe-dlg .pw-step .fld { margin: 0; }
+.pw-step .fld input { min-height: 50px; padding: 0 50px 0 14px; border-radius: 13px; font-size: 16px; }
+.pw-step .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; border-radius: 13px; }
+.pw-step .btn .pi { width: 18px; height: 18px; transition: transform .2s ease; }
+.pw-step .btn:hover .pi { transform: translateX(3px); }
+.pw-step-other { justify-self: center; display: inline-flex; align-items: center; min-height: 44px; color: var(--red-t); font-size: 14px; font-weight: 600; }
+.pw-step-note { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; color: var(--muted); font-size: 12.5px; }
+.pw-step-note .pi { width: 15px; height: 15px; }
+/* a sent form: its button turns until the answer is there */
+.pe-dlg form.htmx-request button[type=submit] { position: relative; color: transparent; }
+.pe-dlg form.htmx-request button[type=submit] > * { visibility: hidden; }
+.pe-dlg form.htmx-request button[type=submit]::after { content: ""; position: absolute; inset: 0; width: 18px; height: 18px; margin: auto; border: 2.5px solid rgba(255, 255, 255, .45); border-top-color: #fff; border-radius: 50%; animation: pe-spin .7s linear infinite; }
+@media (prefers-reduced-motion: no-preference) {
+  #pe-modal .pw-step-ico { animation: pe-pop .5s cubic-bezier(.2, 1.5, .4, 1) .08s backwards; }
+  #pe-modal .pw-step .fld.has-error { animation: pe-shake .38s ease; }
+}
+@media (min-width: 640px) { .pe-dlg:has(.pw-step) { width: min(420px, calc(100vw - 48px)); } .pe-dlg:has(.oa) { width: min(540px, calc(100vw - 48px)); } .pe-dlg:has(.pm-dlg) { width: min(1040px, calc(100vw - 48px)); } }

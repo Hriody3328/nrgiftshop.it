@@ -1,17 +1,21 @@
 {% load i18n shop_format portal_tags %}{% get_current_language as LANGUAGE_CODE %}{% comment %}
-One variant in the product editor's dialog (#pe-modal; full page: variant.html). Same fields as the page:
-which values, price and old price, SKU and weight, low-stock level, photo, active. Saving answers with the
-variants panel and closes the dialog (views/parts.py `_variant_saved`); a refused save comes back here.
+One variant in the product editor's dialog (#pe-modal; full page: variant.html), one design for new and
+edit, in the style of the option dialog: value chips, prices, photo strip, details, shop switch. Saving
+answers with the variants panel and closes the dialog (views/parts.py `_variant_saved`); a refused save
+comes back here. `data-taken`: the combinations other variants have (catalogue.js dims their chips).
 {% endcomment %}
-<form class="pe-dlg-form"{% if not variant and form.option_fields %} data-lang-scope{% endif %} method="post" action="{{ request.path }}" hx-post="{{ request.get_full_path }}" hx-target="#pe-modal-body" hx-swap="innerHTML">
+{% if variant %}{% url 'portal:product_variant_edit' product.pk variant.pk as target %}{% else %}{% url 'portal:product_variant_new' product.pk as target %}{% endif %}
+{% with groups=form.value_groups photos=product.images.all %}
+<form class="pe-dlg-form vm" data-vm data-taken="{% for v in product.variants.all %}{% if v.pk != variant.pk %}{{ v.value1_id|default:0|stringformat:'d' }}-{{ v.value2_id|default:0|stringformat:'d' }} {% endif %}{% endfor %}"{% if groups and not variant %} data-lang-scope{% endif %} method="post" action="{{ target }}" hx-post="{{ target }}?modal=1" data-nav-problem hx-sync="this:drop" hx-target="#pe-modal-body" hx-swap="innerHTML">
   {% csrf_token %}
   {% if variant %}{{ form.loaded_at }}{% endif %}
-  <header class="pe-dlg-head">
+  <header class="pe-dlg-head pv-dlg-head">
+    {% if variant.image %}<img class="vm-photo" src="{{ variant.image.thumb.url }}" alt="" width="42" height="52">{% else %}<span class="pv-badge" aria-hidden="true">{% if variant %}{% include "portal/partials/icon.html" with name="pencil" %}{% else %}{% include "portal/partials/icon.html" with name="plus" %}{% endif %}</span>{% endif %}
     <div class="pe-dlg-title">
-      <h2 id="pe-modal-title">{% if variant %}{% if variant.value1 %}{{ variant.value1|en:"value" }}{% if variant.value2 %} / {{ variant.value2|en:"value" }}{% endif %}{% else %}{% translate "Standard" %}{% endif %}{% else %}{% translate "New variant" %}{% endif %}</h2>
-      <p>{% if variant %}{{ product|en:"name" }} · {{ variant.sku }}{% else %}<span data-text-it="{{ product.name_it }}" data-text-en="{{ product.name_en|default:product.name_it }}">{{ product|en:"name" }}</span>{% endif %}</p>
+      <h2 id="pe-modal-title">{% if variant %}{% if variant.value1 %}<span data-text-it="{{ variant.value1.value_it }}" data-text-en="{{ variant.value1|en:'value' }}">{{ variant.value1|en:"value" }}</span>{% if variant.value2 %} / <span data-text-it="{{ variant.value2.value_it }}" data-text-en="{{ variant.value2|en:'value' }}">{{ variant.value2|en:"value" }}</span>{% endif %}{% else %}{% translate "Standard" %}{% endif %}{% else %}{% translate "New variant" %}{% endif %}</h2>
+      <p><span data-text-it="{{ product.name_it }}" data-text-en="{{ product|en:'name' }}">{{ product|en:"name" }}</span></p>
     </div>
-    {% if not variant and form.option_fields %}
+    {% if groups and not variant %}
     <div class="pe-lang" role="group" aria-label="{% translate 'Language of the names' %}">
       <button type="button" data-lang-set="it" aria-pressed="false">IT</button>
       <button type="button" data-lang-set="en" aria-pressed="true">EN</button>
@@ -22,63 +26,68 @@ variants panel and closes the dialog (views/parts.py `_variant_saved`); a refuse
 
   <div class="pe-dlg-body">
     {% include "portal/products/_banner.html" %}
-    {% if form.errors %}<div class="p-alert" role="alert"><p>{% translate "Please check the fields marked in red." %}</p>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    {% if form.errors %}<div class="p-alert" role="alert"><p>{% translate "Please check the fields marked in red." %}</p>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for e in form.loaded_at.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
 
-    {% if form.option_fields %}
-    <fieldset class="pe-fs">
-      <legend>{% translate "Which one" %}</legend>
-      <div class="pe-grid2">
-      {% for name in form.option_fields %}{% for field in form %}{% if field.name == name %}{% include "portal/products/_field.html" with field=field %}{% endif %}{% endfor %}{% endfor %}
+    {% if groups %}
+    <div class="pv-block">
+      {% for g in groups %}
+      <p class="vm-h" id="vm-g{{ forloop.counter }}" data-text-it="{{ g.it }}" data-text-en="{{ g.en }}">{{ g.en }}</p>
+      <div class="vm-picks" role="radiogroup" aria-labelledby="vm-g{{ forloop.counter }}">
+        {% for v in g.values %}<label class="pv-sug vm-pick"><input type="radio" name="{{ g.field.html_name }}" value="{{ v.pk|stringformat:'d' }}" required{% if v.checked %} checked{% endif %}>{% if v.swatch %}<i class="pv-sw pv-sw-{{ v.swatch }}" aria-hidden="true"></i>{% endif %}<span data-text-it="{{ v.it }}" data-text-en="{{ v.en }}">{{ v.en }}</span></label>{% endfor %}
       </div>
-    </fieldset>
+      {% for e in g.field.errors %}<p class="err">{{ e }}</p>{% endfor %}
+      {% endfor %}
+      {% if not variant and form.all_taken %}<p class="vm-taken">{% translate "Every choice has a variant already. Add a value to the option first." %}</p>
+      {% else %}<p class="vm-taken" data-vm-taken role="status" hidden>{% translate "There is already a variant for this choice. Pick another one." %}</p>{% endif %}
+    </div>
     {% endif %}
 
-    <fieldset class="pe-fs">
-      <legend>{% translate "Price" %}</legend>
-      <div class="pe-grid2">
+    <div class="pv-block">
       {% if form.price %}
-      {% include "portal/products/_field.html" with field=form.price %}
-      {% include "portal/products/_field.html" with field=form.compare_at_price %}
+      <div class="vm-grid">
+        {% translate "Price" as l_price %}{% include "portal/products/_variant_field.html" with field=form.price label=l_price pre="€" money=True %}
+        {% translate "Old price (crossed out)" as l_old %}{% include "portal/products/_variant_field.html" with field=form.compare_at_price label=l_old pre="€" money=True %}
+      </div>
       {% else %}
-      <div class="fld pe-span2"><span class="lbl">{% translate "Price" %}</span>
-        <p class="p-readonly">{% translate "Price set by the owner" %}{% if variant and variant.price %}: <strong>{{ variant.price|money:LANGUAGE_CODE }}</strong>{% endif %}</p>
-      </div>
+      <p class="p-readonly">{% translate "Price set by the owner" %}{% if variant and variant.price %}: <strong>{{ variant.price|money:LANGUAGE_CODE }}</strong>{% endif %}</p>
       {% endif %}
-      </div>
-    </fieldset>
+    </div>
 
-    <fieldset class="pe-fs">
-      <legend>{% translate "Code, weight and stock warning" %}</legend>
-      <div class="pe-grid2">
-      {% include "portal/products/_field.html" with field=form.sku %}
-      {% include "portal/products/_field.html" with field=form.weight_g %}
-      {% include "portal/products/_field.html" with field=form.low_stock_threshold %}
-      </div>
-    </fieldset>
-
-    <fieldset class="pe-fs">
-      <legend>{% translate "Photo of this variant" %}</legend>
-      <div class="p-imgpick pe-imgpick" role="radiogroup" aria-label="{% translate 'Photo of this variant' %}">
+    <div class="pv-block">
+      <p class="vm-h">{% include "portal/partials/icon.html" with name="image" %}{% translate "Photo" %}{% if not photos %}<small>{% translate "Add photos on the product page first." %}</small>{% endif %}</p>
+      {% if photos %}
+      <div class="vm-photos" role="radiogroup" aria-label="{% translate 'Photo of this variant' %}">
         <label class="p-imgtile p-imgnone"><input type="radio" name="image" value=""{% if not form.image.value %} checked{% endif %}>{% include "portal/partials/icon.html" with name="image" %}<span>{% translate "None" %}</span></label>
-        {% for img in product.images.all %}
+        {% for img in photos %}
         <label class="p-imgtile"><input type="radio" name="image" value="{{ img.pk }}"{% if form.image.value|stringformat:"s" == img.pk|stringformat:"s" %} checked{% endif %}><img src="{{ img.thumb.url }}" alt="{{ img|en:'alt'|default:product.name_it }}" width="480" height="600" loading="lazy"></label>
         {% endfor %}
       </div>
-      {% if not product.images.all %}<p class="pe-note">{% translate "Add photos on the product page; then pick the one that shows this variant." %}</p>{% endif %}
+      {% endif %}
       {% for e in form.image.errors %}<p class="err">{{ e }}</p>{% endfor %}
-    </fieldset>
+    </div>
+
+    <div class="pv-block">
+      <p class="vm-h">{% include "portal/partials/icon.html" with name="stock" %}{% translate "Details" %}</p>
+      <div class="vm-grid vm-details">
+        {% if variant %}{% translate "SKU" as l_sku %}{% else %}{% translate "SKU (empty: automatic)" as l_sku %}{% endif %}{% include "portal/products/_variant_field.html" with field=form.sku label=l_sku wide=True %}
+        {% translate "Weight" as l_weight %}{% include "portal/products/_variant_field.html" with field=form.weight_g label=l_weight post="g" %}
+        {% translate "Warn when stock is" as l_low %}{% include "portal/products/_variant_field.html" with field=form.low_stock_threshold label=l_low %}
+      </div>
+    </div>
 
     {% if variant or is_owner %}
-    <div class="pe-fs pe-activebox">
-      {% include "portal/products/_field.html" with field=form.active %}
-      <p class="pe-note">{% translate "Customers cannot buy an inactive variant." %}</p>
-      {% if not is_owner and variant and not variant.price %}<p class="pe-note">{% translate "Only the owner can set a price, and a variant needs a price to be active." %}</p>{% endif %}
+    <div>
+      <label class="vm-live">{% include "portal/partials/icon.html" with name="store" %}<span>{% translate "On sale in the shop" %}<small>{% if not is_owner and variant and not variant.price %}{% translate "Needs a price first; only the owner can set it." %}{% else %}{% translate "Off: customers cannot buy it." %}{% endif %}</small></span>{{ form.active }}</label>
+      {% for e in form.active.errors %}<p class="err">{{ e }}</p>{% endfor %}
     </div>
     {% endif %}
   </div>
 
   <footer class="pe-dlg-foot">
+    {% if variant and is_owner and product.variants.all|length > 1 %}<button class="btn pv-del" type="submit" form="vm-del">{% translate "Delete variant" %}</button>{% endif %}
     <button class="btn btn-line" type="button" data-pe-close>{% translate "Cancel" %}</button>
     <button class="btn btn-primary" type="submit">{% if variant %}{% translate "Save" %}{% else %}{% translate "Add variant" %}{% endif %}</button>
   </footer>
 </form>
+{% if variant and is_owner and product.variants.all|length > 1 %}<form id="vm-del" method="post" action="{% url 'portal:product_variant_delete' product.pk variant.pk %}" hx-post="{% url 'portal:product_variant_delete' product.pk variant.pk %}?modal=1" data-nav-problem hx-sync="this:drop" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-confirm="{% translate 'Delete this variant?' %}">{% csrf_token %}</form>{% endif %}
+{% endwith %}

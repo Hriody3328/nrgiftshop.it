@@ -9,9 +9,12 @@ in thumb reach above the portal bar; from 1024 px that bar is hidden and this bu
   <div class="p-edithead-title s-head-title">
     <h1 class="p-h1 s-ptitle"><span class="s-ptitle-k">{% translate "Order" %}</span> <span class="s-pno">{{ number }}</span></h1>
     <p class="s-head-total o-head-pills">
+      {% if store and not held and not paypal_url %}<span class="o-tipbox"><button class="p-pill o-chan is-store o-tipbtn" type="button" data-o-tip aria-expanded="false" aria-controls="store-note">{% include "portal/partials/icon.html" with name="store" %}{% translate "Counter sale" %}<i aria-hidden="true">i</i></button>
+        <span class="o-tip" id="store-note" role="note" hidden><span>{% translate "This is a counter sale. It is already paid and delivered, so it is read-only." %}{% if undo_note %} {{ undo_note }}{% endif %}</span><button type="button" data-o-tip-close aria-label="{% translate 'Hide this note' %}">{% include "portal/partials/icon.html" with name="close" %}</button></span></span>
+      {% elif store %}<span class="p-pill o-chan is-store">{% include "portal/partials/icon.html" with name="store" %}{% translate "Counter sale" %}</span>
+      {% else %}<span class="p-pill o-chan is-online">{% include "portal/partials/icon.html" with name="globe" %}{% translate "Online order" %}</span>{% endif %}
       <span class="p-pill {{ status_class }}">{{ status_label }}</span>
       <span class="p-pill {{ badge.kind }}">{% if badge.due %}{% blocktranslate with a=badge.amount|money %}Due {{ a }}{% endblocktranslate %}{% else %}{{ badge.label }}{% endif %}</span>
-      {% if store %}<span class="p-pill off">{% translate "Counter sale" %}</span>{% endif %}
       {% if verified %}<span class="p-pill">{% translate "Verified" %}</span>{% endif %}
       <span class="o-head-total">{% translate "Total" %} <strong>{{ order.total|money }}</strong></span>
     </p>

@@ -519,55 +519,6 @@
       pe.classList.remove("is-dirty");
       return;
     }
-    const jump = t.closest("a[data-pe-jump]");
-    if (jump) {
-      const target = document.querySelector(jump.getAttribute("href"));
-      if (!target) return;
-      e.preventDefault();  // no hash in the address, no history entry
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      // land the card just under the sticky chips (and the sticky header on a wide screen)
-      // where the chips will be once they stick (at the very top of the page they are lower)
-      const nav = jump.closest(".pe-nav");
-      const offset = (nav ? (parseFloat(getComputedStyle(nav).top) || 0) + nav.offsetHeight : 0) + 12;
-      const y = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
-      setJump(jump.getAttribute("href").slice(1), true);
-      const from = window.scrollY;
-      window.scrollTo({ top: y, behavior: reduce ? "auto" : "smooth" });
-      // a browser that does not animate (a background tab) is still taken there
-      setTimeout(() => { if (Math.abs(window.scrollY - from) < 2 && Math.abs(from - y) > 2) window.scrollTo(0, y); }, 600);
-    }
-  });
-  let jumpLock = 0;  // while a chip's scroll runs, the spy does not light the cards passed on the way
-  function setJump(id, fromChip) {
-    if (fromChip) jumpLock = Date.now() + 1000;
-    document.querySelectorAll("a[data-pe-jump]").forEach((a) => {
-      const on = a.getAttribute("href") === "#" + id;
-      a.classList.toggle("on", on);
-      if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
-      if (on && a.parentElement && a.parentElement.scrollWidth > a.parentElement.clientWidth) {
-        // never smooth: a second smooth scroll would stop the page's own smooth scroll (Chrome)
-        a.parentElement.scrollTo({ left: a.offsetLeft - 16, behavior: "auto" });
-      }
-    });
-  }
-  // the chip of the section at the top of the screen is lit while scrolling
-  let peSpy = null;
-  function initEditor() {
-    const pe = editor();
-    if (peSpy) { peSpy.disconnect(); peSpy = null; }
-    if (!pe || !("IntersectionObserver" in window)) return;
-    const seen = new Map();
-    peSpy = new IntersectionObserver((entries) => {
-      entries.forEach((en) => seen.set(en.target.id, en.isIntersecting));
-      const ids = Array.from(document.querySelectorAll("a[data-pe-jump]")).map((a) => a.getAttribute("href").slice(1));
-      const first = ids.find((id) => seen.get(id));
-      if (first && Date.now() > jumpLock) setJump(first);
-    }, { rootMargin: "-150px 0px -55% 0px" });
-    pe.querySelectorAll(".pe-card[id]").forEach((c) => peSpy.observe(c));
-  }
-  document.addEventListener("htmx:load", (e) => {
-    const t = e.target;
-    if (t instanceof Element && (t.matches("[data-pe]") || t.querySelector("[data-pe]"))) initEditor();
   });
   window.addEventListener("beforeunload", (e) => {
     if (!isDirty()) return;
@@ -588,17 +539,23 @@
      [data-pe-open="<dialog id>"] opens a dialog; [data-pe-close] or a tap on the backdrop closes it.
      A link aimed at #pe-modal-body opens #pe-modal at once (loading) and the server's form fills it;
      the server's HX-Trigger "peModalClose" closes it after a save. The variants panel re-renders its own
-     dialogs: one that was open is opened again when it is marked data-pe-keep or the answer is an error,
+     dialogs: one that was open is opened again when the answer is an error,
      with the focus back in the same field. */
   function lockPage() { document.documentElement.classList.toggle("pe-lock", !!document.querySelector("dialog.pe-dlg[open]")); }
   function openDialog(dlg, focusId) {
     if (!(dlg instanceof HTMLDialogElement)) return;
     if (!dlg.open) dlg.showModal();
     lockPage();
-    const want = focusId ? dlg.querySelector("#" + CSS.escape(focusId)) : null;
+    const want = focusId ? dlg.querySelector("#" + CSS.escape(focusId)) : dlg.querySelector(".has-error input, .has-error select");
     const fields = Array.from(dlg.querySelectorAll("input:not([type=hidden]):not([type=radio]), select, textarea"));
     const first = want || fields.find((f) => f.getClientRects().length > 0);
     if (first && window.matchMedia("(hover: hover) and (pointer: fine)").matches) first.focus({ preventScroll: true });
+  }
+  // [data-pe-refresh] in the dialog: money was written there, so the page behind it is loaded again
+  function behindIsOld(dlg) {
+    if (!dlg.dataset.peStale) return;
+    delete dlg.dataset.peStale;
+    window.htmx.ajax("GET", window.location.pathname + window.location.search, { target: "body", swap: "innerHTML" });
   }
   function closeDialog(dlg) {
     if (dlg instanceof HTMLDialogElement && dlg.open) dlg.close();
@@ -616,7 +573,36 @@
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeDialog(t);
     }
   });
-  document.addEventListener("close", lockPage, true);  // Escape
+  document.addEventListener("close", (e) => {  // also Escape
+    lockPage();
+    if (!(e.target instanceof HTMLDialogElement) || e.target.id !== "pe-modal") return;
+    dropModalGet();  // closed while loading: a late answer must not open it again
+    behindIsOld(e.target);
+  }, true);
+  // one page at a time in #pe-modal: a newer link wins over an older, slower one (a POST is never dropped)
+  let modalGet = null;
+  function dropModalGet() {
+    const xhr = modalGet;
+    modalGet = null;
+    if (xhr && xhr.readyState !== 4) xhr.abort();
+  }
+  document.addEventListener("htmx:beforeSend", (e) => {
+    const d = e.detail;
+    if (!d || !(d.target instanceof Element) || d.target.id !== "pe-modal-body") return;
+    if (String((d.requestConfig && d.requestConfig.verb) || "get").toLowerCase() !== "get") return;
+    dropModalGet();
+    modalGet = d.xhr;
+  });
+  // no answer, or an error answer, to a request of the dialog: nav.js says so in a banner on the page,
+  // which an open dialog would cover (only elements with data-nav-problem have that banner)
+  ["htmx:sendError", "htmx:timeout", "htmx:responseError"].forEach((name) => document.addEventListener(name, (e) => {
+    const elt = e.detail && e.detail.elt;
+    if (!(elt instanceof Element) || !elt.hasAttribute("data-nav-problem")) return;
+    const toModal = elt.getAttribute("hx-target") === "#pe-modal-body";
+    const dlg = elt.closest("dialog.pe-dlg") || (toModal ? document.getElementById("pe-modal") : null);
+    if (dlg) delete dlg.dataset.peStale;  // the banner has its own Reload button
+    closeDialog(dlg);
+  }));
   document.addEventListener("htmx:beforeRequest", (e) => {
     const elt = e.detail && e.detail.elt;
     if (!(elt instanceof Element) || elt.closest("#pe-modal")) return;
@@ -624,6 +610,8 @@
     const body = document.getElementById("pe-modal-body");
     const dlg = document.getElementById("pe-modal");
     if (!body || !dlg) return;
+    const menu = elt.closest("details[open]");
+    if (menu) menu.open = false;
     body.replaceChildren();
     const p = document.createElement("p");
     p.className = "pe-dlg-loading";
@@ -634,9 +622,32 @@
   });
   document.addEventListener("htmx:afterSwap", (e) => {
     const t = e.detail && e.detail.target;
-    if (t instanceof Element && t.id === "pe-modal-body") openDialog(document.getElementById("pe-modal"));
+    if (!(t instanceof Element) || t.id !== "pe-modal-body") return;
+    const dlg = document.getElementById("pe-modal");
+    if (t.querySelector("[data-pe-refresh]")) dlg.dataset.peStale = "1";
+    openDialog(dlg);
+  });
+  document.addEventListener("htmx:afterSettle", (e) => {
+    // portal.js puts the show-password button around the field, which takes the focus away
+    const t = e.detail && e.detail.target;
+    const dlg = document.getElementById("pe-modal");
+    if (t instanceof Element && t.id === "pe-modal-body" && dlg && dlg.open && !t.contains(document.activeElement)) openDialog(dlg);
   });
   document.addEventListener("peModalClose", () => closeDialog(document.getElementById("pe-modal")));
+  // the photo strip stays where it was scrolled when its panel is answered (move, remove, alt text)
+  let stripLeft = 0;
+  document.addEventListener("htmx:beforeSwap", (e) => {
+    const t = e.detail && e.detail.target;
+    if (!(t instanceof Element) || t.id !== "panel-images") return;
+    const strip = t.querySelector(".p-thumbs");
+    stripLeft = strip ? strip.scrollLeft : 0;
+  });
+  document.addEventListener("htmx:afterSettle", () => {
+    if (!stripLeft) return;
+    const strip = document.querySelector("#panel-images .p-thumbs");
+    if (strip) strip.scrollLeft = stripLeft;
+    stripLeft = 0;
+  });
   let reopen = null;  // { id, focus, failed } of the variants panel's open dialog
   document.addEventListener("htmx:beforeSwap", (e) => {
     const t = e.detail && e.detail.target;
@@ -648,16 +659,177 @@
   document.addEventListener("htmx:afterSettle", () => {
     if (!reopen) { lockPage(); return; }
     const dlg = document.getElementById(reopen.id);
-    const again = dlg && (dlg.hasAttribute("data-pe-keep") || reopen.failed);
-    if (again) openDialog(dlg, reopen.focus);
+    if (dlg && reopen.failed) openDialog(dlg, reopen.focus);
     reopen = null;
     lockPage();
   });
 
+  /* ---- option dialog ([data-pv-dlg]: add and edit are the same) ----
+     A tile ([data-pv-preset]) fills the names and shows its chips; a chip adds its value as a row, or takes
+     the row away (not one a variant uses: it has no remove button). Enter goes to the next row; "Rosso, Blu"
+     typed or pasted becomes rows. Nothing is saved before the button at the bottom: Cancel puts the rows
+     back, and what was typed stays when the server refuses the form. */
+  const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const pvRows = (dlg) => Array.from(dlg.querySelectorAll("[data-pv-rows] > li"));
+  const pvCell = (row, name) => row.querySelector(`input[name="${name}"]`);
+  const pvEmpty = (row) => !pvCell(row, "value_it").value.trim() && !pvCell(row, "value_en").value.trim();
+  function pvAddRow(dlg, it, en, id) {
+    let row = it && !id ? pvRows(dlg).find((r) => pvEmpty(r) && !pvCell(r, "value_id").value) : null;
+    if (!row) {
+      row = dlg.querySelector("[data-pv-blank]").content.firstElementChild.cloneNode(true);
+      dlg.querySelector("[data-pv-rows]").append(row);
+    }
+    pvCell(row, "value_id").value = id || "";
+    pvCell(row, "value_it").value = it || "";
+    pvCell(row, "value_en").value = en || "";
+    return row;
+  }
+  function pvLockNote(dlg, row) {  // why a value with a lock stays, and what to do; no row: hide it
+    const note = dlg.querySelector("[data-pv-locknote]");
+    if (!note) return;
+    note.hidden = !row;
+    if (!row) return;
+    note.querySelector("[data-pv-lockname]").textContent = pvCell(row, "value_en").value || pvCell(row, "value_it").value;
+    note.scrollIntoView({ block: "nearest" });
+  }
+  function pvDropRow(dlg, row) {
+    if (!row.querySelector("[data-pv-drop]")) { pvLockNote(dlg, row); return; }  // a variant uses it
+    if (pvRows(dlg).length === 1) pvAddRow(dlg);
+    row.remove();
+  }
+  /* "Rosso=Red, Blu" → one row per value, starting with the row it was typed in */
+  function pvSplit(dlg, row, text) {
+    const parts = text.split(/[,;\n]/).map((v) => v.trim()).filter(Boolean);
+    const [it, en] = (parts.shift() || "").split("=");
+    pvCell(row, "value_it").value = it.trim();
+    if (en) pvCell(row, "value_en").value = en.trim();
+    let last = row;
+    parts.forEach((v) => { const [a, b] = v.split("="); last = pvAddRow(dlg, a.trim(), (b || "").trim()); });
+    if (/[,;\n]\s*$/.test(text)) last = pvRows(dlg).find(pvEmpty) || pvAddRow(dlg);
+    pvCell(last, "value_it").focus();
+  }
+  function pvSync(dlg) {
+    const its = pvRows(dlg).map((r) => pvCell(r, "value_it").value);
+    dlg.querySelectorAll(".pv-sug").forEach((c) => c.setAttribute("aria-pressed", String(its.some((v) => same(v, c.dataset.it)))));
+    const count = dlg.querySelector("[data-pv-count]");
+    if (count) count.textContent = String(its.filter((v) => v.trim()).length);
+    pvRows(dlg).forEach((row) => {  // the colour dot of a value whose name is a known colour
+      const chip = Array.from(dlg.querySelectorAll(".pv-sug")).find((c) => c.querySelector(".pv-sw") && same(pvCell(row, "value_it").value, c.dataset.it));
+      row.querySelectorAll(".pv-sw").forEach((dot) => dot.remove());
+      if (chip) pvCell(row, "value_it").before(chip.querySelector(".pv-sw").cloneNode(true));
+    });
+    const name = pvCell(dlg, "name_it").value;
+    const tiles = Array.from(dlg.querySelectorAll("[data-pv-preset]"));
+    const hit = tiles.find((t) => t.dataset.it && same(t.dataset.it, name)) || (name.trim() ? tiles.find((t) => !t.dataset.it) : null);
+    tiles.forEach((t) => t.setAttribute("aria-pressed", String(t === hit)));
+    dlg.querySelectorAll("[data-pv-sugs]").forEach((g) => { g.hidden = !hit || g.dataset.pvSugs !== hit.dataset.pvPreset; });
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    const dlg = t && t.closest("[data-pv-dlg]");
+    if (!dlg) return;
+    const tile = t.closest("[data-pv-preset]");
+    const chip = t.closest(".pv-sug");
+    const drop = t.closest("[data-pv-drop]");
+    const up = t.closest("[data-pv-up]");
+    const lock = t.closest("[data-pv-lock]");
+    pvLockNote(dlg, null);
+    if (lock) { pvLockNote(dlg, lock.closest("li")); return; }
+    if (tile) {
+      pvCell(dlg, "name_it").value = tile.dataset.it;
+      pvCell(dlg, "name_en").value = tile.dataset.en;
+      if (!tile.dataset.it) pvCell(dlg, "name_it").focus();
+    } else if (chip) {
+      const row = pvRows(dlg).find((r) => same(pvCell(r, "value_it").value, chip.dataset.it));
+      if (row) pvDropRow(dlg, row); else pvAddRow(dlg, chip.dataset.it, chip.dataset.en);
+    } else if (drop) pvDropRow(dlg, drop.closest("li"));
+    else if (up) { const li = up.closest("li"); if (li.previousElementSibling) li.previousElementSibling.before(li); up.focus(); }
+    else if (t.closest("[data-pv-more]")) pvCell(pvAddRow(dlg), "value_it").focus();
+    else return;
+    pvSync(dlg);
+  });
+  document.addEventListener("input", (e) => {
+    const t = e.target instanceof HTMLInputElement ? e.target : null;
+    if (!t) return;
+    const dlg = t.closest("[data-pv-dlg]");
+    if (!dlg) return;
+    const line = t.name === "value_it" && t.value.includes(",") && t.closest("[data-pv-rows] > li");
+    if (line) pvSplit(dlg, line, t.value);  // a comma starts the next value
+    pvSync(dlg);
+  });
+  document.addEventListener("keydown", (e) => {
+    const t = e.target instanceof HTMLInputElement ? e.target : null;
+    const row = t && t.closest("[data-pv-rows] > li");
+    if (!row || e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    if (pvEmpty(row)) return;
+    const next = row.nextElementSibling || pvAddRow(row.closest("dialog"));
+    pvCell(next, "value_it").focus();
+  });
+  document.addEventListener("paste", (e) => {
+    const t = e.target instanceof HTMLInputElement ? e.target : null;
+    const row = t && t.name === "value_it" && t.closest("[data-pv-rows] > li");
+    const text = row && e.clipboardData ? e.clipboardData.getData("text") : "";
+    if (!/[,;\n]/.test(text.trim())) return;
+    e.preventDefault();
+    const dlg = row.closest("dialog");
+    pvSplit(dlg, row, t.value + text);
+    pvSync(dlg);
+  });
+  // opened: the right tile and chips light up. Cancel or X: back to what the server sent.
+  const pvClean = new WeakMap();
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    const opener = t && t.closest("[data-pe-open]");
+    const dlg = opener && document.getElementById(opener.dataset.peOpen);
+    if (dlg && dlg.matches("[data-pv-dlg]")) {
+      if (!pvClean.has(dlg)) pvClean.set(dlg, pvRows(dlg).map((r) => r.cloneNode(true)));
+      pvSync(dlg);
+    }
+    const closing = t && t.closest("[data-pe-close]") && t.closest("[data-pv-dlg]");
+    if (closing && pvClean.has(closing)) {
+      closing.querySelector("form").reset();
+      closing.querySelector("[data-pv-rows]").replaceChildren(...pvClean.get(closing).map((r) => r.cloneNode(true)));
+    }
+  });
+  let pvTyped = null;  // the dialog as typed, kept while the server answers
+  document.addEventListener("htmx:beforeSwap", (e) => {
+    const t = e.detail && e.detail.target;
+    if (!(t instanceof Element) || t.id !== "panel-variants") return;
+    const dlg = t.querySelector("[data-pv-dlg][open]");
+    const failed = e.detail.xhr && e.detail.xhr.status >= 400;
+    pvTyped = dlg && failed ? {
+      id: dlg.id, it: pvCell(dlg, "name_it").value, en: pvCell(dlg, "name_en").value,
+      rows: pvRows(dlg).map((r) => ["value_it", "value_en", "value_id"].map((n) => pvCell(r, n).value)),
+      known: Array.from(dlg.querySelectorAll('input[name="known"]')).map((i) => i.value),
+    } : null;
+  });
+  document.addEventListener("htmx:afterSettle", () => {
+    const typed = pvTyped;
+    pvTyped = null;
+    const dlg = typed && document.getElementById(typed.id);
+    if (!dlg) return;
+    pvClean.set(dlg, pvRows(dlg).map((r) => r.cloneNode(true)));
+    pvCell(dlg, "name_it").value = typed.it;
+    pvCell(dlg, "name_en").value = typed.en;
+    const sent = new Map(pvRows(dlg).filter((r) => pvCell(r, "value_id").value).map((r) => [pvCell(r, "value_id").value, r]));
+    dlg.querySelector("[data-pv-rows]").replaceChildren();
+    typed.rows.forEach(([it, en, id]) => {
+      const row = sent.get(id);  // the server's own row: it knows whether the value can go
+      if (!row) { pvAddRow(dlg, it, en, id); return; }
+      pvCell(row, "value_it").value = it;
+      pvCell(row, "value_en").value = en;
+      dlg.querySelector("[data-pv-rows]").append(row);
+    });
+    // a value a colleague added meanwhile: without its row the next Save would remove it
+    sent.forEach((row, id) => { if (!typed.known.includes(id)) dlg.querySelector("[data-pv-rows]").append(row); });
+    pvSync(dlg);
+  });
+
   /* ---- IT | EN switch of the new-variant dialog (owner 2026-12-28) ----
      In a [data-lang-scope], a [data-lang-set] button shows the names in its language: elements and
-     select choices with data-text-it / data-text-en, and the labels of selects with data-label-it /
-     data-label-en. Only the text on screen changes; the values sent stay the same. */
+     value chips with data-text-it / data-text-en. Only the text on screen changes; the values sent stay
+     the same. */
   document.addEventListener("click", (e) => {
     const btn = e.target instanceof Element ? e.target.closest("[data-lang-set]") : null;
     const root = btn && btn.closest("[data-lang-scope]");
@@ -665,10 +837,30 @@
     const lang = btn.dataset.langSet === "en" ? "en" : "it";
     root.querySelectorAll("[data-lang-set]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
     root.querySelectorAll("[data-text-" + lang + "]").forEach((el) => { el.textContent = el.getAttribute("data-text-" + lang); });
-    root.querySelectorAll("select[data-label-" + lang + "]").forEach((sel) => {
-      const label = sel.id ? root.querySelector('label[for="' + CSS.escape(sel.id) + '"]') : null;
-      if (label) label.textContent = sel.getAttribute("data-label-" + lang);
-    });
+  });
+
+  /* ---- variant dialog ([data-vm]): a combination that has a variant already is dimmed on the chips, and
+     choosing it shows a note (the server refuses it anyway). data-taken lists them as "value1-value2". */
+  function vmSync(form) {
+    const taken = new Set((form.dataset.taken || "").split(" ").filter(Boolean));
+    const groups = ["value1", "value2"].map((n) => Array.from(form.querySelectorAll('input[name="' + n + '"]')));
+    const pick = groups.map((g) => (g.find((i) => i.checked) || { value: "0" }).value);
+    groups.forEach((g, at) => g.forEach((i) => {
+      const combo = pick.slice();
+      combo[at] = i.value;
+      i.closest("label").classList.toggle("is-taken", taken.has(combo.join("-")));
+    }));
+    const note = form.querySelector("[data-vm-taken]");
+    if (note) note.hidden = !taken.has(pick.join("-"));
+  }
+  document.addEventListener("change", (e) => {
+    const form = e.target instanceof Element ? e.target.closest("form[data-vm]") : null;
+    if (form) vmSync(form);
+  });
+  document.addEventListener("htmx:afterSwap", (e) => {
+    const t = e.detail && e.detail.target;
+    const form = t instanceof Element ? t.querySelector("form[data-vm]") : null;
+    if (form) vmSync(form);
   });
 
   /* ---- image box: show the chosen picture before saving ---- */
@@ -684,6 +876,6 @@
     reader.readAsDataURL(file);
   });
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { initAll(document); initEditor(); });
-  else { initAll(document); initEditor(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => initAll(document));
+  else initAll(document);
 })();

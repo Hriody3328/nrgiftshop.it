@@ -1,0 +1,42 @@
+{% load i18n shop_format %}{% comment %}
+An owner action on one order in the order page's dialog (full page: owner_action.html, same form and rules).
+A refused form comes back here (422); everything else moves to the order with its message.{% endcomment %}
+<form class="pe-dlg-form oa" method="post" action="{{ action_url }}" hx-post="{{ action_url }}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" hx-disabled-elt="find button[type=submit]" data-nav-problem novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="form_key" value="{{ form_key }}">
+  <input type="hidden" name="expected_status" value="{{ order.status }}">
+  <input type="hidden" name="expected_paid" value="{{ bal.paid|floatformat:'-2u' }}">
+  {% if spec.pin %}<input type="hidden" name="expected_pin_version" value="{{ order.pin_version }}">{% endif %}
+  {% include "portal/partials/_dialog_head.html" with icon=icon title=spec.title subtitle=order.number|add:" · "|add:order.name %}
+  <div class="pe-dlg-body">
+    {% if messages %}<ul class="p-messages" role="alert">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+    {% if errors.form %}<p class="p-alert" role="alert">{{ errors.form }}</p>{% endif %}
+    <p class="oa-q">{% include "portal/partials/icon.html" with name="alert" %}<span>{{ spec.question }}</span></p>
+    <dl class="s-paysum">
+      <div><dt>{% translate "Total" %}</dt><dd>{{ order.total|money }}</dd></div>
+      <div><dt>{% translate "Paid" %}</dt><dd>{{ bal.paid|money }}</dd></div>
+      {% if bal.balance < 0 %}
+      <div class="s-paysum-key is-over"><dt>{% translate "Overpaid" %}</dt><dd>{{ bal.balance|money }}</dd></div>
+      {% else %}
+      <div class="s-paysum-key{% if bal.balance > 0 %} is-due{% else %} is-paid{% endif %}"><dt>{% translate "Due" %}</dt><dd>{{ bal.balance|money }}</dd></div>
+      {% endif %}
+    </dl>
+    {% if spec.deposit %}
+    <fieldset class="s-seg oa-two"><legend class="s-seg-legend">{% translate "What happens to the money paid?" %}</legend>
+      <div class="s-seg-opts">{% for value, label in deposits %}<label class="s-seg-opt"><input type="radio" name="deposit" value="{{ value }}"{% if value == deposit_default %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div></fieldset>
+    {% endif %}
+    {% if spec.reason %}
+    <div class="fld{% if errors.reason %} has-error{% endif %}"><label for="oa-reason">{% translate "Reason" %}</label>
+      <textarea id="oa-reason" name="reason" maxlength="300" rows="3" required{% if errors.reason %} aria-invalid="true" aria-describedby="oa-reason-err"{% endif %}>{{ posted.reason }}</textarea>
+      {% if errors.reason %}<p id="oa-reason-err" class="err" role="alert">{{ errors.reason }}</p>{% endif %}</div>
+    {% endif %}
+    {% if spec.note %}
+    <div class="fld"><label for="oa-note">{% translate "Note (optional, only you see it)" %}</label>
+      <input id="oa-note" type="text" name="note" maxlength="300" value="{{ posted.note }}" autocomplete="off"></div>
+    {% endif %}
+  </div>
+  <footer class="pe-dlg-foot">
+    <button class="btn btn-line" type="button" data-pe-close>{% translate "Close" %}</button>
+    <button class="btn btn-danger" type="submit">{{ spec.button }}</button>
+  </footer>
+</form>

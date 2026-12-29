@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.http import QueryDict
 
 from apps.catalogue.models import ProductOption as Option
 from apps.portal.catalogue.forms.products import (
@@ -478,3 +479,14 @@ def test_negative_price_is_refused_by_the_service(owner_client, category):
     from apps.catalogue.models import Product
 
     assert not Product.objects.filter(name_it="Negativo").exists()
+
+
+def test_option_form_takes_one_row_per_value():
+    """The dialog's rows: a comma stays part of the value, empty rows are skipped."""
+    form = OptionForm(
+        QueryDict("name_it=Colore&value_it=Rosso,+scuro&value_en=Dark+red&value_it=&value_en=")
+    )
+    assert form.is_valid() and form.value_pairs() == [("Rosso, scuro", "Dark red")]
+    no_italian = OptionForm(QueryDict("name_it=Colore&value_it=&value_en=Red"))
+    assert not no_italian.is_valid() and "values" in no_italian.errors
+    assert not OptionForm(QueryDict("name_it=C&value_it=" + "x" * 61)).is_valid()

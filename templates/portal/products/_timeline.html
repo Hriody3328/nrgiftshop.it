@@ -1,0 +1,26 @@
+{% load i18n shop_format %}{% comment %}Changes as a timeline, one card per day, newest first. Context: `entries` = list of
+`portal.catalogue.history.Entry` (icon, colour, title, SKU, changed fields, price move, who, source).{% endcomment %}
+<div class="ph">
+  {% regroup entries by at|date:"Y-m-d" as days %}
+  {% for day in days %}
+  <section class="ph-day">
+    <h3>{% with first=day.list.0 %}{{ first.at|date:"l j F Y" }}{% endwith %}</h3>
+    <ol>
+      {% for e in day.list %}<li class="ph-item ph-t-{{ e.tone }}">
+        <span class="ph-ico" aria-hidden="true">{% include "portal/partials/icon.html" with name=e.icon %}</span>
+        <div class="ph-body">
+          <p class="ph-title">{{ e.title }}{% if e.sku %} <span class="ph-sku">{{ e.sku }}</span>{% endif %}</p>
+          {% if e.fields %}<ul class="ph-fields">{% for f in e.fields %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+          <p class="ph-meta"><time datetime="{{ e.at|date:'c' }}">{{ e.at|date:"H:i" }}</time> · {{ e.who }}{% if e.source %} · {% if e.source_url %}<a href="{{ e.source_url }}">{{ e.source }}</a>{% else %}{{ e.source }}{% endif %}{% endif %}</p>
+        </div>
+        {% if e.price or e.compare %}<div class="ph-money">
+          {% if e.price %}<p>{% if e.price.old is None %}<span class="ph-none">{% translate "none" %}</span>{% else %}<s>{{ e.price.old|money }}</s>{% endif %} &rarr; <b>{% if e.price.new is None %}{% translate "none" %}{% else %}{{ e.price.new|money }}{% endif %}</b>{% if e.price.percent %} <span class="ph-pct is-{{ e.price.way }}">{{ e.price.percent }}</span>{% endif %}</p>{% endif %}
+          {% if e.compare %}<p class="ph-old">{% translate "Old price" %}: {% if e.compare.old is None %}{% translate "none" %}{% else %}{{ e.compare.old|money }}{% endif %} &rarr; {% if e.compare.new is None %}{% translate "none" %}{% else %}{{ e.compare.new|money }}{% endif %}</p>{% endif %}
+        </div>{% endif %}
+      </li>{% endfor %}
+    </ol>
+  </section>
+  {% empty %}
+  <div class="ph-empty">{% include "portal/partials/icon.html" with name="history" %}<p>{{ empty_text }}</p></div>
+  {% endfor %}
+</div>

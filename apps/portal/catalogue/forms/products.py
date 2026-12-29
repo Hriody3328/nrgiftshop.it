@@ -6,9 +6,12 @@ crafted POST cannot reach the service with one (the service checks the role as w
 
 from datetime import datetime
 from decimal import Decimal
+from itertools import product as product_of
+from itertools import zip_longest
 from typing import Any
 
 from django import forms
+from django.http import QueryDict
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
@@ -23,7 +26,9 @@ from apps.catalogue.models import (
     Variant,
 )
 from apps.catalogue.selectors import SORTS, STATUSES, TAGS
-from apps.catalogue.services import prices
+from apps.catalogue.services import options, prices
+
+from ..option_presets import swatch_of
 
 MAX_EXPORT_IDS = 500
 PRICE_FIELDS = ("price", "compare_at_price")
@@ -370,12 +375,6 @@ class VariantForm(OwnerPriceMixin, forms.Form):
                 OptionValue.objects.filter(option_id=option.pk),
                 label=option.name_en or option.name_it,  # the portal shows English (D0012)
                 empty_label=None,
-                widget=_ValueSelect(
-                    attrs={
-                        "data-label-it": option.name_it,
-                        "data-label-en": option.name_en or option.name_it,
-                    }
-                ),
             )
             field.label_from_instance = _english_value  # type: ignore[method-assign,assignment]
             self.fields[name] = field
@@ -399,6 +398,45 @@ class VariantForm(OwnerPriceMixin, forms.Form):
             "compare_at_price": variant.compare_at_price,
         }
 
+    def value_groups(self) -> list[dict[str, Any]]:
+        """The dialog's value chips: per option its names and its values (IT, EN, colour dot)."""
+        groups = []
+        for option in self.product.options.all():
+            name = f"value{option.position}"
+            chosen = str(self[name].value() or "")
+            groups.append(
+                {
+                    "field": self[name],
+                    "it": option.name_it,
+                    "en": option.name_en or option.name_it,
+                    "values": [
+                        {
+                            "pk": v.pk,
+                            "it": v.value_it,
+                            "en": _english_value(v),
+                            "swatch": swatch_of(v.value_it),
+                            "checked": str(v.pk) == chosen,
+                        }
+                        for v in option.values.all()
+                    ],
+                }
+            )
+        return groups
+
+    @staticmethod
+    def free_values(product: Product) -> dict[str, int]:
+        """The first combination that has no variant yet (empty when every one has)."""
+        options_ = list(product.options.all())
+        taken = {(v.value1_id, v.value2_id) for v in product.variants.all()}
+        for combo in product_of(*(option.values.all() for option in options_)):
+            ids = {f"value{o.position}": v.pk for o, v in zip(options_, combo, strict=True)}
+            if (ids.get("value1"), ids.get("value2")) not in taken:
+                return ids
+        return {}
+
+    def all_taken(self) -> bool:
+        return not self.free_values(self.product)
+
     def variant_kwargs(self) -> dict[str, Any]:
         c = self.cleaned_data
         threshold = c.get("low_stock_threshold")
@@ -419,29 +457,13 @@ def _english_value(value: OptionValue) -> str:
     return value.value_en or value.value_it
 
 
-class _ValueSelect(forms.Select):
-    """Each choice carries its IT and EN name, for the IT | EN switch of the new-variant dialog."""
-
-    def create_option(
-        self,
-        name: str,
-        value: Any,
-        label: Any,
-        selected: bool,
-        index: int,
-        subindex: int | None = None,
-        attrs: dict[str, Any] | None = None,
-    ) -> dict[str, Any]:
-        option = super().create_option(name, value, label, selected, index, subindex, attrs)
-        value_obj = getattr(value, "instance", None)
-        if isinstance(value_obj, OptionValue):
-            option["attrs"]["data-text-it"] = value_obj.value_it
-            option["attrs"]["data-text-en"] = value_obj.value_en or value_obj.value_it
-        return option
+def _small_id(raw: str) -> int | None:
+    return int(raw) if raw.isascii() and raw.isdigit() and len(raw) < 10 else None
 
 
 class OptionForm(forms.Form):
-    """New option: name plus its values. Values: comma or line separated, `Rosso=Red` for EN."""
+    """New option: name plus its values. The dialog sends one `value_it` / `value_en` pair per row;
+    the text form (comma or line separated, `Rosso=Red` for EN) is used when no row is sent."""
 
     name_it = forms.CharField(label=_("Option name (IT)"), max_length=60)
     name_en = forms.CharField(label=_("Option name (EN)"), max_length=60, required=False)
@@ -459,6 +481,38 @@ class OptionForm(forms.Form):
         required=False,
         widget=forms.Textarea(attrs={"rows": 2}),
     )
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._rows = self._sent_rows()
+        self.fields["values"].required = self._rows is None
+
+    def _sent_rows(self) -> list[options.ValueRow] | None:
+        """The filled (id, IT, EN) rows, or None when the request has no rows at all. An existing
+        value keeps its row even when its text was cleared: that is an error, not a removal."""
+        if not isinstance(self.data, QueryDict) or "value_it" not in self.data:
+            return None
+        fields = (self.data.getlist(name) for name in ("value_id", "value_it", "value_en"))
+        rows = [
+            (_small_id(pk), it.strip(), en.strip())
+            for pk, it, en in zip_longest(*fields, fillvalue="")
+        ]
+        return [row for row in rows if any(row)]
+
+    @property
+    def rows(self) -> list[options.ValueRow]:
+        return self._rows or []
+
+    def known_ids(self) -> set[int]:
+        """The values the edit dialog was opened with."""
+        sent = self.data.getlist("known") if isinstance(self.data, QueryDict) else []
+        return {pk for raw in sent if (pk := _small_id(raw)) is not None}
+
+    def _check_rows(self, rows: list[options.ValueRow]) -> None:
+        if any(len(text) > 60 for _pk, it, en in rows for text in (it, en)):
+            self.add_error("values", _("A value can have at most 60 characters."))
+        if any(not it for _pk, it, _en in rows):
+            self.add_error("values", _("Every value needs its Italian name."))
 
     @staticmethod
     def _chunks(text: str) -> list[str]:
@@ -480,7 +534,9 @@ class OptionForm(forms.Form):
 
     def clean(self) -> dict[str, Any]:
         cleaned = super().clean() or {}
-        if "values" in cleaned and "values_en" in cleaned:
+        if self._rows is not None:
+            self._check_rows(self._rows)
+        elif "values" in cleaned and "values_en" in cleaned:
             n_it = len(self._italian())
             n_en = len(self._english())
             if n_en > n_it:
@@ -511,6 +567,8 @@ class OptionForm(forms.Form):
 
     def value_pairs(self) -> list[tuple[str, str]]:
         """(IT, EN) per value. `Rosso=Red` in the Italian list wins over the English list."""
+        if self._rows is not None:
+            return [(it, en) for _pk, it, en in self._rows]
         english = self._english()
         return [
             (it, en or (english[i] if i < len(english) else ""))

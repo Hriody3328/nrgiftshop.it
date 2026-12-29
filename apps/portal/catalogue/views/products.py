@@ -24,11 +24,12 @@ from apps.catalogue.services import products as product_services
 from apps.core.xlsx_export import workbook_bytes
 from apps.marketing import offer_selectors
 from apps.portal import services as portal_services
+from apps.portal.dialogs import go_to, in_modal
 from apps.portal.reports.http import safe_filename, xlsx_response
 from apps.portal.selectors import PER_PAGE_CHOICES
 from apps.portal.services import InvalidPreferenceError
 
-from .. import price_report, tables
+from .. import history, price_report, tables
 from ..export import SHEET_NAME, products_sheet
 from ..forms.products import (
     MAX_EXPORT_IDS,
@@ -416,29 +417,39 @@ def product_delete(request: HttpRequest, product_id: int, **kwargs: int | str) -
         "image_count": len(product.images.all()),
         "blockers": [],
     }
+    template = f"portal/products/{'_delete_modal' if in_modal(request) else 'delete'}.html"
     if request.method == "POST":
         try:
             product_services.delete_product(product, actor=current_user(request))
         except CatalogueError as exc:
             deny_if_forbidden(exc)
             context["blockers"] = error_lines(exc)
-            return render(request, "portal/products/delete.html", context, status=status_for(exc))
+            return render(request, template, context, status=status_for(exc))
         messages.success(request, _("Product deleted."))
+        if in_modal(request):  # to the list without a reload; the toast shows there
+            return go_to(reverse(LIST_URL_NAME))
         return redirect(reverse(LIST_URL_NAME))
-    return render(request, "portal/products/delete.html", context)
+    return render(request, template, context)
 
 
 @require_role(Role.OWNER)
 @require_GET
 def product_history(request: HttpRequest, product_id: int, **kwargs: int | str) -> HttpResponse:
     product = product_or_404(product_id)
-    page = Paginator(selectors.product_history(product_id), 50).get_page(request.GET.get("page"))
-    entries = [
-        {"at": e.at, "who": tables.actor_label(e), "text": tables.describe_activity(e)}
-        for e in page.object_list
-    ]
-    return render(
-        request,
-        "portal/products/history.html",
-        {"product": product, "entries": entries, "page": page},
-    )
+    kind = request.GET.get("kind", "")
+    if kind not in selectors.HISTORY_KINDS:
+        kind = ""
+    rows = selectors.product_history(product_id, kind)
+    page = Paginator(rows, 50).get_page(request.GET.get("page"))
+    modal = in_modal(request)
+    chips = history.filters(product_id, kind)
+    context = {
+        "product": product,
+        "entries": [history.of_log(e) for e in page.object_list],
+        "page": page,
+        "page_url": next(c["url"] for c in chips if c["on"]),
+        "filters": chips,
+        "modal": modal,
+    }
+    template = "portal/products/_history_modal.html" if modal else "portal/products/history.html"
+    return render(request, template, context)

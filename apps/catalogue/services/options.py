@@ -1,6 +1,7 @@
 """Options (max 2 per product) and their values. Variants always follow the options."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
+from uuid import uuid4
 
 from django.db import transaction
 from django.db.models import Max, ProtectedError, Q, RestrictedError
@@ -21,6 +22,7 @@ MAX_OPTIONS = 2
 MAX_VALUES = 50  # per option
 MAX_VALUE_LENGTH = 60  # the column size
 ValueInput = str | tuple[str, str]
+ValueRow = tuple[int | None, str, str]  # (id of an existing value or None, IT, EN)
 
 
 def _too_many() -> LimitError:
@@ -251,3 +253,75 @@ def remove_value(value: OptionValue, *, actor: Actor | None) -> None:
         object_id=product_id,
         data={"option_id": option_id, "value_id": value_id},
     )
+
+
+@transaction.atomic
+def save_option(
+    option: ProductOption,
+    *,
+    actor: Actor | None,
+    name_it: str,
+    name_en: str = "",
+    rows: Sequence[ValueRow],
+    known: Collection[int],
+) -> None:
+    """The edit dialog's one Save: name, values and their order, all or nothing.
+
+    `known` = the values the form was opened with. One of them without a row is removed; a value
+    added meanwhile by someone else is not in `known`, so it stays (at the end). Every step goes
+    through the single-value services, so their rules hold: a used value cannot go, relabelling a
+    priced one is for the owner."""
+    require_actor(actor)
+    lock_product(option.product_id)
+    _clean_values([(it, en) for _pk, it, en in rows])
+    update_option(option, actor=actor, name_it=name_it, name_en=name_en)
+    current = {v.pk: v for v in OptionValue.objects.filter(option=option)}
+    kept = {pk for pk, _it, _en in rows if pk is not None}
+    if not kept <= current.keys():
+        raise ConflictError(
+            gettext_noop("This option was changed by someone else. Reload the page and try again.")
+        )
+    gone = {v.value_it: v for pk, v in current.items() if pk in known and pk not in kept}
+    plan: list[tuple[OptionValue | None, str, str]] = []
+    for pk, it, en in rows:  # removed and typed again: the same value, still on its variants
+        same = current[pk] if pk is not None else gone.pop(it.strip(), None)
+        plan.append((same, it.strip(), en.strip()))
+
+    order: dict[int, int] = {}
+
+    def add_new() -> None:
+        for i, (value, it, en) in enumerate(plan):
+            if value is None:
+                order[add_value(option, actor=actor, value_it=it, value_en=en).pk] = i
+
+    replaced = all(value is None for value, _it, _en in plan)
+    if replaced:  # an option is never without a value, so the new ones come first
+        add_new()
+    for removed in gone.values():
+        remove_value(removed, actor=actor)
+    for value, it, _en in plan:  # free the old names first, so that two values can swap theirs
+        if value is not None and value.value_it != it:
+            OptionValue.objects.filter(pk=value.pk).update(value_it=uuid4().hex)
+    for i, (value, it, en) in enumerate(plan):
+        if value is not None:
+            order[value.pk] = i
+            if (value.value_it, value.value_en) != (it, en):
+                update_value(value, actor=actor, value_it=it, value_en=en)
+    if not replaced:
+        add_new()
+    _reorder(option, order, actor)
+
+
+def _reorder(option: ProductOption, order: dict[int, int], actor: Actor | None) -> None:
+    values = list(OptionValue.objects.filter(option=option))
+    wanted = sorted(values, key=lambda v: order.get(v.pk, len(order)))
+    for i, value in enumerate(wanted):
+        if value.sort != i:
+            OptionValue.objects.filter(pk=value.pk).update(sort=i)
+    if wanted != values:
+        log(
+            actor,  # type: ignore[arg-type]
+            "catalogue.value_moved",
+            object_id=option.product_id,
+            data={"option_id": option.pk, "order": [v.pk for v in wanted]},
+        )

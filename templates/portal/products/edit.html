@@ -1,16 +1,16 @@
 {% extends "portal/base.html" %}
 {% load i18n static portal_tags shop_format %}
 {% block title %}{% if product %}{{ product|en:"name" }}{% else %}{% translate "New product" %}{% endif %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% if last_price %}<link rel="stylesheet" href="{% static 'portal/reports-data.css' %}">{% endif %}{% if on_offer %}<link rel="stylesheet" href="{% static 'portal/offers.css' %}">{% endif %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/dialog.css' %}"><link rel="stylesheet" href="{% static 'portal/products.css' %}">{% if on_offer %}<link rel="stylesheet" href="{% static 'portal/offers.css' %}">{% endif %}{% endblock %}
 {% block content %}
 {% comment %}
-Product editor (owner 2026-12-28: one modern layout). Phone: header, section chips, cards in one column,
+Product editor (owner 2026-12-28: one modern layout). Phone: header, cards in one column,
 a save bar that slides up once something changed. From 1024 px: main column + a sticky side column
 (shop card preview, classification). Every product field sits outside the <form> with form="product-form".
 {% endcomment %}
 <div class="pe{% if not product %} is-new{% endif %}{% if form.errors or stale %} has-errors{% endif %}" data-pe>
   <header class="pe-head">
-    <a class="pe-back" href="{% url 'portal:product_list' %}" aria-label="{% translate 'Back to products' %}">{% include "portal/partials/icon.html" with name="chev-left" %}</a>
+    <a class="btn btn-line p-back" href="{% url 'portal:product_list' %}" aria-label="{% translate 'Back to products' %}">&larr;</a>
     <div class="pe-title">
       <h1 class="p-h1 pe-h1">{% if product %}{{ product|en:"name" }}{% else %}{% translate "New product" %}{% endif %}</h1>
       {% if product %}<p class="pe-sub">{{ product.category|en:"name" }}{% with n=product.variants.all|length %} · {% blocktranslate count counter=n %}{{ counter }} variant{% plural %}{{ counter }} variants{% endblocktranslate %}{% endwith %}</p>{% else %}<p class="pe-sub">{% translate "Fill in the basics and save. Photos and options come next." %}</p>{% endif %}
@@ -23,9 +23,9 @@ a save bar that slides up once something changed. From 1024 px: main column + a 
         <div class="p-menu-list">
           <form method="post" action="{% url 'portal:product_duplicate' product.pk %}">{% csrf_token %}<button type="submit">{% translate "Duplicate" %}</button></form>
           {% if is_owner %}
-          <a href="{% url 'portal:product_history' product.pk %}">{% translate "History" %}</a>
-          <a href="{% url 'portal:product_prices' product.pk %}">{% translate "Price changes" %}</a>
-          <a class="p-danger" href="{% url 'portal:product_delete' product.pk %}">{% translate "Delete" %}</a>
+          <a href="{% url 'portal:product_history' product.pk %}" hx-get="{% url 'portal:product_history' product.pk %}?modal=1" data-nav-problem hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false">{% translate "History" %}</a>
+          <a href="{% url 'portal:product_prices' product.pk %}" hx-get="{% url 'portal:product_prices' product.pk %}?modal=1" data-nav-problem hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false">{% translate "Price changes" %}</a>
+          <a class="p-danger" href="{% url 'portal:product_delete' product.pk %}" hx-get="{% url 'portal:product_delete' product.pk %}?modal=1" data-nav-problem hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false">{% translate "Delete" %}</a>
           {% endif %}
         </div>
       </details>
@@ -34,18 +34,9 @@ a save bar that slides up once something changed. From 1024 px: main column + a 
     </div>
   </header>
 
-  <nav class="pe-nav" aria-label="{% translate 'Sections' %}">
-    {% if product %}<a href="#pe-photos" data-pe-jump>{% translate "Photos" %}</a>{% endif %}
-    <a href="#pe-details" data-pe-jump>{% translate "Details" %}</a>
-    <a href="#pe-price" data-pe-jump>{% if single %}{% translate "Price" %}{% else %}{% translate "Variants" %}{% endif %}</a>
-    <a href="#pe-text" data-pe-jump>{% translate "Description" %}</a>
-    <a href="#pe-tags" data-pe-jump>{% translate "Classification" %}</a>
-    <a href="#pe-preview" data-pe-jump>{% translate "Preview" %}</a>
-  </nav>
-
   {% if stale %}<div class="p-alert" role="alert"><p>{% translate "This product was changed by someone else after you opened it. Nothing was saved." %}{% if product %} <a href="{% url 'portal:product_edit' product.pk %}">{% translate "Reload the latest version" %}</a>{% endif %}</p></div>{% endif %}
   {% include "portal/products/_banner.html" %}
-  {% if on_offer %}<p class="of-onoffer" role="note">{% include "portal/partials/icon.html" with name="percent" %}<span>{% blocktranslate with title=on_offer.title_en pct=on_offer.max_pct until=on_offer.ends_at|date:"d/m" %}On offer: {{ title }} −{{ pct }} % until {{ until }}{% endblocktranslate %}</span>{% if is_owner %} <a href="{% url 'portal:offer_detail' on_offer.offer_id %}">{% translate "Open the offer" %}</a>{% endif %}</p>{% endif %}
+  {% if on_offer %}<p class="of-onoffer" role="note">{% include "portal/partials/icon.html" with name="percent" %}<span>{% blocktranslate with title=on_offer.title_en pct=on_offer.max_pct until=on_offer.ends_at|date:"d/m" %}On offer: {{ title }} −{{ pct }} % until {{ until }}{% endblocktranslate %}</span>{% if is_owner %}<a href="{% url 'portal:offer_detail' on_offer.offer_id %}" aria-label="{% translate 'Open the offer' %}">{% translate "Open" %}</a>{% endif %}</p>{% endif %}
   {% if form.errors %}<div class="p-alert" role="alert"><p>{% translate "Please check the fields marked in red." %}</p>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for e in form.loaded_at.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
 
   <form id="product-form" class="pe-formshell" method="post" action="{% if product %}{% url 'portal:product_edit' product.pk %}{% else %}{% url 'portal:product_new' %}{% endif %}">
@@ -60,9 +51,10 @@ a save bar that slides up once something changed. From 1024 px: main column + a 
       <div class="pe-card pe-photos" id="pe-photos">{% include "portal/products/panels/images.html" %}</div>
       {% endif %}
 
-      <section class="pe-card" id="pe-details" data-tabs>
+      <section class="pe-card pe-details" id="pe-details" data-tabs>
         <div class="pe-cardhead">
           <h2 class="pe-h2">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Details" %}</span></h2>
+          <p class="pe-headnote" data-tab-panel="en">{% translate "Empty fields show Italian." %}</p>
           <div class="p-tabs p-tabs-pill pe-lang" role="tablist" aria-label="{% translate 'Language' %}">
             <button type="button" data-tab="it">IT</button>
             <button type="button" data-tab="en" aria-selected="true">EN</button>
@@ -73,7 +65,6 @@ a save bar that slides up once something changed. From 1024 px: main column + a 
           {% include "portal/products/_field.html" with field=form.short_it %}
         </div>
         <div data-tab-panel="en">
-          <p class="pe-note">{% translate "Italian is shown for every field left empty here." %}</p>
           {% include "portal/products/_field.html" with field=form.name_en %}
           {% include "portal/products/_field.html" with field=form.short_en %}
         </div>
@@ -84,11 +75,11 @@ a save bar that slides up once something changed. From 1024 px: main column + a 
         </div>
       </section>
 
-      <section class="pe-card" id="pe-price">
+      <section class="pe-card pe-price" id="pe-price">
         <div class="pe-cardhead">
           <h2 class="pe-h2">{% include "portal/partials/icon.html" with name="receipt" %}<span>{% if single %}{% translate "Price & shipping" %}{% else %}{% translate "Price & variants" %}{% endif %}</span></h2>
         </div>
-        {% if last_price %}{% with c=last_price.c %}<p class="pe-lastprice"><span>{% translate "Last change" %}: {% if not single %}{{ last_price.variant|default:c.sku }} {% endif %}{% if c.price_changed %}{% if c.old is None %}{% translate "none" %}{% else %}{{ c.old|money }}{% endif %} &rarr; {% if c.new is None %}{% translate "none" %}{% else %}{{ c.new|money }}{% endif %}{% else %}{% translate "Compare-at price" %}{% endif %} · {{ last_price.source }}{% if c.purchase_number %} {{ c.purchase_number }}{% endif %} · {{ c.at|date:"d/m/Y" }} · {{ last_price.by }}</span> <a href="{% url 'portal:product_prices' product.pk %}" hx-get="{% url 'portal:product_prices' product.pk %}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false">{% translate "Price changes" %}</a></p>{% endwith %}{% endif %}
+        {% if last_price %}{% with c=last_price.c %}<p class="pe-lastprice">{% include "portal/partials/icon.html" with name="history" %}<span>{% translate "Last change" %}: {% if not single %}{{ last_price.variant|default:c.sku }} {% endif %}{% if c.price_changed %}{% if c.old is None %}{% translate "none" %}{% else %}{{ c.old|money }}{% endif %} &rarr; {% if c.new is None %}{% translate "none" %}{% else %}{{ c.new|money }}{% endif %}{% else %}{% translate "Compare-at price" %}{% endif %} · {{ last_price.source }}{% if c.purchase_number %} {{ c.purchase_number }}{% endif %} · {{ c.at|date:"d/m/Y" }} · {{ last_price.by }}</span> <a href="{% url 'portal:product_prices' product.pk %}" hx-get="{% url 'portal:product_prices' product.pk %}?modal=1" data-nav-problem hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false">{% translate "History" %}</a></p>{% endwith %}{% endif %}
         {% if single %}
         <div class="pe-grid2">
           {% if has_price %}
@@ -102,8 +93,6 @@ a save bar that slides up once something changed. From 1024 px: main column + a 
           {% include "portal/products/_field.html" with field=form.sku %}
           {% include "portal/products/_field.html" with field=form.weight_g %}
         </div>
-        {% elif product %}
-        <p class="pe-note">{% translate "This product has several variants. Prices, SKU and weight are set on each variant below." %}</p>
         {% endif %}
         {% if product %}<div class="pe-variants">{% include "portal/products/panels/variants.html" %}</div>{% endif %}
       </section>
@@ -179,9 +168,7 @@ a save bar that slides up once something changed. From 1024 px: main column + a 
 
   {% if product %}
   {# variant form dialog: panels/variants.html loads the form into #pe-modal-body; saving closes it #}
-  <dialog class="pe-dlg" id="pe-modal" aria-labelledby="pe-modal-title">
-    <div id="pe-modal-body" class="pe-dlg-shell"><p class="pe-dlg-loading" role="status">{% translate "Loading…" %}</p></div>
-  </dialog>
+  {% include "portal/partials/_dialog.html" %}
   {% endif %}
 
   <div class="pe-savebar" data-pe-bar role="region" aria-label="{% translate 'Unsaved changes' %}">

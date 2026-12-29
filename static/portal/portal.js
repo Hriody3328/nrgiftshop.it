@@ -200,4 +200,33 @@
   document.addEventListener("htmx:load", setUp);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setUp);
   else setUp();
+
+  /* the note on the "Counter sale" pill ([data-o-tip]): shown until it is closed once in this browser;
+     the pill opens and closes it afterwards */
+  const TIP_KEY = "nr-counter-note-closed";
+  function setTip(open) {
+    const btn = document.querySelector("[data-o-tip]");
+    const tip = btn && document.getElementById(btn.getAttribute("aria-controls"));
+    if (!tip) return;
+    tip.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+  }
+  function firstTip() {
+    let closed = false;
+    try { closed = localStorage.getItem(TIP_KEY) === "1"; } catch (_) { /* storage off: show it */ }
+    if (!closed) setTip(true);
+  }
+  function closeTip() {
+    setTip(false);
+    try { localStorage.setItem(TIP_KEY, "1"); } catch (_) { /* storage off */ }
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    const btn = t.closest("[data-o-tip]");
+    if (t.closest("[data-o-tip-close]")) { closeTip(); const b = document.querySelector("[data-o-tip]"); if (b) b.focus(); }
+    else if (btn) { if (btn.getAttribute("aria-expanded") === "true") closeTip(); else setTip(true); }
+  });
+  document.addEventListener("htmx:afterSettle", (e) => { if (e.detail && e.detail.target === document.body) firstTip(); });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", firstTip); else firstTip();
 })();

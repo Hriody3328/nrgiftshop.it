@@ -1,0 +1,83 @@
+{% load i18n portal_tags %}{% comment %}
+The option dialog (panels/variants.html), one design for "Add an option" and "Edit". Context: `product`,
+`variants`, `is_owner`; `opt` = the option to edit (absent: add); `other` = the product's other option;
+`last` = this option may be removed. Everything is saved by the one button at the bottom.
+A tile fills the names and shows its chips; a chip adds or removes a row (catalogue.js).
+A value that a variant uses shows a lock instead of the remove button.
+{% endcomment %}
+{% if opt %}{% url 'portal:product_option_edit' product.pk opt.pk as target %}{% else %}{% url 'portal:product_option_add' product.pk as target %}{% endif %}
+<dialog class="pe-dlg pv-dlg vm" id="pv-dlg-{% if opt %}{{ opt.pk }}{% else %}new{% endif %}" data-pv-dlg aria-labelledby="pv-dlg-{{ opt.pk|default:'new' }}-h">
+  <form class="pe-dlg-form" method="post" action="{{ target }}" hx-post="{{ target }}" data-nav-problem hx-sync="this:drop" hx-target="#panel-variants" hx-swap="outerHTML">
+    {% csrf_token %}{% if opt %}<input type="hidden" name="op" value="save">{% for v in opt.values.all %}<input type="hidden" name="known" value="{{ v.pk }}">{% endfor %}{% endif %}
+    <header class="pe-dlg-head pv-dlg-head">
+      <span class="pv-badge" aria-hidden="true">{% if opt %}{% include "portal/partials/icon.html" with name="pencil" %}{% else %}{% include "portal/partials/icon.html" with name="plus" %}{% endif %}</span>
+      <div class="pe-dlg-title"><h2 id="pv-dlg-{{ opt.pk|default:'new' }}-h">{% if opt %}{% blocktranslate with name=opt|en:'name' %}Edit {{ name }}{% endblocktranslate %}{% else %}{% translate "Add an option" %}{% endif %}</h2><p>{% translate "What does the customer choose?" %}</p></div>
+      <button class="pe-dlg-x" type="button" data-pe-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button>
+    </header>
+    <div class="pe-dlg-body">
+      {% include "portal/products/_banner.html" %}
+      {% option_presets as presets %}
+      <div class="pv-tiles">
+        {% for p in presets %}{% if p.it != other.name_it %}<button class="pv-tile" type="button" data-pv-preset="{{ p.key }}" data-it="{{ p.it }}" data-en="{{ p.en }}" aria-pressed="false">{% include "portal/partials/icon.html" with name=p.icon %}<span>{{ p.en }}</span></button>{% endif %}{% endfor %}
+        <button class="pv-tile" type="button" data-pv-preset="" data-it="" data-en="" aria-pressed="false">{% include "portal/partials/icon.html" with name="sliders" %}<span>{% translate "Other" %}</span></button>
+      </div>
+
+      <section class="pv-block">
+        <p class="vm-h">{% include "portal/partials/icon.html" with name="pencil" %}{% translate "Name" %}</p>
+        <div class="vm-grid">
+          <div class="fld"><div class="vm-in is-tag"><i aria-hidden="true">IT</i><input{% if not opt %} id="no-it"{% endif %} type="text" name="name_it" value="{% if opt %}{{ opt.name_it }}{% endif %}" maxlength="60" required placeholder="Colore" aria-label="{% translate 'Option name (IT)' %}"></div></div>
+          <div class="fld"><div class="vm-in is-tag"><i aria-hidden="true">EN</i><input{% if not opt %} id="no-en"{% endif %} type="text" name="name_en" value="{% if opt %}{{ opt.name_en }}{% endif %}" maxlength="60" placeholder="Colour" aria-label="{% translate 'Option name (EN)' %}"></div></div>
+        </div>
+      </section>
+
+      <section class="pv-block">
+        <p class="vm-h">{% include "portal/partials/icon.html" with name="layers" %}{% translate "Values" %}<small data-pv-count></small></p>
+        {% for p in presets %}<div class="pv-sugs" data-pv-sugs="{{ p.key }}" role="group" aria-label="{% translate 'Suggestions' %}" hidden>{% for v in p.values %}<button class="pv-sug" type="button" data-it="{{ v.it }}" data-en="{{ v.en }}" aria-pressed="false">{% if v.swatch %}<i class="pv-sw pv-sw-{{ v.swatch }}" aria-hidden="true"></i>{% endif %}{{ v.en }}</button>{% endfor %}</div>{% endfor %}
+        <p class="pv-cols"><span>{% translate "Italian" %}</span><span>{% translate "English" %}</span></p>
+        <ul class="pv-values" data-pv-rows>
+          {% if opt %}{% for v in opt.values.all %}{% option_value_use variants v as use %}
+          <li class="pv-value">
+            <input type="hidden" name="value_id" value="{{ v.pk }}">
+            <div class="pv-value-form">
+              <div class="fld"><input type="text" name="value_it" maxlength="60" aria-label="{% translate 'Value (IT)' %}" value="{{ v.value_it }}" required{% if use.priced and not is_owner %} readonly{% endif %}></div>
+              <div class="fld"><input type="text" name="value_en" maxlength="60" aria-label="{% translate 'Value (EN)' %}" value="{{ v.value_en }}"{% if use.priced and not is_owner %} readonly{% endif %}></div>
+            </div>
+            <div class="pv-value-tools"><button type="button" data-pv-up aria-label="{% translate 'Move earlier' %}" title="{% translate 'Move earlier' %}">&uarr;</button>{% if use.used %}<button class="pv-lock" type="button" data-pv-lock aria-label="{% translate 'Used by a variant: why it cannot be removed' %}" title="{% translate 'Used by a variant' %}">{% include "portal/partials/icon.html" with name="lock" %}</button>{% else %}<button class="p-danger" type="button" data-pv-drop aria-label="{% translate 'Remove' %}" title="{% translate 'Remove' %}">{% include "portal/partials/icon.html" with name="close" %}</button>{% endif %}</div>
+          </li>{% endfor %}{% else %}
+          <li class="pv-value">
+            <input type="hidden" name="value_id" value="">
+            <div class="pv-value-form">
+              <div class="fld"><input type="text" name="value_it" maxlength="60" aria-label="{% translate 'Value (IT)' %}" id="no-values" required placeholder="Rosso"></div>
+              <div class="fld"><input type="text" name="value_en" maxlength="60" aria-label="{% translate 'Value (EN)' %}" placeholder="Red"></div>
+            </div>
+            <div class="pv-value-tools"><button type="button" data-pv-up aria-label="{% translate 'Move earlier' %}" title="{% translate 'Move earlier' %}">&uarr;</button><button class="p-danger" type="button" data-pv-drop aria-label="{% translate 'Remove' %}" title="{% translate 'Remove' %}">{% include "portal/partials/icon.html" with name="close" %}</button></div>
+          </li>
+          <li class="pv-value">
+            <input type="hidden" name="value_id" value="">
+            <div class="pv-value-form">
+              <div class="fld"><input type="text" name="value_it" maxlength="60" aria-label="{% translate 'Value (IT)' %}" placeholder="Blu"></div>
+              <div class="fld"><input type="text" name="value_en" maxlength="60" aria-label="{% translate 'Value (EN)' %}" placeholder="Blue"></div>
+            </div>
+            <div class="pv-value-tools"><button type="button" data-pv-up aria-label="{% translate 'Move earlier' %}" title="{% translate 'Move earlier' %}">&uarr;</button><button class="p-danger" type="button" data-pv-drop aria-label="{% translate 'Remove' %}" title="{% translate 'Remove' %}">{% include "portal/partials/icon.html" with name="close" %}</button></div>
+          </li>{% endif %}
+        </ul>
+        {% if opt %}<p class="vm-taken" data-pv-locknote role="status" hidden><strong data-pv-lockname></strong> {% if is_owner %}{% translate "is used by a variant. To remove it: close this window, tap that variant in the list and choose Delete variant." %}{% else %}{% translate "is used by a variant. Only the owner can delete that variant." %}{% endif %}</p>{% endif %}
+        <button class="pv-tool pv-morerow" type="button" data-pv-more>{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Add a value" %}</span></button>
+        <template data-pv-blank><li class="pv-value">
+            <input type="hidden" name="value_id" value="">
+            <div class="pv-value-form">
+              <div class="fld"><input type="text" name="value_it" maxlength="60" aria-label="{% translate 'Value (IT)' %}"></div>
+              <div class="fld"><input type="text" name="value_en" maxlength="60" aria-label="{% translate 'Value (EN)' %}"></div>
+            </div>
+            <div class="pv-value-tools"><button type="button" data-pv-up aria-label="{% translate 'Move earlier' %}" title="{% translate 'Move earlier' %}">&uarr;</button><button class="p-danger" type="button" data-pv-drop aria-label="{% translate 'Remove' %}" title="{% translate 'Remove' %}">{% include "portal/partials/icon.html" with name="close" %}</button></div>
+          </li></template>
+      </section>
+    </div>
+    <footer class="pe-dlg-foot">
+      {% if opt and last %}<button class="btn pv-del" type="submit" form="pv-del-{{ opt.pk }}">{% translate "Remove option" %}</button>{% endif %}
+      <button class="btn btn-line" type="button" data-pe-close>{% translate "Cancel" %}</button>
+      <button class="btn btn-primary" type="submit">{% if opt %}{% translate "Save" %}{% else %}{% translate "Add option" %}{% endif %}</button>
+    </footer>
+  </form>
+  {% if opt and last %}<form id="pv-del-{{ opt.pk }}" method="post" action="{% url 'portal:product_option_delete' product.pk opt.pk %}" hx-post="{% url 'portal:product_option_delete' product.pk opt.pk %}" data-nav-problem hx-sync="this:drop" hx-target="#panel-variants" hx-swap="outerHTML" hx-confirm="{% translate 'Remove this option?' %}">{% csrf_token %}</form>{% endif %}
+</dialog>

@@ -1,0 +1,13 @@
+{% load i18n %}{% comment %}The product's history: filter chips, the timeline, Newer / Older. `modal`: the links stay in the
+editor's dialog (#pe-modal-body); on the full page they are normal links.{% endcomment %}
+<nav class="ph-chips" aria-label="{% translate 'Show' %}">
+  {% for f in filters %}<a class="pv-sug{% if f.on %} is-on{% endif %}" href="{{ f.url }}"{% if f.on %} aria-current="true"{% endif %}{% if modal %} hx-get="{{ f.url }}&amp;modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>{% include "portal/partials/icon.html" with name=f.icon %}{{ f.label }}</a>{% endfor %}
+</nav>
+{% translate "No changes yet" as empty_text %}{% include "portal/products/_timeline.html" %}
+{% if page.has_other_pages %}
+<nav class="ph-pager" aria-label="{% translate 'Pages' %}">
+  {% if page.has_previous %}<a class="btn btn-line" href="{{ page_url }}&amp;page={{ page.previous_page_number }}"{% if modal %} hx-get="{{ page_url }}&amp;page={{ page.previous_page_number }}&amp;modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>{% include "portal/partials/icon.html" with name="chev-left" %}<span>{% translate "Newer" %}</span></a>{% endif %}
+  <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-line" href="{{ page_url }}&amp;page={{ page.next_page_number }}"{% if modal %} hx-get="{{ page_url }}&amp;page={{ page.next_page_number }}&amp;modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}><span>{% translate "Older" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</a>{% endif %}
+</nav>
+{% endif %}

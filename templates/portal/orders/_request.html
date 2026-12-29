@@ -1,13 +1,15 @@
 {% load i18n shop_format %}{% comment %}
 Banners above the order: cancel request (Approve / Decline), review flag, overpaid, payment in
-flight, blocked PIN, counter sale. Every button is shown only when its action is in `actions`.
+flight, blocked PIN, a counter sale that waits for PayPal (a finished one: the note on its pill, _head.html). Every button is shown only when its action is in `actions`.
 {% endcomment %}
 {% if cancel_req.open %}
 <section class="o-banner warn" id="request" role="region" aria-label="{% translate 'Cancel request' %}">
   <h2>{% translate "The customer asked to cancel" %}</h2>
   <p class="o-small">{{ cancel_req.at|date:"j M, H:i" }}</p>
   {% if cancel_req.text %}<p class="o-quote">{{ cancel_req.text }}</p>{% endif %}
-  {% if "approve_cancel" in actions %}
+  {% if "approve_cancel" in actions and owner_paid_actions %}
+  {% url 'portal:order_owner_action' number=number action='approve-cancel' as own_url %}<a class="btn btn-primary" href="{{ own_url }}" {% include "portal/partials/_dialog_link.html" with url=own_url %}>{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Approve and cancel" %}</span></a>
+  {% elif "approve_cancel" in actions %}
   <form class="o-form" method="post" action="{{ act_url }}">{% csrf_token %}
     <input type="hidden" name="action" value="approve_cancel">
     <label>{% translate "Note (optional, only you see it)" %}<input type="text" name="note" maxlength="300" autocomplete="off"></label>
@@ -30,7 +32,7 @@ flight, blocked PIN, counter sale. Every button is shown only when its action is
   <h2>{% translate "This order needs review" %}</h2>
   {% if review.reason %}<p>{{ review.reason }}</p>{% endif %}
   <p>{% translate "Shipping, ready and delivery are blocked until the owner clears it." %}</p>
-  {% if is_owner and money_url %}<a class="btn btn-line" href="{{ money_url }}" hx-boost="false">{% translate "Open the money panel" %}</a>{% endif %}
+  {% if is_owner and money_url %}<a class="btn btn-line" href="{{ money_url }}" {% include "portal/partials/_dialog_link.html" with url=money_url %}>{% translate "Open the money panel" %}</a>{% endif %}
 </section>
 {% endif %}
 {% if refund_due or overpaid %}
@@ -42,7 +44,7 @@ flight, blocked PIN, counter sale. Every button is shown only when its action is
   <h2>{% translate "More money than the order costs" %}</h2>
   <p>{% translate "The owner must correct this (refund or reversal) before the order can go on." %}</p>
   {% endif %}
-  {% if is_owner and money_url %}<a class="btn btn-line" href="{{ money_url }}" hx-boost="false">{% translate "Open the money panel" %}</a>{% endif %}
+  {% if is_owner and money_url %}<a class="btn btn-line" href="{{ money_url }}" {% include "portal/partials/_dialog_link.html" with url=money_url %}>{% translate "Open the money panel" %}</a>{% endif %}
 </section>
 {% endif %}
 {% if in_flight %}
@@ -60,10 +62,5 @@ flight, blocked PIN, counter sale. Every button is shown only when its action is
   <h2>{% translate "Waiting for PayPal" %}</h2>
   <p>{% translate "The goods are held. Do not give them until the payment is confirmed." %}</p>
   <a class="btn btn-line" href="{{ paypal_url }}">{% translate "Open the PayPal page" %}</a>
-</section>
-{% elif store and not held %}
-<section class="o-banner" id="store-note">
-  <p>{% translate "This is a counter sale. It is already paid and delivered, so it is read-only." %}</p>
-  {% if undo_note %}<p id="store-undo-note">{{ undo_note }}</p>{% endif %}
 </section>
 {% endif %}

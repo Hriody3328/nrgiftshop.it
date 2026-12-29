@@ -94,10 +94,6 @@ a.o-card:hover { border-color: var(--ink); }
 .o-address { display: grid; gap: 1px; margin: 2px 0 0; font-style: normal; font-size: 14.5px; }
 .o-addr-note { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere; }
 .o-det-help { margin: 8px 0 0; }
-.o-contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.o-contact .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; font-size: 14px; }
-.o-contact .btn .pi { width: 16px; height: 16px; flex: none; }
-.o-contact:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* products: the gift note under its product; the sums under the rows, at the right from 640 px */
 .o-detail .o-gift-note { grid-column: 1 / -1; margin: 6px 0 0; padding: 8px 12px; border: 1px dashed var(--gold); border-radius: 10px; background: #fffaf0; font-size: 14px; overflow-wrap: anywhere; }
@@ -174,8 +170,6 @@ a.o-card:hover { border-color: var(--ink); }
 @media (min-width: 640px) {
   .o-detail .o-sum { width: min(100%, 340px); margin-left: auto; }
   .o-form-acts { grid-template-columns: minmax(0, 1fr) auto; }
-  .o-contact { display: flex; flex-wrap: wrap; }
-  .o-contact .btn { padding: 0 16px; }
   .o-banner .o-form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
   .o-detail .o-costs .s-dline { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "main cost profit"; column-gap: 18px; align-items: center; }
   .o-detail .o-owner-actions { display: flex; flex-wrap: wrap; }
@@ -201,7 +195,7 @@ a.o-card:hover { border-color: var(--ink); }
 }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .o-act > summary { min-height: 40px; }
-  .o-contact .btn, .o-shipacts .btn, .o-detail .o-owner-actions .btn { min-height: 38px; }
+  .o-shipacts .btn, .o-detail .o-owner-actions .btn { min-height: 38px; }
   .o-detail .o-form input[type=text], .o-detail .o-form input[type=number], .o-detail .o-form select { min-height: 40px; font-size: 14px; border-radius: 10px; }
   .o-detail .o-form .btn { min-height: 40px; }
 }
@@ -442,3 +436,67 @@ html[data-theme=dark] .o-chan.is-online { background: #24364d; color: #9cc5f5; }
 .o-s-taxfree .o-tf-num dd { white-space: normal; overflow-wrap: anywhere; }
 .o-s-taxfree .o-facts > div:nth-child(even):last-child { grid-column: 1 / -1; }
 .o-s-taxfree > .o-warn { margin-top: 8px; }
+
+/* Details card: call, WhatsApp, map, email and edit as icons beside the heading */
+.o-icos { display: flex; align-items: center; gap: 2px; margin: -8px -8px -8px auto; }
+.o-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--muted); }
+.o-ico .pi { width: 18px; height: 18px; }
+.o-ico > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.o-ico:hover { background: var(--hover); color: var(--ink); }
+.o-ico.is-edit { color: var(--red-t); }
+.o-ico.is-edit:hover { background: var(--tint); }
+@media (min-width: 1024px) {
+  .o-detail .o-address { display: block; }
+  .o-detail .o-address span { display: inline; }
+  .o-detail .o-address span:not(:last-child)::after { content: ", "; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .o-ico { width: 32px; height: 32px; border-radius: 9px; }
+  .o-icos { margin: -4px -6px -4px auto; }
+}
+/* counter sale: the read-only note floats under its pill and takes no room; closed once, it stays closed */
+.o-tipbox { position: relative; display: inline-flex; }
+.o-tipbtn { position: relative; gap: 5px; cursor: pointer; }
+.o-tipbtn::after { content: ""; position: absolute; inset: -10px -4px; }
+.o-tipbtn i { display: grid; place-items: center; width: 14px; height: 14px; border: 1.3px solid currentColor; border-radius: 50%; font: 700 9px/1 var(--sans); }
+.o-tip { position: absolute; z-index: 5; top: calc(100% + 9px); left: 0; display: flex; align-items: flex-start; gap: 4px; width: min(330px, calc(100vw - 32px)); padding: 10px 4px 10px 14px; border-radius: 12px; background: #2a2725; color: #fff; font-size: 13px; font-weight: 400; line-height: 1.45; white-space: normal; box-shadow: 0 10px 30px rgba(0, 0, 0, .28); }
+.o-tip[hidden] { display: none; }
+html:not(.js) .o-tip[hidden] { display: flex; }
+.o-tip::before { content: ""; position: absolute; top: -5px; left: 26px; width: 11px; height: 11px; background: inherit; transform: rotate(45deg); }
+.o-tip > span { flex: 1 1 auto; }
+.o-tip button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -10px 0; border-radius: 10px; color: #fff; }
+.o-tip button:hover { background: rgba(255, 255, 255, .14); }
+.o-tip .pi { width: 16px; height: 16px; }
+html[data-theme=dark] .o-tip { background: #f3efe9; color: #2a2725; }
+html[data-theme=dark] .o-tip button { color: #2a2725; }
+@media (max-width: 767px) {  /* the pill can sit anywhere in the row: the note takes the header's width */
+  .o-tipbox { position: static; }
+  .o-tip { left: 0; right: 0; width: auto; }
+  .o-tip::before { display: none; }
+}
+/* the same mark on the order page and its edit form, always with its text */
+.p-pill.o-chan { gap: 5px; margin: 0; }
+.p-pill.o-chan .pi { flex: none; width: 14px; height: 14px; }
+.p-pill.o-chan.is-store { background: #e1f3e8; color: #1f7a4d; }
+.p-pill.o-chan.is-online { background: #e3eefb; color: #1d5fa8; }
+html[data-theme=dark] .p-pill.o-chan.is-store { background: #213d2e; color: #8fd6ad; }
+html[data-theme=dark] .p-pill.o-chan.is-online { background: #24364d; color: #9cc5f5; }
+.od-chan { margin: 0 0 -4px; }
+
+/* the owner's actions and the sorry coupon in the order's dialog (dialog.css) */
+.oa .pe-dlg-body { gap: 16px; padding-bottom: 18px; }
+.oa .s-paysum, .oa .s-seg, .pe-dlg .oa .fld { margin: 0; }
+.oa .s-paysum, .o-detail .oa .s-paysum { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.o-detail .oa .s-paysum > .s-paysum-key:nth-child(3) { grid-column: auto; }
+.oa-q { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 14px; background: #fdf3dc; color: #6b4e12; font-size: 14px; line-height: 1.45; }
+.oa-q .pi { flex: none; width: 19px; height: 19px; margin-top: 1px; }
+html[data-theme=dark] .oa-q { background: #48391a; color: #e6c26b; }
+.oa .fld textarea { min-height: 92px; padding: 12px 14px; border-radius: 13px; font-size: 16px; }
+.oa .fld input { min-height: 48px; border-radius: 12px; }
+.oa-two .s-seg-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.oa-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.oa-sorry:not(:has(input[name=kind][value=percent]:checked, input[name=kind][value=amount]:checked)) .oa-value { display: none; }
+.oa .pe-dlg-foot .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.oa .pe-dlg-foot .pi { width: 17px; height: 17px; }
+.o-acts > a.btn, .o-banner > a.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
+.o-acts > a.btn .pi, .o-banner > a.btn .pi { width: 17px; height: 17px; flex: none; }

@@ -17,6 +17,7 @@ from apps.catalogue.errors import CatalogueError, ValidationFailed
 from apps.catalogue.models import OptionValue, ProductImage, ProductOption, Variant
 from apps.catalogue.services import images, options, variants
 from apps.catalogue.services.prices import FROM_PRODUCT
+from apps.portal.dialogs import in_modal
 
 from ..forms.products import (
     AltForm,
@@ -33,7 +34,6 @@ from ._common import (
     detail_or_404,
     edit_url,
     error_lines,
-    is_htmx,
     is_owner,
     product_or_404,
     respond_panel,
@@ -160,7 +160,19 @@ def product_option_edit(
     actor = current_user(request)
     op = request.POST.get("op", "")
     try:
-        if op == "rename":
+        if op == "save":  # the dialog: name, values and order at once
+            option_form = OptionForm(request.POST)
+            if not option_form.is_valid():
+                return respond_panel(request, product_id, "variants", exc=_invalid(option_form))
+            options.save_option(
+                option,
+                actor=actor,
+                name_it=option_form.cleaned_data["name_it"],
+                name_en=option_form.cleaned_data["name_en"],
+                rows=option_form.rows,
+                known=option_form.known_ids(),
+            )
+        elif op == "rename":
             form = OptionRenameForm(request.POST)
             if not form.is_valid():
                 return respond_panel(request, product_id, "variants", exc=_invalid(form))
@@ -234,12 +246,6 @@ def product_variants_generate(
     return respond_panel(request, product_id, "variants", success=note)
 
 
-def _in_modal(request: HttpRequest) -> bool:
-    """The product editor opens the variant form in its dialog (`?modal=1` on an htmx request);
-    a direct visit or a boosted link still gets the full page."""
-    return is_htmx(request) and request.GET.get("modal") == "1"
-
-
 def _variant_page(
     request: HttpRequest,
     form: VariantForm,
@@ -256,7 +262,7 @@ def _variant_page(
         "is_owner": is_owner(request),
         "error_lines": lines or [],
     }
-    modal = _in_modal(request)
+    modal = in_modal(request)
     if modal:  # the editor page has its own id_loaded_at, id_price ...: keep the dialog's ids apart
         form.auto_id = "vm_%s"
     template = "portal/products/_variant_modal.html" if modal else "portal/products/variant.html"
@@ -266,7 +272,7 @@ def _variant_page(
 def _variant_saved(request: HttpRequest, product_id: int, note: str) -> HttpResponse:
     """Saved from the dialog: the variants panel takes the answer's place and the dialog closes;
     from the full page: a flash message and back to the product."""
-    if _in_modal(request):
+    if in_modal(request):
         response = respond_panel(request, product_id, "variants")
         response["HX-Retarget"] = "#panel-variants"
         response["HX-Reswap"] = "outerHTML"
@@ -284,7 +290,8 @@ def product_variant_new(request: HttpRequest, product_id: int, **kwargs: int | s
         messages.error(request, _("Add an option (like Size) before adding a variant."))
         return redirect(edit_url(product_id, "panel-variants"))
     if request.method != "POST":
-        form = VariantForm(product=product, owner=owner, initial={"weight_g": 0})
+        initial = {"weight_g": 0, "low_stock_threshold": 3, **VariantForm.free_values(product)}
+        form = VariantForm(product=product, owner=owner, initial=initial)
         return _variant_page(request, form, product_id, None)
     form = VariantForm(request.POST, product=product, owner=owner)
     if not form.is_valid():
@@ -367,5 +374,14 @@ def product_variant_delete(
     try:
         variants.delete_variant(variant, actor=current_user(request))
     except CatalogueError as exc:
+        if in_modal(request):  # from the variant's dialog: it stays open and says why
+            deny_if_forbidden(exc)
+            owner, initial = is_owner(request), VariantForm.initial_for(variant)
+            form = VariantForm(product=detail_or_404(product_id), owner=owner, initial=initial)
+            return _variant_page(
+                request, form, product_id, variant, status=status_for(exc), lines=error_lines(exc)
+            )
         return respond_panel(request, product_id, "variants", exc=exc)
+    if in_modal(request):
+        return _variant_saved(request, product_id, _("Variant deleted."))
     return respond_panel(request, product_id, "variants", success=_("Variant deleted."))
