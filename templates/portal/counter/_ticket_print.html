@@ -1,0 +1,11 @@
+{% load i18n %}{% comment %}The 80 mm till ticket under "Sale done" (owner 2026-12-29): the cashier picks Italian or English, and
+Ticket opens it in the report modal in that language (preview, Print, PDF), like the receipt beside it.
+portal/js/print.js keeps every ticket link in step with the choice and remembers it for the next sale and the order
+pages; without JavaScript the ticket is Italian. Context: ticket_report (ticket.ticket_report).{% endcomment %}
+<fieldset class="s-seg sa-tk-lang" data-tk>
+  <legend class="s-seg-legend lbl">{% translate "Ticket language" %}</legend>
+  <div class="s-seg-opts">
+    <label class="s-seg-opt"><input type="radio" name="tk_lang" value="it" checked data-tk-lang><span>Italiano</span></label>
+    <label class="s-seg-opt"><input type="radio" name="tk_lang" value="en" data-tk-lang><span>English</span></label>
+  </div>
+</fieldset>

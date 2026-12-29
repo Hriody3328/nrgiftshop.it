@@ -454,11 +454,12 @@ def test_done_page_never_for_a_held_sale(desk, held):
 
 def test_orders_list_and_detail_are_honest(desk, held):
     listed = desk.get("/portal/orders/?ch=store").content.decode()
-    assert "Waiting for PayPal" in listed and url(held) in listed
+    opens = f"{SALE}?paypal={held.number}"  # the counter page with the QR in its dialog
+    assert "Waiting for PayPal" in listed and opens in listed
     cards = {c["key"]: c for c in desk.get("/portal/orders/?ch=store").context["counter_cards"]}
     assert cards["today"]["count"] == 0
     html = desk.get(f"/portal/orders/{held.number}/").content.decode()
-    assert "Waiting for PayPal" in html and url(held) in html
+    assert "Waiting for PayPal" in html and opens in html
     assert "already paid and delivered" not in html and "start a return" not in html
     assert f"/portal/orders/{held.number}/slip/" not in html
     assert f"/portal/orders/{held.number}/receipt/" not in html
@@ -687,3 +688,89 @@ def test_review_and_refund_keep_polling_slowly(boss, owner, held, busy):
     body = poll("refund").content.decode()
     assert "A refund is in progress." in body and "?s=refund-pending&v=" in body
     assert poll("refund-pending").status_code == 204
+
+
+# --- in the counter page's dialog (owner 2026-12-29) ---------------------------------------------
+MODAL = {"modal": "1"}
+BOOSTED = {"HTTP_HX_REQUEST": "true", "HTTP_HX_BOOSTED": "true"}  # the sale form, with JavaScript
+
+
+def modal_url(order, part=""):
+    return url(order, part) + "?modal=1"
+
+
+def test_with_javascript_the_sale_stays_on_the_counter_page(desk, stocked):
+    response = desk.post(SALE, sale_post(stocked), **BOOSTED)
+    order = Order.objects.get()
+    assert response.status_code == 303 and response["Location"] == f"{SALE}?paypal={order.number}"
+    html = desk.get(response["Location"]).content.decode()
+    loader = f'hx-get="{url(order)}?modal=1" hx-trigger="load" hx-target="#pe-modal-body"'
+    assert loader in html and f'hx-replace-url="{SALE}"' in html and 'id="pe-modal"' in html
+
+
+def test_cash_with_javascript_opens_sale_done_in_the_dialog(desk, stocked):
+    data = sale_post(stocked, method="cash")
+    response = desk.post(SALE, data, **BOOSTED)
+    order = Order.objects.get()
+    assert response["Location"] == f"{SALE}?done={order.number}"
+    html = desk.get(response["Location"]).content.decode()
+    assert f'hx-get="{SALE}done/{order.number}/?modal=1"' in html
+    replay = desk.post(SALE, data, **BOOSTED)
+    assert replay["Location"] == f"{SALE}?done={order.number}&replay=1"
+    dialog = desk.get(f"{SALE}done/{order.number}/", {**MODAL, "replay": "1"}, **HTMX)
+    body = dialog.content.decode()
+    assert "<title>" not in body and 'id="pe-modal-title">Sale done' in body
+    assert "already completed" in body and "data-pe-close" in body
+
+
+def test_an_odd_number_opens_nothing(desk):
+    html = desk.get(SALE, {"paypal": "x/../y"}).content.decode()
+    assert 'hx-trigger="load" hx-target="#pe-modal-body"' not in html
+
+
+def test_the_qr_dialog_has_every_part_and_answers_into_itself(desk, held):
+    body = desk.get(url(held), MODAL, **HTMX).content.decode()
+    assert "<title>" not in body and "data-pe-refresh" in body and 'id="cp-qr"' in body
+    assert f'hx-post="{url(held, "qr/")}?modal=1"' in body
+    assert "?s=waiting&v=0&modal=1" in body
+    assert f'hx-post="{url(held, "switch/")}?modal=1" hx-target="#pe-modal-body"' in body
+    assert f'hx-post="{url(held, "cancel/")}?modal=1" hx-target="#pe-modal-body"' in body
+
+
+def test_paid_in_the_dialog_moves_to_sale_done_in_the_dialog(desk, held):
+    paid_sale(held)
+    poll = desk.get(url(held, "status/"), {"s": "waiting", **MODAL}, **HTMX)
+    assert poll["HX-Location"] == f"{SALE}?done={held.number}"
+    opened = desk.get(url(held), MODAL, **HTMX)
+    assert opened.status_code == 204 and f"?done={held.number}" in opened["HX-Location"]
+
+
+def test_switch_in_the_dialog(desk, held):
+    refused = desk.post(modal_url(held, "switch/"), {"method": "paypal"}, **HTMX)
+    assert refused.status_code == 422
+    assert 'id="pe-modal-title">PayPal QR' in refused.content.decode()
+    done = desk.post(modal_url(held, "switch/"), {"method": "cash"}, **HTMX)
+    assert done.status_code == 204 and f"?done={held.number}" in done["HX-Location"]
+    held.refresh_from_db()
+    assert held.status == OrderStatus.DELIVERED
+
+
+def test_cancel_in_the_dialog_shows_start_again(desk, held):
+    response = desk.post(modal_url(held, "cancel/"), **HTMX)
+    body = response.content.decode()
+    assert response.status_code == 200 and "Sale cancelled." in body
+    assert f"{SALE}?from={held.number}" in body and "<title>" not in body
+
+
+def test_a_held_sale_in_the_done_dialog_shows_its_qr(desk, held):
+    response = desk.get(f"{SALE}done/{held.number}/", MODAL, **HTMX)
+    assert response.status_code == 303 and response["Location"] == modal_url(held)
+
+
+def test_counter_page_links_open_the_dialog(desk, held):
+    html = desk.get(SALE).content.decode()
+    wait = html.split("sa-pp-waiting", 1)[1].split("</section>", 1)[0]
+    assert f'hx-get="{url(held)}?modal=1"' in wait
+    assert f'hx-post="{url(held, "cancel/")}?modal=1"' in wait
+    strip = html.split("sa-pp-strip", 1)[1].split("</section>", 1)[0]
+    assert f'href="{url(held)}" hx-get="{url(held)}?modal=1"' in strip

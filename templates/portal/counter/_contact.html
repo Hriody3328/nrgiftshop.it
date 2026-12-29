@@ -1,9 +1,17 @@
 {% load i18n %}{% comment %}
-The quick contact card of a counter sale. With a linked customer account it is read-only (the account wins: no
-inputs are rendered, so nothing typed can be posted); otherwise name, phone and email are optional. The ticket
-swap re-renders it out of band (`oob`) when the owner links or removes a customer.
+The quick contact card of a counter sale, folded by default (owner 2026-12-29): a walk-in customer needs nothing, so
+only the heading and one line show until it is opened; it opens by itself when something was typed. With a linked
+customer account it is read-only (the account wins: no inputs are rendered, so nothing typed can be posted);
+otherwise name, phone and email are optional. The ticket swap re-renders it out of band (`oob`) when the owner links
+or removes a customer.
 {% endcomment %}<section id="sa-contact" class="p-section s-card sa-contact" aria-labelledby="sa-contact-h"{% if oob %} hx-swap-oob="true"{% endif %}>
-  <h2 class="p-h2" id="sa-contact-h">{% translate "Customer (optional)" %}</h2>
+  <details class="sa-fold"{% if contact.name or contact.phone or contact.email %} open{% endif %}>
+    <summary class="sa-fold-sum">
+      <span class="sa-extra-ico" aria-hidden="true">{% include "portal/partials/icon.html" with name="users" %}</span>
+      <span class="sa-fold-t"><h2 class="p-h2" id="sa-contact-h">{% translate "Customer (optional)" %}</h2><small>{% if customer %}{{ customer.full_name|default:customer.email }}{% elif contact.name or contact.phone or contact.email %}{{ contact.name|default:contact.email|default:contact.phone }}{% else %}{% translate "Walk-in customer. Tap to add a name, phone or email." %}{% endif %}</small></span>
+      <span class="sa-fold-chev" aria-hidden="true">{% include "portal/partials/icon.html" with name="chev-down" %}</span>
+    </summary>
+    <div class="sa-fold-in">
   {% if customer %}
   <p class="sa-hint">{% translate "The linked customer account is used for this sale." %}</p>
   <dl class="sa-contact-ro">
@@ -16,4 +24,6 @@ swap re-renders it out of band (`oob`) when the owner links or removes a custome
   <div class="fld"><label for="sa-c-phone">{% translate "Phone" %}</label><input id="sa-c-phone" type="tel" name="contact_phone" maxlength="30" value="{{ contact.phone }}" inputmode="tel" autocomplete="off"></div>
   <div class="fld"><label for="sa-c-email">{% translate "Email" %}</label><input id="sa-c-email" type="email" name="contact_email" maxlength="254" value="{{ contact.email }}" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
   {% endif %}
+    </div>
+  </details>
 </section>

@@ -1,0 +1,8 @@
+{% extends "portal/reports/viewer.html" %}
+{% comment %}The viewer of the 80 mm till ticket (owner 2026-12-29): the ticket in its frame, Print and PDF, and the
+ticket's language. `langs`: (code, short, name, url, current).{% endcomment %}
+{% block report_tools %}
+<div class="rv-tklangs" role="group" aria-label="Ticket language">
+  {% for code, short, name, url, current in langs %}<a class="btn btn-line rv-tklang" href="{{ url }}" lang="{{ code }}" title="{{ name }}"{% if current %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}
+</div>
+{% endblock %}

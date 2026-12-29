@@ -35,7 +35,7 @@ def test_the_order_page_opens_both_reports_in_the_modal(staff_client, stocked):
     order = new_c(stocked)
     html = staff_client.get(url_of("order_detail", order)).content.decode()
     links = _links(html)
-    assert set(links) == {"Packing slip", "Receipt"}
+    assert set(links) == {"Packing slip", "Receipt", "Ticket"}  # Ticket: test_order_ticket.py
     _expect_link(links["Packing slip"], order.number, "order_slip")
     _expect_link(links["Receipt"], order.number, "order_receipt")
     assert 'aria-label="Packing slip"' in links["Packing slip"]  # its text is hidden on phones
@@ -56,7 +56,7 @@ def test_the_counter_done_page_opens_the_receipt_in_the_modal(staff_client):
     make_payment(order, amount=order.total)
     html = staff_client.get(reverse("portal:counter_done", kwargs={"number": order.number}))
     links = _links(html.content.decode())
-    assert set(links) == {"Receipt"}
+    assert set(links) == {"Receipt", "Ticket"}  # Ticket: test_order_ticket.py
     _expect_link(links["Receipt"], order.number, "order_receipt")
 
 

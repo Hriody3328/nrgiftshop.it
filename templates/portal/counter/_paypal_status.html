@@ -1,4 +1,4 @@
-{% load i18n %}<div id="cp-status" class="sa-pp-status is-{{ state }}" data-state="{{ state }}"{% if oob_status %} hx-swap-oob="true"{% endif %}{% if polling %} hx-get="{{ status_url }}?s={{ poll_key }}&v={{ qr_version }}" hx-trigger="every {{ poll_seconds }}s" hx-swap="outerHTML" hx-sync="closest .sa-pp:drop"{% endif %}>
+{% load i18n %}<div id="cp-status" class="sa-pp-status is-{{ state }}" data-state="{{ state }}"{% if oob_status %} hx-swap-oob="true"{% endif %}{% if polling %} hx-get="{{ status_url }}?s={{ poll_key }}&v={{ qr_version }}{% if modal %}&modal=1{% endif %}" hx-trigger="every {{ poll_seconds }}s" hx-swap="outerHTML" hx-sync="closest .sa-pp:drop"{% endif %}>
 {% if state == "waiting" or state == "closing" %}
   <p class="sa-pp-state">{% translate "Waiting for payment…" %}</p>
   <p class="sa-pp-warn">{% translate "Do not give the goods yet." %}</p>

@@ -108,6 +108,11 @@ html.rm-lock { overflow: hidden; }
 .rm-tools [hidden] { display: none; }
 .rm-tools .rv-tool { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
 .rm-tools .btn-line.rv-tool { border-color: transparent; background: transparent; }
+.rm-tools .rv-tool[hidden] { display: none; }
+/* the till ticket's language on its viewer (ticket_viewer.html) */
+.rv-tklangs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.rv-tklang { min-height: 44px; padding: 0 16px; }
+.rv-tklang[aria-current="true"] { background: var(--ink); border-color: var(--ink); color: var(--card); }
 .rm-tools .btn-line.rv-tool:hover, .rm-tools .btn-line.rv-tool:focus-visible { background: var(--line); }
 .rm-tools .rv-tool .pi { width: 20px; height: 20px; }
 .rm-tools .rv-tool.is-busy { opacity: .5; pointer-events: none; animation: rm-busy 1s ease-in-out infinite alternate; }

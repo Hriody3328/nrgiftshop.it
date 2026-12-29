@@ -67,6 +67,11 @@ def paypal_url(number: str) -> str:
     return reverse("portal:counter_paypal", kwargs={"number": number})
 
 
+def paypal_open_url(number: str) -> str:
+    """The counter page with this sale's PayPal QR open in its dialog (owner 2026-12-29)."""
+    return reverse("portal:counter_sale") + f"?paypal={number}"
+
+
 def current_user(request: HttpRequest) -> User:
     return request.user  # type: ignore[return-value]
 
@@ -127,7 +132,7 @@ def list_row(order: Order) -> dict[str, Any]:
     store = order.channel == Channel.STORE
     waiting = order.status == S.NEW and never_delivered(order)
     return {
-        "paypal_url": paypal_url(order.number) if waiting else "",
+        "paypal_url": paypal_open_url(order.number) if waiting else "",
         "number": order.number,
         "url": reverse("portal:order_detail", kwargs={"number": order.number}),
         "name": customer_label(order),
@@ -314,7 +319,7 @@ def detail_context(
     waiting = held and order["status"] == S.NEW
     return {
         "held": held,
-        "paypal_url": paypal_url(order["number"]) if waiting else "",
+        "paypal_url": paypal_open_url(order["number"]) if waiting else "",
         # money on a sale that ended without the goods (balance can read 0): only a refund ends it
         "refund_due": held
         and order["status"] in (S.CANCELLING, S.CANCELLED, S.EXPIRED)

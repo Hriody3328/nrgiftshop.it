@@ -14,6 +14,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("counter-sale/find/", views_counter.counter_find, name="counter_find"),
     path("counter-sale/quote/", views_counter.counter_quote_view, name="counter_quote"),
     path("counter-sale/customers/", views_counter.counter_customers, name="counter_customers"),
+    path("counter-sale/extras/", views_counter.counter_extras, name="counter_extras"),
+    path(
+        "counter-sale/extras/link/",
+        views_counter.counter_extras_link,
+        name="counter_extras_link",
+    ),
     path(
         "counter-sale/done/<order_number:number>/",
         views_counter.counter_done,

@@ -25,9 +25,11 @@ from uuid import uuid4
 from allauth.account.internal.flows.reauthentication import did_recently_reauthenticate
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.db.models import CharField, F, Value
+from django.db.models.functions import Coalesce, NullIf
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import render
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 from django.utils import translation
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -63,13 +65,18 @@ from apps.orders.services.counter import (
 from apps.orders.services.counter_paypal import hold_counter_sale, waiting_sale_of
 from apps.orders.services.ledger import StaffMethod
 from apps.payments import selectors as payment_selectors
+from apps.portal.dialogs import in_modal
+from apps.portal.orders import ticket
 from apps.portal.orders.present import customer_label, never_delivered
 from apps.portal.orders.texts import method_label
 from apps.portal.orders.views import see_other
+from apps.portal.password_step import password_first
 from apps.portal.reports.http import report_link
+from apps.portal.stock.present import thumb_url
 from apps.portal.stock.texts import translate
 from apps.portal.views import PORTAL_ROLES
 from apps.stock.errors import StockError
+from apps.stock.selectors import thumb_subquery
 from apps.stock.selectors.stock import available_for
 
 from .forms import (
@@ -122,6 +129,7 @@ class TicketLine:
     error: str
     parts: tuple[TicketPart, ...] = ()  # more than one only for a split (offer part first)
     on_offer: bool = False
+    thumb_url: str = ""
 
 
 def _is_owner(request: HttpRequest) -> bool:
@@ -138,19 +146,29 @@ def _can_link(request: HttpRequest) -> bool:
     return _is_owner(request) and did_recently_reauthenticate(request)
 
 
-def _variant_text(ids: list[int]) -> dict[int, tuple[str, str, str, int]]:
-    """(name, option label, SKU, free units) per variant id, in the active language."""
+def _variant_text(ids: list[int]) -> dict[int, tuple[str, str, str, int, str]]:
+    """(name, option label, SKU, free units, thumb URL) per variant id, in the active language."""
     english = (translation.get_language() or "it").startswith("en")
-    rows = Variant.objects.filter(pk__in=ids).select_related("product", "value1", "value2")
+    rows = (
+        Variant.objects.filter(pk__in=ids)
+        .select_related("product", "value1", "value2")
+        .annotate(
+            thumb_path=Coalesce(
+                NullIf(F("image__thumb"), Value("")),
+                thumb_subquery("product_id"),
+                output_field=CharField(),
+            )
+        )
+    )
     free = available_for(ids)
-    out: dict[int, tuple[str, str, str, int]] = {}
+    out: dict[int, tuple[str, str, str, int, str]] = {}
     for v in rows:
         name = (v.product.name_en if english else "") or v.product.name_it
         values = [v.value1, v.value2]
         label = " / ".join(
             ((x.value_en if english else "") or x.value_it) for x in values if x is not None
         )
-        out[v.pk] = (name, label, v.sku, free.get(v.pk, 0))
+        out[v.pk] = (name, label, v.sku, free.get(v.pk, 0), thumb_url(v.thumb_path))  # type: ignore[attr-defined]
     return out
 
 
@@ -161,7 +179,8 @@ def _ticket(items: list[QuoteItem], q: Quote) -> list[TicketLine]:
         by_variant.setdefault(qline.variant_id, []).append(qline)
     lines: list[TicketLine] = []
     for item in items:
-        name, label, sku, free = texts.get(item.variant_id, (_("Unknown item"), "", "", 0))
+        unknown = (_("Unknown item"), "", "", 0, "")
+        name, label, sku, free, thumb = texts.get(item.variant_id, unknown)
         parts = by_variant.get(item.variant_id, [])
         ln = parts[0] if parts else None
         error = ""
@@ -188,6 +207,7 @@ def _ticket(items: list[QuoteItem], q: Quote) -> list[TicketLine]:
                     else ()
                 ),
                 on_offer=any(p.on_offer for p in parts) and not error,
+                thumb_url=thumb,
             )
         )
     return lines
@@ -281,6 +301,32 @@ def _posted_contact(request: HttpRequest) -> dict[str, str]:
     }
 
 
+def done_url(number: str, *, modal: bool, replay: bool = False) -> str:
+    """Where a finished counter sale is shown: its "Sale done" dialog on the counter page, or
+    (`modal=False`) its own page."""
+    if not modal:
+        url = reverse("portal:counter_done", kwargs={"number": number})
+        return url + "?replay=1" if replay else url
+    return reverse("portal:counter_sale") + f"?done={number}" + ("&replay=1" if replay else "")
+
+
+def _open_dialog(request: HttpRequest) -> str:
+    """`?paypal=<number>` / `?done=<number>`: the counter page opens that sale's PayPal QR or its
+    "Sale done" in its dialog as it loads (owner 2026-12-29). An odd number opens nothing; the
+    dialog's own view checks the sale."""
+    for key, name in (("paypal", "portal:counter_paypal"), ("done", "portal:counter_done")):
+        number = request.GET.get(key, "")[:40]
+        if not number:
+            continue
+        try:
+            url = reverse(name, kwargs={"number": number})
+        except NoReverseMatch:
+            return ""
+        replay = key == "done" and request.GET.get("replay") == "1"
+        return url + "?modal=1" + ("&replay=1" if replay else "")
+    return ""
+
+
 def staff_methods() -> list[tuple[str, str]]:
     return [
         (StaffMethod.CASH.value, _("Cash")),
@@ -316,7 +362,8 @@ def counter_sale(request: HttpRequest) -> HttpResponse:
     if request.method == "GET":
         items, code = _start_again(request)
         ticket = _ticket_context(request, items, customer=None, coupon_code=code)
-        return render(request, "portal/counter/sale.html", _sale_context(request, ticket, uuid4()))
+        context = {**_sale_context(request, ticket, uuid4()), "open_dialog": _open_dialog(request)}
+        return render(request, "portal/counter/sale.html", context)
     return _complete_sale(request)
 
 
@@ -423,17 +470,17 @@ def _complete_sale(request: HttpRequest) -> HttpResponse:
     except OrderError as exc:
         messages.error(request, translate(exc.reasons[0]) if exc.reasons else _("Not allowed now."))
         return again(409)
-    if never_delivered(sale.order):  # a PayPal sale: its page shows where it stands
+    # with JavaScript the counter page stays and opens the PayPal QR or "Sale done" in its dialog
+    modal = bool(getattr(request, "htmx_boosted", False))  # set by HtmxBoostMiddleware
+    number = sale.order.number
+    if never_delivered(sale.order):  # a PayPal sale: its QR shows where it stands
         if data["method"] != PAYPAL_QR:  # a replay with other money: say nothing was taken
             messages.warning(request, _not_recorded(sale.order))
-        return see_other(
-            reverse("portal:counter_paypal", kwargs={"number": sale.order.number}),
-        )
-    done_url = reverse("portal:counter_done", kwargs={"number": sale.order.number})
-    if sale.replayed:
-        # the sale key already made a sale (maybe with another ticket): say so, do not pretend
-        done_url += "?replay=1"
-    return see_other(done_url)
+        if modal:
+            return see_other(reverse("portal:counter_sale") + f"?paypal={number}")
+        return see_other(reverse("portal:counter_paypal", kwargs={"number": number}))
+    # sale.replayed: the sale key already made a sale (maybe with another ticket): say so
+    return see_other(done_url(number, modal=modal, replay=sale.replayed))
 
 
 def _not_recorded(order: Order) -> str:
@@ -469,10 +516,15 @@ def _stock_text(exc: StockError, items: list[QuoteItem]) -> str:
 def counter_find(request: HttpRequest) -> HttpResponse:
     q = request.GET.get("q", "").strip()[:MAX_QUERY]
     english = (translation.get_language() or "it").startswith("en")
+    found = counter_variants(q) if q else []
     return render(
         request,
         "portal/counter/_find.html",
-        {"q": q, "found": counter_variants(q) if q else [], "english": english},
+        {
+            "q": q,
+            "found": [{"v": v, "thumb_url": thumb_url(v.thumb)} for v in found],
+            "english": english,
+        },
     )
 
 
@@ -506,12 +558,46 @@ def counter_quote_view(request: HttpRequest) -> HttpResponse:
             *ctx["errors"],
             _("Linking a customer needs your password. Link it again."),
         ]
-    return render(
+    response = render(
         request,
         "portal/counter/_quote.html",
         {**ctx, "oob": True, "contact": _posted_contact(request)},
         status=status,
     )
+    if request.POST.get("from_dialog"):  # a customer or code chosen in the dialog: close it
+        response["HX-Trigger"] = "peModalClose"
+    return response
+
+
+def _extras(request: HttpRequest) -> HttpResponse:
+    """The Customer and discount dialog (owner 2026-12-29): the owner links a customer account
+    there (the search needs a fresh password), everyone types a discount code. A direct load goes
+    back to the sale."""
+    if not in_modal(request):
+        return see_other(reverse("portal:counter_sale"))
+    context = {
+        "is_owner": _is_owner(request),
+        "can_link": _can_link(request),
+        "coupon_value": request.GET.get("coupon_code", "")[:40],
+    }
+    return render(request, "portal/counter/_extras_modal.html", context)
+
+
+@require_role(*PORTAL_ROLES)
+@require_GET
+@private_page
+def counter_extras(request: HttpRequest) -> HttpResponse:
+    return _extras(request)
+
+
+@require_role(OWNER)
+@require_http_methods(["GET", "POST"])  # POST: the password typed in the dialog
+@private_page
+@password_first
+def counter_extras_link(request: HttpRequest) -> HttpResponse:
+    """The same dialog after the password: the customer search is open (S05). It only reads, so
+    a POST that reaches it (the password already fresh) just shows the dialog again."""
+    return _extras(request)
 
 
 @require_role(OWNER)
@@ -532,16 +618,18 @@ def counter_done(request: HttpRequest, number: str) -> HttpResponse:
     if order is None:
         raise Http404
     if never_delivered(order):  # never "Sale done" for goods that are only held
-        return see_other(reverse("portal:counter_paypal", kwargs={"number": order.number}))
+        url = reverse("portal:counter_paypal", kwargs={"number": order.number})
+        return see_other(url + "?modal=1" if in_modal(request) else url)
     first_method = (
         order.payments.filter(kind=PaymentKind.PAYMENT)
         .order_by("pk")
         .values_list("method", flat=True)
         .first()
     )
+    template = "_done_modal.html" if in_modal(request) else "done.html"
     return render(
         request,
-        "portal/counter/done.html",
+        f"portal/counter/{template}",
         {
             "order": order,
             "receipt_report": report_link(
@@ -550,6 +638,7 @@ def counter_done(request: HttpRequest, number: str) -> HttpResponse:
                 name="order_receipt",
                 kwargs={"number": order.number},
             ),
+            "ticket_report": ticket.ticket_report(order.number),
             "replay": request.GET.get("replay") == "1",
             "method_label": method_label(first_method) if first_method else "",
             "paid_by_paypal": first_method == PAYPAL_QR,

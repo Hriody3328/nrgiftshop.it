@@ -1,0 +1,20 @@
+{% load i18n shop_format %}{% comment %}
+"Sale done" in the counter page's dialog (owner 2026-12-29): the counter page behind it is already a new, empty
+sale, so "New sale" only closes the dialog. Ticket (the 80 mm ticket for the POS printer, in the
+language picked in _ticket_print.html) and the A4 receipt open in the report dialog. Same facts as done.html.
+{% endcomment %}
+{% translate "Sale done" as dtitle %}
+{% include "portal/partials/_dialog_head.html" with icon="check" title=dtitle subtitle=order.number %}
+<div class="pe-dlg-body sa-done sa-done-dlg">
+  {% if paid_by_paypal %}<p class="sa-pp-paid" role="status">{% translate "Paid. Give the goods." %}</p>{% endif %}
+  {% if replay %}<p class="p-alert" role="status">{% blocktranslate with n=order.number %}This sale was already completed as {{ n }}.{% endblocktranslate %}</p>{% endif %}
+  <p class="s-paywho"><span class="s-pno sa-done-num">{{ order.number }}</span>{% if method_label %} · <span class="sa-done-method">{% blocktranslate with m=method_label %}Paid by {{ m }}{% endblocktranslate %}</span>{% endif %}</p>
+  <p class="sa-done-who">{% if customer_name %}{{ customer_name }}{% else %}{% translate "Walk-in customer" %}{% endif %}</p>
+  <dl class="s-paysum sa-done-sum"><div class="s-paysum-key is-paid"><dt>{% translate "Total" %}</dt><dd class="sa-done-total">{{ order.total|money }}</dd></div></dl>
+  {% include "portal/counter/_ticket_print.html" %}
+  <div class="p-actions">
+    <button class="btn btn-line" type="button" data-pe-close>{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New sale" %}</span></button>
+    {% include "portal/reports/_modal_link.html" with report=ticket_report cls="btn btn-primary" icon="printer" %}
+    {% include "portal/reports/_modal_link.html" with report=receipt_report cls="btn btn-line" icon="receipt" %}
+  </div>
+</div>

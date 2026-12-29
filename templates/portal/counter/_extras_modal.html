@@ -1,0 +1,38 @@
+{% load i18n %}{% comment %}
+Customer and discount of a counter sale, in the dialog (#pe-modal; owner 2026-12-29). The owner links a customer
+account: the search shows only after a fresh password, which is asked here too (counter_extras_link). Everyone types a
+discount code. A pick or a code posts the ticket (#sale-form) to the quote and the answer closes the dialog.
+Context: is_owner, can_link, coupon_value.
+{% endcomment %}
+{% if is_owner %}{% translate "Customer and discount" as dtitle %}{% else %}{% translate "Discount" as dtitle %}{% endif %}{% translate "For this sale" as dsub %}
+{% include "portal/partials/_dialog_head.html" with icon="ticket" title=dtitle subtitle=dsub %}
+<div class="pe-dlg-body sa-xdlg">
+  {% if is_owner %}
+  <section class="sa-xsec" aria-labelledby="sa-x-cust">
+    <h3 class="sa-xh" id="sa-x-cust">{% include "portal/partials/icon.html" with name="users" %}<span>{% translate "Customer account" %}</span></h3>
+    <p class="sa-hint">{% translate "Link the sale to a customer's account. The customer becomes Verified." %}</p>
+    {% if can_link %}
+    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input id="sa-cust-q" type="search" name="q" maxlength="100" placeholder="{% translate 'Email, phone or name' %}" aria-label="{% translate 'Find a customer' %}" enterkeyhint="search" autocomplete="off"
+      hx-get="{% url 'portal:counter_customers' %}" hx-trigger="input changed delay:350ms, search" hx-sync="this:replace" hx-target="#cust-results" hx-swap="innerHTML" aria-controls="cust-results"></label>
+    <div id="cust-results" class="sa-results" aria-live="polite"></div>
+    {% else %}
+    <button class="btn btn-line sa-xbtn" type="button" hx-get="{% url 'portal:counter_extras_link' %}?modal=1&amp;coupon_code={{ coupon_value|urlencode }}" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" data-nav-problem>{% include "portal/partials/icon.html" with name="lock" %}<span>{% translate "Link a customer" %}</span></button>
+    <p class="sa-hint sa-xnote">{% translate "Asks for your password first." %}</p>
+    {% endif %}
+  </section>
+  {% endif %}
+  <section class="sa-xsec" aria-labelledby="sa-x-code">
+    <h3 class="sa-xh" id="sa-x-code">{% include "portal/partials/icon.html" with name="percent" %}<span>{% translate "Discount code" %}</span></h3>
+    {# a form of its own: Enter prices the ticket and never completes the sale #}
+    <form id="coupon-box" class="cp-counter" method="post" action="{% url 'portal:counter_quote' %}" hx-post="{% url 'portal:counter_quote' %}" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="from_dialog" value="1">
+      <label class="lbl" for="sa-coupon">{% translate "Discount code (optional)" %}</label>
+      <div class="sa-coupon-row">
+        <input id="sa-coupon" type="text" name="coupon" value="{{ coupon_value }}" maxlength="40" autocapitalize="characters" autocomplete="off" spellcheck="false">
+        <button class="btn btn-primary" type="submit">{% translate "Apply code" %}</button>
+      </div>
+      <p class="sa-hint">{% translate "The result shows on the ticket." %}</p>
+    </form>
+  </section>
+</div>

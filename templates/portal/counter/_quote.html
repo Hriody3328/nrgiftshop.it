@@ -23,6 +23,7 @@ a column header.
       <li class="sa-line{% if l.error %} sa-bad{% endif %}">
         <input type="hidden" form="sale-form" name="variant[]" value="{{ l.variant_id }}">
         <div class="sa-line-main">
+          {% if l.thumb_url %}<img class="sa-thumb sa-line-thumb" src="{{ l.thumb_url }}" alt="" width="44" height="44" loading="lazy">{% else %}<span class="sa-thumb sa-thumb-empty sa-line-thumb" aria-hidden="true">{% include "portal/partials/icon.html" with name="gift" %}</span>{% endif %}
           <p class="sa-line-name">{{ l.name }}{% if l.label %} <span>{{ l.label }}</span>{% endif %}</p>
           <p class="sa-line-meta">{% if l.sku %}{{ l.sku }} · {% endif %}{% blocktranslate with n=l.available %}{{ n }} in stock{% endblocktranslate %}{% if l.parts|length < 2 and l.unit_price is not None %} · {{ l.unit_price|money }}{% endif %}{% if l.on_offer and l.parts|length < 2 %} <span class="p-pill">{% translate "Offer" %}</span>{% endif %}</p>
           {% if l.parts|length > 1 %}{% for part in l.parts %}<p class="sa-line-meta">{{ part.qty }} × {{ part.unit_price|money }}{% if part.on_offer %} <span class="p-pill">{% translate "Offer" %}</span>{% endif %}</p>{% endfor %}{% endif %}
@@ -53,5 +54,4 @@ a column header.
 {% if oob %}
 <strong id="sale-total" hx-swap-oob="true">{{ total|money }}</strong>
 {% if is_owner %}{% include "portal/counter/_contact.html" %}{% endif %}
-{% if can_link %}<div id="cust-results" class="sa-results" hx-swap-oob="true"></div>{% endif %}
 {% endif %}

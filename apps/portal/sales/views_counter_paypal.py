@@ -5,6 +5,11 @@ Thin: `orders.services.counter_paypal` owns every rule and `payments` talks to P
 comes only from the database. The raw pay token lives only in the QR answer of `paypal_qr`
 (`no-store`): never in a portal URL, a message, the session or a log, and a page load never
 replaces a QR that was already shown.
+
+On the counter page the same views answer inside its dialog (`?modal=1`, owner 2026-12-29): the
+cashier never leaves the counter sale. A paid or switched sale moves the counter page to its
+"Sale done" dialog (`done_url`). A direct visit, or a browser without JavaScript, still gets the
+full page.
 """
 
 from collections.abc import Callable
@@ -48,6 +53,7 @@ from apps.orders.services.counter_paypal import (
 from apps.orders.services.pay_token import pay_token_live
 from apps.payments import selectors as payment_selectors
 from apps.payments.services import reconcile
+from apps.portal.dialogs import go_to, in_modal
 from apps.portal.orders.present import paypal_url
 from apps.portal.orders.views import see_other
 from apps.portal.payments.views import pay_url, qr_svg
@@ -56,7 +62,7 @@ from apps.portal.views import PORTAL_ROLES
 from apps.stock.errors import StockError
 
 from .forms import MethodChoices, private_page
-from .views_counter import staff_methods
+from .views_counter import done_url, staff_methods
 
 POLL_SECONDS = 3
 SLOW_POLL_SECONDS = 15  # waiting for the owner (review, refund): staff see when it is settled
@@ -156,6 +162,8 @@ def _poll_key(order: Order, state: str) -> str:
 
 def _context(request: HttpRequest, order: Order, state: str) -> dict[str, Any]:
     kwargs = {"number": order.number}
+    modal = in_modal(request)
+    q = "?modal=1" if modal else ""  # the dialog's forms answer into the dialog again
     owner = getattr(request.user, "role", "") == Role.OWNER
     paid_money = state in SLOW_STATES and balance(order).paid != 0
     poll_key = _poll_key(order, state)
@@ -175,18 +183,24 @@ def _context(request: HttpRequest, order: Order, state: str) -> dict[str, Any]:
         and not paid_money
         and (owner or not order.needs_review),
         "methods": staff_methods(),
+        "modal": modal,
         "status_url": reverse("portal:counter_paypal_status", kwargs=kwargs),
-        "qr_url": reverse("portal:counter_paypal_qr", kwargs=kwargs),
-        "check_url": reverse("portal:counter_paypal_check", kwargs=kwargs),
-        "switch_url": reverse("portal:counter_paypal_switch", kwargs=kwargs),
-        "cancel_url": reverse("portal:counter_paypal_cancel", kwargs=kwargs),
+        "qr_url": reverse("portal:counter_paypal_qr", kwargs=kwargs) + q,
+        "check_url": reverse("portal:counter_paypal_check", kwargs=kwargs) + q,
+        "switch_url": reverse("portal:counter_paypal_switch", kwargs=kwargs) + q,
+        "cancel_url": reverse("portal:counter_paypal_cancel", kwargs=kwargs) + q,
     }
 
 
 def _page(request: HttpRequest, order: Order, *, status: int = 200, **extra: Any) -> HttpResponse:
     state = sale_state(order)
     context = {**_context(request, order, state), "qr_state": _box_of(order, state), **extra}
-    return render(request, "portal/counter/paypal.html", context, status=status)
+    if context["modal"]:
+        # htmx leaves a 400 unswapped: a refused form in the dialog answers 422 and stays in it
+        template, status = "portal/counter/_paypal_modal.html", 422 if status == 400 else status
+    else:
+        template = "portal/counter/paypal.html"
+    return render(request, template, context, status=status)
 
 
 def _fragment(request: HttpRequest, order: Order, state: str, **extra: Any) -> str:
@@ -206,9 +220,9 @@ def _changed(order: Order, state: str) -> dict[str, Any]:
     }
 
 
-def _to_done(order: Order) -> HttpResponse:
+def _to_done(request: HttpRequest, order: Order) -> HttpResponse:
     response = HttpResponse()
-    response["HX-Location"] = reverse("portal:counter_done", kwargs={"number": order.number})
+    response["HX-Location"] = done_url(order.number, modal=in_modal(request))
     return response
 
 
@@ -219,6 +233,8 @@ def _to_done(order: Order) -> HttpResponse:
 def paypal_page(request: HttpRequest, number: str) -> HttpResponse:
     order = _sale(number)
     if order.delivered_at is not None:
+        if in_modal(request):
+            return go_to(done_url(order.number, modal=True))
         return see_other(reverse("portal:counter_done", kwargs={"number": order.number}))
     return _page(request, order)
 
@@ -323,7 +339,7 @@ def paypal_status(request: HttpRequest, number: str) -> HttpResponse:
     order = _sale(number)
     state = sale_state(order)
     if state == "paid":
-        return _to_done(order)
+        return _to_done(request, order)
     seen = request.GET.get("v")
     new_qr = seen is not None and seen != _qr_key(order)
     shown = request.GET.get("s", "")
@@ -370,7 +386,7 @@ def paypal_check(request: HttpRequest, number: str) -> HttpResponse:
             messages.info(request, text)
         return _page(request, order)
     if state == "paid":
-        return _to_done(order)
+        return _to_done(request, order)
     parts = {} if request.POST.get("s") == state else _changed(order, state)
     return HttpResponse(_fragment(request, order, state, message=text, **parts))
 
@@ -409,6 +425,8 @@ def paypal_switch(request: HttpRequest, number: str) -> HttpResponse:
         reasons = getattr(exc, "reasons", None)
         messages.error(request, translate(reasons[0]) if reasons else _("Not allowed now."))
         return _refused(request, order, 409)
+    if in_modal(request):
+        return go_to(done_url(order.number, modal=True))
     return see_other(reverse("portal:counter_done", kwargs={"number": order.number}))
 
 
@@ -433,6 +451,8 @@ def paypal_cancel(request: HttpRequest, number: str) -> HttpResponse:
     except OrderError as exc:
         messages.error(request, translate(exc.reasons[0]) if exc.reasons else _("Not allowed now."))
         return _refused(request, order, 409)
+    if in_modal(request):  # the dialog shows the cancelled sale (and "Start again")
+        return _page(request, _sale(order.number))
     return see_other(paypal_url(order.number))
 
 

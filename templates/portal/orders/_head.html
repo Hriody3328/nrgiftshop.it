@@ -9,7 +9,7 @@ in thumb reach above the portal bar; from 1024 px that bar is hidden and this bu
   <div class="p-edithead-title s-head-title">
     <h1 class="p-h1 s-ptitle"><span class="s-ptitle-k">{% translate "Order" %}</span> <span class="s-pno">{{ number }}</span></h1>
     <p class="s-head-total o-head-pills">
-      {% if store and not held and not paypal_url %}<span class="o-tipbox"><button class="p-pill o-chan is-store o-tipbtn" type="button" data-o-tip aria-expanded="false" aria-controls="store-note">{% include "portal/partials/icon.html" with name="store" %}{% translate "Counter sale" %}<i aria-hidden="true">i</i></button>
+      {% if store and not held and not paypal_url %}<span class="o-tipbox"><button class="o-tipbtn" type="button" data-o-tip aria-expanded="false" aria-controls="store-note"><span class="p-pill o-chan is-store">{% include "portal/partials/icon.html" with name="store" %}{% translate "Counter sale" %}<i aria-hidden="true">i</i></span></button>
         <span class="o-tip" id="store-note" role="note" hidden><span>{% translate "This is a counter sale. It is already paid and delivered, so it is read-only." %}{% if undo_note %} {{ undo_note }}{% endif %}</span><button type="button" data-o-tip-close aria-label="{% translate 'Hide this note' %}">{% include "portal/partials/icon.html" with name="close" %}</button></span></span>
       {% elif store %}<span class="p-pill o-chan is-store">{% include "portal/partials/icon.html" with name="store" %}{% translate "Counter sale" %}</span>
       {% else %}<span class="p-pill o-chan is-online">{% include "portal/partials/icon.html" with name="globe" %}{% translate "Online order" %}</span>{% endif %}
@@ -23,6 +23,7 @@ in thumb reach above the portal bar; from 1024 px that bar is hidden and this bu
     {% if returns.new_url %}<a class="btn btn-line r-headnew" href="{{ returns.new_url }}">{% include "portal/partials/icon.html" with name="undo" %}<span>{% translate "New return" %}</span></a>{% endif %}
     {% if slip_report %}{% include "portal/reports/_modal_link.html" with report=slip_report cls="btn btn-line o-iconbtn" icon="file" named=True %}{% endif %}
     {% if receipt_report %}{% include "portal/reports/_modal_link.html" with report=receipt_report cls="btn btn-line o-iconbtn" icon="receipt" named=True %}{% endif %}
+    {% if ticket_report %}{% include "portal/reports/_modal_link.html" with report=ticket_report cls="btn btn-line o-iconbtn" icon="printer" named=True %}{% endif %}
     {% if primary %}{% if primary_needs_form %}
     <a class="btn btn-primary o-headact" href="#act-{{ primary }}">{{ primary_label }}</a>
     {% else %}

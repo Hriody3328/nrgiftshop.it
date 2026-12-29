@@ -49,6 +49,8 @@ ROUTES = [
     ("counter_find", {}, "/portal/counter-sale/find/"),
     ("counter_quote", {}, "/portal/counter-sale/quote/"),
     ("counter_customers", {}, "/portal/counter-sale/customers/"),
+    ("counter_extras", {}, "/portal/counter-sale/extras/"),
+    ("counter_extras_link", {}, "/portal/counter-sale/extras/link/"),
     ("counter_done", {"number": NUMBER}, f"/portal/counter-sale/done/{NUMBER}/"),
     ("return_list", {}, "/portal/returns/"),
     ("return_new", {}, "/portal/returns/new/"),

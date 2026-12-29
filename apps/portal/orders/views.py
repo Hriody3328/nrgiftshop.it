@@ -49,7 +49,7 @@ from apps.portal.stock.pager import numbered_pager, paginate
 from apps.portal.stock.texts import translate
 from apps.portal.views import PORTAL_ROLES
 
-from . import present, texts
+from . import present, texts, ticket
 from . import selectors as list_selectors
 from . import tax_free as tax_free_present
 from .forms import CARRIER_DELIVERED, ListQuery
@@ -422,6 +422,8 @@ def order_detail(request: HttpRequest, number: str) -> HttpResponse:
             else report_link(
                 kind=_("Receipt"), ref=number, name="order_receipt", kwargs={"number": number}
             ),
+            # the 80 mm till ticket, in the language the cashier last chose (portal/js/print.js)
+            "ticket_report": None if context["held"] else ticket.ticket_report(number),
             "collect_url": reverse("portal:payments_collect", kwargs={"number": number}),
             "carriers": [(code, info.name) for code, info in CARRIERS.items()],
             "collect_methods": [(m, texts.method_label(m)) for m in texts.COLLECT_METHODS],

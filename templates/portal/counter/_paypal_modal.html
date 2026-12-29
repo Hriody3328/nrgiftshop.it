@@ -1,0 +1,20 @@
+{% load i18n shop_format %}{% comment %}
+One held PayPal counter sale in the counter page's dialog (#pe-modal; owner 2026-12-29): the same parts as
+paypal.html (QR, live status, check, pay another way, cancel), so the cashier never leaves the counter sale.
+Its forms carry ?modal=1 and answer here again; a paid or switched sale moves the counter page to its "Sale done"
+dialog. data-pe-refresh: closing the dialog loads the counter page again, so its PayPal list is current.
+{% endcomment %}
+{% translate "PayPal QR" as dtitle %}
+{% include "portal/partials/_dialog_head.html" with icon="cash" title=dtitle subtitle=order.number %}
+<div class="pe-dlg-body sa-pp sa-pp-dlg" data-pe-refresh>
+  {% if messages %}<ul class="p-messages" role="status">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+  <div class="sa-pp-grid">
+    <p class="sa-pp-amount"><span>{% translate "Total" %}</span> <strong>{{ order.total|money }}</strong></p>
+    {% include "portal/counter/_paypal_qr.html" %}
+    <div class="sa-pp-side">
+      <div role="status" aria-live="polite">{% include "portal/counter/_paypal_status.html" %}</div>
+      <div id="cp-msg" class="sa-pp-msg" role="alert"></div>
+      {% include "portal/counter/_paypal_actions.html" %}
+    </div>
+  </div>
+</div>

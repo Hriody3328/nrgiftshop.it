@@ -75,6 +75,17 @@ urlpatterns: list[URLPattern | URLResolver] = [
         views_reports.order_slip_xlsx,
         name="order_slip_xlsx",
     ),
+    path("orders/<order_number:number>/ticket/", views_reports.order_ticket, name="order_ticket"),
+    path(
+        "orders/<order_number:number>/ticket/doc/",
+        views_reports.order_ticket_doc,
+        name="order_ticket_doc",
+    ),
+    path(
+        "orders/<order_number:number>/ticket/pdf/",
+        views_reports.order_ticket_pdf,
+        name="order_ticket_pdf",
+    ),
     path(
         "orders/<order_number:number>/receipt/", views_reports.order_receipt, name="order_receipt"
     ),

@@ -1,13 +1,16 @@
 {% extends "portal/base.html" %}
 {% load i18n static shop_format %}
 {% block title %}{% translate "Counter sale" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/sales.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/dialog.css' %}"><link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/sales.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
 {% comment %}Counter sale, laid out like the purchase pages (owner 2026-12-24): a sticky header; the Products
-card (search, results, then the ticket); a card for the customer (owner) and the discount code; the Payment
+card (search, results, then the ticket); a small card that opens Customer and discount in the dialog (_extras_modal.html); the Payment
 card (method, reference) with the total and Complete sale under it. Phones: one column, and the total with
 Complete sale stays at the bottom (.sa-bar). From 1024 px the products sit on the left and the customer,
 discount and payment cards stay in view on the right.
+PayPal QR and "Sale done" open in the same dialog (owner 2026-12-29): after Complete sale the page comes back as
+?paypal=<n> or ?done=<n>, and the hidden loader below opens that dialog (the address goes back to the plain
+counter page). Each link keeps its page as href for a new tab or no JavaScript.
 The sale form holds only the payment fields: the ticket's inputs join it through form="sale-form"
 (_quote.html), and the discount code keeps a form of its own, so Enter there prices the ticket and never
 completes the sale.{% endcomment %}
@@ -22,8 +25,8 @@ completes the sale.{% endcomment %}
     <h2 class="p-h2" id="sa-wait-h">{% translate "You have a sale waiting for PayPal" %}</h2>
     <p><span class="s-pno">{{ waiting_sale.number }}</span> · <strong>{{ waiting_sale.total|money }}</strong></p>
     <div class="sa-acts">
-      <a class="btn btn-primary" href="{% url 'portal:counter_paypal' number=waiting_sale.number %}">{% translate "Open it" %}</a>
-      {% if is_owner or not waiting_sale.needs_review %}<form method="post" action="{% url 'portal:counter_paypal_cancel' number=waiting_sale.number %}">{% csrf_token %}<button class="btn btn-line s-danger" type="submit">{% translate "Cancel it" %}</button></form>{% endif %}
+      {% url 'portal:counter_paypal' number=waiting_sale.number as wait_url %}<a class="btn btn-primary" href="{{ wait_url }}" hx-get="{{ wait_url }}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" data-nav-problem>{% translate "Open it" %}</a>
+      {% if is_owner or not waiting_sale.needs_review %}{% url 'portal:counter_paypal_cancel' number=waiting_sale.number as wait_cancel %}<form method="post" action="{{ wait_cancel }}" hx-post="{{ wait_cancel }}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-disabled-elt="find button" data-nav-problem>{% csrf_token %}<button class="btn btn-line s-danger" type="submit">{% translate "Cancel it" %}</button></form>{% endif %}
     </div>
     {% if waiting_sale.needs_review and not is_owner %}<p class="sa-hint">{% translate "The owner must check this sale." %}</p>{% endif %}
     <label class="sa-pp-check"><input type="checkbox" form="sale-form" name="other_customer" value="1"{% if other_customer %} checked{% endif %}><span>{% translate "This is another customer" %}</span></label>
@@ -35,7 +38,8 @@ completes the sale.{% endcomment %}
     <h2 class="p-h2" id="sa-strip-h">{% translate "PayPal sales" %}</h2>
     <ul>
       {% for s in strip %}
-      <li><a class="sa-pp-row is-{{ s.state }}" href="{% if s.state == 'paid' %}{% url 'portal:counter_done' number=s.number %}{% else %}{% url 'portal:counter_paypal' number=s.number %}{% endif %}">
+      {% if s.state == 'paid' %}{% url 'portal:counter_done' number=s.number as row_url %}{% else %}{% url 'portal:counter_paypal' number=s.number as row_url %}{% endif %}
+      <li><a class="sa-pp-row is-{{ s.state }}" href="{{ row_url }}" hx-get="{{ row_url }}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" data-nav-problem>
         <span class="s-pno">{{ s.number }}</span>
         <strong>{{ s.total|money }}</strong>
         <span class="sa-pp-note">{% if s.state == "waiting" and not s.minutes_left %}{% translate "Time is over" %}{% elif s.state == "waiting" %}{% blocktranslate with n=s.minutes_left %}Waiting · {{ n }} min left{% endblocktranslate %}{% elif s.state == "review" %}{% translate "The owner must check it" %}{% else %}{% blocktranslate with t=s.paid_at|time:"H:i" %}Paid {{ t }}. Were the goods given?{% endblocktranslate %}{% endif %}</span>
@@ -58,28 +62,12 @@ completes the sale.{% endcomment %}
 
     <div class="sa-side">
       <section class="p-section s-card sa-extra" aria-labelledby="sa-extra-h">
-        <h2 class="p-h2" id="sa-extra-h">{% if is_owner %}{% translate "Customer and discount" %}{% else %}{% translate "Discount" %}{% endif %}</h2>
-        {% if is_owner and not can_link %}
-        <div class="sa-linkcust">
-          <a class="btn btn-line" href="{{ reauth_url }}">{% include "portal/partials/icon.html" with name="users" %}<span>{% translate "Link a customer (asks your password)" %}</span></a>
+        <span class="sa-extra-ico" aria-hidden="true">{% include "portal/partials/icon.html" with name="ticket" %}</span>
+        <div class="sa-extra-t">
+          <h2 class="p-h2" id="sa-extra-h">{% if is_owner %}{% translate "Customer and discount" %}{% else %}{% translate "Discount" %}{% endif %}</h2>
+          <p class="sa-hint">{% if is_owner %}{% translate "Link a customer account or apply a discount code." %}{% else %}{% translate "Apply a discount code." %}{% endif %}</p>
         </div>
-        {% elif can_link %}
-        <div class="sa-custfind">
-          <label class="lbl" for="sa-cust-q">{% translate "Link a customer account" %}</label>
-          <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input id="sa-cust-q" type="search" name="q" maxlength="100" placeholder="{% translate 'Email, phone or name' %}" enterkeyhint="search" autocomplete="off"
-            hx-get="{% url 'portal:counter_customers' %}" hx-trigger="input changed delay:350ms, search" hx-sync="this:replace" hx-target="#cust-results" hx-swap="innerHTML" aria-controls="cust-results"></label>
-          <div id="cust-results" class="sa-results" aria-live="polite"></div>
-        </div>
-        {% endif %}
-        {# a form of its own: Enter here prices the ticket and never completes the sale #}
-        <form id="coupon-box" class="cp-counter" method="post" action="{% url 'portal:counter_quote' %}" hx-post="{% url 'portal:counter_quote' %}" hx-include="#sale-form" hx-target="#ticket" hx-swap="outerHTML">
-          {% csrf_token %}
-          <label class="lbl" for="sa-coupon">{% translate "Discount code (optional)" %}</label>
-          <div class="sa-coupon-row">
-            <input id="sa-coupon" type="text" name="coupon" value="{{ coupon_value }}" maxlength="40" autocapitalize="characters" autocomplete="off" spellcheck="false">
-            <button class="btn btn-line" type="submit">{% translate "Apply code" %}</button>
-          </div>
-        </form>
+        <a class="btn btn-line sa-extra-btn" href="{% url 'portal:counter_extras' %}" hx-get="{% url 'portal:counter_extras' %}?modal=1" hx-include="#ticket [name='coupon_code']" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" data-nav-problem>{% translate "Open" %}</a>
       </section>
 
       <form id="sale-form" class="sa-payform" method="post" action="{% url 'portal:counter_sale' %}">
@@ -104,5 +92,7 @@ completes the sale.{% endcomment %}
       </form>
     </div>
   </div>
+  {% include "portal/partials/_dialog.html" %}
+  {% if open_dialog %}<div hidden hx-get="{{ open_dialog }}" hx-trigger="load" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-replace-url="{% url 'portal:counter_sale' %}" data-nav-problem></div>{% endif %}
 </div>
 {% endblock %}

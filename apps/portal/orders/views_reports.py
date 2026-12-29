@@ -24,7 +24,7 @@ from apps.portal.reports.http import (
 )
 from apps.portal.views import PORTAL_ROLES
 
-from . import present, reports
+from . import present, reports, ticket
 from .views import detail_url
 
 SLIP_DOC = "portal/reports/docs/slip.html"
@@ -101,6 +101,54 @@ def order_slip_pdf(request: HttpRequest, number: str) -> HttpResponse:
 def order_slip_xlsx(request: HttpRequest, number: str) -> HttpResponse:
     data = _found(reports.slip_data(number))
     return _xlsx(reports.slip_sheet(data), number, "packing-slip", _("Packing slip"))
+
+
+# --- the 80 mm till ticket (owner 2026-12-29) ---------------------------------------------------
+TICKET_DOC = "portal/reports/docs/ticket.html"
+
+
+def _ticket(request: HttpRequest, number: str) -> dict[str, Any]:
+    """The ticket in `?lang=it|en` (anything else: Italian)."""
+    lang = ticket.ticket_lang(request.GET.get("lang"))
+    return _found(ticket.ticket_data(number, lang=lang, owner=present.is_owner(request)))
+
+
+@require_role(*PORTAL_ROLES)
+@require_GET
+def order_ticket(request: HttpRequest, number: str) -> HttpResponse:
+    """The viewer of the ticket for a small POS printer: preview, Print, PDF, and IT / EN."""
+    data = _ticket(request, number)
+    link = ticket.ticket_report(number, data["lang"])
+    context = viewer_context(
+        kind=_("Ticket"),
+        ref=number,
+        doc_url=link["doc_url"],
+        pdf_url=link["pdf_url"],
+        xlsx_url="",
+        back_url=detail_url(number),
+        back_label=_("Back to the order"),
+    )
+    context["langs"] = [
+        (code, short, name, f"?lang={code}", code == data["lang"])
+        for code, short, name in ticket.LANGS
+    ]
+    return no_store(render(request, "portal/reports/ticket_viewer.html", context))
+
+
+@require_role(*PORTAL_ROLES)
+@require_GET
+def order_ticket_doc(request: HttpRequest, number: str) -> HttpResponse:
+    return doc_response(render_doc_html(TICKET_DOC, _ticket(request, number)))
+
+
+@require_role(*PORTAL_ROLES)
+@require_GET
+def order_ticket_pdf(request: HttpRequest, number: str) -> HttpResponse:
+    def build() -> str:
+        data = _ticket(request, number)
+        return render_doc_html(TICKET_DOC, {**data, "pdf_height": ticket.pdf_height_mm(data)})
+
+    return _pdf(request, build, number, "order_ticket", "ticket")
 
 
 # --- receipt -----------------------------------------------------------------------------------

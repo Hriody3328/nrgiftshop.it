@@ -50,13 +50,13 @@ from django.db.models import (
     Value,
     When,
 )
-from django.db.models.functions import Coalesce, Replace
+from django.db.models.functions import Coalesce, NullIf, Replace
 from django.utils import timezone
 
 from apps.accounts.models import CustomerProfile, Role, User
 from apps.catalogue.models import Variant
 from apps.shop import selectors as shop_selectors
-from apps.stock.selectors import alerts, rates
+from apps.stock.selectors import alerts, rates, thumb_subquery
 from apps.stock.selectors.stock import available_for
 
 from . import actions, hooks, rules
@@ -444,6 +444,7 @@ class CounterVariant:
     label_en: str
     price: Decimal
     available: int
+    thumb: str = ""  # stored thumb path: the variant's own photo, else the product's first
 
 
 def counter_variants(q: str = "", limit: int = 20) -> list[CounterVariant]:
@@ -455,6 +456,13 @@ def counter_variants(q: str = "", limit: int = 20) -> list[CounterVariant]:
         product__category__active=True,
         price__isnull=False,
     ).select_related("product", "value1", "value2")
+    qs = qs.annotate(
+        thumb_path=Coalesce(
+            NullIf(F("image__thumb"), Value("")),
+            thumb_subquery("product_id"),
+            output_field=CharField(),
+        )
+    )
     text = (q or "").strip()
     if text:
         qs = qs.filter(
@@ -486,6 +494,7 @@ def counter_variants(q: str = "", limit: int = 20) -> list[CounterVariant]:
             ),
             price=v.price or ZERO,
             available=free.get(v.pk, 0),
+            thumb=v.thumb_path or "",
         )
         for v in rows
     ]

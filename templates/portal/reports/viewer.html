@@ -12,7 +12,7 @@ still shows. A report extends this template and fills report_tools (filters) and
     <div class="p-edithead-title"><h1 class="p-h1 rv-title"><span class="rv-kind">{{ report.kind }}</span> <span class="rv-ref">{{ report.ref }}</span></h1></div>
     <div class="rv-tools" role="group" aria-label="{% translate 'Report actions' %}">
       <a class="btn btn-line rv-tool" href="{{ report.pdf_url }}" hx-boost="false">{% include "portal/partials/icon.html" with name="download" %}<span>PDF</span></a>
-      <a class="btn btn-line rv-tool" href="{{ report.xlsx_url }}" hx-boost="false">{% include "portal/partials/icon.html" with name="sheet" %}<span>Excel</span></a>
+      {% if report.xlsx_url %}<a class="btn btn-line rv-tool" href="{{ report.xlsx_url }}" hx-boost="false">{% include "portal/partials/icon.html" with name="sheet" %}<span>Excel</span></a>{% endif %}
       <button class="btn btn-primary rv-tool" type="button" data-print data-print-frame disabled>{% include "portal/partials/icon.html" with name="printer" %}<span>{% translate "Print" %}</span></button>
     </div>
   </header>

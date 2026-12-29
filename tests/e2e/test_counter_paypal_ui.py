@@ -37,7 +37,7 @@ from test_storefront_ui import HEIGHT, dismiss_cookie_bar, shot
 pytestmark = pytest.mark.mobile
 
 SALE = "/portal/counter-sale/"
-PP_URL = re.compile(r".*/portal/counter-sale/paypal/(NR-\d{4}-\d{6,})/$")
+NUMBER = re.compile(r"NR-\d{4}-\d{6,}")
 TILL_WAIT = 15000  # the poll is every 3 s
 
 
@@ -95,16 +95,24 @@ def _add(page: Page, product: dict[str, Any]) -> None:
 
 
 def _submit_paypal(page: Page) -> str:
-    """The ticket is filled: choose PayPal QR, submit, wait for the QR. Returns the number."""
+    """The ticket is filled: choose PayPal QR, submit, wait for the QR in the counter page's
+    dialog (owner 2026-12-29). Returns the number."""
     page.locator(".sa-method label:has(input[value=paypal])").click()
     button = page.locator("button.sa-complete")
     expect(button).to_have_text("Show PayPal QR", use_inner_text=True)
     with page_change(page):
         button.click()
-    expect(page.locator(".sa-pp-qr svg")).to_be_visible(timeout=TILL_WAIT)
-    found = PP_URL.match(page.url)
-    assert found, page.url
-    return found.group(1)
+    expect(page.locator("#pe-modal .sa-pp-qr svg")).to_be_visible(timeout=TILL_WAIT)
+    assert page.url.endswith(SALE), page.url  # the counter page stays, its address plain
+    subtitle = page.locator("#pe-modal .pe-dlg-title p").inner_text().strip()
+    assert NUMBER.fullmatch(subtitle), subtitle
+    return subtitle
+
+
+def _open_waiting(page: Page) -> None:
+    """The counter page's "Open it": the waiting sale's QR in the dialog."""
+    page.locator(".sa-pp-waiting a", has_text="Open it").click()
+    expect(page.locator("#pe-modal #cp-status")).to_be_visible()
 
 
 def _sell(page: Page, base: str, product: dict[str, Any]) -> str:
@@ -198,6 +206,7 @@ def test_paid_sale_from_the_menu_to_the_receipt(till, phone, e2e_base_url, produ
     link = _pay_link(page, e2e_base_url)
 
     page.reload(wait_until="networkidle")  # U2
+    _open_waiting(page)
     expect(page.locator("#cp-qr")).to_contain_text("QR already shown")
     expect(page.locator(".sa-pp-qr svg")).to_have_count(0)
     page.evaluate("() => { window.__spa = 1; }")
@@ -246,8 +255,7 @@ def test_cancel_then_start_again_with_the_same_items(till, e2e_base_url, product
     number = _sell(page, e2e_base_url, product)
     page.evaluate("() => { window.__spa = 1; }")
     page.locator("#cp-actions summary", has_text="Cancel sale").click()
-    with page_change(page):
-        page.locator("#cp-actions button", has_text="Yes, cancel the sale").click()
+    page.locator("#cp-actions button", has_text="Yes, cancel the sale").click()  # in the dialog
     expect(_status(page)).to_contain_text("Sale cancelled. The items are back in stock.")
     assert counter_sale_facts(number)["status"] == "cancelled"
     with page_change(page):
@@ -294,9 +302,10 @@ def test_an_open_sale_is_found_again_and_reads_as_waiting(till, e2e_base_url, pr
     page.goto(f"{e2e_base_url}{SALE}", wait_until="networkidle")  # U9
     row = page.locator(".sa-pp-strip a.sa-pp-row", has_text=number)
     expect(row).to_contain_text("Waiting")
-    with page_change(page):
-        row.click()
-    assert page.url.endswith(f"/paypal/{number}/")
+    row.click()  # opens in the dialog, the counter page stays
+    expect(page.locator("#pe-modal .pe-dlg-title p")).to_have_text(number)
+    expect(page.locator("#pe-modal #cp-status")).to_contain_text("Waiting for payment")
+    assert page.url.endswith(SALE)
 
     page.goto(f"{e2e_base_url}/portal/orders/?q={number}", wait_until="networkidle")  # U10
     expect(page.locator("main")).to_contain_text("Waiting for PayPal")
@@ -313,8 +322,8 @@ def test_back_then_a_cash_sale_needs_the_confirmation(till, e2e_base_url, produc
     expect(page.locator(".sa-pp-waiting")).to_have_count(0)
     _add(page, product)
     number = _submit_paypal(page)
-    with page_change(page):
-        page.go_back()
+    with page_change(page):  # closing the dialog loads the counter page behind it again
+        page.locator("#pe-modal [data-pe-close]").click()
     expect(page.locator(".sa-pp-waiting")).to_contain_text(number)
     if page.locator("#ticket .sa-line").count() == 0:
         _add(page, product)
@@ -418,7 +427,9 @@ def test_a_failed_tap_says_so_and_a_failed_poll_does_not(till, e2e_base_url, pro
     for path, button in (("check", "#cp-actions button"), ("qr", "#cp-qr button")):
         page.reload(wait_until="networkidle")
         expect(banner).to_have_count(0)
-        page.route(f"**/paypal/*/{path}/", lambda route: route.fulfill(status=500, body="boom"))
+        _open_waiting(page)
+        failing = re.compile(rf"/paypal/[^/]+/{path}/\?modal=1$")
+        page.route(failing, lambda route: route.fulfill(status=500, body="boom"))
         page.locator(button, has_text="Check payment" if path == "check" else "New QR").click()
         expect(banner).to_contain_text("error (500)")
 
@@ -426,11 +437,11 @@ def test_a_failed_tap_says_so_and_a_failed_poll_does_not(till, e2e_base_url, pro
 # --- a QR replaced from another tab -------------------------------------------------------------
 def test_a_new_qr_in_another_tab_replaces_the_dead_image(till, e2e_base_url, product):
     page, errors = till()
-    _sell(page, e2e_base_url, product)
+    number = _sell(page, e2e_base_url, product)
     other = page.context.new_page()
     other_errors = _watch_console(other)
-    other.goto(page.url, wait_until="networkidle")
-    with other.expect_response(lambda r: r.url.endswith("/qr/")):
+    other.goto(f"{e2e_base_url}{SALE}?paypal={number}", wait_until="networkidle")
+    with other.expect_response(lambda r: "/qr/" in r.url):
         other.locator("#cp-qr button", has_text="New QR").click()
     expect(other.locator(".sa-pp-qr svg")).to_be_visible()
     expect(page.locator("#cp-qr")).to_contain_text("QR already shown", timeout=TILL_WAIT)

@@ -79,8 +79,12 @@ def test_page_has_a_key_a_method_select_and_an_optional_code_box(client, staff, 
     assert re.search(r'name="sale_key" value="[0-9a-f-]{36}"', html)
     assert 'value="cash"' in html and 'value="card_terminal"' in html
     assert 'value="bank_transfer"' in html and "paypal" not in html.lower()
-    assert 'name="coupon"' in html and "Discount code (optional)" in html
-    assert "Link a customer account" not in html  # staff cannot link a customer
+    # the discount code is typed in the dialog
+    assert 'hx-get="/portal/counter-sale/extras/?modal=1"' in html
+    dialog = client.get("/portal/counter-sale/extras/?modal=1", HTTP_HX_REQUEST="true")
+    assert 'name="coupon"' in dialog.content.decode()
+    assert "Discount code (optional)" in dialog.content.decode()
+    assert "Link a customer" not in html  # staff cannot link a customer
     assert "Customer (optional)" in html and 'name="contact_email"' in html  # but may type contact
     assert "no-store" in response["Cache-Control"]
     assert response["Referrer-Policy"] == "same-origin"
@@ -200,8 +204,8 @@ def test_owner_links_a_customer_and_staff_cannot(client, owner, staff, stocked):
     assert not Order.objects.exists()
     client.force_login(owner)
     reauth(client)
-    page = client.get(SALE).content.decode()
-    assert "Link a customer account" in page
+    dialog = client.get("/portal/counter-sale/extras/?modal=1", HTTP_HX_REQUEST="true")
+    assert "Customer account" in dialog.content.decode()
     found = client.get("/portal/counter-sale/customers/", {"q": buyer.email}).content.decode()
     assert buyer.email in found
     chosen = client.post(QUOTE, {"customer": str(buyer.pk)}).content.decode()
@@ -411,3 +415,23 @@ def test_quote_shows_both_parts_of_a_split_with_an_offer_tag(client, staff, stoc
     assert html.count('<span class="p-pill">Offer</span>') == 1
     assert "€115.00" in html and "style=" not in html
     assert [p.qty for p in r.context["ticket"][0].parts] == [2, 3]
+
+
+def test_search_and_ticket_show_the_photo(client, staff, stocked):
+    """Owner 2026-12-29: the product photo stands before the name in the results and the ticket;
+    a product without a photo shows the gift icon."""
+    client.force_login(staff)
+    found = client.get("/portal/counter-sale/find/", {"q": stocked.sku}).content.decode()
+    assert 'class="sa-chip sa-chip-img"' in found and "sa-thumb" in found
+    ticket = client.post("/portal/counter-sale/quote/", {"op": "add", "v": str(stocked.pk)})
+    assert "sa-line-thumb" in ticket.content.decode()
+
+
+def test_contact_card_is_folded_until_something_is_typed(client, staff, stocked):
+    client.force_login(staff)
+    page = client.get(SALE).content.decode()
+    assert '<details class="sa-fold">' in page  # closed for a walk-in customer
+    typed = client.post(
+        "/portal/counter-sale/quote/", {"op": "add", "v": str(stocked.pk), "contact_name": "Ann"}
+    )
+    assert typed.status_code == 200

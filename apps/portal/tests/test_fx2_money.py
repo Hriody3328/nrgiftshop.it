@@ -125,21 +125,58 @@ def test_the_money_panel_post_answers_303(client, owner, cash_order):
 
 
 # --- L1: counter sale customer link ------------------------------------------------------------
+EXTRAS = "/portal/counter-sale/extras/?modal=1"
+LINK = "/portal/counter-sale/extras/link/?modal=1"
+
+
+def _dialog(client, url):
+    return client.get(url, HTTP_HX_REQUEST="true").content.decode()
+
+
 def test_owner_without_a_fresh_password_gets_a_link_not_the_search(client, owner):
+    """Owner 2026-12-29: Customer and discount open in the dialog; the link asks the password
+    there, never on another page."""
     client.force_login(owner)
     wall(client)
-    html = client.get(SALE).content.decode()
-    assert "Link a customer (asks your password)" in html
-    assert "reauthenticate" in html and "next=%2Fportal%2Fcounter-sale%2F" in html
+    page = client.get(SALE).content.decode()
+    assert 'hx-get="/portal/counter-sale/extras/?modal=1"' in page and 'id="pe-modal"' in page
+    assert 'hx-get="/portal/counter-sale/customers/"' not in page
+    html = _dialog(client, EXTRAS)
+    assert "Link a customer" in html and 'hx-get="/portal/counter-sale/extras/link/' in html
     assert 'hx-get="/portal/counter-sale/customers/"' not in html
+    step = _dialog(client, LINK)  # the password comes in the dialog
+    assert 'name="password_step"' in step and "<html" not in step
+    assert 'hx-get="/portal/counter-sale/customers/"' not in step
 
 
 def test_owner_with_a_fresh_password_gets_the_search(client, owner):
     client.force_login(owner)
     reauth(client)
-    html = client.get(SALE).content.decode()
+    html = _dialog(client, EXTRAS)
     assert 'hx-get="/portal/counter-sale/customers/"' in html
-    assert "Link a customer (asks your password)" not in html
+    assert "Link a customer" not in html
+    assert 'hx-get="/portal/counter-sale/customers/"' in _dialog(client, LINK)
+
+
+def test_staff_dialog_has_only_the_discount_code(client, staff):
+    client.force_login(staff)
+    html = _dialog(client, EXTRAS + "&coupon_code=SAVE10")
+    assert 'name="coupon"' in html and 'value="SAVE10"' in html
+    assert "Customer account" not in html and "customers/" not in html
+    assert client.get(LINK, HTTP_HX_REQUEST="true").status_code in (302, 403)
+
+
+def test_the_dialog_on_a_direct_load_goes_back_to_the_sale(client, staff):
+    client.force_login(staff)
+    response = client.get("/portal/counter-sale/extras/")
+    assert response.status_code == 303 and response["Location"] == SALE
+
+
+def test_a_choice_made_in_the_dialog_closes_it(client, staff, stocked):
+    client.force_login(staff)
+    data = {"op": "add", "v": str(stocked.pk), "coupon": "", "from_dialog": "1"}
+    assert client.post(QUOTE, data)["HX-Trigger"] == "peModalClose"
+    assert "HX-Trigger" not in client.post(QUOTE, {"op": "add", "v": str(stocked.pk)})
 
 
 def test_customer_search_is_403_without_a_fresh_password(client, owner):
@@ -167,16 +204,14 @@ def test_staff_quote_has_no_customer_results_target(client, staff, stocked):
     assert "cust-results" not in body
 
 
-def test_owner_quote_has_the_target_only_with_a_fresh_password(client, owner, stocked):
+def test_owner_quote_sends_no_results_target(client, owner, stocked):
+    """The customer search lives in the dialog, which closes after a pick: the quote no longer
+    sends an out-of-band swap for it (bug P8-1 cannot come back)."""
     client.force_login(owner)
-    wall(client)
+    reauth(client)
     assert (
         "cust-results"
         not in client.post(QUOTE, {"op": "add", "v": str(stocked.pk)}).content.decode()
-    )
-    reauth(client)
-    assert (
-        "cust-results" in client.post(QUOTE, {"op": "add", "v": str(stocked.pk)}).content.decode()
     )
 
 
@@ -217,3 +252,10 @@ def test_bulk_out_skips_an_order_with_an_open_cancel_request(client, owner, staf
     assert any(asked.number in m and "asked to cancel" in m for m in shown)
     assert Order.objects.get(pk=asked.pk).status == "confirmed"
     assert Order.objects.get(pk=free.pk).status == "shipped"
+
+
+def test_the_password_typed_in_the_dialog_opens_the_search(client, owner):
+    client.force_login(owner)
+    wall(client)
+    answer = client.post(LINK, {"password_step": "1", "password": "x" * 4}, HTTP_HX_REQUEST="true")
+    assert answer.status_code == 422  # a wrong password stays in the dialog (never 405)

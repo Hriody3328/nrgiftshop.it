@@ -80,7 +80,9 @@
     d.querySelector("[data-rm-kind]").textContent = link.getAttribute("data-kind") || "";
     d.querySelector("[data-rm-ref]").textContent = link.getAttribute("data-ref") || "";
     d.querySelector("[data-rm-pdf]").setAttribute("href", link.getAttribute("data-pdf"));
-    d.querySelector("[data-rm-xlsx]").setAttribute("href", link.getAttribute("data-xlsx"));
+    const xlsx = d.querySelector("[data-rm-xlsx]");
+    xlsx.setAttribute("href", link.getAttribute("data-xlsx") || "");
+    xlsx.hidden = !link.getAttribute("data-xlsx"); // a report without an Excel file (the ticket)
     resetShare(d);
     d.querySelector("[data-rm-page]").setAttribute("href", link.getAttribute("href"));
     removeFrame(d);

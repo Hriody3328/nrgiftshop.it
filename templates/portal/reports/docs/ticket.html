@@ -1,0 +1,56 @@
+{% load static shop_format %}<!DOCTYPE html>
+{% comment %}The 80 mm till ticket (owner 2026-12-29; portal/orders/ticket.py): the frame of the report viewer and modal,
+browser Print and the PDF. Not doc_base.html (an A4 page): 72 mm of black text on 80 mm paper, the logo on top. No
+script, no inline style in the browser; `pdf_height` (the PDF only, never served to a browser) sizes the PDF's one
+long page. Words come from ticket.TEXTS in the ticket's language.{% endcomment %}
+<html lang="{{ lang }}" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="report-doc" content="1">
+  <title>{{ t.title }} {{ number }}</title>
+  <link rel="stylesheet" href="{% static 'portal/css/ticket.css' %}">
+  {% if pdf_height %}<style>@page { size: 80mm {{ pdf_height }}mm; margin: 0; } body { background: #fff; } .tk-wrap { padding: 0; }</style>{% endif %}
+</head>
+<body class="tk-page">
+  <div class="r-doc tk-wrap"><main class="tk">
+    <header class="tk-shop">
+      <img class="tk-logo" src="{% static 'storefront/img/logo-120.webp' %}" alt="" width="60" height="60">
+      <p class="tk-name">{{ shop.name }}</p>
+      {% if shop.legal_name and shop.legal_name != shop.name %}<p>{{ shop.legal_name }}</p>{% endif %}
+      {% if shop.street %}<p>{{ shop.street }}</p>{% endif %}
+      {% if shop.cap or shop.city %}<p>{{ shop.cap }} {{ shop.city }}{% if shop.province %} ({{ shop.province }}){% endif %}</p>{% endif %}
+      {% if shop.phone %}<p>{{ shop.phone }}</p>{% endif %}
+      {% if shop.vat_number %}<p>{{ t.vat }} {{ shop.vat_number }}</p>{% endif %}
+    </header>
+    <hr>
+    <p class="tk-title">{{ t.title }}</p>
+    <p class="tk-row"><span>{{ t.order }}</span><span>{{ number }}</span></p>
+    <p class="tk-row"><span>{{ created_at|date:"d/m/Y" }}</span><span>{{ created_at|date:"H:i" }}</span></p>
+    {% if name %}<p class="tk-row"><span>{{ t.customer }}</span><span>{{ name }}</span></p>{% endif %}
+    <hr>
+    <ul class="tk-lines">
+      {% for l in lines %}
+      <li>
+        <p class="tk-item">{{ l.name }}{% if l.variant %} <span class="tk-var">{{ l.variant }}</span>{% endif %}</p>
+        <p class="tk-row"><span>{{ l.qty }} &times; {{ l.unit_price|money }}</span><span>{{ l.line_total|money }}</span></p>
+      </li>
+      {% endfor %}
+    </ul>
+    <hr>
+    <p class="tk-row tk-muted"><span>{{ t.items }}</span><span>{{ units }}</span></p>
+    <p class="tk-row"><span>{{ t.subtotal }}</span><span>{{ subtotal|money }}</span></p>
+    {% if coupon_discount %}<p class="tk-row"><span>{{ t.coupon }}{% if coupon_code %} {{ coupon_code }}{% endif %}</span><span>-{{ coupon_discount|money }}</span></p>
+    {% elif coupon_code %}<p class="tk-row"><span>{{ coupon_code }}</span><span>{{ t.free_shipping }}</span></p>{% endif %}
+    {% if shipping_fee %}<p class="tk-row"><span>{{ t.shipping }}</span><span>{{ shipping_fee|money }}</span></p>{% endif %}
+    {% if credits %}<p class="tk-row"><span>{{ t.credits }}</span><span>-{{ credits|money }}</span></p>{% endif %}
+    <p class="tk-row tk-total"><span>{{ t.total }}</span><span>{{ total|money }}</span></p>
+    {% for p in payments %}<p class="tk-row"><span>{% if p.kind == "refund" %}{{ t.refund }}{% else %}{{ t.paid }}{% endif %} · {{ p.method_label }}</span><span>{% if p.kind == "refund" %}-{% endif %}{{ p.amount|money }}</span></p>{% endfor %}
+    {% if balance %}<p class="tk-row"><span>{{ t.balance }}</span><span>{{ balance|money }}</span></p>{% endif %}
+    <hr>
+    <p class="tk-thanks">{{ t.thanks }}</p>
+    <p class="tk-note">{{ t.non_fiscal }}</p>
+  </main></div>
+</body>
+</html>
