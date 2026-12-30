@@ -2,6 +2,7 @@
 
 import ast
 import configparser
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -178,6 +179,11 @@ def test_lint_imports_passes():
         cwd=ROOT,
         capture_output=True,
         text=True,
+        # One encoding on both ends: with PYTHONIOENCODING=utf-8 the child writes UTF-8, and on
+        # Windows the parent would read it as cp1252 and lose the whole output (stdout None).
+        encoding="utf-8",
+        errors="replace",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         timeout=180,
         check=False,
     )

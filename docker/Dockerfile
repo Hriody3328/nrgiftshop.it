@@ -68,14 +68,20 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.prod \
     /opt/venv/bin/python manage.py collectstatic --noinput
 
 # ---------------------------------------------------------------------------
-# backup: pg_dump + restic + rclone (no Python). Used by docker/backup.sh.
+# backup: pg_dump + restic + rclone. Used by docker/backup.sh.
+# python3 (no Django) only parses DATABASE_URL into PG* variables in backup.sh / restore.sh.
 # ---------------------------------------------------------------------------
 FROM debian:trixie-slim AS backup
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends bash ca-certificates postgresql-client-17 restic rclone \
+    && apt-get install -y --no-install-recommends \
+        bash ca-certificates postgresql-client-17 python3 restic rclone \
     && rm -rf /var/lib/apt/lists/*
 COPY docker/backup.sh docker/restore.sh /usr/local/bin/
 RUN chmod 0755 /usr/local/bin/backup.sh /usr/local/bin/restore.sh
+# Smoke test: every tool the two scripts call is in the image.
+RUN python3 -c "import os, shlex, urllib.parse" \
+    && pg_dump --version && pg_restore --version && psql --version \
+    && restic version && rclone version
 CMD ["/usr/local/bin/backup.sh"]
 
 # ---------------------------------------------------------------------------
