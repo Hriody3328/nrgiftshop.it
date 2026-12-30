@@ -55,6 +55,12 @@ class MenuItem:
     def url(self) -> str:
         return self.path or f"{PORTAL_PREFIX}{self.key}/"
 
+    @property
+    def built(self) -> bool:
+        """The real page exists. An item without a path only has the "coming soon" page, so it
+        stays out of the menu until its plan gives it a path (plan-015 C1)."""
+        return bool(self.path)
+
     def visible_to(self, role: str) -> bool:
         return role in self.roles
 
@@ -275,10 +281,10 @@ def find_item(key: str) -> MenuItem | None:
 
 
 def groups_for(role: str) -> list[MenuGroup]:
-    """Groups with only the items `role` may see; empty groups are dropped."""
+    """Groups with only the built items `role` may see; empty groups are dropped."""
     result = []
     for group in GROUPS:
-        items = tuple(i for i in group.items if i.visible_to(role))
+        items = tuple(i for i in group.items if i.built and i.visible_to(role))
         if items:
             result.append(MenuGroup(group.key, group.label, items))
     return result
@@ -286,8 +292,8 @@ def groups_for(role: str) -> list[MenuGroup]:
 
 def bottom_bar_for(role: str) -> list[MenuItem]:
     by_key = {i.key: i for i in all_items()}
-    return [by_key[k] for k in BOTTOM_BAR_KEYS if by_key[k].visible_to(role)]
+    return [by_key[k] for k in BOTTOM_BAR_KEYS if by_key[k].built and by_key[k].visible_to(role)]
 
 
 def quick_add_for(role: str) -> list[MenuItem]:
-    return [i for i in QUICK_ADD if i.visible_to(role)]
+    return [i for i in QUICK_ADD if i.built and i.visible_to(role)]

@@ -61,7 +61,7 @@ def test_menu_items_hidden_by_role(client, make_user):
         if item.roles == menu.OWNER_ONLY:
             assert f'href="{item.url}"' not in html, item.key
     assert 'href="/portal/settings-payments/"' not in html
-    assert 'href="/portal/reports-profit/"' not in html
+    assert 'href="/portal/reports/price-changes/"' not in html
 
 
 @pytest.mark.django_db
@@ -69,7 +69,44 @@ def test_owner_sees_owner_only_items(client, make_user):
     login(client, make_user, "owner")
     html = client.get("/portal/").content.decode()
     assert 'href="/portal/settings-payments/"' in html
-    assert 'href="/portal/reports-profit/"' in html
+    assert 'href="/portal/reports/price-changes/"' in html
+
+
+# plan-015 C1: an item whose page is not built yet ("coming soon") stays out of the menu
+UNBUILT = [i for i in menu.all_items() if not i.path]
+
+
+def test_the_unbuilt_items_are_the_ones_with_a_coming_soon_page():
+    keys = {i.key for i in UNBUILT}
+    assert {"reviews", "ai-chat", "reports-sales", "reports-profit"} <= keys
+    assert all(not i.built for i in UNBUILT)
+    assert all(i.built for i in menu.all_items() if i.path)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("role", ["owner", "staff"])
+def test_unbuilt_items_are_not_in_the_menu(client, make_user, role):
+    login(client, make_user, role)
+    html = client.get("/portal/").content.decode()
+    for item in UNBUILT:
+        assert f'href="{item.url}"' not in html, item.key
+    shown = {i.key for g in menu.groups_for(role) for i in g.items}
+    shown |= {i.key for i in menu.quick_add_for(role)} | {i.key for i in menu.bottom_bar_for(role)}
+    assert not shown & {i.key for i in UNBUILT}
+    assert "orders" in shown and "stock" in shown
+
+
+@pytest.mark.django_db
+def test_a_group_with_only_unbuilt_items_would_be_dropped(client, make_user):
+    groups = {g.key: g for g in menu.groups_for("owner")}
+    assert "reports" in groups  # it still has built reports (stock ledger, price changes, ...)
+    assert all(i.built for g in groups.values() for i in g.items)
+
+
+@pytest.mark.django_db
+def test_an_unbuilt_page_still_answers_its_url(client, make_user):
+    login(client, make_user, "owner")
+    assert client.get("/portal/reports-profit/").status_code == 200  # the "coming soon" page
 
 
 @pytest.mark.django_db
