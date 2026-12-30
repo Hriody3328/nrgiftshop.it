@@ -10,7 +10,7 @@ a Cancelling order that ends Cancelled.
 
 The orders of the day are seeded by the ORM (`ops_seed.py`), not by clicking through checkout.
 
-    PYTHONPATH=".x/.tmp;." DJANGO_SETTINGS_MODULE=e2e_settings \\
+    DJANGO_SETTINGS_MODULE=config.settings.e2e \\
       .venv/Scripts/python manage.py runserver 8001 --noreload     # e2e database
     E2E_BASE_URL=http://localhost:8001 E2E_OWNER_PASSWORD=... \\
       .venv/Scripts/python -m pytest tests/e2e/test_orders_ui.py -m mobile -q

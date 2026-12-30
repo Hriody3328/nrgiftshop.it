@@ -1,6 +1,6 @@
 """Seed one day of shop work for the plan-008 Build A e2e tests (ORM, no clicking through checkout).
 
-`seed_day()` runs a script in a subprocess on the e2e database (settings `e2e_settings`, see
+`seed_day()` runs a script in a subprocess on the e2e database (settings `config.settings.e2e`, see
 `conftest.py`) and returns a dict of order numbers and URLs. Every call makes new rows (a unique
 tag), so it is repeatable. The staff user is `e2e-ops-staff@example.it` (English portal); the
 orders are placed by new Verified customers and confirmed by the OWNER, so the own-order rules
@@ -204,8 +204,8 @@ print("SEED_JSON " + json.dumps(out))
 def seed_day() -> dict[str, Any]:
     env = {
         **os.environ,
-        "DJANGO_SETTINGS_MODULE": "e2e_settings",
-        "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
+        "DJANGO_SETTINGS_MODULE": "config.settings.e2e",
+        "PYTHONPATH": str(ROOT),
     }
     script = SCRIPT.format(staff_email=STAFF_EMAIL, staff_password=STAFF_PASSWORD)
     done = subprocess.run(  # noqa: S603
@@ -227,8 +227,8 @@ def rewind_online_marker(email: str) -> None:
     seeded today count as new on the badge."""
     env = {
         **os.environ,
-        "DJANGO_SETTINGS_MODULE": "e2e_settings",
-        "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
+        "DJANGO_SETTINGS_MODULE": "config.settings.e2e",
+        "PYTHONPATH": str(ROOT),
     }
     code = (
         "import django, sys; django.setup(); from datetime import timedelta; "
@@ -244,8 +244,8 @@ def clear_rate_buckets() -> None:
     """Forget the shop's rate buckets and allauth's login limits (they live in the cache)."""
     env = {
         **os.environ,
-        "DJANGO_SETTINGS_MODULE": "e2e_settings",
-        "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
+        "DJANGO_SETTINGS_MODULE": "config.settings.e2e",
+        "PYTHONPATH": str(ROOT),
     }
     code = (
         "import django; django.setup(); from django.core.cache import cache; "
@@ -258,8 +258,8 @@ def set_owner_language(code: str) -> str:
     """Set the owner's portal language on the e2e database; returns the previous one."""
     env = {
         **os.environ,
-        "DJANGO_SETTINGS_MODULE": "e2e_settings",
-        "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
+        "DJANGO_SETTINGS_MODULE": "config.settings.e2e",
+        "PYTHONPATH": str(ROOT),
     }
     code_py = (
         "import django; django.setup(); from apps.accounts.models import Role, User; "
@@ -305,8 +305,8 @@ def run_orm(code: str) -> Any:
     """Run `code` on the e2e database; its last printed line (JSON) is the result."""
     env = {
         **os.environ,
-        "DJANGO_SETTINGS_MODULE": "e2e_settings",
-        "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
+        "DJANGO_SETTINGS_MODULE": "config.settings.e2e",
+        "PYTHONPATH": str(ROOT),
     }
     done = subprocess.run(  # noqa: S603
         [sys.executable, "-c", _PAYPAL_PRELUDE + code],

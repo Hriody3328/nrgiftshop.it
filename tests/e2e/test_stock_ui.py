@@ -59,8 +59,8 @@ def _orm(code: str) -> Any:
     """Run `code` on the e2e database; its last `print(json.dumps(...))` is the result."""
     env = {
         **os.environ,
-        "DJANGO_SETTINGS_MODULE": "e2e_settings",
-        "PYTHONPATH": str(ROOT / ".x" / ".tmp"),
+        "DJANGO_SETTINGS_MODULE": "config.settings.e2e",
+        "PYTHONPATH": str(ROOT),
     }
     script = _PRELUDE + textwrap.dedent(code)
     done = subprocess.run(  # noqa: S603

@@ -4,7 +4,7 @@ that must never talk to PayPal.
 
 The real PayPal SDK cannot load without keys, and no real PayPal call may ever happen, so:
 - the e2e server runs with PayPal "configured" (dummy keys, the FAKE client, see the scratch
-  settings `.x/.tmp/e2e_settings.py`); the server never calls PayPal during these tests;
+  settings `config/settings/e2e.py`); the server never calls PayPal during these tests;
 - `https://www.paypal.com/sdk/js` is answered by a small stub (`window.paypal.Buttons`) so our own
   `static/storefront/js/paypal.js` runs for real; every other PayPal host request is aborted and
   counted as a failure;
@@ -17,7 +17,7 @@ design's demo modal rule `.pp { display: none }` (found by this file, fixed 2026
 Needs the e2e server (port 8001, DB nrgift_e2e_run, settings with the PAYPAL_* dummies above). The
 orders are seeded straight into that DB by a subprocess (`SEED`). Run with `-m mobile`:
 
-    PYTHONPATH=".x/.tmp;." E2E_BASE_URL=http://localhost:8001 \
+    E2E_BASE_URL=http://localhost:8001 \
         .venv/Scripts/python -m pytest tests/e2e/test_paypal_ui.py -m mobile -p no:cacheprovider
 """
 
@@ -40,7 +40,7 @@ from test_storefront_ui import HEIGHT, dismiss_cookie_bar, shot
 pytestmark = pytest.mark.mobile
 
 ROOT = Path(__file__).resolve().parents[2]
-SETTINGS = os.environ.get("E2E_DJANGO_SETTINGS", "e2e_settings")
+SETTINGS = os.environ.get("E2E_DJANGO_SETTINGS", "config.settings.e2e")
 
 # Seeds three throwaway orders in the e2e DB and prints one JSON line (run as `python -`).
 SEED = r"""
@@ -178,7 +178,7 @@ def seed() -> dict[str, Any]:
     env = {
         **os.environ,
         "DJANGO_SETTINGS_MODULE": SETTINGS,
-        "PYTHONPATH": os.pathsep.join([str(ROOT / ".x" / ".tmp"), str(ROOT)]),
+        "PYTHONPATH": str(ROOT),
     }
     run = subprocess.run(
         [sys.executable, "-"],

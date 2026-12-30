@@ -6,7 +6,7 @@ password prompt, the history rows with reasons, the Activity log rows with a lin
 and the "Older" paging. The data comes from `ops_seed.seed_day()` (ORM); the layout of these pages
 is covered by `test_mobile_layout.py`.
 
-    PYTHONPATH=".x/.tmp;." DJANGO_SETTINGS_MODULE=e2e_settings \\
+    DJANGO_SETTINGS_MODULE=config.settings.e2e \\
       .venv/Scripts/python manage.py runserver 8001 --noreload     # e2e database
     E2E_BASE_URL=http://localhost:8001 E2E_OWNER_PASSWORD=... \\
       .venv/Scripts/python -m pytest tests/e2e/test_customers_activity_ui.py -m mobile -q
@@ -128,8 +128,8 @@ def _seed_activity_rows(count: int) -> None:
     )
     env = {
         **os.environ,
-        "DJANGO_SETTINGS_MODULE": "e2e_settings",
-        "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
+        "DJANGO_SETTINGS_MODULE": "config.settings.e2e",
+        "PYTHONPATH": str(ROOT),
     }
     subprocess.run(  # noqa: S603
         [sys.executable, "-c", code], cwd=ROOT, env=env, check=True, timeout=180

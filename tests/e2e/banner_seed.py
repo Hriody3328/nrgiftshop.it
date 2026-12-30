@@ -75,8 +75,8 @@ print("SEED_JSON=" + json.dumps(out))
 def _run(mode: str, arg: str = "") -> dict[str, Any]:
     env = {
         **os.environ,
-        "DJANGO_SETTINGS_MODULE": "e2e_settings",
-        "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
+        "DJANGO_SETTINGS_MODULE": "config.settings.e2e",
+        "PYTHONPATH": str(ROOT),
     }
     done = subprocess.run(  # noqa: S603
         [sys.executable, "-c", SCRIPT, mode, arg, PREFIX],

@@ -1,6 +1,6 @@
 """Seed the offers the plan-010 e2e flows use (real services on the e2e database, idempotent).
 
-`seed_offers()` runs a script in a subprocess with the `e2e_settings` module (see conftest.py) and
+`seed_offers()` runs a script in a subprocess with `config.settings.e2e` (see conftest.py) and
 returns a dict. The same call is safe to repeat: products and offers are found by name / slug, the
 ACTIVE offer is re-created only when it has ended, and stock is topped up to 100.
 
@@ -133,8 +133,8 @@ print("SEED_OK")
 def _run(mode: str) -> str:
     env = {
         **os.environ,
-        "DJANGO_SETTINGS_MODULE": "e2e_settings",
-        "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
+        "DJANGO_SETTINGS_MODULE": "config.settings.e2e",
+        "PYTHONPATH": str(ROOT),
     }
     done = subprocess.run(  # noqa: S603
         [sys.executable, "-c", SCRIPT, mode],
@@ -170,8 +170,8 @@ def end_offer(offer_id: int) -> None:
     )
     env = {
         **os.environ,
-        "DJANGO_SETTINGS_MODULE": "e2e_settings",
-        "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
+        "DJANGO_SETTINGS_MODULE": "config.settings.e2e",
+        "PYTHONPATH": str(ROOT),
     }
     done = subprocess.run(  # noqa: S603
         [sys.executable, "-c", code],
@@ -200,8 +200,8 @@ def age_session(session_key: str) -> None:
     )
     env = {
         **os.environ,
-        "DJANGO_SETTINGS_MODULE": "e2e_settings",
-        "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
+        "DJANGO_SETTINGS_MODULE": "config.settings.e2e",
+        "PYTHONPATH": str(ROOT),
     }
     subprocess.run(  # noqa: S603
         [sys.executable, "-c", code, session_key], env=env, cwd=ROOT, check=True

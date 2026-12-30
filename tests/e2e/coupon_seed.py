@@ -1,6 +1,6 @@
 """Seed the coupons the plan-011 storefront e2e flows use (ORM on the e2e database, idempotent).
 
-`seed_coupons()` runs a script in a subprocess with the `e2e_settings` module (see conftest.py)
+`seed_coupons()` runs a script in a subprocess with `config.settings.e2e` (see conftest.py)
 and clears the rate buckets so the apply limits (10 per session / 20 per IP) start empty.
 
   E2EXMAS10    10 % off, no end, unlimited uses per customer
@@ -50,8 +50,8 @@ print("SEED_OK")
 def seed_coupons() -> dict[str, str]:
     env = {
         **os.environ,
-        "DJANGO_SETTINGS_MODULE": "e2e_settings",
-        "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
+        "DJANGO_SETTINGS_MODULE": "config.settings.e2e",
+        "PYTHONPATH": str(ROOT),
     }
     done = subprocess.run(  # noqa: S603
         [sys.executable, "-c", SCRIPT],

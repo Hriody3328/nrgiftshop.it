@@ -11,7 +11,7 @@ horizontal scroll, taps >= 44 px, inputs >= 16 px on phones, no console errors).
 The seed (staff user) is `ops_seed.seed_day()`. Needs the e2e server; Italian texts need the
 plan-011 msgids merged (C5), so the portal is switched to English here.
 
-    PYTHONPATH=".x/.tmp;." DJANGO_SETTINGS_MODULE=e2e_settings \\
+    DJANGO_SETTINGS_MODULE=config.settings.e2e \\
       .venv/Scripts/python manage.py runserver 8001 --noreload     # e2e database
     E2E_BASE_URL=http://localhost:8001 E2E_OWNER_PASSWORD=... \\
       .venv/Scripts/python -m pytest tests/e2e/test_coupon_portal_ui.py -m mobile -q
