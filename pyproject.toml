@@ -86,6 +86,7 @@ files = [
     "apps/stock/tasks.py",
     "apps/stock/catalogue_hooks.py",
     "apps/core/ratelimit.py",
+    "apps/core/robots.py",
     "apps/orders/pricing.py",
     "apps/orders/pricing_providers.py",
     "apps/orders/fingerprint.py",

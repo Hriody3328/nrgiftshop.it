@@ -42,6 +42,7 @@ INSTALLED_APPS = [
 # Order is fixed by plan-001 "Approach".
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.robots.RobotsTagMiddleware",  # noindex on private paths (plan-015 C6)
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "apps.core.middleware.HtmxBoostMiddleware",  # boosted clicks render full pages (D0011)
     "apps.core.middleware.IdleAwareSessionMiddleware",  # polls do not extend the session

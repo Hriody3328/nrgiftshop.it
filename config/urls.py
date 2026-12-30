@@ -7,6 +7,7 @@ from django.urls.resolvers import RoutePattern
 from django.views.decorators.csrf import csrf_exempt
 
 from apps.accounts.views import signup_closed
+from apps.core.robots import robots_txt
 from apps.core.views.private_media import private_media
 
 
@@ -27,6 +28,7 @@ _google_off = URLResolver(
 )
 
 urlpatterns = [
+    path("robots.txt", robots_txt, name="robots_txt"),  # plan-015 C6
     path("i18n/", include("django.conf.urls.i18n")),  # POST /i18n/setlang/
     # Signup stays closed until plan-007: answer 404 before allauth's own route.
     path("accounts/signup/", signup_closed),
