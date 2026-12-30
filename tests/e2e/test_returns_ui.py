@@ -250,7 +250,7 @@ def test_a_return_from_the_order_page_to_closed(
     # the order page: Returns card, timeline
     owner.goto(f"{base}/portal/orders/{sale['order']}/", wait_until="networkidle")
     expect(owner.locator("#returns")).to_contain_text(number)
-    expect(owner.locator(".o-head .p-pill").first).to_have_text("Partially returned")
+    expect(owner.locator(".o-head .p-pill:not(.o-chan)").first).to_have_text("Partially returned")
     _check(owner, width, owner_errors, "order-owner")
 
     # a second return of the last unit, rejected
@@ -331,7 +331,7 @@ def _password_if_asked(page: Page, password: str) -> bool:
 
 def _order_pill(page: Page, base: str, number: str) -> str:
     page.goto(f"{base}/portal/orders/{number}/", wait_until="networkidle")
-    return page.locator(".o-head .p-pill").first.inner_text().strip()
+    return page.locator(".o-head .p-pill:not(.o-chan)").first.inner_text().strip()
 
 
 @pytest.mark.parametrize("width", [360, 1280])

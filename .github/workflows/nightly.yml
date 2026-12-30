@@ -11,7 +11,7 @@ permissions:
 jobs:
   lighthouse-e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45 # the full e2e matrix takes about 30 min one test after another
     services:
       postgres:
         image: postgres:17
