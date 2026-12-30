@@ -14,7 +14,7 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:17
@@ -73,8 +73,11 @@ jobs:
           SITE_URL: https://nrgiftshop.it
           IP_HASH_SALT: ci-only-salt-0123456789abcdef
           OWNER_ALERT_EMAIL: owner@example.it
+          PICKUP_PIN_KEY: ci-only-pickup-pin-key-0123456789
       - name: Tests with coverage
-        run: uv run pytest --cov --cov-report=term-missing
+        # In parallel (one test DB per worker, copied from template1 with the extensions):
+        # one after another the suite takes longer than this job's time limit.
+        run: uv run pytest -n auto --cov --cov-report=term-missing
 
   docker:
     runs-on: ubuntu-latest
@@ -93,10 +96,15 @@ jobs:
         run: |
           docker compose -f docker/compose.prod.yml config -q
           docker compose -f docker/compose.dev.yml config -q
-      - name: Caddyfile is valid
+      - name: Caddyfiles are valid (own domain and behind the edge proxy)
+        # Both import app.caddy from their own folder, as compose.prod.yml mounts it.
         run: |
-          docker run --rm -v "$PWD/docker/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 \
-            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          for f in Caddyfile Caddyfile.edge; do
+            docker run --rm \
+              -v "$PWD/docker/$f:/etc/caddy/Caddyfile:ro" \
+              -v "$PWD/docker/app.caddy:/etc/caddy/app.caddy:ro" \
+              caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          done
       - name: Shell scripts parse
         run: |
           for f in docker/backup.sh docker/restore.sh; do bash -n "$f"; done
@@ -211,6 +219,8 @@ jobs:
           docker run --rm --network t34 \
             -e DJANGO_SETTINGS_MODULE=config.settings.prod -e SECRET_KEY=ci-dummy \
             -e ALLOWED_HOSTS=localhost -e DATABASE_URL="$DB_URL/source" \
+            -e SITE_URL=https://localhost -e IP_HASH_SALT=ci-only-salt-0123456789abcdef \
+            -e OWNER_ALERT_EMAIL=owner@example.it -e PICKUP_PIN_KEY=ci-only-pickup-pin-key-0123456789 \
             nr-gift-shop-web:ci sh -c "python manage.py migrate --noinput && python manage.py createcachetable"
           docker exec pg psql -U nrgift -d source \
             -c "CREATE TABLE t34_marker (v text)" \

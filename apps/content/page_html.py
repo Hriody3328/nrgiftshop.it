@@ -182,7 +182,27 @@ def _parse(raw: str) -> _El:
             parser.close()
     except (AssertionError, ValueError):  # html.parser on broken `<![` markup: keep what we have
         pass
+    _join_text(parser.root)
     return parser.root
+
+
+def _join_text(el: _El) -> None:
+    """Adjacent text pieces become one: html.parser hands over each stray `<` on its own, and
+    200 000 one-character pieces made every later step slow. Same text, so the same output."""
+    children: list[_El | str] = []
+    run: list[str] = []
+    for child in el.children:
+        if isinstance(child, str):
+            run.append(child)
+            continue
+        if run:
+            children.append("".join(run))
+            run = []
+        _join_text(child)  # depth is bounded by MAX_DEPTH
+        children.append(child)
+    if run:
+        children.append("".join(run))
+    el.children = children
 
 
 # --- URLs -------------------------------------------------------------------------------------
