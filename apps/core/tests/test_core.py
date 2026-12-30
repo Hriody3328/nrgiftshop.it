@@ -7,6 +7,7 @@ from unittest import mock
 
 import pytest
 from django.apps import apps
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import storages
@@ -80,8 +81,6 @@ def test_tick_exits_when_lock_held_by_another_connection():
     other = connections["default"].copy()
     try:
         with other.cursor() as cursor:
-            from django.conf import settings
-
             cursor.execute("SELECT pg_try_advisory_lock(%s)", [settings.TICK_LOCK_ID])
             assert cursor.fetchone()[0] is True
         out = StringIO()
@@ -90,8 +89,12 @@ def test_tick_exits_when_lock_held_by_another_connection():
         assert JobRun.objects.count() == 0
         assert "lock" in out.getvalue()
     finally:
+        # Unlock before closing: a closed session releases its locks only when its server
+        # process ends, a moment later, and under load the tick below could still find it held.
+        with other.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_unlock(%s)", [settings.TICK_LOCK_ID])
         other.close()
-    # lock released with the other session: the tick runs again
+    # lock released by the other session: the tick runs again
     call_command("shop_tick", stdout=StringIO())
     assert calls == [1]
 
