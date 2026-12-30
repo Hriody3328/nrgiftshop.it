@@ -1,5 +1,28 @@
 # Resume
-_Last updated: 2026-12-30 (home PC). **Latest: offer pages redesigned, only the password opens in the dialog. COMMITTED and PUSHED. Another PC: `git pull`, then `/resume`.** Earlier notes below still hold._
+_Last updated: 2026-12-30 evening (office PC). **Latest: plan-015 C2 (CI green), C4 (.env.example), C6 (robots.txt + noindex), C1 (menu hides unbuilt pages), nightly e2e fixed. Code freeze passed (18:00). Everything COMMITTED and PUSHED (last code commit `bfe427f`). Another PC: `git pull`, then `/resume`.** Earlier notes below still hold._
+
+## 2026-12-30 office PC: release prep C2, C4, C6, C1 + nightly (COMMITTED + PUSHED, latest)
+**Current goal:** plan-015 release 1 (Fri 2027-01-01). Code freeze passed Wed 30 18:00: from now on only fixes for a red check. Next: Thu 31 C5 data copy + go/no-go 18:00.
+
+**Done (all on `main`, pushed):**
+- `cfeffeb`, `6e220fd`, `3eb2719` **C2 CI green** (GitHub run for `bfe427f`: checks, docker, backup-restore all success; e2e job runs on PRs only). Causes found: deploy check lacked `PICKUP_PIN_KEY`; Caddyfile check lacked `app.caddy` (now also validates `Caddyfile.edge`); backup-restore migrate lacked 4 env keys; **the backup image had no `python3`** (backup.sh / restore.sh parse DATABASE_URL with it: every backup and restore would have failed on a server too; added + build smoke test); **PostgreSQL 17 `pg_restore` needs `--dbname`** (restore.sh); tests too slow one after another (~24 min > 20 min limit) -> `pytest-xdist` dev dep, CI `pytest -n auto`, job limit 30 min; `page_html._join_text` (200 000 stray `<` 0.82 s -> 0.23 s, fixes `test_hostile_input_is_fast[lt]`); `test_lint_imports_passes` reads UTF-8 (Windows cp1252 flake); tick lock test unlocks explicitly (`fb91390`, CI flake).
+- **C4** `.env.example`: 15 key names appended (no values) by the owner's request, without reading the file (deny rule). `test_env_example_lists_every_settings_key` passes.
+- `5007cc8` **C6** `apps/core/robots.py`: `/robots.txt` (Disallow portal, accounts, payments, fulfilment, i18n + IT/EN cart, checkout, order, login, account, wishlist, search suggest; never the admin URL) + `RobotsTagMiddleware` (`X-Robots-Tag: noindex, nofollow` on every private path incl. admin + /healthz, unless the view set one). Guard test `apps/storefront/tests/test_robots.py`: a new storefront URL must be in PUBLIC or private.
+- `7410ca7` **C1** `MenuItem.built` (= has a path): sidebar, bottom bar and "+" sheet hide Reviews, AI chat bot and the 7 plan-014 reports; the "coming soon" URL still answers. Tests in `apps/portal/tests/test_portal.py`.
+- `39c03f3`, `d9b4b94`, `bfe427f` **Nightly** (was red every night since 12-27, 334 seed errors): e2e settings tracked as `config/settings/e2e.py` (dev + DB `nrgift_e2e_run` + fake PayPal); seeds use `config.settings.e2e`, PYTHONPATH = repo root; nightly + PR e2e jobs use it and DB `nrgift_e2e_run`; nightly limit 45 min (full e2e ~30 min); returns tests skip the channel pill (`.p-pill:not(.o-chan)`); `CHECK_JS` waits (2 s max) for finite animations before measuring (toast Close read 43 px at scale .98). `.x/.tmp/e2e_settings.py` is now a shim importing `config.settings.e2e`.
+- **gh CLI**: portable `.x/.tmp/gh/dist/bin/gh.exe` (git-ignored), signed in as the owner on THIS PC only. Read CI: `gh run list`, `gh run view <id> --log-failed`; start nightly: `gh workflow run nightly.yml --ref main`.
+
+**How to verify (last real results, 2026-12-30):** GitHub CI run for `bfe427f`: checks / docker / backup-restore success. Local full unit suite `TEST_DB_NAME=test_nrgift_ci uv run pytest -n 6 -p no:randomly -q`: 9124 passed, 652 skipped, 0 failed (after C1). ruff, format, mypy (243 files), lint-imports (7 kept) clean. e2e on 8010 (`DJANGO_SETTINGS_MODULE=config.settings.e2e`, `-m mobile`): mobile_layout + spa_nav 76 passed; purchase_returns + mobile_layout 97 passed; counter_paypal + paypal + offer/coupon storefront 92 passed. Nightly on GitHub: run for `d9b4b94` 577 passed, 3 failed (2 = toast 43 px, fixed in `bfe427f`); the manual run 52746217687 on `bfe427f` was still running at checkpoint time: check it with `gh run view 52746217687`. NOT done: Lighthouse locally, screenshots of the hidden menu.
+
+**Open (known):** `tests/e2e/test_supplier_pay_ui.py::test_back_arrow_goes_to_the_page_it_came_from[1280]` fails once a night on CI (purchase save stays on `/portal/purchases/new/?supplier=N`), 1 in 6 locally, not reproduced since; its assertion now prints the form's errors/toasts. Read them in the next nightly.
+
+**Next steps:**
+1. `gh run view 52746217687` (nightly on `bfe427f`): if red, read `--log-failed` and fix (fixes for red checks are allowed after the freeze).
+2. Thu 31: **C5 data copy script** (plan-015 §3 C5 / §4: keep primary keys, skip migration-seeded rows, user FKs -> new owner, checks of §4, unit test on an empty DB). Before the copy: ask the owner, then delete TEST product 200 from the office dev DB.
+3. Go/no-go Thu 31 18:00 (plan-015 §5).
+
+**Open questions for the owner:** DNS (`nrgiftshop.it` -> Cloudflare, `www` -> 169.58.200.166; both must point to the VPS 173.249.14.4); plan-015 §9: company data, legal texts, which DB is the data source (office or home PC), backup Google Drive OAuth; `docs/user pass.txt` out of the repo; RT status for the till ticket; the real POS printer test. Freeze time zone was taken as the owner's local time (Bangladesh).
+
 
 ## 2026-12-30 home PC: offer pages redesign (COMMITTED + PUSHED, latest)
 **Current goal:** portal polish, page by page, as the owner asks. No plan is in progress. Release plan-015: freeze Wed 30 18:00, go/no-go Thu 31 18:00, release Fri 2027-01-01.

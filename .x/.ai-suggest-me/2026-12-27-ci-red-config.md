@@ -1,3 +1,5 @@
+**DONE 2026-12-30** (office PC, commits cfeffeb, 6e220fd, 3eb2719): CI green on GitHub.
+
 # GitHub CI has been red on every push since 2026-12-24 (config, not code)
 
 Seen on run 52051193343 (push of 6768dde, 2026-12-27). Ruff, format, mypy, import contracts and
