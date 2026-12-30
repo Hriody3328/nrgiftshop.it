@@ -4,6 +4,8 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [x] 2026-12-30 home PC: offer pages redesign (detail, New, Edit, Duplicate, list); only the password in the dialog (`password_first(resume=...)`). Committed + pushed.
+- [ ] Owner: name the next page to redesign
 - [x] 2026-12-29 office PC: Settings/Users redesign + Help guide EN/BN/IT (`fe8eb79`); counter sale on one page (photos, folded customer, extras / PayPal QR / Sale done dialogs) + 80 mm till ticket + order pill tap target (`cbdc900`). Committed + pushed.
 - [ ] Owner: print a ticket on the real POS printer (PC USB and phone Bluetooth); adjust if needed
 - [ ] Owner: find out whether the shop has an RT (registratore telematico); ticket wording may change

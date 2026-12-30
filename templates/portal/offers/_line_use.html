@@ -1,0 +1,5 @@
+{% load i18n %}{% comment %}How much of one line is used. Context: `ln`.{% endcomment %}
+<div class="of-use">
+  {% include "portal/offers/_split.html" with x=ln %}
+  <p><span class="{% if ln.sold %}is-sold{% else %}is-none{% endif %}">{{ ln.sold }} {% translate "sold" %}</span>{% if ln.reserved %}<span class="is-reserved">{{ ln.reserved }} {% translate "reserved" %}</span>{% endif %}<span class="is-left">{% if ln.left %}{{ ln.left }} {% translate "left" %}{% else %}{% translate "Sold out" %}{% endif %}</span></p>
+</div>

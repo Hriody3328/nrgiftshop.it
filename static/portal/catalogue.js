@@ -614,6 +614,7 @@
     if (!body || !dlg) return;
     const menu = elt.closest("details[open]");
     if (menu) menu.open = false;
+    if (elt.hasAttribute("data-pe-quiet")) return;  // the answer may be a page: opens only with a password step
     body.replaceChildren();
     const p = document.createElement("p");
     p.className = "pe-dlg-loading";
@@ -634,6 +635,14 @@
     const t = e.detail && e.detail.target;
     const dlg = document.getElementById("pe-modal");
     if (t instanceof Element && t.id === "pe-modal-body" && dlg && dlg.open && !t.contains(document.activeElement)) openDialog(dlg);
+  });
+  // form[data-pw-form] (a form that is a page): its Save found the password too old. After the password it
+  // is sent again as it stands, with the new signed issue time (apps/portal/password_step.py)
+  document.addEventListener("peGateOpen", (e) => {
+    const form = document.querySelector("form[data-pw-form]");
+    if (!form || !e.detail || !e.detail.issued) return;
+    form.elements.issued.value = e.detail.issued;
+    setTimeout(() => form.requestSubmit(), 0);  // after the password's own request has ended
   });
   document.addEventListener("peModalClose", () => closeDialog(document.getElementById("pe-modal")));
   // the photo strip stays where it was scrolled when its panel is answered (move, remove, alt text)

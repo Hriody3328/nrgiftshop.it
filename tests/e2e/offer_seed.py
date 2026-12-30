@@ -109,6 +109,11 @@ winter = make(
     "zz-winter", "Inverno ZZ", "ZZ Winter",
     [(v_rose, "pct", "25", 5), (v_vase, "pct", "25", 5)],
 )
+spring = Offer.objects.filter(slug="zz-spring").first()
+if spring is not None and spring.starts_at <= timezone.now():  # it started since: make a new one
+    if spring.ends_at > timezone.now():
+        svc.end_now(spring.pk, actor=owner)
+    Offer.objects.filter(pk=spring.pk).update(slug=f"zz-spring-old-{spring.pk}")
 spring = make("zz-spring", "Primavera ZZ", "ZZ Spring", [(v_candle, "pct", "10", 10)],
               starts_in=3, days=7)
 RateBucket.objects.all().delete()
@@ -178,3 +183,26 @@ def end_offer(offer_id: int) -> None:
         check=False,
     )
     assert done.returncode == 0 and "SEED_OK" in done.stdout, (done.stderr or done.stdout)[-2500:]
+
+
+def age_session(session_key: str) -> None:
+    """Make the password of this e2e session older than the 5 minutes it counts."""
+    code = (
+        "import django; django.setup()\n"
+        "from importlib import import_module\n"
+        "from django.conf import settings\n"
+        "import sys\n"
+        "s = import_module(settings.SESSION_ENGINE).SessionStore(sys.argv[1])\n"
+        "rows = s['account_authentication_methods']\n"
+        "for r in rows: r['at'] -= 1000\n"
+        "s['account_authentication_methods'] = rows\n"
+        "s.save()\n"
+    )
+    env = {
+        **os.environ,
+        "DJANGO_SETTINGS_MODULE": "e2e_settings",
+        "PYTHONPATH": f"{ROOT / '.x' / '.tmp'}{os.pathsep}{ROOT}",
+    }
+    subprocess.run(  # noqa: S603
+        [sys.executable, "-c", code, session_key], env=env, cwd=ROOT, check=True
+    )

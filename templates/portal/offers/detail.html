@@ -1,58 +1,95 @@
 {% extends "portal/base.html" %}
 {% load i18n static shop_format %}
 {% block title %}{{ o.title_en }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><link rel="stylesheet" href="{% static 'portal/offers.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><link rel="stylesheet" href="{% static 'portal/css/dialog.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/pages.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/shop.css' %}"><link rel="stylesheet" href="{% static 'portal/products.css' %}"><link rel="stylesheet" href="{% static 'portal/offers.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
-<div class="cp-page of-detail">
-  <header class="p-edithead">
+{% comment %}
+One offer (R18), in the product editor's look (owner 2026-12-30): header with Edit and a menu, the time as a
+bar, the totals, one card per product; from 1024 px a side column (what customers read, rules).
+End now and Delete open in the dialog; their links stay full pages without a script.
+{% endcomment %}
+<div class="pe of-detail is-{{ status }}">
+  <header class="pe-head">
     <a class="btn btn-line p-back" href="{{ list_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
-    <div class="p-edithead-title"><h1 class="p-h1">{{ o.title_en }}</h1> <span class="p-pill {{ status_class }}">{{ status_label }}</span></div>
-  </header>
-  <p class="of-dates">{{ o.starts_at|date:"j M Y, H:i" }} → {{ o.ends_at|date:"j M Y, H:i" }}{% if o.title_it != o.title_en %} · {{ o.title_it }}{% endif %}</p>
-  <div class="of-actions">
-    {% if status != "ended" %}<a class="btn btn-primary" href="{{ edit_url }}">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></a>{% endif %}
-    <a class="btn btn-line" href="{{ duplicate_url }}">{% include "portal/partials/icon.html" with name="layers" %}<span>{% translate "Duplicate" %}</span></a>
-    {% if shop_url %}<a class="btn btn-line" href="{{ shop_url }}" hx-boost="false" target="_blank" rel="noopener">{% include "portal/partials/icon.html" with name="external" %}<span>{% translate "View in shop" %}</span></a>{% endif %}
-    {% if status == "active" %}<a class="btn btn-line of-danger" href="{{ end_url }}">{% translate "End now" %}</a>{% endif %}
-    {% if status == "scheduled" %}<a class="btn btn-line of-danger" href="{{ delete_url }}">{% translate "Delete" %}</a>{% endif %}
-  </div>
-
-  <section class="p-section of-summary">
-    <h2 class="p-h2">{% translate "Totals" %}</h2>
-    <dl class="of-totals">
-      <div><dt>{% translate "Offer qty" %}</dt><dd>{{ d.offer_qty }}</dd></div>
-      <div><dt>{% translate "Reserved" %}</dt><dd>{{ d.reserved }}</dd></div>
-      <div><dt>{% translate "Sold" %}</dt><dd>{{ d.sold }}</dd></div>
-      <div><dt>{% translate "Left" %}</dt><dd>{{ d.left }}</dd></div>
-      {% if d.margin is not None %}<div><dt>{% translate "Margin" %}</dt><dd>{{ d.margin|money }}</dd></div>{% endif %}
-    </dl>
-    <dl class="cp-dl">
-      <dt>{% translate "Slug" %}</dt><dd>{{ o.slug }}</dd>
-      <dt>{% translate "Priority" %}</dt><dd>{{ o.priority }}</dd>
-      <dt>{% translate "Most units per order" %}</dt><dd>{% if o.max_qty_per_order %}{{ o.max_qty_per_order }}{% else %}{% translate "No limit" %}{% endif %}</dd>
-      <dt>{% translate "Hide when sold out" %}</dt><dd>{% if o.hide_when_sold_out %}{% translate "Yes" %}{% else %}{% translate "No" %}{% endif %}</dd>
-    </dl>
-  </section>
-
-  {% for g in groups %}
-  <section class="p-section of-prod">
-    <h2 class="p-h2">{{ g.name }}</h2>
-    <div class="of-tbl" role="table" aria-label="{{ g.name }}">
-      <div class="of-tr of-th" role="row"><span role="columnheader">{% translate "Variant" %}</span><span role="columnheader">{% translate "Normal → Offer" %}</span><span role="columnheader" class="of-n">{% translate "Offer qty" %}</span><span role="columnheader" class="of-n">{% translate "Reserved" %}</span><span role="columnheader" class="of-n">{% translate "Sold" %}</span><span role="columnheader" class="of-n">{% translate "Left" %}</span>{% if d.margin is not None %}<span role="columnheader" class="of-n">{% translate "Margin" %}</span>{% endif %}</div>
-      {% for ln in g.lines %}
-      <div class="of-tr" role="row">
-        <span class="of-cell of-vcell" role="cell"><strong>{{ ln.variant_label|default:g.name }}</strong><small>{{ ln.sku }}</small></span>
-        <span class="of-cell of-price" role="cell"><span class="of-l">{% translate "Price" %}</span>{% if ln.offer_price %}<s>{{ ln.price|money }}</s> → <strong>{{ ln.offer_price|money }}</strong> <span class="p-off">−{{ ln.pct }}%</span>{% else %}<span class="of-muted">{{ ln.price|money }} · {% translate "offer not applied (price changed)" %}</span>{% endif %}</span>
-        <span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Offer qty" %}</span>{{ ln.offer_qty }}</span>
-        <span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Reserved" %}</span>{{ ln.reserved }}</span>
-        <span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Sold" %}</span>{{ ln.sold }}</span>
-        <span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Left" %}</span>{{ ln.left }}</span>
-        {% if d.margin is not None %}<span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Margin" %}</span>{{ ln.margin|money }}</span>{% endif %}
-      </div>
-      {% endfor %}
-      <div class="of-tr of-total" role="row"><span class="of-cell" role="cell">{% translate "Total" %}</span><span class="of-cell of-hide-phone" role="cell"></span><span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Offer qty" %}</span>{{ g.offer_qty }}</span><span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Reserved" %}</span>{{ g.reserved }}</span><span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Sold" %}</span>{{ g.sold }}</span><span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Left" %}</span>{{ g.left }}</span>{% if d.margin is not None %}<span class="of-cell of-n" role="cell"><span class="of-l">{% translate "Margin" %}</span>{{ g.margin|money }}</span>{% endif %}</div>
+    <div class="pe-title">
+      <h1 class="p-h1 pe-h1">{{ o.title_en }}</h1>
+      <p class="pe-sub"><span class="p-pill p-dot {{ status_class }}">{{ status_label }}</span> {% blocktranslate count n=groups|length %}{{ n }} product{% plural %}{{ n }} products{% endblocktranslate %}</p>
     </div>
-  </section>
-  {% endfor %}
+    <div class="pe-acts">
+      {% if status != "ended" %}<a class="btn btn-primary of-btn" href="{{ edit_url }}" {% include "portal/partials/_gate_link.html" with url=edit_url %}>{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></a>
+      {% else %}<a class="btn btn-primary of-btn" href="{{ duplicate_url }}" {% include "portal/partials/_gate_link.html" with url=duplicate_url %}>{% include "portal/partials/icon.html" with name="layers" %}<span>{% translate "Duplicate" %}</span></a>{% endif %}
+      {% if shop_url %}<a class="btn btn-line of-btn" href="{{ shop_url }}" hx-boost="false" target="_blank" rel="noopener">{% include "portal/partials/icon.html" with name="external" %}<span>{% translate "View in shop" %}</span></a>{% endif %}
+      {% if status != "ended" %}
+      <details class="p-menu pe-menu">
+        <summary class="pe-iconbtn" aria-label="{% translate 'More actions' %}">{% include "portal/partials/icon.html" with name="dots" %}</summary>
+        <div class="p-menu-list">
+          <a href="{{ duplicate_url }}" {% include "portal/partials/_gate_link.html" with url=duplicate_url %}>{% translate "Duplicate" %}</a>
+          {% if status == "active" %}<a class="p-danger" href="{{ end_url }}" {% include "portal/partials/_dialog_link.html" with url=end_url %}>{% translate "End now" %}</a>
+          {% else %}<a class="p-danger" href="{{ delete_url }}" {% include "portal/partials/_dialog_link.html" with url=delete_url %}>{% translate "Delete" %}</a>{% endif %}
+        </div>
+      </details>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="pe-cols">
+    <div class="pe-main">
+      <section class="pe-card of-clock">
+        <span class="of-clock-ico" aria-hidden="true">{% if status == "ended" %}{% include "portal/partials/icon.html" with name="history" %}{% else %}{% include "portal/partials/icon.html" with name="clock" %}{% endif %}</span>
+        <p class="of-clock-t">{% if status == "active" %}{% blocktranslate with t=o.ends_at|timeuntil %}Ends in {{ t }}{% endblocktranslate %}{% elif status == "scheduled" %}{% blocktranslate with t=o.starts_at|timeuntil %}Starts in {{ t }}{% endblocktranslate %}{% else %}{% blocktranslate with t=o.ends_at|timesince %}Ended {{ t }} ago{% endblocktranslate %}{% endif %}</p>
+        <progress class="of-clock-bar" value="{{ clock.passed|stringformat:'d' }}" max="{{ clock.total|stringformat:'d' }}" aria-label="{% translate 'Time passed' %}"></progress>
+        <p class="of-clock-ends"><span><small>{% translate "From" %}</small> <time datetime="{{ o.starts_at|date:'c' }}">{{ o.starts_at|date:"j M Y, H:i" }}</time></span><span><small>{% translate "To" %}</small> <time datetime="{{ o.ends_at|date:'c' }}">{{ o.ends_at|date:"j M Y, H:i" }}</time></span></p>
+      </section>
+
+      <section class="pe-card" aria-label="{% translate 'Totals' %}">
+        <dl class="of-totals{% if d.margin is not None %} has-margin{% endif %}">
+          <div class="is-qty"><dt>{% translate "Offer qty" %}</dt><dd>{{ d.offer_qty }}</dd></div>
+          <div class="is-sold"><dt>{% translate "Sold" %}</dt><dd>{{ d.sold }}</dd></div>
+          <div class="is-reserved"><dt>{% translate "Reserved" %}</dt><dd>{{ d.reserved }}</dd></div>
+          <div class="is-left"><dt>{% translate "Left" %}</dt><dd>{{ d.left }}</dd></div>
+          {% if d.margin is not None %}<div class="is-margin"><dt>{% translate "Margin" %}</dt><dd>{{ d.margin|money }}</dd></div>{% endif %}
+        </dl>
+        {% include "portal/offers/_split.html" with x=d %}
+      </section>
+
+      <section class="pe-card of-prods">
+        <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="gift" %}{% translate "Products" %}</h2></div>
+        <ul class="of-plist">
+          {% for g in groups %}
+          <li class="of-prod{% if g.lines|length > 1 %} has-lines{% endif %}">
+            {% if g.thumb %}<img class="of-pic" src="{{ g.thumb }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="of-pic is-none" aria-hidden="true">{% include "portal/partials/icon.html" with name="gift" %}</span>{% endif %}
+            <p class="of-pname"><a href="{% url 'portal:product_edit' g.id %}">{{ g.name }}</a>{% if g.lines|length == 1 %}{% with ln=g.lines.0 %}<small>{% if ln.variant_label_en %}{{ ln.variant_label_en }} · {% endif %}{{ ln.sku }}</small>{% endwith %}{% else %}<small>{% blocktranslate count n=g.lines|length %}{{ n }} variant{% plural %}{{ n }} variants{% endblocktranslate %} · {{ g.sold }} / {{ g.offer_qty }} {% translate "sold" %}</small>{% endif %}</p>
+            {% if g.lines|length == 1 %}{% with ln=g.lines.0 %}{% include "portal/offers/_line_price.html" with margin=show_margin %}{% include "portal/offers/_line_use.html" %}{% endwith %}
+            {% else %}<ul class="of-lines">
+              {% for ln in g.lines %}<li class="of-line"><p class="of-vcell"><strong>{{ ln.variant_label_en }}</strong><small>{{ ln.sku }}</small></p>{% include "portal/offers/_line_price.html" with margin=show_margin %}{% include "portal/offers/_line_use.html" %}</li>
+              {% endfor %}
+            </ul>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+
+    <div class="pe-side">
+      <section class="pe-card">
+        <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="store" %}{% translate "Customers see" %}</h2></div>
+        {% if o.banner_desktop %}<img class="of-banner" src="{{ o.banner_desktop.url }}" alt="" loading="lazy">{% endif %}
+        <dl class="of-texts">
+          <div><dt>IT</dt><dd>{{ o.title_it }}{% if o.subtitle_it %}<small>{{ o.subtitle_it }}</small>{% endif %}</dd></div>
+          <div><dt>EN</dt><dd>{{ o.title_en }}{% if o.subtitle_en %}<small>{{ o.subtitle_en }}</small>{% endif %}</dd></div>
+        </dl>
+      </section>
+      <section class="pe-card">
+        <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="sliders" %}{% translate "Rules" %}</h2></div>
+        <dl class="of-rules">
+          <div><dt>{% translate "Most units per order" %}</dt><dd>{% if o.max_qty_per_order %}{{ o.max_qty_per_order }}{% else %}{% translate "No limit" %}{% endif %}</dd></div>
+          <div><dt>{% translate "Hide when sold out" %}</dt><dd>{% if o.hide_when_sold_out %}{% translate "Yes" %}{% else %}{% translate "No" %}{% endif %}</dd></div>
+          <div><dt>{% translate "Priority" %}</dt><dd>{{ o.priority }}</dd></div>
+          <div><dt>{% translate "Slug" %}</dt><dd>{{ o.slug }}</dd></div>
+        </dl>
+      </section>
+    </div>
+  </div>
 </div>
+{% include "portal/partials/_dialog.html" %}
 {% endblock %}

@@ -251,7 +251,7 @@ def test_pickers_give_variants_with_price_and_free_stock(
     [v] = block.variants
     assert (v.variant_id, v.price, v.available, v.label) == (stocked.pk, D("25.00"), 20, "")
     assert sel.product_lines(999999) is None
-    with django_assert_num_queries(3):
+    with django_assert_num_queries(4):
         found = sel.search_products("ros")
     assert [p.name for p in found] == ["Rosa"]
     assert sel.search_products("r") == [] and sel.search_products("zz") == []

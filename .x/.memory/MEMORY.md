@@ -14,3 +14,4 @@ All Claude memory for this project lives in this folder and travels with git. On
 - [feedback-spa-navigation.md](feedback-spa-navigation.md) — no browser reload on any click: hx-boost + top bar (D0011), rule for every future page
 - [feedback-small-ui-checks.md](feedback-small-ui-checks.md) — small UI tweaks: check in the browser and report; no new tests or long suites
 - [feedback-one-branch.md](feedback-one-branch.md) — all work on `main`, no separate branches
+- [feedback-password-dialog.md](feedback-password-dialog.md) — big New/Edit forms are pages in the view page's look; only the password opens in the dialog

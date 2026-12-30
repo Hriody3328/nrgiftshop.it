@@ -1,12 +1,12 @@
 {% extends "portal/base.html" %}
 {% load i18n static %}
 {% block title %}{% translate "Offers" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><link rel="stylesheet" href="{% static 'portal/offers.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/css/dialog.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/pages.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/shop.css' %}"><link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><link rel="stylesheet" href="{% static 'portal/offers.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
 <div class="s-page s-listpage cp-list of-list">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Offers" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
-    <div class="p-head-acts"><a class="btn btn-primary" href="{{ new_url }}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New offer" %}</span></a></div>
+    <div class="p-head-acts"><a class="btn btn-primary" href="{{ new_url }}" {% include "portal/partials/_gate_link.html" with url=new_url %}>{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New offer" %}</span></a></div>
   </div>
   {% comment %}One card per status filter with how many offers it holds for the current search (the counts come from
   ONE query that mirrors the filters); a tap filters the list and keeps the search.{% endcomment %}
@@ -44,9 +44,10 @@
     <div class="p-empty">
       <h2 class="p-h2">{% translate "No offers yet" %}</h2>
       <p class="p-text">{% translate "Put products on sale for a limited time and quantity." %}</p>
-      <a class="btn btn-primary" href="{{ new_url }}">{% translate "New offer" %}</a>
+      <a class="btn btn-primary" href="{{ new_url }}" {% include "portal/partials/_gate_link.html" with url=new_url %}>{% translate "New offer" %}</a>
     </div>
   {% endif %}
   </div>
 </div>
+{% include "portal/partials/_dialog.html" %}
 {% endblock %}

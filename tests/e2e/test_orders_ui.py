@@ -432,7 +432,7 @@ def test_tax_free_add_and_validate_on_a_counter_sale(
     _tap(page, chip)
     # wait until htmx has settled the new ticket: a change fired before its listener is lost
     expect(page.locator("#ticket .sa-line", has_text=day["rosa"])).to_be_visible()
-    page.wait_for_function("!document.querySelector('#ticket.htmx-settling, #ticket .htmx-added')")
+    expect(page.locator("#ticket.htmx-settling, #ticket .htmx-added")).to_have_count(0)
     qty = page.locator("#ticket input[name='qty[]']").first
     qty.fill("3")  # 3 x 25.00 = 75.00, over the 70.01 minimum
     qty.blur()
@@ -532,7 +532,8 @@ def test_t47_owner_sees_profit_and_owner_actions(
     # closing the dialog brings the order page behind it up to date, without a reload
     dialog.locator("[data-pe-close]").first.click()
     expect(dialog).to_be_hidden()
-    expect(page.locator("main")).to_contain_text("Cancelled")
+    head = page.locator(".o-head, .o-detail").first
+    expect(head).to_contain_text("Cancelled", use_inner_text=True)  # not hidden text
     assert page.evaluate("window.__spa") == 1
     assert "Cancelled" in _status_text(page), _status_text(page)
     _no_real_errors(errors)

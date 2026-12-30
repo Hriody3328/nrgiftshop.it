@@ -24,10 +24,10 @@ browser dialog.
   <details class="cp-menu">
     <summary class="btn btn-line cp-more" aria-label="{% translate 'Actions' %}">{% include "portal/partials/icon.html" with name="dots" %}</summary>
     <div class="cp-menu-body">
-      {% if r.can_edit %}<a class="btn btn-line" href="{{ r.edit_url }}">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></a>{% endif %}
-      <a class="btn btn-line" href="{{ r.duplicate_url }}">{% include "portal/partials/icon.html" with name="layers" %}<span>{% translate "Duplicate" %}</span></a>
-      {% if r.can_end %}<a class="btn btn-line cp-danger" href="{{ r.end_url }}">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "End now" %}</span></a>{% endif %}
-      {% if r.can_delete %}<a class="btn btn-line cp-danger" href="{{ r.delete_url }}">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Delete" %}</span></a>{% endif %}
+      {% if r.can_edit %}<a class="btn btn-line" href="{{ r.edit_url }}" {% include "portal/partials/_gate_link.html" with url=r.edit_url %}>{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></a>{% endif %}
+      <a class="btn btn-line" href="{{ r.duplicate_url }}" {% include "portal/partials/_gate_link.html" with url=r.duplicate_url %}>{% include "portal/partials/icon.html" with name="layers" %}<span>{% translate "Duplicate" %}</span></a>
+      {% if r.can_end %}<a class="btn btn-line cp-danger" href="{{ r.end_url }}" {% include "portal/partials/_dialog_link.html" with url=r.end_url %}>{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "End now" %}</span></a>{% endif %}
+      {% if r.can_delete %}<a class="btn btn-line cp-danger" href="{{ r.delete_url }}" {% include "portal/partials/_dialog_link.html" with url=r.delete_url %}>{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Delete" %}</span></a>{% endif %}
     </div>
   </details>
 </li>

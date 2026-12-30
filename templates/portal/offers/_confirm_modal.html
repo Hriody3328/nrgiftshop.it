@@ -1,0 +1,17 @@
+{% load i18n %}{% comment %}
+"End now" and "Delete" of an offer in the detail page's dialog (full pages: end.html, delete.html, same rules).
+Context: `ending` (else delete), `o`, `d`, `status`, `action`. The answer moves to the offer or the list.{% endcomment %}
+<form class="pe-dlg-form oa" method="post" action="{{ action }}" hx-post="{{ action }}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" data-nav-problem>
+  {% csrf_token %}
+  {% if ending %}{% translate "End offer now" as heading %}{% include "portal/partials/_dialog_head.html" with icon="pause" title=heading subtitle=o.title_en %}{% else %}{% translate "Delete offer" as heading %}{% include "portal/partials/_dialog_head.html" with icon="alert" title=heading subtitle=o.title_en %}{% endif %}
+  <div class="pe-dlg-body">
+    {% if ending and status == "active" %}{% include "portal/offers/_end_effects.html" %}
+    {% elif ending %}<p class="of-ask" role="alert">{% if status == "scheduled" %}{% translate "This offer has not started yet: edit or delete it instead." %}{% else %}{% translate "This offer has already ended." %}{% endif %}</p>
+    {% elif status == "scheduled" and not d.has_uses %}<p class="of-ask">{% blocktranslate count n=d.lines|length %}This removes the offer and its {{ n }} line. It cannot be undone.{% plural %}This removes the offer and its {{ n }} lines. It cannot be undone.{% endblocktranslate %}</p>
+    {% else %}<p class="of-ask" role="alert">{% translate "Only an offer that has not started and has no orders can be deleted. An ended offer stays for the reports: duplicate it to run it again." %}</p>{% endif %}
+  </div>
+  <footer class="pe-dlg-foot">
+    <button class="btn btn-line" type="button" data-pe-close>{% translate "Keep the offer" %}</button>
+    {% if ending and status == "active" %}<button class="btn btn-danger" type="submit">{% translate "End offer now" %}</button>{% elif not ending and status == "scheduled" and not d.has_uses %}<button class="btn btn-danger" type="submit">{% translate "Delete offer" %}</button>{% endif %}
+  </footer>
+</form>

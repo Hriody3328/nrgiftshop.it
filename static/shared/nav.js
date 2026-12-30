@@ -366,6 +366,8 @@
     if (!d || !d.xhr) return;
     if (!d.boosted) { unboostedPage(d); return; }
     const xhr = d.xhr;
+    // the server aimed its answer at a part of the page (the password step in the portal's dialog)
+    if (xhr.status < 400 && xhr.getResponseHeader("HX-Retarget") && d.target !== document.body) return;
     const type = xhr.getResponseHeader("Content-Type") || "";
     const finalUrl = xhr.responseURL || absolute(requestPath(d));
     const isGet = verbOf(d) === "get";

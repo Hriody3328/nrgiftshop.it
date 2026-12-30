@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from offer_seed import cleanup_portal_offers, seed_offers
+from offer_seed import age_session, cleanup_portal_offers, seed_offers
 from playwright.sync_api import Browser, BrowserContext, Page, expect
 from spa import page_change
 from test_coupon_portal_ui import _login, _no_real_errors, _open, _problems, _reauth_if_asked
@@ -63,6 +63,30 @@ def _click(page: Page, loc: Any, password: str = "") -> None:
         _reauth_if_asked(page, password)
 
 
+def _password_in_dialog(page: Page, password: str) -> None:
+    expect(page.locator("#pe-modal[open] #pw-step-p")).to_be_visible(timeout=10000)
+    # htmx takes the form over a moment after it is shown; a test types faster than that
+    page.wait_for_function(
+        "() => (document.querySelector('.pw-step')['htmx-internal-data'] || {}).listenerInfos"
+    )
+    page.fill("#pw-step-p", password)
+    page.keyboard.press("Enter")
+
+
+def _form_page(page: Page, path: str) -> Any:
+    """The offer form as a page of its own, never in the dialog."""
+    page.wait_for_url(re.compile(path))
+    form = page.locator("#offer-form")
+    expect(form).to_be_visible(timeout=10000)
+    expect(page.locator("#pe-modal[open]")).to_have_count(0)
+    return form
+
+
+def age_password(page: Page) -> None:
+    keys = [k["value"] for k in page.context.cookies() if "session" in k["name"]]
+    age_session(keys[0])
+
+
 def _row(page: Page, slug: str) -> Any:
     """The list row of the offer with this slug (older winter offers keep the title)."""
     return page.locator(".of-row").filter(
@@ -71,7 +95,7 @@ def _row(page: Page, slug: str) -> Any:
 
 
 def _pill(page: Page) -> Any:
-    return page.locator(".p-edithead .p-pill")
+    return page.locator(".pe-head .p-pill")
 
 
 def test_list_and_detail_without_reload(
@@ -87,11 +111,15 @@ def test_list_and_detail_without_reload(
     texts = " ".join(cards.all_inner_texts()).lower()
     for word in ("active", "scheduled", "ended"):
         assert word in texts, (word, texts)
-    for slug in ("zz-winter", "zz-spring", "zz-autumn"):
+    # searched: every run leaves an ended offer, so an old one is no longer on the first page
+    for slug, label in (
+        ("zz-autumn", "Ended"),
+        ("zz-spring", "Scheduled"),
+        ("zz-winter", "Active"),
+    ):
+        _open(page, base, f"/portal/offers/?q={slug}")
         expect(_row(page, slug)).to_have_count(1)
-    expect(_row(page, "zz-winter").locator(".p-pill").first).to_have_text("Active")
-    expect(_row(page, "zz-spring").locator(".p-pill").first).to_have_text("Scheduled")
-    expect(_row(page, "zz-autumn").locator(".p-pill").first).to_have_text("Ended")
+        expect(_row(page, slug).locator(".p-pill").first).to_have_text(label)
     page.screenshot(path=str(screenshot_dir / "offer_portal_list.png"))
 
     mark(page)
@@ -117,7 +145,7 @@ def test_list_and_detail_without_reload(
     # the back arrow returns to the list, again without a reload
     _click(page, page.locator(".p-back"))
     assert same_document(page)
-    assert page.url.rstrip("/").endswith("/portal/offers"), page.url
+    assert page.url.endswith("/portal/offers/?q=zz-winter"), page.url  # the search is kept
     _no_real_errors(errors)
 
 
@@ -142,9 +170,11 @@ def test_create_end_and_duplicate(
     page, errors = _login(new_context, base, email, password)
     _open(page, base, "/portal/offers/")
     mark(page)
-    _click(page, page.get_by_role("link", name="New offer").first, password)
-    assert "/portal/offers/new/" in page.url, page.url
-    assert same_document(page) or "/accounts/reauthenticate" not in page.url
+    age_password(page)
+    page.get_by_role("link", name="New offer").first.click()
+    _password_in_dialog(page, password)  # only the password is in the dialog
+    form = _form_page(page, r"/portal/offers/new/$")
+    assert same_document(page)
     expect(page.locator("h1.p-h1")).to_have_text("New offer")
 
     page.fill("#id_title_it", f"Prova {TAIL}")
@@ -169,32 +199,37 @@ def test_create_end_and_duplicate(
     expect(preview).to_contain_text("€6.00")  # 8.00 - 25 %
     page.screenshot(path=str(screenshot_dir / "offer_portal_form.png"), full_page=True)
 
-    with page_change(page):
-        page.locator("#offer-form .p-savebar button[type=submit]").click()
-    page.wait_for_load_state("networkidle")
-    _reauth_if_asked(page, password)
-    if "/portal/offers/new" in page.url:  # the replay answered 422: send once more
-        with page_change(page):
-            page.locator("#offer-form .p-savebar button[type=submit]").click()
-        page.wait_for_load_state("networkidle")
+    # the password runs out while the form is filled in: asked again, and nothing typed is lost
+    age_password(page)
+    page.locator(".of-save:visible").click()
+    expect(page.locator("#pe-modal[open]")).to_contain_text("your changes are saved")
+    assert page.url.endswith("/portal/offers/new/")
+    expect(form.locator("#id_title_it")).to_have_value(f"Prova {TAIL}")
+    expect(form.locator(".of-qty input").first).to_have_value("3")
+    _password_in_dialog(page, password)  # and the form is sent by itself
+    page.wait_for_url(re.compile(r"/portal/offers/\d+/$"))
+    assert same_document(page)
     assert re.search(r"/portal/offers/\d+/$", page.url), page.url
     expect(page.locator("h1.p-h1")).to_contain_text(f"E2E offer {TAIL}")
     expect(_pill(page)).to_have_text("Active")
     detail_url = page.url
 
-    # End now: the confirm page, then the detail shows Ended
-    _click(page, page.get_by_role("link", name="End now"), password)
-    assert "/end/" in page.url, page.url
-    expect(page.locator(".o-confirm-card")).to_contain_text("End offer now")
-    _click(page, page.get_by_role("button", name="End offer now"), password)
-    if "/end/" in page.url:
-        _click(page, page.get_by_role("button", name="End offer now"))
+    # End now: asked in the dialog, then the offer shows Ended without a reload
+    mark(page)
+    page.locator(".pe-menu summary").click()
+    page.get_by_role("link", name="End now").click()
+    dialog = page.locator("#pe-modal[open]")
+    expect(dialog).to_contain_text("The offer stops at once")
+    dialog.get_by_role("button", name="End offer now").click()
     expect(_pill(page)).to_have_text("Ended", timeout=10000)
     assert page.url.rstrip("/") == detail_url.rstrip("/"), page.url
+    assert same_document(page)
+    expect(dialog).to_have_count(0)
 
-    # Duplicate opens the form with the dates empty and the title kept
-    _click(page, page.get_by_role("link", name="Duplicate"), password)
-    assert "/portal/offers/new/" in page.url and "from=" in page.url, page.url
+    # Duplicate, inside the 5 minutes: straight to the page, dates empty and the title kept
+    page.get_by_role("link", name="Duplicate").click()
+    _form_page(page, r"/portal/offers/new/\?from=\d+$")
+    assert same_document(page)
     assert page.locator("#id_starts_at").input_value() == ""
     assert page.locator("#id_ends_at").input_value() == ""
     assert page.locator("#id_title_en").input_value() == f"E2E offer {TAIL}"

@@ -2,13 +2,13 @@
 (plan-010 F10, OF22, OF23, OF28, OF32).
 
 Thin: parse, call the selectors / services, render. Every page is owner only (`require_role` is
-outermost: staff get a 403 and never a password prompt). New / Edit also use allauth
-`reauthentication_required()` and carry a signed issue time (`issued`), exactly as the coupon form
-does; the stale guard (`loaded_at`) is the service's. The services decide what is allowed."""
+outermost: staff get a 403 and never a password prompt). New / Edit also ask
+for the password first (`password_first`: only the password is in the dialog) and carry a signed
+issue time (`issued`), exactly as the coupon form does; the stale guard (`loaded_at`) is the
+service's. The services decide what is allowed."""
 
 from typing import Any
 
-from allauth.account.decorators import reauthentication_required
 from django.contrib import messages
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import render
@@ -32,8 +32,10 @@ from apps.marketing.errors import (
 )
 from apps.marketing.services import offers as svc
 from apps.portal import services as portal_services
+from apps.portal.dialogs import go_to, in_modal
 from apps.portal.orders import formage, present
 from apps.portal.orders.views import protect, safe_next, see_other
+from apps.portal.password_step import password_first
 from apps.portal.services import InvalidPreferenceError
 from apps.portal.stock.pager import numbered_pager, paginate
 
@@ -157,7 +159,8 @@ def _groups(d: osel.OfferDetail) -> list[dict[str, Any]]:
     for ln in d.lines:
         g = groups.setdefault(
             ln.product_id,
-            {"id": ln.product_id, "name": ln.product_name, "lines": [], "offer_qty": 0,
+            {"id": ln.product_id, "name": ln.product_name_en or ln.product_name,
+             "thumb": ln.thumb_url, "lines": [], "offer_qty": 0,
              "reserved": 0, "sold": 0, "left": 0, "margin": 0},
         )  # fmt: skip
         g["lines"].append(ln)
@@ -165,6 +168,13 @@ def _groups(d: osel.OfferDetail) -> list[dict[str, Any]]:
             g[key] += getattr(ln, key)
         g["margin"] += ln.margin or 0
     return list(groups.values())
+
+
+def _clock(offer: Any, now: Any) -> dict[str, int]:
+    """How much of the offer's time has passed, in minutes, for the <progress> bar."""
+    total = max(int((offer.ends_at - offer.starts_at).total_seconds() // 60), 1)
+    passed = int((now - offer.starts_at).total_seconds() // 60)
+    return {"total": total, "passed": min(max(passed, 0), total)}
 
 
 def _shop_url(slug: str) -> str:
@@ -184,6 +194,8 @@ def offer_detail(request: HttpRequest, offer_id: int) -> HttpResponse:
         "o": d.offer,
         "d": d,
         "groups": _groups(d),
+        "clock": _clock(d.offer, timezone.now()),
+        "show_margin": owner,
         "status": d.status,
         "status_label": STATUS_LABELS[d.status],
         "status_class": STATUS_CLASS[d.status],
@@ -197,7 +209,15 @@ def offer_detail(request: HttpRequest, offer_id: int) -> HttpResponse:
     return protect(render(request, "portal/offers/detail.html", context), form=False)
 
 
+def _leave(request: HttpRequest, url: str) -> HttpResponse:
+    return go_to(url) if in_modal(request) else see_other(url)
+
+
 # --- New / Edit (owner, password) -----------------------------------------------------------------
+def _issue(offer_id: int | None = None) -> str:
+    return formage.issue(FORM_SCOPE, str(offer_id or "new"))
+
+
 def _locked_names(detail: osel.OfferDetail | None) -> tuple[str, ...]:
     """OF22: the start and the slug are locked once the offer has started."""
     if detail is not None and detail.offer.starts_at <= timezone.now():
@@ -260,15 +280,18 @@ def _form_page(
         "form": form,
         "blocks": blocks,
         "is_new": offer_id is None,
+        "status_label": STATUS_LABELS[detail.status] if detail else "",
+        "status_class": STATUS_CLASS[detail.status] if detail else "",
         "o": offer,
         "locked": _locked_names(detail),
         "locked_values": _locked_pairs(detail),
         "banner": banner,
         "stale": stale,
         "line_errors": line_errors or [],
+        "bad_lines": any(b.errors or any(r.errors for r in b.rows) for b in blocks),
         "max_products": MAX_PRODUCTS,
         "max_variants": MAX_VARIANTS_HINT,
-        "issued": formage.issue(FORM_SCOPE, str(offer_id or "new")),
+        "issued": _issue(offer_id),
         "action": (
             reverse("portal:offer_edit", kwargs={"offer_id": offer_id})
             if offer_id
@@ -311,7 +334,7 @@ def _check(post: Any, form: OfferForm, blocks: list[Block]) -> tuple[Any, list[s
 
 
 @require_role(Role.OWNER)
-@reauthentication_required()
+@password_first(resume=_issue)
 @require_http_methods(["GET", "POST"])
 def offer_new(request: HttpRequest) -> HttpResponse:
     if request.method == "GET":
@@ -360,7 +383,7 @@ def offer_new(request: HttpRequest) -> HttpResponse:
 
 
 @require_role(Role.OWNER)
-@reauthentication_required()
+@password_first(resume=_issue)
 @require_http_methods(["GET", "POST"])
 def offer_edit(request: HttpRequest, offer_id: int) -> HttpResponse:
     detail = osel.offer_detail(offer_id)
@@ -424,6 +447,9 @@ def offer_edit(request: HttpRequest, offer_id: int) -> HttpResponse:
 
 
 # --- End now and Delete (owner, no password) ------------------------------------------------------
+END_PAGE = "portal/offers/end.html"
+
+
 def _confirm_page(request: HttpRequest, template: str, offer_id: int) -> HttpResponse:
     d = osel.offer_detail(offer_id)
     if d is None:
@@ -437,7 +463,10 @@ def _confirm_page(request: HttpRequest, template: str, offer_id: int) -> HttpRes
         "action": request.path,
         "back_url": reverse("portal:offer_detail", kwargs={"offer_id": offer_id}),
         "issued": formage.issue(FORM_SCOPE, f"{offer_id}:{template}"),
+        "ending": template == END_PAGE,
     }
+    if in_modal(request):
+        template = "portal/offers/_confirm_modal.html"
     return protect(render(request, template, context))
 
 
@@ -449,9 +478,9 @@ def _run(request: HttpRequest, offer_id: int, run: Any, done: str, *, then: str)
         raise Http404("No such offer") from None
     except MarketingError as exc:
         fail(request, exc)
-        return see_other(detail_url)
+        return _leave(request, detail_url)
     messages.success(request, done)
-    return see_other(then or detail_url)
+    return _leave(request, then or detail_url)
 
 
 @require_role(Role.OWNER)
@@ -459,7 +488,7 @@ def _run(request: HttpRequest, offer_id: int, run: Any, done: str, *, then: str)
 def offer_end(request: HttpRequest, offer_id: int) -> HttpResponse:
     """GET: the confirm page (what stops, what stays). POST: End now (OF23)."""
     if request.method == "GET":
-        return _confirm_page(request, "portal/offers/end.html", offer_id)
+        return _confirm_page(request, END_PAGE, offer_id)
     return _run(request, offer_id, svc.end_now, _("Offer ended."), then="")
 
 

@@ -303,6 +303,9 @@ class DetailLine:
     left: int
     has_uses: bool
     margin: Decimal | None  # owner only (A7); None when not asked for
+    product_name_en: str = ""  # the portal shows English names (D0012); Italian when empty
+    variant_label_en: str = ""
+    thumb_url: str = ""  # the variant's photo, else the product's first one
 
 
 @dataclass(frozen=True)
@@ -323,11 +326,23 @@ def variant_label(variant: Variant) -> str:
     return " / ".join(v.value_it for v in (variant.value1, variant.value2) if v is not None)
 
 
+def _label_en(variant: Variant) -> str:
+    return " / ".join(v.value_en or v.value_it for v in (variant.value1, variant.value2) if v)
+
+
+def _image_thumb(image: Any) -> str:
+    return image.thumb.url if image and image.thumb else ""
+
+
+def _thumb_url(variant: Variant) -> str:
+    return _image_thumb(variant.image or next(iter(variant.product.images.all()), None))
+
+
 def offer_detail(
     offer_id: int, *, include_margin: bool = False, now: datetime | None = None
 ) -> OfferDetail | None:
     """R18 (OF32): per line offer qty / reserved / sold / left, and with `include_margin` (owner
-    only) the margin = sum of `OrderLineCost.profit` of the consumed uses (A7). 2 queries."""
+    only) the margin = sum of `OrderLineCost.profit` of the consumed uses (A7). 3 queries."""
     now = now or timezone.now()
     offer = Offer.objects.filter(pk=offer_id).first()
     if offer is None:
@@ -340,7 +355,8 @@ def offer_detail(
         )
     lines = (
         OfferLine.objects.filter(offer=offer)
-        .select_related("variant__product", "variant__value1", "variant__value2")
+        .select_related("variant__product", "variant__value1", "variant__value2", "variant__image")
+        .prefetch_related("variant__product__images")
         .annotate(**annotations)
         .order_by("variant__product__name_it", "variant_id")
     )
@@ -369,6 +385,9 @@ def offer_detail(
                 left=ln.left,
                 has_uses=ln.use_count > 0,  # type: ignore[attr-defined]
                 margin=margin,
+                product_name_en=ln.variant.product.name_en or ln.variant.product.name_it,
+                variant_label_en=_label_en(ln.variant),
+                thumb_url=_thumb_url(ln.variant),
             )
         )
     return OfferDetail(
@@ -396,6 +415,7 @@ class PickVariant:
     price: Decimal
     available: int  # free stock: the most the offer qty may be (OF4)
     inactive: bool = False  # only listed for an offer's existing line (edit form)
+    label_en: str = ""
 
 
 @dataclass(frozen=True)
@@ -404,15 +424,17 @@ class PickProduct:
     name: str
     category_name: str
     variants: tuple[PickVariant, ...]
+    name_en: str = ""
+    thumb_url: str = ""  # the product's first photo
 
 
 def pick_products(
     products: QuerySet[Product], *, include_variant_ids: Iterable[int] = ()
 ) -> list[PickProduct]:
-    """Products with their active, priced variants and free stock: 3 queries in all.
+    """Products with their active, priced variants and free stock: 4 queries in all.
     `include_variant_ids` adds those variants even when inactive / unpriced (an offer's existing
     lines on the edit form)."""
-    found = list(products.select_related("category"))
+    found = list(products.select_related("category").prefetch_related("images"))
     if not found:
         return []
     extra = list(include_variant_ids)
@@ -428,11 +450,18 @@ def pick_products(
         by_product[v.product_id].append(
             PickVariant(
                 v.pk, variant_label(v), v.sku, v.price or Decimal("0.00"), free.get(v.pk, 0),
-                inactive=not (v.active and v.price is not None),
+                inactive=not (v.active and v.price is not None), label_en=_label_en(v),
             )
         )  # fmt: skip
     return [
-        PickProduct(p.pk, p.name_it, p.category.name_it, tuple(by_product.get(p.pk, ())))
+        PickProduct(
+            p.pk,
+            p.name_it,
+            p.category.name_it,
+            tuple(by_product.get(p.pk, ())),
+            name_en=p.name_en or p.name_it,
+            thumb_url=_image_thumb(next(iter(p.images.all()), None)),
+        )
         for p in found
     ]
 

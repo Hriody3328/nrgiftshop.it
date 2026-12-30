@@ -95,6 +95,7 @@ class VariantRow:
     offer_price: Decimal | None = None
     used: int = 0  # reserved + sold: such a line cannot be removed (OF22)
     inactive: bool = False  # the variant is off / unpriced now; its offer line is kept as it is
+    label_en: str = ""  # what the portal shows (D0012)
     errors: list[str] = field(default_factory=list)
 
     @property
@@ -111,6 +112,8 @@ class Block:
     value: str = ""
     rows: list[VariantRow] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    title: str = ""  # the English name, for the portal (D0012); `name` is the shop's Italian one
+    thumb_url: str = ""
 
     @property
     def can_remove(self) -> bool:
@@ -169,7 +172,7 @@ def price_rows(block: Block) -> None:
 def load_catalog(
     product_ids: list[int], include_variant_ids: Iterable[int] = ()
 ) -> dict[int, PickProduct]:
-    """Product id -> its active, priced variants with the free stock (3 queries in all), plus the
+    """Product id -> its active, priced variants with the free stock (4 queries in all), plus the
     named variants (an offer's existing lines) even when they are inactive."""
     if not product_ids:
         return {}
@@ -192,6 +195,7 @@ def _rows_of(pick: PickProduct, existing: dict[int, DetailLine]) -> list[Variant
             if v.variant_id in existing
             else 0,
             inactive=v.inactive,
+            label_en=v.label_en,
         )
         for v in pick.variants
     ]
@@ -207,6 +211,7 @@ def _rows_of(pick: PickProduct, existing: dict[int, DetailLine]) -> list[Variant
                     0,
                     used=ln.reserved + ln.sold,
                     inactive=True,
+                    label_en=ln.variant_label_en,
                 )
             )
     return rows
@@ -222,7 +227,10 @@ def blocks_for_new_products(product_ids: list[int], exclude: set[int] | None = N
         pick = catalog.get(pid)
         if pick is None or not pick.variants:
             continue
-        block = Block(pid, pick.name, pick.category_name, rows=_rows_of(pick, {}))
+        block = Block(
+            pid, pick.name, pick.category_name, rows=_rows_of(pick, {}),
+            title=pick.name_en, thumb_url=pick.thumb_url,
+        )  # fmt: skip
         for row in block.rows:
             row.on = row.available > 0
             row.qty = str(row.available) if row.available > 0 else ""
@@ -242,11 +250,11 @@ def blocks_from_detail(detail: OfferDetail) -> list[Block]:
         existing = {ln.variant_id: ln for ln in lines}
         name = lines[0].product_name
         if pick is None:
-            pick = PickProduct(pid, name, "", ())
+            pick = PickProduct(pid, name, "", (), name_en=lines[0].product_name_en)
         block = Block(
             pid, name, pick.category_name,
             type=lines[0].discount_type, value=_shown(lines[0].value),
-            rows=_rows_of(pick, existing),
+            rows=_rows_of(pick, existing), title=pick.name_en, thumb_url=pick.thumb_url,
         )  # fmt: skip
         for row in block.rows:
             ln = existing.get(row.variant_id)
@@ -277,7 +285,7 @@ def blocks_from_input(lines: tuple[LineInput, ...]) -> list[Block]:
         block = Block(
             pid, pick.name, pick.category_name,
             type=picked[0].discount_type, value=_shown(picked[0].value),
-            rows=_rows_of(pick, {}),
+            rows=_rows_of(pick, {}), title=pick.name_en, thumb_url=pick.thumb_url,
         )  # fmt: skip
         wanted = {ln.variant_id: ln for ln in picked}
         for row in block.rows:
@@ -315,13 +323,13 @@ def blocks_from_post(post: QueryDict, detail: OfferDetail | None = None) -> list
             if not own:
                 continue
             first = next(iter(own.values()))
-            pick = PickProduct(pid, first.product_name, "", ())
+            pick = PickProduct(pid, first.product_name, "", (), name_en=first.product_name_en)
         kind = post.get(f"p{pid}_type", "pct")
         block = Block(
             pid, pick.name, pick.category_name,
             type=kind if kind in TYPE_KEYS else "pct",
             value=post.get(f"p{pid}_value", "").strip()[:20],
-            rows=_rows_of(pick, own),
+            rows=_rows_of(pick, own), title=pick.name_en, thumb_url=pick.thumb_url,
         )  # fmt: skip
         for row in block.rows:
             row.on = bool(post.get(f"v{row.variant_id}_on"))

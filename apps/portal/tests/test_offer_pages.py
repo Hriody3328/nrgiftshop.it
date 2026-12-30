@@ -4,6 +4,7 @@ product-edit note, the R18 detail, owner-only access (OT14, OT15; F10, OF22-OF33
 
 # ruff: noqa: F403, F405, RUF001
 
+import json
 import re
 from datetime import timedelta
 from decimal import Decimal
@@ -593,6 +594,124 @@ def test_detail_of_an_ended_offer_has_duplicate_and_no_edit(owner_client, owner,
     html = owner_client.get(url("offer_detail", offer_id=offer.pk)).content.decode()
     assert "Duplicate" in html and "View in shop" not in html and "End now" not in html
     assert url("offer_edit", offer_id=offer.pk) not in html
+
+
+HX = {"HTTP_HX_REQUEST": "true"}
+PASSWORD = "Offer-Page-Pass-91"
+
+
+@pytest.fixture
+def boss(client, owner):
+    """The owner, signed in, with a password that is known here and not typed yet."""
+    owner.set_password(PASSWORD)
+    owner.save()
+    client.force_login(owner)
+    return client
+
+
+def test_only_the_password_of_edit_is_in_the_dialog(boss, staff_client, owner, stocked):
+    offer = make_offer(owner, line(stocked, 5, "pct", "20"))
+    page = url("offer_edit", offer_id=offer.pk)
+    target = page + "?modal=1"
+    assert target in boss.get(url("offer_detail", offer_id=offer.pk)).content.decode()
+    assert target in boss.get(url("offers")).content.decode()
+    assert staff_client.get(target, **HX).status_code == 403
+    step = boss.get(target, **HX).content.decode()
+    assert 'type="password"' in step and "offer-form" not in step and 'name="resume"' not in step
+    wrong = boss.post(target, {"password_step": "1", "password": "no"}, **HX)
+    assert wrong.status_code == 422 and "HX-Location" not in wrong
+    right = boss.post(target, {"password_step": "1", "password": PASSWORD}, **HX)
+    assert right.status_code == 204 and json.loads(right["HX-Location"])["path"] == page
+    again = boss.get(target, **HX)  # inside the 5 minutes: straight to the page
+    assert again.status_code == 204 and json.loads(again["HX-Location"])["path"] == page
+    html = boss.get(page, **HX).content.decode()
+    assert "<html" in html and "data-pw-form" in html and 'id="pe-modal"' in html
+
+
+SAVE = {**HX, "HTTP_HX_BOOSTED": "true", "HTTP_X_PASSWORD_STEP": "1"}
+
+
+def age_password(client) -> None:
+    session = client.session
+    session["account_authentication_methods"] = [
+        {**r, "at": r["at"] - 1000} for r in session["account_authentication_methods"]
+    ]
+    session.save()
+
+
+def test_a_save_after_the_password_ran_out_asks_for_it_over_the_page(boss, owner, stocked):
+    offer = make_offer(owner, line(stocked, 5, "pct", "20"))
+    page = url("offer_edit", offer_id=offer.pk)
+    reauth(boss)
+    data = edit_post(boss, offer, stocked, title_en="Late")
+    age_password(boss)
+    late = boss.post(page, data, **SAVE)
+    html = late.content.decode()
+    assert late["HX-Retarget"] == "#pe-modal-body" and late["HX-Push-Url"] == "false"
+    assert 'name="resume"' in html and f'action="{page}?modal=1"' in html and "Late" not in html
+    assert "account_reauthentication_state" not in boss.session
+    offer.refresh_from_db()
+    assert offer.title_en == "Christmas"  # nothing saved before the password
+    typed = {"password_step": "1", "resume": "1"}
+    wrong = boss.post(page + "?modal=1", {**typed, "password": "no"}, **HX)
+    assert wrong.status_code == 422 and 'name="resume"' in wrong.content.decode()
+    assert "HX-Trigger" not in wrong
+    right = boss.post(page + "?modal=1", {**typed, "password": PASSWORD}, **HX)
+    events = json.loads(right["HX-Trigger"])
+    assert right.status_code == 204 and events["peModalClose"] is True
+    # the old issue time is refused, the new one saves
+    assert boss.post(page, data, **SAVE).status_code == 422
+    done = boss.post(page, {**data, "issued": events["peGateOpen"]["issued"]}, **SAVE)
+    assert done.status_code == 303
+    offer.refresh_from_db()
+    assert offer.title_en == "Late"
+
+
+def test_the_new_issue_time_needs_the_password(owner_client, owner, stocked):
+    offer = make_offer(owner, line(stocked))
+    target = url("offer_edit", offer_id=offer.pk) + "?modal=1"
+    answer = owner_client.post(target, {"resume": "1"}, **HX)
+    assert "HX-Trigger" not in answer and 'type="password"' in answer.content.decode()
+
+
+def test_duplicate_keeps_the_source_after_the_password(owner_client, owner, stocked):
+    offer = make_offer(owner, line(stocked))
+    link = f"{url('offer_new')}?from={offer.pk}&amp;modal=1"
+    assert link in owner_client.get(url("offer_detail", offer_id=offer.pk)).content.decode()
+    reauth(owner_client)
+    go = owner_client.get(url("offer_new"), {"from": offer.pk, "modal": "1"}, **HX)
+    page = json.loads(go["HX-Location"])["path"]
+    assert page == f"{url('offer_new')}?from={offer.pk}"
+    assert 'value="Christmas"' in owner_client.get(page).content.decode()
+
+
+def test_end_now_in_the_dialog(owner_client, staff_client, owner, stocked):
+    offer = make_offer(owner, line(stocked))
+    target = url("offer_end", offer_id=offer.pk) + "?modal=1"
+    assert target in owner_client.get(url("offer_detail", offer_id=offer.pk)).content.decode()
+    assert staff_client.get(target, **HX).status_code == 403
+    html = owner_client.get(target, **HX).content.decode()
+    assert "<html" not in html and "End offer now" in html and "keep the offer price" in html
+    assert "<html" in owner_client.get(target).content.decode()  # no script: the full page
+    done = owner_client.post(target, **HX)
+    assert done.status_code == 204
+    assert url("offer_detail", offer_id=offer.pk) in done["HX-Location"]
+    assert (
+        "Offer ended." in owner_client.get(url("offer_detail", offer_id=offer.pk)).content.decode()
+    )
+    again = owner_client.get(target, **HX).content.decode()
+    assert "already ended" in again and 'type="submit"' not in again
+
+
+def test_delete_in_the_dialog_goes_to_the_list(owner_client, owner, stocked):
+    start = timezone.now() + timedelta(days=2)
+    offer = make_offer(owner, line(stocked), starts_at=start, ends_at=start + timedelta(days=2))
+    target = url("offer_delete", offer_id=offer.pk) + "?modal=1"
+    assert target in owner_client.get(url("offer_detail", offer_id=offer.pk)).content.decode()
+    assert "cannot be undone" in owner_client.get(target, **HX).content.decode()
+    done = owner_client.post(target, **HX)
+    assert done.status_code == 204 and url("offers") in done["HX-Location"]
+    assert not Offer.objects.filter(pk=offer.pk).exists()
 
 
 # --- products table column and product-edit note ------------------------------------------

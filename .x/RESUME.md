@@ -1,7 +1,24 @@
 # Resume
-_Last updated: 2026-12-29 (office PC, afternoon). **Latest: Settings/Users redesign + Help guide (`fe8eb79`) and the counter sale on one page + 80 mm till ticket (`cbdc900`) — both COMMITTED and PUSHED. Another PC: `git pull`, then `/resume`.** Earlier notes below still hold._
+_Last updated: 2026-12-30 (home PC). **Latest: offer pages redesigned, only the password opens in the dialog. COMMITTED and PUSHED. Another PC: `git pull`, then `/resume`.** Earlier notes below still hold._
 
-## 2026-12-29 office PC: counter sale on one page, till ticket, Settings + Help (COMMITTED + PUSHED, latest)
+## 2026-12-30 home PC: offer pages redesign (COMMITTED + PUSHED, latest)
+**Current goal:** portal polish, page by page, as the owner asks. No plan is in progress. Release plan-015: freeze Wed 30 18:00, go/no-go Thu 31 18:00, release Fri 2027-01-01.
+
+**Done:**
+- `/portal/offers/<id>/`: time bar, totals with a sold / reserved / left bar (`offers/_split.html`, SVG), all products in one compact "Products" card (photo, English names, variants under the name), side column. `offer_selectors.DetailLine` has `product_name_en`, `variant_label_en`, `thumb_url`.
+- New, Edit and Duplicate are PAGES in the detail page's look (`form.html`, `_line_block.html`); only the PASSWORD opens in `#pe-modal` (owner's correction: never put the whole form in the dialog). End now and Delete stay in the dialog (`_confirm_modal.html`).
+- How: `password_first(resume=...)` (`_page_form` in `apps/portal/password_step.py`) + `partials/_gate_link.html` on the links. Save after the 5 minutes: the page stays, the password is asked in the dialog, then `peGateOpen` (catalogue.js) sends the form again with a new `issued`. nav.js lets a boosted answer with HX-Retarget through.
+- Known: a typed address, F5 or browser Back on the form after the 5 minutes still shows allauth's own password page.
+- No migration, no new setting.
+
+**Checks:** ruff, format, mypy, import contracts, makemigrations clean. Full unit suite 9095 passed + the 2 known failures (`test_env_example_lists_every_settings_key`, `test_hostile_input_is_fast[lt]`). e2e (offer portal + storefront, product editor, orders, users, spa_nav, portal shell; `-m mobile`): 91 passed, 1 failed; that one was a wait in `test_orders_ui.py` that matched hidden text, fixed, and the orders file then passed 3 times in a row (7/7). A second flaky wait there (string `wait_for_function` blocked by the CSP) was fixed too. NOT run: Lighthouse. NOT seen: an offer with a banner image.
+
+**Next steps:**
+1. Ask the owner which page to redesign next (or fixes on the offer pages).
+2. plan-015 go-live, offered and NOT answered: CI is red (C2), `robots.txt` (C6), hide unbuilt menu items (C1), data-copy script (C5), legal drafts (L1). DNS seen 2026-12-29: `nrgiftshop.it` points to Cloudflare and `www` to 169.58.200.166, not to the VPS 173.249.14.4.
+3. The open steps and questions of the 2026-12-29 section below (POS printer test, RT, TEST product 200).
+
+## 2026-12-29 office PC: counter sale on one page, till ticket, Settings + Help (COMMITTED + PUSHED)
 **Current goal:** portal polish before the plan-015 release (code freeze Wed 30 18:00, go/no-go Thu 31 18:00). No plan is in progress; the next plan work waits for the owner's word.
 
 **Done this session (all on `main`, pushed):**
