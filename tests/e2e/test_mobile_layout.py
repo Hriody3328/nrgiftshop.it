@@ -54,7 +54,17 @@ HEIGHT = 800
 
 # Returns a list of problem descriptions found in the current document.
 CHECK_JS = """
-({minTap, minFont, footerMinTap = minTap}) => {
+async ({minTap, minFont, footerMinTap = minTap}) => {
+  // Measure the settled page: an entrance animation (a toast starts at scale .98) would make a
+  // 44 px button read 43 px. Endless ones (spinners) never finish, so only finite ones, 2 s max.
+  const finite = document.getAnimations().filter((a) => {
+    const timing = a.effect && a.effect.getComputedTiming();
+    return timing && timing.iterations !== Infinity;
+  });
+  await Promise.race([
+    Promise.all(finite.map((a) => a.finished.catch(() => null))),
+    new Promise((done) => setTimeout(done, 2000)),
+  ]);
   const problems = [];
   const describe = (el) => {
     const id = el.id ? '#' + el.id : '';

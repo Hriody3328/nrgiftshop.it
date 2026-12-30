@@ -311,7 +311,9 @@ def test_back_arrow_goes_to_the_page_it_came_from(
     _pick(page, f"{stamp} Ros", f"{stamp} Rosa")
     page.locator("#pl-lines [data-line]").first.locator("[data-rate]").fill("5")
     _go(page, "button.s-save")
-    assert re.fullmatch(r"/portal/purchases/\d+/", _here(page)), _here(page)
+    # Seen once a night on CI (1280 px, fresh DB): the save stayed on the form. Say what it showed.
+    shown = page.locator(".err, .s-err, .p-toast, [role=alert]").all_inner_texts()
+    assert re.fullmatch(r"/portal/purchases/\d+/", _here(page)), (_here(page), shown)
     assert _arrow(page) == sup
     _go(page, "a.p-back")
     assert _here(page) == sup
