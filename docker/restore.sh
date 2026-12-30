@@ -47,7 +47,10 @@ echo "[restore] snapshots in the repository:"
 restic snapshots --compact --host "$RESTIC_HOST"
 
 echo "[restore] database (latest snapshot tagged db)"
-restic dump --host "$RESTIC_HOST" --tag db latest /db.dump | pg_restore --exit-on-error --clean --if-exists --no-owner
+# PostgreSQL 17's pg_restore needs -d (it no longer falls back to PGDATABASE); the password stays
+# in PGPASSWORD, so only the database name is on the command line.
+restic dump --host "$RESTIC_HOST" --tag db latest /db.dump \
+    | pg_restore --exit-on-error --clean --if-exists --no-owner --dbname="$PGDATABASE"
 
 echo "[restore] media (latest snapshot tagged media) -> $MEDIA_RESTORE_DIR"
 mkdir -p "$MEDIA_RESTORE_DIR"
