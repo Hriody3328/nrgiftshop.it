@@ -4,10 +4,13 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [x] 2026-12-31 home PC: storefront SEO, cookie box removed, legal drafts IT + EN, plan-015 C5 copy commands + runbook. Committed.
+- [ ] Owner: push; check the new gold; choose the products for the copy; release date
+- [ ] Before stage 2 (online orders): withdrawal button, standard shipping in a withdrawal refund (adviser first)
 - [x] 2026-12-30 office PC: plan-015 C2 CI green (`cfeffeb` `6e220fd` `3eb2719` `fb91390`), C4 .env.example key names, C6 robots.txt + noindex (`5007cc8`), C1 menu hides unbuilt pages (`7410ca7`), nightly e2e settings tracked + fixes (`39c03f3` `d9b4b94` `bfe427f`). Committed + pushed.
 - [ ] Check the nightly run 52746217687 (`gh run view`); fix if red
 - [ ] Flaky e2e `test_supplier_pay_ui.py::test_back_arrow_goes_to_the_page_it_came_from[1280]`: read the errors the assertion now prints in the next nightly
-- [ ] **Thu 31: plan-015 C5 data copy script** (+ unit test), then the copy; ask the owner before deleting TEST product 200
+- [ ] **plan-015 C5: run the copy** from the office PC (commands built 2026-12-31, docs/ops/deploy.md); ask the owner before deleting TEST product 200
 - [ ] Thu 31 18:00 go/no-go (plan-015 §5)
 - [x] 2026-12-30 home PC: offer pages redesign (detail, New, Edit, Duplicate, list); only the password in the dialog (`password_first(resume=...)`). Committed + pushed.
 - [ ] Owner: name the next page to redesign

@@ -28,7 +28,6 @@ from test_storefront_ui import (  # noqa: F401 (anon is a fixture)
     PHONE,
     anon,
     assert_clean,
-    dismiss_cookie_bar,
     goto,
     shot,
 )
@@ -53,7 +52,6 @@ def _fresh_buckets(seeded):
 
 def add_to_cart(page: Page, base: str, slug_path: str, qty: int) -> None:
     page.goto(f"{base}{slug_path}", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     variant = page.locator("input[name=variant_id]").first.input_value()
     token = page.locator("input[name=csrfmiddlewaretoken]").first.input_value()
     response = page.request.post(
@@ -72,7 +70,6 @@ def money_of(text: str) -> float:
 
 def open_checkout(page: Page, base: str) -> None:
     page.goto(f"{base}/it/cassa/", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     if page.locator("#co-form").count() == 0:
         pytest.skip("checkout is closed on this server (ORDERS_CHECKOUT_OPEN / dev preview off)")
 
@@ -152,7 +149,6 @@ def test_cart_and_checkout_split_the_line(
     base = e2e_base_url
     add_to_cart(page, base, f"/it/prodotto/{seeded['rose']['slug_it']}/", 7)
     page.goto(f"{base}/it/carrello/", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     parts = page.locator(".cart-page .cl-parts li")
     expect(parts).to_have_count(2)
     expect(parts.nth(0)).to_contain_text("5 ×")
@@ -210,7 +206,6 @@ def test_zz_offer_ends_before_the_order_is_placed(
     rose = data["rose"]
     slug = rose["slug_it"] if lang == "it" else rose["slug_en"]
     page.goto(f"{base}{cart_path.format(slug=slug)}", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     variant = page.locator("input[name=variant_id]").first.input_value()
     token = page.locator("input[name=csrfmiddlewaretoken]").first.input_value()
     cart_url = "/it/carrello/articoli/" if lang == "it" else "/en/cart/items/"
@@ -223,7 +218,6 @@ def test_zz_offer_ends_before_the_order_is_placed(
     open_checkout(page, base) if lang == "it" else page.goto(
         f"{base}{checkout_path}", wait_until="networkidle"
     )
-    dismiss_cookie_bar(page)
     if page.locator("#co-form").count() == 0:
         pytest.skip("checkout is closed on this server")
     expect(page.locator("#co-summary .cl-part")).to_have_count(2)

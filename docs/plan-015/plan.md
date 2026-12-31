@@ -248,6 +248,11 @@ Manual (owner + Claude), at 360 and 1280:
 4. If a CAA record exists, it must allow `letsencrypt.org`.
 5. Tell Claude when the records are saved. Claude checks them with `dig` against the authoritative name server and 8.8.8.8, and only then loads the domain in Caddy.
 
+## 9c. Blocks stage 2 (online orders), found 2026-12-31
+The adviser confirms both points first (they were read in secondary sources). Details and links: `.x/.ai-suggest-me/2026-12-31-withdrawal-button-and-shipping-refund.md`.
+- **Withdrawal button:** required for online sales since 2026-06-19. The site has none.
+- **Refund of standard shipping on a withdrawal:** the return screen does not suggest it.
+
 ## 10. Not checked while planning
 - Caddy's handling of the domain plus the old IP site at the same time (the deploy.md text is from 2026-12-17).
 - The size of the catalogue export with images.

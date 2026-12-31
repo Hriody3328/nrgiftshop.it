@@ -1,6 +1,7 @@
 {% extends "storefront/base.html" %}
 {% load i18n %}
 {% block title %}{% translate "Page not found" %} · NR Gift Shop{% endblock %}
+{% block seo %}{% endblock %}{# no address to keep: a missing product still matches a URL #}
 {% block content %}
 <section class="sec">
   <div class="wrap">

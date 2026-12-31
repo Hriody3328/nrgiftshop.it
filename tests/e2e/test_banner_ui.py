@@ -25,7 +25,6 @@ from spa import page_change
 from test_coupon_portal_ui import _login, _no_real_errors, _open, _problems
 from test_mobile_layout import WIDTHS, _watch_console
 from test_spa_nav import click_menu, mark, same_document, settled
-from test_storefront_ui import dismiss_cookie_bar
 
 pytestmark = pytest.mark.mobile
 
@@ -220,7 +219,6 @@ def test_storefront_hero(
     page = new_context(width).new_page()
     errors = _watch_console(page)
     page.goto(f"{e2e_base_url}/{lang}/", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     expect(page.locator(".hero h1")).to_contain_text(live_banner[f"headline_{lang}"])
     img = page.locator(".hero img[fetchpriority=high]")
     expect(img).to_have_count(1)

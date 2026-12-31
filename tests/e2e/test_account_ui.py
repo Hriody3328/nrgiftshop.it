@@ -16,7 +16,6 @@ import pytest
 from playwright.sync_api import Page, expect
 from test_checkout_ui import add_first_buyable
 from test_mobile_layout import CHECK_JS, WIDTHS, _watch_console, limits
-from test_storefront_ui import dismiss_cookie_bar
 
 pytestmark = pytest.mark.mobile
 
@@ -64,7 +63,6 @@ def test_login_page(browser, e2e_base_url: str, width: int) -> None:
     page = context.new_page()
     errors = _watch_console(page)
     page.goto(f"{e2e_base_url}/it/accedi/", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     page.locator("details.auth-email > summary").scroll_into_view_if_needed()
     _check(page, "login", width, errors)
     context.close()
@@ -76,7 +74,6 @@ def test_account_page(make_customer_page, e2e_base_url: str, name: str, path: st
     page = make_customer_page(width)
     errors = _watch_console(page)
     page.goto(f"{e2e_base_url}{path}", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     assert page.url.rstrip("/").endswith(path.rstrip("/").split("?")[0]), page.url
     _check(page, name, width, errors)
 
@@ -87,7 +84,6 @@ def test_order_page_receipt_and_cancel_form(make_customer_page, e2e_base_url: st
     errors = _watch_console(page)
     order = _order_path(page, e2e_base_url)
     page.goto(f"{e2e_base_url}{order}", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     summary = page.locator("details.acct-confirm > summary")
     expect(summary).to_be_visible()
     summary.click()
@@ -104,7 +100,6 @@ def test_checkout_with_saved_addresses(make_customer_page, e2e_base_url: str, wi
     errors = _watch_console(page)
     add_first_buyable(page, e2e_base_url)
     page.goto(f"{e2e_base_url}/it/cassa/", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     if page.locator("#co-form").count() == 0:
         pytest.skip("checkout is closed on this server")
     expect(page.locator("#id_email")).to_have_attribute("readonly", "")
@@ -117,7 +112,6 @@ def test_cancel_request_submits_in_a_real_browser(make_customer_page, e2e_base_u
     page = make_customer_page(390)
     order = _order_path(page, e2e_base_url)
     page.goto(f"{e2e_base_url}{order}", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     summary = page.locator("details.acct-confirm > summary")
     if summary.count() == 0:
         pytest.skip("cancellation already requested on this order")
@@ -142,7 +136,6 @@ def test_wishlist_sync_login_and_logout(
     page = context.new_page()
     errors = _watch_console(page)
     page.goto(f"{e2e_base_url}/it/negozio/", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     heart = page.locator("#shop-grid .pc-fav").first
     heart.click()
     assert heart.get_attribute("aria-pressed") == "true"

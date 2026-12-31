@@ -220,7 +220,8 @@ def test_search_box_is_a_plain_form_to_the_shop(client):
 
 
 # hreflang / language switch with alternate_paths
-def test_hreflang_honours_alternate_paths():
+def test_hreflang_honours_alternate_paths(settings):
+    settings.SITE_URL = "https://shop.example"
     request = _request("/it/negozio/")
     out = Template("{% load storefront_tags %}{% hreflang_links as a %}{{ a|safe }}").render(
         Context(
@@ -230,8 +231,8 @@ def test_hreflang_honours_alternate_paths():
             }
         )
     )
-    assert "('it', 'http://testserver/it/prodotto/rosa/')" in out
-    assert "('en', 'http://testserver/en/product/rose/')" in out
+    assert "('it', 'https://shop.example/it/prodotto/rosa/')" in out
+    assert "('en', 'https://shop.example/en/product/rose/')" in out
 
 
 @pytest.mark.django_db

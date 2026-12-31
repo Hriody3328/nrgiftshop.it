@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils.cache import patch_vary_headers
 from django.utils.translation import get_language
 
+from apps.storefront import seo
 from apps.storefront.context_processors import shell_for
 from apps.storefront.selectors.home import home_banners, home_sections, new_block
 
@@ -25,7 +26,12 @@ def home(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "storefront/home.html",
-        {"page_key": "home", "s": sections, "banners": home_banners(_lang(), sections)},
+        {
+            "page_key": "home",
+            "s": sections,
+            "banners": home_banners(_lang(), sections),
+            "page_ld": [seo.json_ld(seo.shop_ld(shell_for(request).shop))],
+        },
     )
 
 

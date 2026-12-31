@@ -17,6 +17,9 @@ htmlcov/
 media/
 staticfiles/
 
+# The catalogue copy for the server (export_release_copy)
+release-copy*/
+
 # Secrets
 .env
 .env.*

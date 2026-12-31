@@ -1,0 +1,11 @@
+{% load i18n storefront_tags %}{% get_current_language as LANGUAGE_CODE %}{% seo_meta as seo %}{% if seo %}<link rel="canonical" href="{{ seo.url }}">
+  <meta property="og:site_name" content="{{ sf.shop.shop_name }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ seo.url }}">
+  <meta property="og:title" content="{{ head_title }}">
+  <meta property="og:description" content="{{ head_description }}">
+  <meta property="og:image" content="{{ seo.image }}">
+  <meta property="og:locale" content="{% if LANGUAGE_CODE == 'en' %}en_GB{% else %}it_IT{% endif %}">
+  <meta name="twitter:card" content="summary_large_image">
+  {% for block in page_ld %}<script type="application/ld+json">{{ block }}</script>
+  {% endfor %}{% endif %}

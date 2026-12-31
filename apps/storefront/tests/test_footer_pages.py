@@ -13,7 +13,8 @@ pytestmark = pytest.mark.django_db
 
 def column(html: str) -> list[str]:
     """The hrefs of the footer "Information" column ([] when it is hidden)."""
-    found = re.search(r"<h5>(?:Informazioni|Information)</h5></summary><ul>(.*?)</ul>", html, re.S)
+    heading = r'<h2 class="fg-t">(?:Informazioni|Information)</h2>'
+    found = re.search(heading + r"</summary><ul>(.*?)</ul>", html, re.S)
     return re.findall(r'href="([^"]+)"', found[1]) if found else []
 
 
@@ -21,7 +22,7 @@ def test_nothing_live_means_no_column_no_cookie_and_corporate_goes_to_contact(
     client, shop_settings
 ):
     html = get(client, "/it/privacy/")
-    assert column(html) == [] and "Informazioni</h5>" not in html
+    assert column(html) == [] and "Informazioni</h2>" not in html
     assert "/it/cookie/" not in html
     assert '<a href="/it/contatti/">Regali aziendali</a>' in html
 
@@ -35,7 +36,6 @@ def test_live_pages_are_linked(client, shop_settings):
     assert column(html) == ["/it/faq/", "/it/spedizioni/", "/it/resi/", "/it/pagine/news/"]
     assert '<a href="/it/regali-aziendali/">Regali aziendali</a>' in html
     assert ' · <a href="/it/cookie/">Cookie</a>' in html
-    assert '<a class="btn btn-line" href="/it/cookie/">Informativa sui cookie</a>' in html
     assert column(get(client, "/en/privacy/"))[0] == "/en/faq/"
 
 

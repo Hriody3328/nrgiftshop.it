@@ -24,7 +24,7 @@ from spa import page_change
 from test_coupon_portal_ui import _login, _no_real_errors, _open, _problems
 from test_mobile_layout import CHECK_JS, WIDTHS, _watch_console, limits
 from test_spa_nav import click_menu, mark, same_document, settled
-from test_storefront_ui import dismiss_cookie_bar, shot
+from test_storefront_ui import shot
 
 pytestmark = pytest.mark.mobile
 
@@ -154,7 +154,6 @@ def _storefront(new_context, width: int = 390) -> Page:
 def _visit(page: Page, url: str) -> None:
     response = page.goto(url, wait_until="networkidle")
     assert response is not None and response.status == 200, (url, response and response.status)
-    dismiss_cookie_bar(page)
 
 
 def _sweep_storefront(page: Page, shots: Path, name: str) -> None:
@@ -172,7 +171,7 @@ def _sweep_storefront(page: Page, shots: Path, name: str) -> None:
 
 def _info_links(page: Page, title: str, *, heading: str) -> Any:
     column = page.locator("footer details.fg").filter(
-        has=page.locator("h5", has_text=re.compile(f"^{heading}$"))
+        has=page.locator("h2", has_text=re.compile(f"^{heading}$"))
     )
     return column.locator("a", has_text=title)
 
@@ -343,7 +342,7 @@ def test_shipping_editor_publish_and_storefront(
         shop.locator("header .lang button[value=en]").click()
     assert shop.url == f"{base}/en/shipping/", shop.url
     expect(shop.locator("main h1")).to_have_text("Shipping")
-    expect(shop.locator("main h2", has_text="Pickup in our shop")).to_have_count(1)
+    expect(shop.locator("main h2", has_text="How we deliver")).to_have_count(1)
     expect(_info_links(shop, "Shipping", heading="Information")).to_have_count(1)
     expect(shop.locator("head link[hreflang=it]")).to_have_attribute(
         "href", re.compile("/it/spedizioni/$")

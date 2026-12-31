@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page, expect
 from test_mobile_layout import CHECK_JS, WIDTHS, _watch_console, limits
-from test_storefront_ui import HEIGHT, dismiss_cookie_bar, shot
+from test_storefront_ui import HEIGHT, shot
 
 pytestmark = pytest.mark.mobile
 
@@ -67,7 +67,6 @@ def add_first_buyable(page: Page, base: str) -> None:
 def open_checkout(page: Page, base: str) -> None:
     add_first_buyable(page, base)
     page.goto(f"{base}/it/cassa/", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     if page.locator("#co-form").count() == 0:
         pytest.skip("checkout is closed on this server (ORDERS_CHECKOUT_OPEN / dev preview off)")
 

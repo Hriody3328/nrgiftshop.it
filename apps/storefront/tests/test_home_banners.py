@@ -226,7 +226,7 @@ def test_no_inline_style_or_script(client, owner, stocked):
     make_live(owner, "promo_b", position="center")
     body = page(client)
     assert not re.search(r"\sstyle\s*=", body)
-    assert not re.search(r"<script(?![^>]*src)(?![^>]*application/json)", body)
+    assert not re.search(r"<script(?![^>]*src)(?![^>]*application/(?:ld\+)?json)", body)
     assert "css/banners.css" in body
     assert body.index("css/pages.css") < body.index("css/banners.css")
 

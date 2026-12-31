@@ -7,6 +7,8 @@ from django.utils.translation import get_language
 from django.views.decorators.http import require_safe
 
 from apps.catalogue.public_selectors import find_public_product
+from apps.storefront import seo
+from apps.storefront.context_processors import shell_for
 from apps.storefront.selectors.product import product_page
 
 
@@ -33,5 +35,13 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
     return render(
         request,
         "storefront/product/page.html",
-        {"page": page, "alternate_paths": page.alternate_paths},
+        {
+            "page": page,
+            "alternate_paths": page.alternate_paths,
+            "share_image": page.images[page.main_index].image_url if page.images else "",
+            "page_ld": [
+                seo.json_ld(seo.product_ld(page, shell_for(request).shop)),
+                seo.json_ld(seo.breadcrumb_ld(page)),
+            ],
+        },
     )

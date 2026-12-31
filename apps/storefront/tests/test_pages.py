@@ -24,7 +24,7 @@ def test_pages_render_without_inline_code(client, shop_settings, path):
     assert res.status_code == 200
     assert not re.search(r"\sstyle\s*=", html)
     assert "hx-on" not in html
-    assert not re.search(r"<script(?![^>]*src)(?![^>]*application/json)", html)
+    assert not re.search(r"<script(?![^>]*src)(?![^>]*application/(?:ld\+)?json)", html)
 
 
 def test_about_has_no_demo_makers_or_fake_stats(client, shop_settings):

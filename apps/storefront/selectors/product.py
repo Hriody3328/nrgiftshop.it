@@ -113,6 +113,8 @@ class ProductPage:
     explicit: bool  # the visitor picked a variant (valid ?v=)
     show_from: bool  # prices differ and nothing was picked yet: show "from"
     price_from_text: str
+    price_low: Decimal  # what a customer pays now, offers included
+    price_high: Decimal
     chip_targets: dict[tuple[int, int], int]
     related: list[ShopCard]
     sold_out: bool
@@ -416,6 +418,8 @@ def product_page(product: Product, *, lang: str, variant_id: int | None) -> Prod
         explicit=explicit,
         show_from=prices_differ and not explicit,
         price_from_text=money(min(effective), lang) if effective else "",
+        price_low=min(effective, default=Decimal(0)),
+        price_high=max(effective, default=Decimal(0)),
         chip_targets=targets,
         related=related_products(product, lang=lang),
         sold_out=all(v.sold_out for v in views),

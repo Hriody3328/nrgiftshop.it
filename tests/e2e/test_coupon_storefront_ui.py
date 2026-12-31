@@ -26,7 +26,6 @@ from test_storefront_ui import (  # noqa: F401 (anon is a fixture)
     PHONE,
     anon,
     assert_clean,
-    dismiss_cookie_bar,
     goto,
     shot,
 )
@@ -74,7 +73,6 @@ def apply_in_drawer(page: Page, code: str) -> None:
 def test_link_banner_and_drawer_line(anon, e2e_base_url, screenshot_dir: Path, codes, width: int):
     page = anon(width)
     page.goto(f"{e2e_base_url}/it/negozio/?coupon={codes['ok'].lower()}", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     assert "coupon" not in page.url and page.url.rstrip("/").endswith("/it/negozio")
     banner = page.locator(".coupon-banner")
     expect(banner).to_contain_text(codes["ok"])
@@ -124,7 +122,6 @@ def test_expired_clears_and_minimum_keeps(anon, e2e_base_url, screenshot_dir: Pa
 def open_checkout(page: Page, base: str) -> None:
     add_first_buyable(page, base)
     page.goto(f"{base}/it/cassa/", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     if page.locator("#co-form").count() == 0:
         pytest.skip("checkout is closed on this server (ORDERS_CHECKOUT_OPEN / dev preview off)")
 

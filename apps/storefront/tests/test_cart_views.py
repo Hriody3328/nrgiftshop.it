@@ -21,7 +21,9 @@ from .test_product_selectors import V, build_product
 
 pytestmark = pytest.mark.django_db
 
-INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)(?![^>]*type=\"application/json\")[^>]*>", re.I)
+INLINE_SCRIPT = re.compile(
+    r"<script(?![^>]*\bsrc=)(?![^>]*type=\"application/(?:ld\+)?json\")[^>]*>", re.I
+)
 STYLE_ATTR = re.compile(r"<[a-z][^>]*\sstyle=", re.I)
 HTMX = {"HTTP_HX_REQUEST": "true"}
 

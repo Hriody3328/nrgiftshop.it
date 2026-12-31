@@ -3,7 +3,7 @@
 .pay-box { text-align: center; }
 .pay-box h2 { margin-bottom: 4px; }
 .pp-amount { font-size: 17px; font-weight: 600; margin: 6px 0 14px; overflow-wrap: anywhere; }
-/* PayPal's button frames carry z-index 100+: keep them under the cookie notice and the header */
+/* PayPal's button frames carry z-index 100+: keep them under the header */
 .pp-buttons { isolation: isolate; }
 .pp-buttons { min-height: 56px; max-width: 420px; margin: 0 auto; }
 .pp-buttons[hidden] { display: none; }

@@ -20,7 +20,9 @@ def cat(db):
     return Category.objects.create(slug="fiori", name_it="Fiori", name_en="Flowers")
 
 
-INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)(?![^>]*type=\"application/json\")[^>]*>", re.I)
+INLINE_SCRIPT = re.compile(
+    r"<script(?![^>]*\bsrc=)(?![^>]*type=\"application/(?:ld\+)?json\")[^>]*>", re.I
+)
 STYLE_ATTR = re.compile(r"<[a-z][^>]*\sstyle=", re.I)
 
 
@@ -124,11 +126,15 @@ def test_cart_on_enables_fieldset_and_hides_contact_link(client, cat, settings):
     assert not re.search(r"<button[^>]*data-add-btn[^>]* disabled", html)
 
 
-def test_hreflang_and_language_switch_use_per_language_slugs(client, rosa):
+def test_hreflang_and_language_switch_use_per_language_slugs(client, rosa, settings):
+    settings.SITE_URL = "https://shop.example"
     html = client.get(url("it", "rosa")).content.decode()
-    assert '<link rel="alternate" hreflang="it" href="http://testserver/it/prodotto/rosa/">' in html
     assert (
-        '<link rel="alternate" hreflang="en" href="http://testserver/en/product/red-rose/">' in html
+        '<link rel="alternate" hreflang="it" href="https://shop.example/it/prodotto/rosa/">' in html
+    )
+    assert (
+        '<link rel="alternate" hreflang="en" href="https://shop.example/en/product/red-rose/">'
+        in html
     )
     assert 'name="next" value="/en/product/red-rose/"' in html
     assert 'name="next" value="/it/prodotto/rosa/"' in html

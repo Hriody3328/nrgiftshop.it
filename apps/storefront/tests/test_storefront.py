@@ -6,7 +6,9 @@ from django.conf import settings
 from django.urls import reverse
 
 BASE = Path(settings.BASE_DIR)
-INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)(?![^>]*type=\"application/json\")[^>]*>", re.I)
+INLINE_SCRIPT = re.compile(
+    r"<script(?![^>]*\bsrc=)(?![^>]*type=\"application/(?:ld\+)?json\")[^>]*>", re.I
+)
 STYLE_ATTR = re.compile(r"<[a-z][^>]*\sstyle=", re.I)
 
 # The shell reads ShopSettings and the nav terms, so every page test needs the database.
@@ -49,9 +51,9 @@ def test_setlang_rejects_offsite_next(client):
 @pytest.mark.parametrize("code", ["it", "en"])
 def test_hreflang_tags_for_both_languages(client, code):
     html = client.get(f"/{code}/").content.decode()
-    assert '<link rel="alternate" hreflang="it" href="http://testserver/it/">' in html
-    assert '<link rel="alternate" hreflang="en" href="http://testserver/en/">' in html
-    assert 'hreflang="x-default" href="http://testserver/it/"' in html
+    assert f'<link rel="alternate" hreflang="it" href="{settings.SITE_URL}/it/">' in html
+    assert f'<link rel="alternate" hreflang="en" href="{settings.SITE_URL}/en/">' in html
+    assert f'hreflang="x-default" href="{settings.SITE_URL}/it/"' in html
     assert f'<html lang="{code}">' in html
 
 

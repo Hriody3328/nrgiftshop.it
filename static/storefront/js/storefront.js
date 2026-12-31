@@ -1,4 +1,4 @@
-/* Storefront shell: mobile menu, Negozio dropdown, search popover, footer groups, cookie bar.
+/* Storefront shell: mobile menu, Negozio dropdown, search popover, footer groups.
  * No inline scripts (CSP). Every listener is delegated on `document`, so the shell keeps working after an
  * htmx history restore (historyCacheSize is 0, so going back swaps the whole <body>); initShell() re-applies
  * the few states that live on the elements themselves. */
@@ -62,13 +62,6 @@
       const p = suggestParts(box);
       if (p && !p.form.contains(t)) setSuggest(p, false);
     });
-
-    const ck = t.closest("#cookie [data-ck]");
-    if (ck) {
-      try { localStorage.setItem(COOKIE_KEY, ck.dataset.ck); } catch (_) { /* storage blocked */ }
-      const bar = $("cookie");
-      if (bar) bar.classList.remove("show");
-    }
   });
 
   document.addEventListener("keydown", (e) => {
@@ -114,23 +107,12 @@
   }
   if (phone) phone.addEventListener("change", syncFooter);
 
-  /* ---- cookie bar: choice kept in localStorage (technical, no tracking before consent) ---- */
-  const COOKIE_KEY = "nr-cookie";
-  function syncCookie() {
-    const bar = $("cookie");
-    if (!bar) return;
-    let seen = null;
-    try { seen = localStorage.getItem(COOKIE_KEY); } catch (_) { /* storage blocked */ }
-    bar.classList.toggle("show", seen === null);
-  }
-
   /* ---- states that live on elements: applied on load and after a history restore ---- */
   function initShell() {
     const menu = $("mmenu");
     if (menu && !menu.classList.contains("open")) menu.setAttribute("inert", ""); // closed menu is not focusable
     document.body.classList.remove("noscroll");
     syncFooter();
-    syncCookie();
   }
   document.addEventListener("htmx:historyRestore", initShell);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initShell);

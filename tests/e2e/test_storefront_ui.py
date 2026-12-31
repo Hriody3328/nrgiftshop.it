@@ -75,15 +75,8 @@ def shot(page: Page, shots: Path, name: str) -> str:
     return str(path)
 
 
-def dismiss_cookie_bar(page: Page) -> None:
-    reject = page.locator("#cookie [data-ck='0']")
-    if reject.is_visible():
-        reject.click()
-
-
 def goto(page: Page, base: str, path: str, *, idle: bool = True) -> None:
     page.goto(f"{base}{path}", wait_until="networkidle" if idle else "load")
-    dismiss_cookie_bar(page)
 
 
 def assert_clean(page: Page, shots: Path, name: str, *, width: int) -> None:

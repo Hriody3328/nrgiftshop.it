@@ -32,7 +32,7 @@ from spa import page_change
 from test_mobile_layout import CHECK_JS, WIDTHS, _login_as_owner, _watch_console, limits
 from test_paypal_ui import CAPTURE_URL, CREATE_URL, PP_HOST, STUB_SDK
 from test_spa_nav import click_menu
-from test_storefront_ui import HEIGHT, dismiss_cookie_bar, shot
+from test_storefront_ui import HEIGHT, shot
 
 pytestmark = pytest.mark.mobile
 
@@ -179,7 +179,6 @@ def phone(open_context):
             page.route(CAPTURE_URL, capture)
         response = page.goto(link, wait_until="load")
         assert response is not None and response.status == 200, response and response.status
-        dismiss_cookie_bar(page)
         expect(page.locator("#pp-stub-btn")).to_be_visible()
         return Phone(page, errors)
 

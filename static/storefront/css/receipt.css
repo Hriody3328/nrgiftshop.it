@@ -19,7 +19,7 @@
   .rcp-print { width: auto; }
 }
 @media print {
-  .topbar, .header, .mmenu, .footer, .cookie, .skip, .veil, .drawer, .rcp-print, .rcp-back { display: none !important; }
+  .topbar, .header, .mmenu, .footer, .skip, .veil, .drawer, .rcp-print, .rcp-back { display: none !important; }
   body { background: #fff; font-size: 12pt; }
   .wrap { padding: 0; max-width: none; }
   .rcp { border: 0; padding: 0; margin: 0; max-width: none; }

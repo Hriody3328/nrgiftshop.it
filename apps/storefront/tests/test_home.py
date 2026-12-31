@@ -84,7 +84,7 @@ def test_home_has_no_inline_styles_or_fake_claims(client, shop_settings, make_li
     make_live("Rosa")
     html = client.get("/it/").content.decode()
     assert not re.search(r"\sstyle\s*=", html)
-    assert not re.search(r"<script(?![^>]*src)(?![^>]*application/json)", html)
+    assert not re.search(r"<script(?![^>]*src)(?![^>]*application/(?:ld\+)?json)", html)
     assert "hx-on" not in html
     for fake in ("2.300", "recensioni", "unsplash"):
         assert fake not in html.lower()

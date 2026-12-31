@@ -98,6 +98,34 @@ $C restart web              # restart the app
 4. Run `$C up -d`, then reload the edge.
 5. Decide whether to start from an empty database. The preview data is a copy of the dev DB.
 
+## Copy the catalogue into the fresh database (plan-015 C5)
+Do this **before** anybody types shop settings, fees, postcodes or page drafts on the server. The import refuses when it finds some.
+
+1. On the PC with the approved catalogue (the office PC, owner's answer Q3). It only reads the database:
+   ```bash
+   .venv/Scripts/python manage.py export_release_copy ../release-copy-1
+   ```
+   - It prints the products it copied and the ones it left out: the owner checks that list.
+   - Demo products stay out. Options: `--with-demo`, `--skip-product ID` (repeat), `--with-suppliers`.
+   - It names the categories left without a product. Hide or delete them after the import, or the menu shows empty lists.
+2. Copy the folder to the server, then into the `web` container:
+   ```bash
+   scp -i ~/.ssh/nrgiftshop_vps -r ../release-copy-1 deploy@173.249.14.4:/tmp/
+   # on the server
+   $C cp /tmp/release-copy-1 web:/tmp/release-copy-1
+   $C exec -u root web chmod -R a+rX /tmp/release-copy-1
+   ```
+3. Try it, then load it. Both stop with a reason when the database is not fresh, a file is damaged or the migrations differ:
+   ```bash
+   $C exec web python manage.py import_release_copy /tmp/release-copy-1 --dry-run
+   $C exec web python manage.py import_release_copy /tmp/release-copy-1
+   ```
+   A failed run leaves the database as it was. If the process is **killed** halfway, pictures can stay in the media folder and the next run says "already on this server": delete those files first.
+4. Delete the folder in all three places: it holds the shop's own costs (and suppliers when chosen).
+5. Then the owner fills in the company data, publishes the pages and banners, and enters the opening stock.
+
+These commands were tested on a test database on Windows (2026-12-31), **not** yet in the Linux container: the `--dry-run` is that test.
+
 ## Not set up yet (the preview works without them)
 - **Email.** No SMTP credentials, so mails are queued and fail. To turn it on, add `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` (Gmail app password) to `.env`, then run `$C up -d`.
 - **Other keys:** Telegram bot, Sentry, PayPal and Google sign-in (`CUSTOMER_ACCOUNTS_ENABLED=False`).

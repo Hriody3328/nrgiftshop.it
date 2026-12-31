@@ -29,6 +29,7 @@ _google_off = URLResolver(
 
 urlpatterns = [
     path("robots.txt", robots_txt, name="robots_txt"),  # plan-015 C6
+    path("", include("apps.storefront.urls_root")),  # /sitemap.xml, /favicon.ico
     path("i18n/", include("django.conf.urls.i18n")),  # POST /i18n/setlang/
     # Signup stays closed until plan-007: answer 404 before allauth's own route.
     path("accounts/signup/", signup_closed),

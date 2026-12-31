@@ -47,7 +47,7 @@ def get(client, path: str) -> str:
 def assert_no_inline_code(html: str) -> None:
     assert not re.search(r"\sstyle\s*=", html)
     assert "hx-on" not in html
-    assert not re.search(r"<script(?![^>]*src)(?![^>]*application/json)", html)
+    assert not re.search(r"<script(?![^>]*src)(?![^>]*application/(?:ld\+)?json)", html)
 
 
 @pytest.mark.parametrize("key", SYSTEM_PATHS)
@@ -152,13 +152,15 @@ def test_unknown_or_unpublished_custom_page_is_404(client, shop_settings):
 @pytest.mark.parametrize(
     ("it", "en"), [*SYSTEM_PATHS.values(), ("/it/pagine/news/", "/en/pages/news/")]
 )
-def test_hreflang_and_language_switch_point_to_the_translated_path(client, shop_settings, it, en):
+def test_hreflang_and_language_switch_point_to_the_translated_path(
+    client, shop_settings, settings, it, en
+):
     for key in SYSTEM_PATHS:
         live(key)
     version_row(custom_page())
     html = get(client, it)
-    assert f'hreflang="en" href="http://testserver{en}"' in html
-    assert f'hreflang="it" href="http://testserver{it}"' in html
+    assert f'hreflang="en" href="{settings.SITE_URL}{en}"' in html
+    assert f'hreflang="it" href="{settings.SITE_URL}{it}"' in html
     response = client.post("/i18n/setlang/", {"language": "en", "next": it})
     assert response.url == en
 

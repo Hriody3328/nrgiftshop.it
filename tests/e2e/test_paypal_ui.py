@@ -35,7 +35,7 @@ from playwright.sync_api import Browser, BrowserContext, Page, Route, expect
 from playwright.sync_api import Error as PlaywrightError
 from spa import page_change
 from test_mobile_layout import CHECK_JS, WIDTHS, _watch_console, limits
-from test_storefront_ui import HEIGHT, dismiss_cookie_bar, shot
+from test_storefront_ui import HEIGHT, shot
 
 pytestmark = pytest.mark.mobile
 
@@ -304,7 +304,6 @@ def shopper(browser: Browser, grants: dict[str, Any]) -> Iterator:
 
 def _open(page: Page, base: str, path: str) -> Any:
     response = page.goto(f"{base}{path}", wait_until="load")
-    dismiss_cookie_bar(page)
     expect(page.locator("#pp-stub-btn")).to_be_visible()  # paypal.js rendered the stub button
     expect(page.locator("[data-pp-status]")).to_have_text("")  # "loading" text is cleared
     page.evaluate("window.__marker = 1")  # survives only while the page is not reloaded
@@ -538,7 +537,6 @@ def test_tracking_page_never_requests_paypal(
     page.on("request", lambda r: requests.append(r.url))
     track = seed[key]["track"].split("?")[0]
     response = page.goto(f"{e2e_base_url}{track}", wait_until="networkidle")
-    dismiss_cookie_bar(page)
     assert response is not None and response.status == 200
     assert not [u for u in requests if PP_HOST.match(u)], "the tracking page requested PayPal"
     assert rec.paypal_requests == []
