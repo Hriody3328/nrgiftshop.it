@@ -1,66 +1,111 @@
 {% extends "portal/base.html" %}
 {% load i18n static shop_format %}
 {% block title %}{{ c.name }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><link rel="stylesheet" href="{% static 'portal/customers.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><link rel="stylesheet" href="{% static 'portal/products.css' %}"><link rel="stylesheet" href="{% static 'portal/customers.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
-<div class="o-page c-detail">
-  <div class="p-head">
-    <h1 class="p-h1">{{ c.name }}</h1>
-    <div class="p-head-acts"><a class="btn btn-line" href="{{ list_url }}">{% translate "All customers" %}</a></div>
-  </div>
-  <div class="c-grid">
-    <div class="c-col">
-      <section class="o-box" aria-labelledby="c-level-h">
-        <h2 id="c-level-h">{% translate "Level" %}</h2>
-        <p><span class="p-pill {{ c.level_class }}">{{ c.level_label }}</span>{% if not active %} <span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</p>
-        {% if verified and verified_at %}<p class="o-small">{% blocktranslate with d=verified_at|date:"j M Y" %}Verified since {{ d }}{% endblocktranslate %}</p>{% endif %}
-        <p class="o-small">{% blocktranslate with d=joined|date:"j M Y" %}Customer since {{ d }}{% endblocktranslate %}</p>
-        <p class="o-small">{% blocktranslate count n=c.orders %}{{ n }} order{% plural %}{{ n }} orders{% endblocktranslate %} · {% blocktranslate with a=c.paid|money %}Paid {{ a }}{% endblocktranslate %}{% if c.open_balance %} · {% blocktranslate with a=c.open_balance|money %}Open {{ a }}{% endblocktranslate %}{% endif %}</p>
-        {% if owner and active %}
-        <div class="o-owner-actions">
-          {% if verified %}<a class="btn btn-danger" href="{{ revoke_url }}">{% translate "Remove Verified" %}</a>
-          {% else %}<a class="btn btn-primary" href="{{ grant_url }}">{% translate "Mark as Verified" %}</a>{% endif %}
+{% comment %}
+One customer (owner 2026-12-31: "modern, user friendly, fits every screen"), in the offer / coupon detail look:
+a header with the initials avatar, the level and the email; three money tiles; then the contact, the level
+(with the owner's Mark / Remove Verified) and the Verified history beside the orders from 1024 px. On phones the
+contact and the level come first, the orders after them, the history last (customers.css, `order`).
+Test hooks kept: section[aria-labelledby=c-level-h], .o-owner-actions, .c-history li (date first), .c-reason.
+{% endcomment %}
+<div class="pe c-detail{% if not active %} is-off{% endif %}">
+  <header class="pe-head">
+    <a class="btn btn-line p-back" href="{{ list_url }}" aria-label="{% translate 'All customers' %}">&larr;</a>
+    <div class="pe-title c-who">
+      <span class="s-supav tone-{{ c.tone }} c-av" aria-hidden="true">{{ c.initials }}</span>
+      <div class="c-who-t">
+        <h1 class="p-h1 pe-h1">{{ c.name }}</h1>
+        <p class="pe-sub c-sub"><span class="p-pill p-dot {{ c.level_class }}">{{ c.level_label }}</span>{% if not active %}<span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}{% if c.email %}<span class="c-sub-t">{{ c.email }}</span>{% endif %}</p>
+      </div>
+    </div>
+  </header>
+
+  <dl class="c-tiles">
+    <div class="c-tile">
+      <dt>{% include "portal/partials/icon.html" with name="orders" %}<span>{% translate "Orders" %}</span></dt>
+      <dd>{{ c.orders }}</dd>
+    </div>
+    <div class="c-tile is-paid">
+      <dt>{% include "portal/partials/icon.html" with name="cash" %}<span>{% translate "Paid" %}</span></dt>
+      <dd>{{ c.paid|money }}</dd>
+    </div>
+    <div class="c-tile{% if c.open_balance %} is-due{% else %} is-clear{% endif %}">
+      <dt>{% include "portal/partials/icon.html" with name="clock" %}<span>{% translate "Open" %}</span></dt>
+      <dd>{% if c.open_balance %}{{ c.open_balance|money }}{% else %}<span class="sr-only">{{ c.open_balance|money }}</span><span aria-hidden="true">—</span>{% endif %}</dd>
+    </div>
+  </dl>
+
+  <div class="c-cols">
+    <div class="c-side">
+      <section class="pe-card c-contact-card" aria-labelledby="c-contact-h">
+        <h2 class="pe-h2" id="c-contact-h">{% include "portal/partials/icon.html" with name="phone" %}<span>{% translate "Contact" %}</span></h2>
+        <ul class="c-lines">
+          <li><span class="c-line-ico" aria-hidden="true">{% include "portal/partials/icon.html" with name="mail" %}</span><a class="c-line-v" href="mailto:{{ c.email|default:c.name }}">{{ c.email|default:c.name }}</a></li>
+          <li><span class="c-line-ico" aria-hidden="true">{% include "portal/partials/icon.html" with name="phone" %}</span>{% if phone %}<span class="c-line-v c-phone">{{ phone }}</span>{% else %}<span class="c-line-v c-none">{% translate "No phone yet" %}</span>{% endif %}</li>
+        </ul>
+        {% if tel or whatsapp %}
+        <div class="c-contact-acts">
+          {% if tel %}<a class="btn btn-line" href="{{ tel }}">{% include "portal/partials/icon.html" with name="phone" %}<span>{% translate "Call" %}</span></a>{% endif %}
+          {% if whatsapp %}<a class="btn btn-line c-wa" href="{{ whatsapp }}" rel="noopener" target="_blank">{% include "portal/partials/icon.html" with name="chat" %}<span>WhatsApp</span></a>{% endif %}
         </div>
         {% endif %}
       </section>
-      <section class="o-box" aria-labelledby="c-contact-h">
-        <h2 id="c-contact-h">{% translate "Contact" %}</h2>
-        <p class="o-strong">{{ c.name }}</p>
-        <p class="o-small"><a class="o-link-tap" href="mailto:{{ c.email }}">{{ c.email }}</a></p>
-        {% if phone %}<p class="o-small">{{ phone }}</p>
-        <div class="c-contact-acts">
-          {% if tel %}<a class="btn btn-line" href="{{ tel }}">{% translate "Call" %}</a>{% endif %}
-          {% if whatsapp %}<a class="btn btn-line" href="{{ whatsapp }}" rel="noopener" target="_blank">WhatsApp</a>{% endif %}
-        </div>{% endif %}
+
+      <section class="pe-card c-level-card{% if verified %} is-verified{% endif %}" aria-labelledby="c-level-h">
+        <h2 class="pe-h2" id="c-level-h">{% include "portal/partials/icon.html" with name="shield" %}<span>{% translate "Level" %}</span></h2>
+        <p class="c-level-pill"><span class="p-pill {{ c.level_class }}">{{ c.level_label }}</span>{% if not active %} <span class="p-pill off">{% translate "Inactive" %}</span>{% endif %}</p>
+        <div class="c-facts">
+          {% if verified and verified_at %}<p class="c-fact">{% include "portal/partials/icon.html" with name="check" %}<span>{% blocktranslate with d=verified_at|date:"j M Y" %}Verified since {{ d }}{% endblocktranslate %}</span></p>{% endif %}
+          <p class="c-fact">{% include "portal/partials/icon.html" with name="clock" %}<span>{% blocktranslate with d=joined|date:"j M Y" %}Customer since {{ d }}{% endblocktranslate %}</span></p>
+        </div>
+        <p class="c-level-note">{% if verified %}{% translate "Can pay later, on delivery or at pickup." %}{% else %}{% translate "Pays when ordering. Verified customers can pay later." %}{% endif %}</p>
+        {% if owner and active %}
+        <div class="o-owner-actions c-level-acts">
+          {% if verified %}<a class="btn btn-line c-revoke" href="{{ revoke_url }}">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Remove Verified" %}</span></a>
+          {% else %}<a class="btn btn-primary" href="{{ grant_url }}">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Mark as Verified" %}</span></a>{% endif %}
+        </div>
+        {% endif %}
       </section>
-    </div>
-    <div class="c-col">
-      <section class="o-box" aria-labelledby="c-hist-h">
-        <h2 id="c-hist-h">{% translate "Verified history" %}</h2>
+
+      <section class="pe-card c-hist-card" aria-labelledby="c-hist-h">
+        <h2 class="pe-h2" id="c-hist-h">{% include "portal/partials/icon.html" with name="history" %}<span>{% translate "Verified history" %}</span></h2>
         {% if history %}
         <ul class="c-history">
           {% for h in history %}
-          <li>
+          <li class="{% if h.granted %}is-granted{% else %}is-removed{% endif %}">
             <p class="o-strong">{% if h.granted %}{% translate "Marked as Verified" %}{% else %}{% translate "Verified removed" %}{% endif %}{% if h.granted and h.source == "delivery" %} · {% translate "after a paid delivery" %}{% elif h.granted and h.source == "owner" %} · {% translate "by hand" %}{% endif %}</p>
             <p class="o-small">{{ h.at|date:"j M Y, H:i" }}{% if owner and h.actor %} · {{ h.actor }}{% endif %}</p>
             {% if h.reason %}<p class="o-small c-reason">{% blocktranslate with r=h.reason %}Reason: {{ r }}{% endblocktranslate %}</p>{% endif %}
           </li>
           {% endfor %}
         </ul>
-        {% else %}<p class="o-small">{% translate "Nothing yet." %}</p>{% endif %}
+        {% else %}<p class="c-empty">{% translate "Nothing yet." %}</p>{% endif %}
+      </section>
+    </div>
+
+    <div class="c-main">
+      <section class="pe-card c-orders-card" aria-labelledby="c-orders-h">
+        <div class="pe-cardhead">
+          <h2 class="pe-h2" id="c-orders-h">{% include "portal/partials/icon.html" with name="receipt" %}<span>{% translate "Orders" %}</span></h2>
+          {% if pager.total %}<span class="p-count">{{ pager.total }}</span>{% endif %}
+        </div>
+        {% if orders %}
+          {% include "portal/orders/_rows.html" with rows=orders pager=None %}
+          {% if pager.show %}<nav class="c-pager" aria-label="{% translate 'Pages' %}">
+            {% if pager.prev %}<a class="btn btn-line" href="{{ pager.prev }}" rel="prev">{% translate "Previous" %}</a>{% else %}<span class="btn btn-line c-off" aria-disabled="true">{% translate "Previous" %}</span>{% endif %}
+            <p class="p-pager-info">{% blocktranslate with first=pager.first last=pager.last total=pager.total %}{{ first }}–{{ last }} of {{ total }}{% endblocktranslate %}</p>
+            {% if pager.next %}<a class="btn btn-line" href="{{ pager.next }}" rel="next">{% translate "Next" %}</a>{% else %}<span class="btn btn-line c-off" aria-disabled="true">{% translate "Next" %}</span>{% endif %}
+          </nav>{% endif %}
+        {% else %}
+          <div class="c-noorders">
+            <span class="c-noorders-ico" aria-hidden="true">{% include "portal/partials/icon.html" with name="cart" %}</span>
+            <p>{% translate "No orders yet." %}</p>
+          </div>
+        {% endif %}
       </section>
     </div>
   </div>
-  <section class="o-box" aria-labelledby="c-orders-h">
-    <h2 id="c-orders-h">{% translate "Orders" %}</h2>
-    {% if orders %}
-      {% include "portal/orders/_rows.html" with rows=orders pager=None %}
-      {% if pager.show %}<nav class="c-pager" aria-label="{% translate 'Pages' %}">
-        {% if pager.prev %}<a class="btn btn-line" href="{{ pager.prev }}" rel="prev">{% translate "Previous" %}</a>{% else %}<span class="btn btn-line c-off" aria-disabled="true">{% translate "Previous" %}</span>{% endif %}
-        <p class="p-pager-info">{% blocktranslate with first=pager.first last=pager.last total=pager.total %}{{ first }}–{{ last }} of {{ total }}{% endblocktranslate %}</p>
-        {% if pager.next %}<a class="btn btn-line" href="{{ pager.next }}" rel="next">{% translate "Next" %}</a>{% else %}<span class="btn btn-line c-off" aria-disabled="true">{% translate "Next" %}</span>{% endif %}
-      </nav>{% endif %}
-    {% else %}<p class="o-small">{% translate "No orders yet." %}</p>{% endif %}
-  </section>
 </div>
 {% endblock %}

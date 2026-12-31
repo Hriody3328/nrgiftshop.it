@@ -6,16 +6,115 @@
 .p-pill.verified-incomplete { background: #fdf3dc; color: #7a5b17; white-space: normal; text-align: center; padding-top: 2px; padding-bottom: 2px; }
 html[data-theme=dark] .p-pill.verified-incomplete { background: #48391a; color: #e6c26b; }
 .c-off { opacity: .45; pointer-events: none; }
-.c-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
-.c-col { display: grid; gap: 14px; align-content: start; min-width: 0; }
-.c-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.c-history li { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-.c-history li:last-child { border-bottom: 0; padding-bottom: 0; }
+
+/* ==== Customer page (owner 2026-12-31: "modern, user friendly, every screen"), on products.css's pe shell:
+   header with the initials avatar, three money tiles, then contact / level / history beside the orders.
+   The cards sit in one grid (the two wrappers are display: contents) and are placed per width:
+   phones: contact, level, orders, history; 768-1279 px: contact | level, then orders and history across;
+   from 1280 px: contact | level | history, the orders across under them (the order table keeps its width). ==== */
+.c-detail { max-width: 1600px; padding-bottom: 24px; }
+.c-who { display: flex; align-items: center; gap: 12px; }
+.c-who-t { min-width: 0; }
+.c-av.s-supav { flex: none; width: 48px; height: 48px; font-size: 16px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone-bg) 55%, transparent); }
+.c-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; white-space: normal; }
+.c-sub .p-pill { flex: none; }
+.c-sub-t { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-detail.is-off .c-av { filter: grayscale(1); opacity: .7; }
+
+/* money tiles */
+.c-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.c-tile { --tone: var(--ink); --tone-bg: var(--hover); container-type: inline-size; display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: var(--shadow-sm); min-width: 0; }
+.c-tile dt { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font-size: 12px; font-weight: 600; }
+.c-tile dt .pi { flex: none; width: 26px; height: 26px; padding: 5px; border-radius: 8px; background: var(--tone-bg); color: var(--tone); }
+.c-tile dt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-tile dd { margin: 0; color: var(--tone); font-size: clamp(15px, 15cqi, 24px); font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-tile:first-child { --tone: var(--red-t); --tone-bg: var(--tint); }
+.c-tile:first-child dd { color: var(--ink); }
+.c-tile.is-paid { --tone: #1f7a4d; --tone-bg: #e1f3e8; }
+.c-tile.is-due { --tone: #9a5700; --tone-bg: #fdf0d9; border-color: color-mix(in srgb, #9a5700 30%, var(--line)); }
+.c-tile.is-clear { --tone: var(--muted); }
+html[data-theme=dark] .c-tile.is-paid { --tone: #8fd6ad; --tone-bg: #213d2e; }
+html[data-theme=dark] .c-tile.is-due { --tone: #e6b35c; --tone-bg: #48391a; border-color: #6b5426; }
+
+/* cards: phones in this order */
+.c-cols { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.c-side, .c-main { display: contents; }
+.c-contact-card { order: 1; }
+.c-level-card { order: 2; }
+.c-orders-card { order: 3; }
+.c-hist-card { order: 4; }
+.c-cols .pe-card { gap: 12px; align-content: start; }
+
+/* contact */
+.c-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.c-lines li { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0; }
+.c-line-ico { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--hover); color: var(--muted); }
+.c-line-ico .pi { width: 16px; height: 16px; }
+.c-line-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; }
+a.c-line-v { display: flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; }
+a.c-line-v:hover { color: var(--red-t); text-decoration: underline; }
+.c-phone { font-variant-numeric: tabular-nums; font-weight: 600; }
+.c-none { color: var(--muted); font-style: italic; }
+.c-contact-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.c-contact-acts .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
+.c-contact-acts .pi { width: 18px; height: 18px; }
+.c-contact-acts .c-wa { color: #1b7a43; }
+html[data-theme=dark] .c-contact-acts .c-wa { color: #8fd6ad; }
+
+/* level */
+.c-level-card.is-verified { background: linear-gradient(180deg, color-mix(in srgb, var(--pe-ok-bg) 60%, var(--card)), var(--card) 70%); }
+.c-level-card.is-verified .pe-h2 .pi { background: var(--pe-ok-bg); color: var(--pe-ok); }
+.c-level-pill { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.c-facts { display: grid; gap: 6px; }
+.c-fact { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; }
+.c-fact .pi { flex: none; width: 16px; height: 16px; color: var(--muted); }
+.c-level-card.is-verified .c-fact:first-child .pi { color: var(--pe-ok); }
+.c-level-note { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.c-level-acts { display: grid; margin: 2px 0 0; }
+.c-level-acts .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
+.c-level-acts .pi { width: 17px; height: 17px; }
+.c-level-acts .c-revoke { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
+.c-level-acts .c-revoke:hover { background: color-mix(in srgb, var(--danger) 8%, var(--card)); }
+
+/* Verified history as a timeline (green: given, red: removed) */
+.c-history { --dot: var(--pe-ok); list-style: none; margin: 0; padding: 0 0 0 26px; display: grid; gap: 14px; position: relative; }
+.c-history li { position: relative; display: grid; gap: 2px; }
+.c-history li.is-removed { --dot: var(--danger); }
+.c-history li::before { content: ""; position: absolute; left: -22px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--dot) 18%, var(--card)); }
+.c-history li:not(:last-child)::after { content: ""; position: absolute; left: -18px; top: 20px; bottom: -14px; width: 2px; border-radius: 2px; background: var(--line); }
+.c-history p { margin: 0; }
 .c-reason { font-style: italic; }
-.c-contact-acts { display: flex; flex-wrap: wrap; gap: 8px; }
-.c-contact-acts .btn { min-height: 44px; }
+.c-empty { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+/* orders */
+.c-orders-card .pe-cardhead { margin-bottom: 0; }
+.c-noorders { display: grid; justify-items: center; gap: 8px; padding: 18px 8px; color: var(--muted); text-align: center; }
+.c-noorders p { margin: 0; font-size: 14px; }
+.c-noorders-ico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--hover); }
+.c-noorders-ico .pi { width: 24px; height: 24px; }
+
+@media (min-width: 640px) {
+  .c-av.s-supav { width: 56px; height: 56px; font-size: 19px; }
+  .c-tiles { gap: 12px; }
+  .c-tile { padding: 14px 16px; }
+  .c-tile dt { font-size: 12.5px; }
+}
 @media (min-width: 768px) {
-  .c-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .c-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .c-orders-card, .c-hist-card { grid-column: 1 / -1; }
+  .c-contact-card, .c-level-card { align-self: stretch; }
+}
+@media (min-width: 1280px) {
+  .c-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .c-hist-card { grid-column: auto; order: 3; align-self: stretch; }
+  .c-orders-card { order: 4; }
+  /* a long history scrolls inside its card instead of stretching the row */
+  .c-history { max-height: 260px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-top: 2px; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .c-lines li, a.c-line-v { min-height: 36px; }
+  .c-contact-acts .btn, .c-level-acts .btn { min-height: 38px; }
+  .c-line-v { font-size: 13.5px; }
 }
 
 /* ==== Customers list in the shared list pattern (owner 2026-12-25: "the same design as our earlier list
