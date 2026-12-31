@@ -1,5 +1,21 @@
 # Resume
-_Last updated: 2026-12-31 night (home PC). **Latest: storefront SEO, cookie box removed, legal drafts, plan-015 C5 copy commands. COMMITTED and PUSHED (`a1d81e5`). Another PC: `git pull`, then `/resume`.** Earlier notes below still hold._
+_Last updated: 2026-12-31 (office PC). **Latest: portal UI polish (offer, coupon, banner, lists, password dialog, customer page). COMMITTED and PUSHED (`29f9522` + this note). Another PC: `git pull`, then `/resume`.** Earlier notes below still hold._
+
+## 2026-12-31 office PC: portal UI polish by the owner's requests (COMMITTED + PUSHED, latest)
+The owner accepted UI polish after the code freeze. No migration, no new setting.
+**Done (commits on top of `a1d81e5`):**
+- `ef0f8a0` offer detail fits 360 to 1920 px (24", 16", 14" screens).
+- `88bcc46` coupon detail + editor in the offer look; smaller Active / Inactive segments, rounded Generate; the password (reauthenticate) step opens in `#pe-modal`.
+- `45283bf` fix: coupon editor CSS (`.cp-cform` scope) hid Save in the banner and pages editors.
+- `669a573` banner editor in the offer look; banner list fits phones (`tests/e2e/test_banner_ui.py`).
+- `5c93886` offer + coupon lists: time chips ("5h 20m left", `marketing/texts.py:short_span`), banner thumb, sold %, Copy code (portal.js `data-copy`), hot bars. Tests `apps/portal/tests/test_marketing_list_chips.py`.
+- `d036da3` Change password and the reset link open in the dialog (`apps/portal/account_password.py`, `partials/_password_change.html`, `_password_reset.html`; portal.js arms `a[data-pe-ensure]` only on the `data-shell="portal"` body, so plain-shell money pages keep no hx- attributes). Reset always uses the signed-in user's email. Tests `apps/portal/tests/test_password_change_dialog.py`.
+- `29f9522` customer page `/portal/customers/<id>/`: avatar header, Orders / Paid / Open tiles, Contact (Call, WhatsApp), Level (Verified since, Mark / Remove Verified), Verified history timeline, orders table full width. Only `customers/detail.html` + `customers.css`.
+- Answered (no code): About / Contact need no banner (About has `lead_image`). Idempotency: PayPal-Request-Id on create / capture, refund request_id + custom_id, unique webhook event_id, DB uniques, checkout_key, entry_key; open: A8 1 h window only seen within seconds in sandbox, no real sandbox capture yet, POS not checked. Customer edit: none by design (plan-008 Q8, owner: staff read-only, only the owner changes Verified); owner-only phone / note / disable could be a later plan, not before release.
+
+**Checks (real):** unit full suite 9026 passed after `d036da3` (`test_offer_races.py` flaked once under `-n auto`, passed alone and later); customer pages 22 passed. ruff, mypy (252 files), lint-imports clean at `5c93886` / `d036da3`. e2e on 8010 (`-m mobile`): lists 114 passed; password dialog shell + spa + layout 102 passed; customer page customers_activity_ui + mobile_layout + spa_nav 80 passed. Browser 1920 / 1366 / 1024 / 768 / 390 / 360: no horizontal scroll, no console errors, taps >= 44 px on touch. NOT seen: a customer with no phone, an inactive customer. Full unit suite not run after `29f9522` (template + CSS only).
+
+**Next steps:** unchanged from the home PC section below: office DB `export_release_copy`, owner checks the list, TEST product 200 (owner's OK), go/no-go, owner questions (DNS, Gmail app password, backup OAuth, Sentry, withdrawal button, `docs/user pass.txt` out of the repo, RT, POS printer).
 
 ## 2026-12-31 home PC: storefront release prep while the owner slept (COMMITTED + PUSHED, latest)
 **Done (on top of `f21f919`):**
