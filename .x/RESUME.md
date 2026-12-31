@@ -1,7 +1,7 @@
 # Resume
-_Last updated: 2026-12-31 night (home PC). **Latest: storefront SEO, cookie box removed, legal drafts, plan-015 C5 copy commands. COMMITTED on the home PC; if `git log origin/main` lacks it, it was not pushed yet.** Earlier notes below still hold._
+_Last updated: 2026-12-31 night (home PC). **Latest: storefront SEO, cookie box removed, legal drafts, plan-015 C5 copy commands. COMMITTED and PUSHED (`a1d81e5`). Another PC: `git pull`, then `/resume`.** Earlier notes below still hold._
 
-## 2026-12-31 home PC: storefront release prep while the owner slept (COMMITTED, latest)
+## 2026-12-31 home PC: storefront release prep while the owner slept (COMMITTED + PUSHED, latest)
 **Done (on top of `f21f919`):**
 - **SEO:** `/sitemap.xml`, canonical, hreflang, link previews, JSON-LD, favicon (`apps/storefront/seo.py`, `selectors/sitemap.py`, `views/seo.py`, `urls_root.py`, `{% block seo %}` in the storefront base, empty in `404.html`). Every address is built on `SITE_URL`, so it must be right in production.
 - **Cookie box removed** (D0014: technical cookies only). Phone footer links 44 px, headings h2. New text gold `--gold-t: #856621` in `static/storefront/css/style.css` (one line to change if the owner dislikes it).
@@ -12,12 +12,12 @@ _Last updated: 2026-12-31 night (home PC). **Latest: storefront SEO, cookie box 
 **Checks:** ruff, format, mypy (252 files), import contracts (7), makemigrations clean. Full unit suite: 9182 passed, 2 failed, 652 skipped; the 2 (`test_hreflang_tags_for_both_languages`) expected the old Host-based address, were corrected, and `apps/storefront apps/core apps/content` + the copy tests were run again after that (the whole suite was not). Storefront e2e (12 files): 190 passed, 1 failed (old heading text in `test_pages_ui.py`, corrected); after the review fixes storefront + mobile_layout + pages again: 79 passed, 12 skipped (the seed has no product with two variants). Lighthouse mobile, dev server: home 93 / 98 / 100 / 100, shop 97 / 98 / 100 / 100, product 88 / 98 / 100 / 100 (performance / accessibility / best practices / SEO). NOT run: portal e2e, the import inside the Linux container.
 
 **Open for the owner:**
-1. Push? Release date: still 1 January, or 2 / 4 January?
+1. Release date: still 1 January, or 2 / 4 January?
 2. **Product list for the copy:** in the home DB 52 of 56 products are demo, so the default copy brings 4 and leaves 7 categories empty. The office DB is the source (Q3) and was not looked at.
 3. Law, before online orders open: withdrawal button and standard-shipping refund (`.x/.ai-suggest-me/2026-12-31-withdrawal-button-and-shipping-refund.md`).
 4. Company data, legal check, DNS (Cloudflare), Gmail app password, backup OAuth, Sentry / UptimeRobot.
 
-**Next steps:** push when asked -> office PC: pull, `export_release_copy`, owner checks the list -> server: fresh DB, `--dry-run`, import -> company data -> go/no-go.
+**Next steps:** office PC: pull, `export_release_copy`, owner checks the list -> server: fresh DB, `--dry-run`, import -> company data -> go/no-go.
 
 ## 2026-12-30 office PC: release prep C2, C4, C6, C1 + nightly (COMMITTED + PUSHED)
 **Current goal:** plan-015 release 1 (Fri 2027-01-01). Code freeze passed Wed 30 18:00: from now on only fixes for a red check. Next: Thu 31 C5 data copy + go/no-go 18:00.
