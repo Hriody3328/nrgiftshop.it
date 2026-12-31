@@ -300,3 +300,38 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => showChosen(document));
   else showChosen(document);
 })();
+
+/* ---- a link that opens #pe-modal on any page (the account menu's Change password,
+   <a href="full page" hx-boost="false" data-pe-ensure="dialog url">). On the htmx portal shell it becomes a
+   dialog link here; on a plain page (data-shell="portal-plain": gated money forms carry no hx-*) it stays
+   a normal link to the full page. A page without its own dialog gets the copy from
+   <template id="pe-modal-tpl"> (base.html) before htmx sends the request (capture phase: this runs before
+   htmx's own click handler). The profile menu closes. */
+(function () {
+  "use strict";
+  function arm(root) {
+    if (!window.htmx || document.body.dataset.shell !== "portal") return;
+    const scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll("a[data-pe-ensure]:not([hx-get])").forEach((link) => {
+      const url = link.getAttribute("data-pe-ensure");
+      if (!url) return;
+      link.setAttribute("hx-get", url + (url.indexOf("?") < 0 ? "?" : "&") + "modal=1");
+      link.setAttribute("hx-target", "#pe-modal-body");
+      link.setAttribute("hx-swap", "innerHTML");
+      link.setAttribute("hx-push-url", "false");
+      link.setAttribute("data-nav-problem", "");
+      window.htmx.process(link);
+    });
+  }
+  document.addEventListener("htmx:load", (e) => arm(e.target));
+  document.addEventListener("click", (e) => {
+    const link = e.target instanceof Element ? e.target.closest("[data-pe-ensure][hx-get]") : null;
+    if (!link) return;  /* not armed (plain page): a normal link to the full page */
+    if (!document.getElementById("pe-modal")) {
+      const tpl = document.getElementById("pe-modal-tpl");
+      if (tpl && tpl.content) document.body.appendChild(tpl.content.cloneNode(true));
+    }
+    const menu = link.closest("details[open]");
+    if (menu) menu.removeAttribute("open");
+  }, true);
+})();

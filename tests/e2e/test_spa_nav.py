@@ -278,12 +278,19 @@ def test_downloads_logout_and_other_shells_load_normally(make_page, e2e_base_url
     assert download.value.suggested_filename.endswith(".xlsx")
     assert same_document(page)
 
-    # an account page is another shell: it loads normally
+    # Change password opens in the portal's dialog, without a reload (owner 2026-12-31)
     page.goto(f"{e2e_base_url}/portal/", wait_until="networkidle")
     mark(page)
     page.locator(".p-side-foot .p-profile summary").click()
+    page.locator(".p-profile-menu a[href*='password']").click()
+    page.locator("#pe-modal[open] .pw-change").wait_for()
+    assert same_document(page)
+    page.keyboard.press("Escape")
+
+    # an account page is another shell (two-factor): it loads normally
+    page.locator(".p-side-foot .p-profile summary").click()
     with page.expect_navigation():
-        page.locator(".p-profile-menu a[href*='password']").click()
+        page.locator(".p-profile-menu a[href*='/2fa/']").click()
     assert not same_document(page)
 
     # signed out in another tab: the next click lands on the login page with a real load

@@ -1,6 +1,6 @@
 from django.urls import URLPattern, URLResolver, path
 
-from . import views
+from . import account_password, views
 from .activity.urls import urlpatterns as activity_urlpatterns
 from .catalogue.urls import urlpatterns as catalogue_urlpatterns
 from .content.urls import urlpatterns as content_urlpatterns
@@ -18,6 +18,8 @@ app_name = "portal"
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("", views.PortalHomeView.as_view(), name="home"),
+    path("account/password/", account_password.password_change, name="password_change"),
+    path("account/password/reset/", account_password.password_reset, name="password_reset"),
     *catalogue_urlpatterns,
     *shopsettings_urlpatterns,
     *team_urlpatterns,

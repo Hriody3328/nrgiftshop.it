@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="{% static 'portal/datepicker.css' %}">
   <link rel="stylesheet" href="{% static 'portal/css/reports.css' %}">
   <link rel="stylesheet" href="{% static 'portal/css/returns.css' %}">
+  <link rel="stylesheet" href="{% static 'portal/css/dialog.css' %}">
   {% block extra_head %}{% endblock %}
   {# Pages change without a browser reload (D0011): every page script is loaded here, once, and sets itself up on htmx:load. Never put a script tag in a page block. #}
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
@@ -81,7 +82,9 @@
     {% for message in messages %}<li class="p-toast {{ message.tags }}" data-toast><span class="p-toast-ico">{% if "error" in message.tags or "warning" in message.tags %}{% include "portal/partials/icon.html" with name="alert" %}{% else %}{% include "portal/partials/icon.html" with name="check" %}{% endif %}</span><span class="p-toast-text">{{ message }}</span><button type="button" class="p-toast-x" data-toast-close aria-label="{% translate 'Close' %}">{% include "portal/partials/icon.html" with name="close" %}</button></li>{% endfor %}
   </ul>
   {% endif %}
-  {% if nav.show %}{% include "portal/reports/_modal.html" %}{% endif %}
+  {% if nav.show %}{% include "portal/reports/_modal.html" %}
+  {# The account links (Change password) open in #pe-modal on every page: a page without its own dialog gets this copy (portal.js, data-pe-ensure). #}
+  <template id="pe-modal-tpl">{% include "portal/partials/_dialog.html" %}</template>{% endif %}
   {% block extra_body %}{% endblock %}
 </body>
 </html>

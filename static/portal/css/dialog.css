@@ -88,3 +88,17 @@ html.pe-lock { overflow: hidden; }
   #pe-modal .pw-step .fld.has-error { animation: pe-shake .38s ease; }
 }
 @media (min-width: 640px) { .pe-dlg:has(.pw-step) { width: min(420px, calc(100vw - 48px)); } .pe-dlg:has(.oa) { width: min(540px, calc(100vw - 48px)); } .pe-dlg:has(.pm-dlg) { width: min(1040px, calc(100vw - 48px)); } }
+/* Change password (portal/partials/_password_change.html): the password step's look with three fields */
+.pw-change-fields { display: grid; gap: 12px; }
+.pe-dlg .pw-change .fld { margin: 0; }
+.pw-change .fld label { font-size: 13.5px; font-weight: 600; }
+.pw-change-hint { margin: 6px 2px 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.pw-change-err { margin: 0; padding: 10px 12px; border-radius: 11px; background: color-mix(in srgb, var(--danger) 9%, var(--card)); text-align: center; }
+.pw-change .pw-step-t p { max-width: 32ch; }
+.pw-done-ico { background: linear-gradient(140deg, #17663f, #2e9a64); box-shadow: 0 0 0 8px #e1f3e8, 0 14px 26px -12px rgba(23, 102, 63, .55); }
+html[data-theme=dark] .pw-done-ico { box-shadow: 0 0 0 8px #213d2e, 0 14px 26px -12px rgba(0, 0, 0, .6); }
+/* Forgot your password? (portal/partials/_password_reset.html): the address the link goes to */
+.pw-reset-mail { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 0; padding: 0 14px; border: 1px dashed var(--bd); border-radius: 13px; background: var(--hover); font-weight: 600; font-size: 14.5px; overflow-wrap: anywhere; text-align: center; }
+.pw-reset-mail .pi { width: 17px; height: 17px; flex: none; color: var(--muted); }
+.pw-change .pw-step-other { gap: 4px; }
+.pw-change .pw-step-other .pi { width: 16px; height: 16px; }
