@@ -118,6 +118,12 @@ def _row(c: Any, now: Any, owner: bool) -> dict[str, Any]:
         "discount_given": c.discount_given or 0,
         "discount_pending": c.discount_pending or 0,
         "shipping_waived": c.shipping_waived_total or 0,
+        # nothing given, nothing waiting: the cell shows a quiet dash (the amount stays for readers)
+        "given_nil": not (c.discount_given or c.discount_pending or c.shipping_waived_total),
+        # the uses bar turns amber when an active coupon has used 80% of its limit
+        "uses_hot": status == "active" and bool(c.max_uses) and c.uses_count * 5 >= c.max_uses * 4,
+        # "Copy code" only where the viewer may read the code (a personal one is masked for staff)
+        "copy_code": c.code if owner or not c.personal else "",
         "personal": c.personal,
         "url": reverse("portal:coupon_detail", kwargs=kwargs),
         "edit_url": reverse("portal:coupon_edit", kwargs=kwargs),
@@ -204,6 +210,7 @@ def coupon_detail(request: HttpRequest, coupon_id: int) -> HttpResponse:
         "c": c,
         "d": detail,
         "code_shown": sel.code_for_viewer(c.code, personal=c.personal, owner=owner),
+        "copy_code": c.code if owner or not c.personal else "",
         "kind_text": texts.kind_text(c.kind, c.value, c.max_discount),
         "status_label": texts.STATUS_LABELS[detail.status],
         "status_class": texts.STATUS_CLASS[detail.status],

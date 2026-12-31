@@ -230,3 +230,73 @@
   document.addEventListener("htmx:afterSettle", (e) => { if (e.detail && e.detail.target === document.body) firstTip(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", firstTip); else firstTip();
 })();
+
+/* ---- copy a code (coupon list menu, coupon detail): <button data-copy="CODE" data-copied="Copied">.
+   The label says "Copied" for two seconds and a hidden status line tells screen readers; an open
+   "..." menu closes. Clipboard API first (https and localhost), a selected textarea when it is missing. */
+(function () {
+  "use strict";
+  function fallback(text) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.className = "sr-only";
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
+    area.remove();
+    return ok ? Promise.resolve() : Promise.reject(new Error("copy"));
+  }
+  function announce(text) {
+    let live = document.getElementById("p-copy-live");
+    if (!live) {
+      live = document.createElement("p");
+      live.id = "p-copy-live";
+      live.className = "sr-only";
+      live.setAttribute("role", "status");
+      document.body.appendChild(live);
+    }
+    live.textContent = "";
+    window.setTimeout(() => { live.textContent = text; }, 30);
+  }
+  document.addEventListener("click", (e) => {
+    const btn = e.target instanceof Element ? e.target.closest("[data-copy]") : null;
+    if (!btn) return;
+    e.preventDefault();
+    const text = btn.getAttribute("data-copy") || "";
+    const done = btn.getAttribute("data-copied") || "Copied";
+    const copy = navigator.clipboard && window.isSecureContext
+      ? navigator.clipboard.writeText(text).catch(() => fallback(text))
+      : fallback(text);
+    copy.then(() => {
+      const label = btn.querySelector("span");
+      if (label && !btn.dataset.label) btn.dataset.label = label.textContent;
+      if (label) label.textContent = done;
+      btn.classList.add("is-copied");
+      announce(done + ": " + text);
+      window.clearTimeout(Number(btn.dataset.timer || 0));
+      btn.dataset.timer = String(window.setTimeout(() => {
+        btn.classList.remove("is-copied");
+        if (label && btn.dataset.label) label.textContent = btn.dataset.label;
+        const menu = btn.closest("details[open]");
+        if (menu) menu.removeAttribute("open");
+      }, 1400));
+    }, () => { btn.classList.add("is-failed"); });
+  });
+
+  /* the phone strip of status cards scrolls sideways: bring the chosen card into view */
+  function showChosen(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll(".cp-stats .s-stat.on").forEach((card) => {
+      const strip = card.parentElement;
+      if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+      const box = strip.getBoundingClientRect();
+      const r = card.getBoundingClientRect();
+      if (r.right > box.right) strip.scrollLeft += r.right - box.right + 16;  /* only when it is cut */
+    });
+  }
+  document.addEventListener("htmx:load", (e) => showChosen(e.target));
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => showChosen(document));
+  else showChosen(document);
+})();

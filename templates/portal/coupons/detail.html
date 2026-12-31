@@ -32,7 +32,7 @@ ticket, its time as a bar, the use numbers, where it applies as chips; from 1200
         <span class="cp-ticket-ico" aria-hidden="true">{% include "portal/partials/icon.html" with name=kind_icon %}</span>
         <div class="cp-ticket-main">
           <p class="cp-ticket-value">{{ kind_text }}</p>
-          <p class="cp-ticket-code"><span class="cp-code">{{ code_shown }}</span>{% if c.personal %}<span class="cp-tag">{% translate "Personal" %}</span>{% endif %}</p>
+          <p class="cp-ticket-code"><span class="cp-code">{{ code_shown }}</span>{% if copy_code %}<button class="btn btn-line cp-copy" type="button" data-copy="{{ copy_code }}" data-copied="{% translate 'Copied' %}" aria-label="{% translate 'Copy code' %}" title="{% translate 'Copy code' %}">{% include "portal/partials/icon.html" with name="copy" %}<span class="cp-copy-t">{% translate "Copy" %}</span></button>{% endif %}{% if c.personal %}<span class="cp-tag">{% translate "Personal" %}</span>{% endif %}</p>
         </div>
         {% if c.min_subtotal %}<p class="cp-ticket-min">{% translate "Minimum order (€)" %} <strong>{{ c.min_subtotal|money }}</strong></p>{% endif %}
       </section>

@@ -8,7 +8,7 @@ browser dialog.
 <li class="s-row cp-row of-row is-{{ r.status }}">
   <input type="hidden" data-select-item value="{{ r.id }}">
   <a class="s-link cp-link" href="{{ r.url }}">
-    <span class="cp-ico" aria-hidden="true">{% include "portal/partials/icon.html" with name="percent" %}</span>
+    {% if r.thumb %}<span class="cp-ico of-thumb" aria-hidden="true"><img src="{{ r.thumb }}" alt="" width="40" height="40" loading="lazy" decoding="async"></span>{% else %}<span class="cp-ico" aria-hidden="true">{% include "portal/partials/icon.html" with name="percent" %}</span>{% endif %}
     <span class="cp-main">
       <strong class="of-title">{{ r.title }}</strong>
       <span class="cp-name">{{ r.slug }}</span>
@@ -17,8 +17,8 @@ browser dialog.
     <span class="cp-kind">{% blocktranslate count n=r.lines %}{{ n }} line{% plural %}{{ n }} lines{% endblocktranslate %}</span>
     <span class="cp-cells">
       <span class="cp-cell cp-dates"><span class="cp-l">{% translate "Valid" %} </span><span class="cp-v">{{ r.starts_at|date:"j M Y" }} <span class="cp-to">→ {{ r.ends_at|date:"j M Y" }}</span></span></span>
-      <span class="cp-cell cp-uses"><span class="cp-l">{% translate "Sold" %} </span><span class="cp-v">{{ r.sold }} / {{ r.offer_qty }}</span>{% if r.offer_qty %}<progress class="cp-bar" value="{{ r.sold }}" max="{{ r.offer_qty }}"></progress>{% endif %}{% if r.reserved %}<small class="of-pending">{% blocktranslate with n=r.reserved %}{{ n }} reserved{% endblocktranslate %}</small>{% endif %}</span>
-      <span class="cp-cell cp-given of-time"><span class="cp-l">{% translate "Time" %} </span><span class="cp-v">{% if r.status == "active" %}{% blocktranslate with t=r.ends_at|timeuntil %}Ends in {{ t }}{% endblocktranslate %}{% elif r.status == "scheduled" %}{% blocktranslate with t=r.starts_at|timeuntil %}Starts in {{ t }}{% endblocktranslate %}{% else %}{% translate "Ended" %}{% endif %}</span></span>
+      <span class="cp-cell cp-uses"><span class="cp-l">{% translate "Sold" %} </span><span class="cp-v">{{ r.sold }} / {{ r.offer_qty }}{% if r.sold %} <span class="of-pct">· {{ r.sold_pct }}%</span>{% endif %}</span>{% if r.offer_qty %}<progress class="cp-bar{% if r.sold_hot %} is-hot{% endif %}" value="{{ r.sold }}" max="{{ r.offer_qty }}"></progress>{% endif %}{% if r.reserved %}<small class="of-pending">{% blocktranslate with n=r.reserved %}{{ n }} reserved{% endblocktranslate %}</small>{% endif %}</span>
+      <span class="cp-cell cp-given of-time"><span class="cp-l">{% translate "Time" %} </span><span class="cp-v"><span class="of-chip{% if r.time_soon %} is-soon{% endif %}">{% if r.status == "ended" %}{% include "portal/partials/icon.html" with name="history" %}{% else %}{% include "portal/partials/icon.html" with name="clock" %}{% endif %}<span>{{ r.time_text }}</span></span></span></span>
     </span>
   </a>
   <details class="cp-menu">

@@ -70,9 +70,30 @@ STATUS_CHIPS = (("", gettext_lazy("All")), *STATUS_LABELS.items())
 
 
 # --- the list -------------------------------------------------------------------------------------
+def _time(status: str, o: Any, now: Any) -> tuple[str, bool]:
+    """The list's one-line time chip ("2d 13h left", "in 3 weeks", "Ended") and whether an active
+    offer ends within a day (the chip turns amber)."""
+    if status == "active":
+        left = (o.ends_at - now).total_seconds()
+        return _("%(t)s left") % {"t": texts.short_span(left)}, left < 86400
+    if status == "scheduled":
+        return _("in %(t)s") % {"t": texts.short_span((o.starts_at - now).total_seconds())}, False
+    return _("Ended"), False
+
+
+def _thumb(o: Any) -> str:
+    """The offer's own banner as the row's picture (the phone one is the smaller file)."""
+    image = o.banner_mobile or o.banner_desktop
+    return image.url if image else ""
+
+
 def _row(o: Any, now: Any) -> dict[str, Any]:
     status = osel.display_status(o.starts_at, o.ends_at, now)
     kwargs = {"offer_id": o.pk}
+    offer_qty = o.offer_qty_total or 0
+    sold = o.sold_total or 0
+    sold_pct = min(sold * 100 // offer_qty, 100) if offer_qty else 0
+    time_text, time_soon = _time(status, o, now)
     return {
         "id": o.pk,
         "title": o.title_en,
@@ -83,9 +104,14 @@ def _row(o: Any, now: Any) -> dict[str, Any]:
         "starts_at": o.starts_at,
         "ends_at": o.ends_at,
         "lines": o.line_count,
-        "offer_qty": o.offer_qty_total or 0,
+        "offer_qty": offer_qty,
         "reserved": o.reserved_total or 0,
-        "sold": o.sold_total or 0,
+        "sold": sold,
+        "sold_pct": sold_pct,
+        "sold_hot": status == "active" and sold_pct >= 80,
+        "time_text": time_text,
+        "time_soon": time_soon,
+        "thumb": _thumb(o),
         "url": reverse("portal:offer_detail", kwargs=kwargs),
         "edit_url": reverse("portal:offer_edit", kwargs=kwargs),
         "duplicate_url": reverse("portal:offer_new") + f"?from={o.pk}",

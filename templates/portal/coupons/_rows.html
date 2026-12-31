@@ -20,14 +20,15 @@ Resume opens a confirm page behind the password.
     <span class="cp-kind">{{ r.kind_text }}</span>
     <span class="cp-cells">
       <span class="cp-cell cp-dates"><span class="cp-l">{% translate "Valid" %} </span><span class="cp-v">{% if r.ends_at %}{{ r.starts_at|date:"j M Y" }} <span class="cp-to">→ {{ r.ends_at|date:"j M Y" }}</span>{% else %}{% blocktranslate with d=r.starts_at|date:"j M Y" %}From {{ d }}{% endblocktranslate %}{% endif %}</span></span>
-      <span class="cp-cell cp-uses"><span class="cp-l">{% translate "Uses" %} </span><span class="cp-v">{% if r.max_uses %}{{ r.uses }} / {{ r.max_uses }}{% else %}{{ r.uses }}{% endif %}</span>{% if r.max_uses %}<progress class="cp-bar" value="{{ r.uses }}" max="{{ r.max_uses }}"></progress>{% endif %}</span>
-      <span class="cp-cell cp-given"><span class="cp-l">{% translate "Discount given" %} </span><span class="cp-v">{{ r.discount_given|money }}</span>{% if r.discount_pending %}<small>{% blocktranslate with a=r.discount_pending|money %}{{ a }} pending{% endblocktranslate %}</small>{% endif %}{% if r.shipping_waived %}<small>{% blocktranslate with a=r.shipping_waived|money %}Shipping waived {{ a }}{% endblocktranslate %}</small>{% endif %}</span>
+      <span class="cp-cell cp-uses"><span class="cp-l">{% translate "Uses" %} </span><span class="cp-v">{% if r.max_uses %}{{ r.uses }} / {{ r.max_uses }}{% else %}{{ r.uses }}{% endif %}</span>{% if r.max_uses %}<progress class="cp-bar{% if r.uses_hot %} is-hot{% endif %}" value="{{ r.uses }}" max="{{ r.max_uses }}"></progress>{% endif %}</span>
+      <span class="cp-cell cp-given"><span class="cp-l">{% translate "Discount given" %} </span>{% if r.given_nil %}<span class="cp-v cp-nil"><span class="sr-only">{{ r.discount_given|money }}</span><span aria-hidden="true">—</span></span>{% else %}<span class="cp-v">{{ r.discount_given|money }}</span>{% endif %}{% if r.discount_pending %}<small>{% blocktranslate with a=r.discount_pending|money %}{{ a }} pending{% endblocktranslate %}</small>{% endif %}{% if r.shipping_waived %}<small>{% blocktranslate with a=r.shipping_waived|money %}Shipping waived {{ a }}{% endblocktranslate %}</small>{% endif %}</span>
     </span>
   </a>
   {% if is_owner %}
   <details class="cp-menu">
     <summary class="btn btn-line cp-more" aria-label="{% translate 'Actions' %}">{% include "portal/partials/icon.html" with name="dots" %}</summary>
     <div class="cp-menu-body">
+      {% if r.copy_code %}<button class="btn btn-line" type="button" data-copy="{{ r.copy_code }}" data-copied="{% translate 'Copied' %}">{% include "portal/partials/icon.html" with name="copy" %}<span>{% translate "Copy code" %}</span></button>{% endif %}
       <a class="btn btn-line" href="{{ r.edit_url }}" {% include "portal/partials/_gate_link.html" with url=r.edit_url %}>{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></a>
       <a class="btn btn-line" href="{{ r.duplicate_url }}" {% include "portal/partials/_gate_link.html" with url=r.duplicate_url %}>{% include "portal/partials/icon.html" with name="layers" %}<span>{% translate "Duplicate" %}</span></a>
       {% if r.can_pause %}<form method="post" action="{{ r.pause_url }}">{% csrf_token %}<button class="btn btn-line" type="submit">{% include "portal/partials/icon.html" with name="pause" %}<span>{% translate "Pause" %}</span></button></form>{% endif %}

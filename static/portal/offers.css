@@ -10,7 +10,7 @@ html[data-theme=dark] .cp-row.is-ended { --tone: #bcc2cc; --tone-bg: #3a3d42; }
 html[data-theme=dark] .cp-stats .s-stat.is-ended { --tone: #bcc2cc; --tone-bg: #3a3d42; --tone-soft: #31302e; }
 html[data-theme=dark] .cp-stats .s-stat.is-all { --tone: #e0bd6c; --tone-bg: #44391d; --tone-soft: #36322a; }
 /* the row title as the stock list's name: 16px, 14px on a desktop */
-.of-title { min-width: 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.of-title { min-width: 0; font-size: 16px; font-weight: 700; overflow-wrap: break-word; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .of-title { font-size: 14px; }
 }
@@ -21,9 +21,33 @@ html[data-theme=dark] .cp-stats .s-stat.is-all { --tone: #e0bd6c; --tone-bg: #44
   .s-stats.of-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .of-time .cp-v { font-weight: 500; }
+/* the offer's own banner as the row picture; grey once the offer has ended */
+.cp-ico.of-thumb { overflow: hidden; background: var(--hover); box-shadow: inset 0 0 0 1px var(--line); }
+.of-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cp-row.is-ended .of-thumb img { filter: grayscale(1); opacity: .7; }
+/* time left / to the start as one short chip in the status colour; amber in the last day */
+.of-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 0 9px 0 7px; border-radius: 999px; background: var(--tone-bg); color: var(--tone); font-size: 12.5px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.of-chip .pi { width: 14px; height: 14px; flex: none; }
+.of-chip.is-soon { background: #fdf0d9; color: #9a5700; }
+html[data-theme=dark] .of-chip.is-soon { background: #48391a; color: #e6b35c; }
+.of-pct { color: var(--muted); font-size: 12px; font-weight: 500; }
+@media (max-width: 767px) {
+  /* phone card: the title gets the whole first line; the status pill sits beside "2 lines" */
+  .s-table.of-table .cp-link { grid-template-areas: "ico main main" "ico kind state" "cells cells cells"; }
+  .s-table.of-table.has-menu .cp-link { grid-template-areas: "ico main main ." "ico kind state ." "cells cells cells cells"; }
+  .of-table .cp-state { align-self: center; }
+  .of-table .cp-kind { align-self: center; }
+}
 @media (min-width: 768px) {
   /* the "Time" cell is the right-aligned `given` column; the sold bar sits in `uses` */
   .of-table .cp-given { align-items: flex-end; }
+  /* the time column holds a chip ("2d 13h left"): a little wider than the coupon's money column */
+  .s-table.of-table .s-thead, .s-table.of-table .cp-link { grid-template-columns: 40px minmax(0, 1.3fr) minmax(0, 1.1fr) 92px 118px 104px; }
+  .s-table.of-table.has-menu .s-thead, .s-table.of-table.has-menu .cp-link { grid-template-columns: 40px minmax(0, 1.3fr) minmax(0, 1.1fr) 92px 118px 104px 36px; }
+}
+@media (min-width: 1280px) {
+  .s-table.of-table .s-thead, .s-table.of-table .cp-link { grid-template-columns: 40px minmax(0, 1.2fr) minmax(0, .9fr) minmax(0, 1.5fr) 96px 118px 104px; }
+  .s-table.of-table.has-menu .s-thead, .s-table.of-table.has-menu .cp-link { grid-template-columns: 40px minmax(0, 1.2fr) minmax(0, .9fr) minmax(0, 1.5fr) 96px 118px 104px 36px; }
 }
 
 /* the "End now" / "Delete" confirm pages */
