@@ -2,7 +2,9 @@
 Pause, End now and the rows-per-page choice (plan-011 F9, K25, D2).
 
 Thin: parse, call the selectors / services, render. The writes sit behind `require_role(owner)`
-(outermost: staff get a 403 and never a password prompt) and allauth `reauthentication_required()`
+(outermost: staff get a 403 and never a password prompt) and a password gate: New / Edit use
+`password_first(resume=…)` (owner 2026-12-31: like the offers, only the password opens in the
+dialog and the form stays a page), Resume uses allauth `reauthentication_required()`, both
 without `allow_get`. A POST that hit the password wall is replayed by allauth later, so the form
 carries a signed issue time (`formage`): an old form, or one issued before the session's latest
 password, writes nothing and comes back as a 422 page with the typed values and a fresh token.
@@ -46,6 +48,7 @@ from apps.marketing.services.coupons import CouponInput
 from apps.portal import services as portal_services
 from apps.portal.orders import formage, present
 from apps.portal.orders.views import protect, safe_next, see_other
+from apps.portal.password_step import password_first
 from apps.portal.services import InvalidPreferenceError
 from apps.portal.stock.pager import numbered_pager, paginate
 from apps.portal.views import PORTAL_ROLES
@@ -70,6 +73,20 @@ KIND_ICONS = {
     CouponKind.AMOUNT: "cash",
     CouponKind.FREE_SHIPPING: "truck",
 }
+
+
+def _clock(c: Coupon, now: datetime) -> dict[str, int] | None:
+    """How much of the coupon's time has passed, in minutes, for the detail's bar (None: no end)."""
+    if c.ends_at is None:
+        return None
+    total = max(int((c.ends_at - c.starts_at).total_seconds() // 60), 1)
+    passed = int((now - c.starts_at).total_seconds() // 60)
+    return {"total": total, "passed": min(max(passed, 0), total)}
+
+
+def _issue(coupon_id: int | None = None) -> str:
+    """A fresh signed issue time for the form, after the password in the dialog."""
+    return formage.issue(FORM_SCOPE, str(coupon_id or "new"))
 
 
 def fail(request: HttpRequest, exc: MarketingError) -> None:
@@ -190,6 +207,9 @@ def coupon_detail(request: HttpRequest, coupon_id: int) -> HttpResponse:
         "kind_text": texts.kind_text(c.kind, c.value, c.max_discount),
         "status_label": texts.STATUS_LABELS[detail.status],
         "status_class": texts.STATUS_CLASS[detail.status],
+        "status": detail.status,
+        "kind_icon": KIND_ICONS.get(CouponKind(c.kind), "ticket"),
+        "clock": _clock(c, timezone.now()),
         "applies_label": texts.APPLIES_LABELS.get(c.applies_to, c.applies_to),
         "include_categories": [categories.get(i, f"#{i}") for i in detail.include_categories],
         "exclude_categories": [categories.get(i, f"#{i}") for i in detail.exclude_categories],
@@ -349,7 +369,7 @@ def _lock_values(post: Any, detail: sel.CouponDetail, *, force: bool = False) ->
 
 
 @require_role(Role.OWNER)
-@reauthentication_required()
+@password_first(resume=_issue)
 @require_http_methods(["GET", "POST"])
 def coupon_new(request: HttpRequest) -> HttpResponse:
     source = request.GET.get("from", "")
@@ -381,7 +401,7 @@ def coupon_new(request: HttpRequest) -> HttpResponse:
 
 
 @require_role(Role.OWNER)
-@reauthentication_required()
+@password_first(resume=_issue)
 @require_http_methods(["GET", "POST"])
 def coupon_edit(request: HttpRequest, coupon_id: int) -> HttpResponse:
     detail = sel.coupon_detail(coupon_id, include_emails=True)

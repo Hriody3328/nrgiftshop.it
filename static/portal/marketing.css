@@ -199,3 +199,151 @@ html[data-theme=dark] .cp-menu-body { box-shadow: 0 12px 28px -10px rgba(0, 0, 0
   .cp-side { order: 0; position: sticky; top: calc(var(--top-h, 0px) + 16px); grid-column: 2; grid-row: 1; }
   .cp-form { grid-column: 1; grid-row: 1; }
 }
+
+/* --- coupon detail and editor, in the offer pages' look (owner 2026-12-31) ------------------------
+   The page shell (.pe header, cards, columns) comes from products.css and offers.css; these rules
+   only add the coupon parts. Banners and pages share .cp-cols / .cp-radios / .cp-preview: every rule
+   below is scoped to .cp-detail or .cp-edit. */
+.cp-page.pe { max-width: 1600px; }
+.cp-detail.is-paused, .cp-detail.is-expired, .cp-detail.is-used_up { --t: #545b66; --t-bg: #eceef1; }
+.cp-detail.is-paused { --t: #9a5700; --t-bg: #fdf0d9; }
+html[data-theme=dark] .cp-detail.is-paused { --t: #e6b35c; --t-bg: #48391a; }
+html[data-theme=dark] .cp-detail:is(.is-expired, .is-used_up) { --t: #bcc2cc; --t-bg: #3a3d42; }
+.cp-detail .pe-sub { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-width: 0; }
+.cp-sub-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the coupon as a ticket: big value, the code in a dashed box, a punched edge */
+.cp-ticket { position: relative; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 16px; padding: 18px 20px; overflow: hidden;
+  background: linear-gradient(135deg, var(--t-bg) 0%, var(--card) 62%); border-style: solid; }
+.cp-ticket::before, .cp-ticket::after { content: ""; position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: var(--bg); border: 1px solid var(--line); }
+.cp-ticket::before { left: -12px; }
+.cp-ticket::after { right: -12px; }
+.cp-ticket-ico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--card); color: var(--t); box-shadow: var(--shadow-sm); }
+.cp-ticket-ico .pi { width: 26px; height: 26px; }
+.cp-ticket-main { display: grid; gap: 6px; min-width: 0; }
+.cp-ticket-value { margin: 0; font: 600 26px/1.15 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
+.cp-ticket-code { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; }
+.cp-ticket-code .cp-code { font-size: 15px; padding: 2px 10px; background: var(--card); }
+.cp-ticket-min { grid-column: 1 / -1; margin: 0; padding-top: 10px; border-top: 1px dashed var(--bd); color: var(--muted); font-size: 13.5px; }
+.cp-ticket-min strong { color: var(--ink); }
+
+.cp-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0; }
+.cp-totals > div:last-child { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--line); }
+.cp-totals dt::before { display: none; }
+.cp-totals dd small { color: var(--muted); font-size: 14px; font-weight: 500; }
+.cp-none { color: var(--muted); font-size: 16px; font-weight: 600; }
+.cp-usebar { margin-top: 12px; }
+
+/* facts as label / value rows; chips for categories and products */
+.cp-detail .cp-dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; }  /* not the old 220 px label column */
+.cp-detail .cp-dl > div { display: grid; gap: 6px; padding: 10px 0; }
+.cp-detail .cp-dl > div + div { border-top: 1px solid var(--line); }
+.cp-detail .cp-dl dt { margin: 0; color: var(--muted); font-size: 13px; }
+.cp-detail .cp-dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.cp-detail .of-rules > div { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; }
+.cp-detail .of-rules > div.cp-recips { display: grid; gap: 6px; }
+.cp-detail .of-rules > div.cp-recips dd { text-align: left; }
+.cp-scope-main { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px; background: var(--t-bg); color: var(--t); font-size: 14px; }
+.cp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cp-chips li { min-width: 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--hover); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.cp-chips.is-out li { border-style: dashed; background: transparent; color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.cp-note { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; }
+.cp-mails { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-weight: 500; font-size: 14px; }
+.cp-mails li { overflow-wrap: anywhere; }
+
+@media (min-width: 640px) {
+  .cp-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cp-totals > div:last-child { grid-column: auto; padding: 0 0 0 16px; border: 0; border-left: 1px solid var(--line); }
+  .cp-ticket { grid-template-columns: auto minmax(0, 1fr) auto; padding: 22px 28px; }
+  .cp-ticket-min { grid-column: auto; padding: 0 0 0 18px; border: 0; border-left: 1px dashed var(--bd); text-align: right; }
+  .cp-ticket-min strong { display: block; font-size: 18px; }
+  .cp-ticket-value { font-size: 30px; }
+  .cp-detail .cp-scope-dl > div { grid-template-columns: 170px minmax(0, 1fr); align-items: start; }
+}
+
+/* the editor */
+.cp-edit .cp-cols { gap: 14px; }
+.cp-edit .cp-form { display: grid; gap: 14px; margin: 0; }
+.cp-edit .cp-form > .pe-card { container-type: inline-size; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.cp-edit .cp-form .fld { margin: 0; }
+.cp-edit .cp-form .help { margin: 4px 0 0; font-size: 12.5px; }
+.cp-edit .cp-form .lbl { margin: 0 0 6px; font-weight: 600; font-size: 14px; }
+.cp-edit .cp-locknote { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: var(--hover); color: var(--muted); font-size: 13px; }
+.cp-edit .cp-locknote .pi { width: 16px; height: 16px; flex: none; }
+.cp-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 16px; align-items: start; }
+.cp-pair > * { min-width: 0; }
+/* free shipping hides both value fields: drop their row too, so no empty gap is left */
+.cp-form:has(input[name=kind][value=free_shipping]:checked) .cp-pair:has(.cp-needs-value) { display: none; }
+@container (min-width: 520px) {
+  .cp-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* the preview: a card, the sample total and the result on one line */
+.cp-edit .cp-preview { padding: 16px; }
+.cp-edit .cp-preview > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 0 4px; cursor: pointer; list-style: none; }
+.cp-edit .cp-preview > summary::-webkit-details-marker { display: none; }
+.cp-edit .cp-sample { margin: 0 0 10px; }
+.cp-edit .cp-sample input { max-width: 160px; }
+.cp-edit .cp-pv-lang { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--hover); }
+.cp-edit .cp-pv-sample { padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, #1f7a4d 10%, var(--card)); }
+/* choices as one compact segmented control, as wide as its words (not the whole card) */
+.cp-seg { display: inline-flex; flex-wrap: nowrap; max-width: 100%; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--hover); }
+.cp-edit .cp-seg .cp-card { flex: 0 1 auto; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 4px 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; box-shadow: none; transition: background .15s, color .15s; }
+.cp-edit .cp-seg .cp-card input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.cp-edit .cp-seg .cp-card .pi { flex: none; width: 16px; height: 16px; }
+.cp-edit .cp-seg .cp-card:has(input:checked) { background: var(--card); color: var(--red-t); box-shadow: 0 1px 2px rgba(28, 27, 26, .08), 0 0 0 1px color-mix(in srgb, var(--red-t) 18%, transparent); }
+.cp-edit .cp-seg .cp-card:has(input:focus-visible) { outline: 2px solid var(--red-t); outline-offset: 1px; }
+.cp-edit .cp-seg .cp-card:hover:not(:has(input:checked)) { color: var(--ink); }
+.cp-edit .cp-seg .cp-card:has(input:disabled) { opacity: .55; cursor: not-allowed; }
+/* a narrow card (phones): no icons, tighter buttons, so three choices still fit on one row */
+@container (max-width: 420px) {
+  .cp-seg { display: flex; }
+  .cp-edit .cp-seg .cp-card { flex: 1 1 0; padding: 4px 6px; font-size: 13px; }
+  .cp-edit .cp-seg .cp-card .pi { display: none; }
+}
+.cp-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--bd); }
+.cp-card:has(input:checked) .cp-dot.is-active { background: #1f7a4d; box-shadow: 0 0 0 3px #e1f3e8; }
+.cp-card:has(input:checked) .cp-dot.is-paused { background: #c58a17; box-shadow: 0 0 0 3px #fdf0d9; }
+html[data-theme=dark] .cp-card:has(input:checked) .cp-dot.is-active { box-shadow: 0 0 0 3px #213d2e; }
+html[data-theme=dark] .cp-card:has(input:checked) .cp-dot.is-paused { box-shadow: 0 0 0 3px #48391a; }
+/* the code and Generate as one box: same height and corners as every other field */
+.cp-edit .cp-code-row { display: flex; align-items: stretch; gap: 0; border: 1px solid var(--bd); border-radius: 11px; background: var(--field, var(--card)); overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+.cp-edit .cp-code-row:hover { border-color: var(--bd-h, var(--bd)); }
+.cp-edit .cp-code-row:focus-within { border-color: var(--red-t); box-shadow: var(--ring, none); }
+.cp-edit .cp-code-fld .cp-code-row input[type=text] { flex: 1 1 auto; min-width: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; outline: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; letter-spacing: .06em; }
+.cp-edit .cp-code-fld .cp-code-row input[type=text]:disabled { background: var(--bg); }
+.cp-edit .cp-code-row .cp-gen { flex: none; min-height: 0; margin: 0; padding: 0 16px; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: var(--hover); color: var(--red-t); font-size: 13.5px; font-weight: 650; box-shadow: none; }
+.cp-edit .cp-code-row .cp-gen:hover { background: color-mix(in srgb, var(--red-t) 8%, var(--card)); }
+.cp-edit .cp-code-fld.has-error .cp-code-row { border-color: var(--danger); }
+/* a group inside a card: min order under the discount, exclusions under "applies to" */
+.cp-sep { margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.cp-excl { margin-top: 6px; padding-top: 14px; border-top: 1px dashed var(--bd); }
+.cp-subh { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 14px; font-weight: 650; color: var(--ink); }
+.cp-subh .pi { width: 16px; height: 16px; color: var(--muted); }
+.cp-edit .cp-chip { border-color: var(--bd); }
+.cp-edit .cp-chip:has(input:checked) { background: color-mix(in srgb, var(--red-t) 8%, var(--card)); color: var(--red-t); }
+.cp-edit .cp-personal .chk { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; font-weight: 600; cursor: pointer; }
+.cp-edit .cp-personal .chk input { width: 22px; height: 22px; accent-color: var(--red-t); flex: none; }
+.cp-edit .cp-personal .chk:has(input:checked) { border-color: var(--red-t); background: color-mix(in srgb, var(--red-t) 6%, var(--card)); }
+/* phones and tablets: Save in the bottom bar; a desktop has it in the sticky header */
+.cp-edit .cp-head-acts { display: none; }
+@media (min-width: 1024px) {
+  .cp-edit .cp-head-acts { display: flex; }
+  .cp-edit .p-savebar { display: none; }
+  .cp-edit .cp-cols { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 16px; }
+  .cp-edit .cp-side { top: 72px; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .cp-edit .cp-cols { grid-template-columns: minmax(0, 1fr) 300px; }
+}
+@media (min-width: 1600px) {
+  .cp-edit .cp-cols, .cp-detail .pe-cols { grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .cp-edit .cp-seg .cp-card { min-height: 32px; padding: 2px 12px; font-size: 13px; }
+  .cp-edit .cp-chiplist { gap: 6px; }
+  .cp-edit .cp-chip { min-height: 32px; gap: 7px; padding: 0 12px 0 10px; font-size: 13px; }
+  .cp-edit .cp-chip input { width: 16px; height: 16px; }
+  .cp-edit .cp-picks input[type=search] { min-height: 38px; height: 38px; font-size: 14px; }
+  .cp-edit .cp-form .lbl { font-size: 13px; }
+  .cp-edit .cp-personal .chk { min-height: 40px; }
+}

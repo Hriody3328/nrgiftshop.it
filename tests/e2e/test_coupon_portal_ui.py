@@ -1,8 +1,10 @@
 """Coupons in the owner portal in a real browser (plan-011 C4, ui-verifier flows 4 and 5).
 
-4. Owner: `/portal/coupons/` -> New -> the preview updates (about 0.4 s after typing) -> Save ->
-   the card shows "Uses 0 / 100"; Pause, Resume (confirm page behind the password), Duplicate (the
-   code is empty, status Paused), End now.
+4. Owner: `/portal/coupons/` -> New (only the password opens in the dialog, then the form page)
+   -> the preview updates (about 0.4 s after typing) -> Save with a password that ran out (the
+   dialog asks for it, then the form is sent again by itself) -> the card shows "Uses 0 / 100";
+   Pause, Resume (confirm page behind the password), Duplicate (the code is empty, status
+   Paused), End now.
 5. Staff: the list is visible, there are no action buttons, the detail is read-only and the write
    URLs answer 403.
 Plus a layout sweep of the list, the form and the detail at 360 / 390 / 768 / 1280 px (no
@@ -23,6 +25,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+from offer_seed import age_session
 from ops_seed import (
     STAFF_EMAIL,
     STAFF_PASSWORD,
@@ -119,6 +122,32 @@ def _card(page: Page, code: str) -> Any:
     return page.locator(".cp-row", has_text=code)
 
 
+def _age_password(page: Page) -> None:
+    """Make the last password older than the 5 minutes it counts, so the gate is sure to ask."""
+    keys = [k["value"] for k in page.context.cookies() if "session" in k["name"]]
+    age_session(keys[0])
+
+
+def _password_in_dialog(page: Page, password: str) -> None:
+    expect(page.locator("#pe-modal[open] #pw-step-p")).to_be_visible(timeout=10000)
+    # htmx takes the form over a moment after it is shown; a test types faster than that
+    page.wait_for_function(
+        "() => (document.querySelector('.pw-step')['htmx-internal-data'] || {}).listenerInfos"
+    )
+    page.fill("#pw-step-p", password)
+    page.keyboard.press("Enter")
+
+
+def _through_gate(page: Page, link: Any, password: str, path: str) -> None:
+    """A link to New / Edit / Duplicate: only the password is in the dialog, then the form page."""
+    _age_password(page)
+    link.tap()
+    _password_in_dialog(page, password)
+    page.wait_for_url(re.compile(path))
+    expect(page.locator("#coupon-form")).to_be_visible(timeout=10000)
+    expect(page.locator("#pe-modal[open]")).to_have_count(0)
+
+
 def _menu_action(page: Page, code: str, name: str, password: str = "") -> None:
     card = _card(page, code)
     card.locator(".cp-menu summary").tap()
@@ -150,8 +179,7 @@ def test_flow4_owner_creates_pauses_resumes_duplicates_and_ends(
     expect(page.locator("h1.p-h1")).to_contain_text("Coupons")
     new_link = page.get_by_role("link", name="New coupon").first
     expect(new_link).to_be_visible()
-    _go(page, new_link, password)
-    assert "/portal/coupons/new/" in page.url, page.url
+    _through_gate(page, new_link, password, r"/portal/coupons/new/$")
 
     # the form: Generate fills the code, typing updates the preview about 0.4 s later
     page.locator(".cp-gen").tap()
@@ -171,16 +199,13 @@ def test_flow4_owner_creates_pauses_resumes_duplicates_and_ends(
     expect(preview).to_contain_text("-€10.00", timeout=10000)
     assert page.locator("#coupon-form [name=kind]:checked").get_attribute("value") == "percent"
 
-    # Save (behind the password if the last one is older than five minutes)
-    with page_change(page):
-        page.locator("#coupon-form .p-savebar button[type=submit]").tap()
+    # Save after the password ran out: only the password opens in the dialog, the page and what
+    # was typed stay behind it, and the form is then sent again by itself
+    _age_password(page)
+    page.locator("#coupon-form .p-savebar button[type=submit]").tap()
+    _password_in_dialog(page, password)
+    page.wait_for_url(re.compile(r"/portal/coupons/$"), timeout=15000)
     page.wait_for_load_state("networkidle")
-    _reauth_if_asked(page, password)
-    if "/portal/coupons/new" in page.url:  # the replay answered 422 (token older than the password)
-        with page_change(page):
-            page.locator("#coupon-form .p-savebar button[type=submit]").tap()
-        page.wait_for_load_state("networkidle")
-    assert page.url.rstrip("/").endswith("/portal/coupons"), page.url
     card = _card(page, CODE)
     expect(card).to_have_count(1)
     expect(card).to_contain_text("Uses 0 / 100")
@@ -197,8 +222,9 @@ def test_flow4_owner_creates_pauses_resumes_duplicates_and_ends(
     page.wait_for_load_state("networkidle")
     expect(_card(page, CODE).locator(".p-pill").first).to_have_text("Active")
 
-    _menu_action(page, CODE, "Duplicate", password)
-    assert "/portal/coupons/new/" in page.url and "from=" in page.url, page.url
+    _card(page, CODE).locator(".cp-menu summary").tap()
+    duplicate = _card(page, CODE).locator(".cp-menu-body").get_by_role("link", name="Duplicate")
+    _through_gate(page, duplicate, password, r"/portal/coupons/new/\?from=\d+$")
     assert page.locator("#id_code").input_value() == ""
     assert page.locator("#coupon-form [name=status]:checked").get_attribute("value") == "paused"
     assert page.locator("#id_name").input_value() == f"E2E coupon {TAIL}"

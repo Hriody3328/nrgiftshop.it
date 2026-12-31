@@ -28,8 +28,8 @@ Resume opens a confirm page behind the password.
   <details class="cp-menu">
     <summary class="btn btn-line cp-more" aria-label="{% translate 'Actions' %}">{% include "portal/partials/icon.html" with name="dots" %}</summary>
     <div class="cp-menu-body">
-      <a class="btn btn-line" href="{{ r.edit_url }}">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></a>
-      <a class="btn btn-line" href="{{ r.duplicate_url }}">{% include "portal/partials/icon.html" with name="layers" %}<span>{% translate "Duplicate" %}</span></a>
+      <a class="btn btn-line" href="{{ r.edit_url }}" {% include "portal/partials/_gate_link.html" with url=r.edit_url %}>{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></a>
+      <a class="btn btn-line" href="{{ r.duplicate_url }}" {% include "portal/partials/_gate_link.html" with url=r.duplicate_url %}>{% include "portal/partials/icon.html" with name="layers" %}<span>{% translate "Duplicate" %}</span></a>
       {% if r.can_pause %}<form method="post" action="{{ r.pause_url }}">{% csrf_token %}<button class="btn btn-line" type="submit">{% include "portal/partials/icon.html" with name="pause" %}<span>{% translate "Pause" %}</span></button></form>{% endif %}
       {% if r.can_resume %}<a class="btn btn-line" href="{{ r.resume_url }}">{% include "portal/partials/icon.html" with name="undo" %}<span>{% translate "Resume" %}</span></a>{% endif %}
       {% if r.can_end %}<form method="post" action="{{ r.end_url }}">{% csrf_token %}<button class="btn btn-line cp-danger" type="submit">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "End now" %}</span></button></form>{% endif %}

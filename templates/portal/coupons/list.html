@@ -1,12 +1,12 @@
 {% extends "portal/base.html" %}
 {% load i18n static shop_format %}
 {% block title %}{% translate "Coupons" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><link rel="stylesheet" href="{% static 'portal/css/dialog.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
 <div class="s-page s-listpage cp-list">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Coupons" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
-    {% if is_owner %}<div class="p-head-acts"><a class="btn btn-primary" href="{{ new_url }}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New coupon" %}</span></a></div>{% endif %}
+    {% if is_owner %}<div class="p-head-acts"><a class="btn btn-primary" href="{{ new_url }}" {% include "portal/partials/_gate_link.html" with url=new_url %}>{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "New coupon" %}</span></a></div>{% endif %}
   </div>
   {% comment %}Summary cards, as on the supplier and purchase lists: the discount all coupons have given on
   completed orders, then one card per status filter with how many coupons it holds for the current search;
@@ -52,9 +52,10 @@
     <div class="p-empty">
       <h2 class="p-h2">{% translate "No coupons yet" %}</h2>
       {% if is_owner %}<p class="p-text">{% translate "Create a discount code for your customers." %}</p>
-      <a class="btn btn-primary" href="{{ new_url }}">{% translate "New coupon" %}</a>{% else %}<p class="p-text">{% translate "Coupons will show up in this list." %}</p>{% endif %}
+      <a class="btn btn-primary" href="{{ new_url }}" {% include "portal/partials/_gate_link.html" with url=new_url %}>{% translate "New coupon" %}</a>{% else %}<p class="p-text">{% translate "Coupons will show up in this list." %}</p>{% endif %}
     </div>
   {% endif %}
   </div>
 </div>
+{% include "portal/partials/_dialog.html" %}
 {% endblock %}
