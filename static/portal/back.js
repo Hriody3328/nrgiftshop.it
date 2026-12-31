@@ -220,17 +220,24 @@
   document.addEventListener("htmx:beforeSend", (e) => {
     const d = e.detail;
     const verb = String((d && d.requestConfig && d.requestConfig.verb) || "get").toLowerCase();
-    if (d && d.boosted && verb !== "get") markSent();
+    if (d && d.boosted && verb !== "get") {
+      markSent();
+      if (d.xhr) d.xhr.__navSent = true; // only this request's answer may undo the mark
+    }
   });
   // the answer kept the page (a form shown again, an error): it was not left. A redirected answer
   // is a page change: swapped in, record() has already moved on; loaded normally by nav.js (a new
   // deploy, another shell), the page that loads next still has to see the form as sent.
+  // Only the sending request counts: another request that ends meanwhile on the same page (a
+  // total or a credit refreshed while the save is on its way) must not undo the mark, or the sent
+  // form would go on the trail (seen on the nightly e2e: the purchase's arrow led to its form).
   document.addEventListener("htmx:afterRequest", (e) => {
     const d = e.detail || {};
     const xhr = d.xhr;
+    if (!xhr || !xhr.__navSent) return;
     const info = d.pathInfo || {};
     const asked = new URL(info.finalRequestPath || info.requestPath || location.href, location.href).href;
-    if (xhr && xhr.responseURL && xhr.responseURL !== asked) return;
+    if (xhr.responseURL && xhr.responseURL !== asked) return;
     const s = load();
     if (s.cur && s.cur.sent && s.cur.u === here()) {
       delete s.cur.sent;
