@@ -1,21 +1,30 @@
 {% extends "portal/base.html" %}
 {% load i18n static %}
 {% block title %}{% if o %}{{ o.name }}{% else %}{% translate "New banner" %}{% endif %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><link rel="stylesheet" href="{% static 'portal/banners.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/marketing.css' %}"><link rel="stylesheet" href="{% static 'portal/products.css' %}"><link rel="stylesheet" href="{% static 'portal/banners.css' %}">{% endblock %}
 {% block content %}
-<div class="cp-page cp-edit bn-edit" data-bn-editor data-bn-max-bytes="{{ max_bytes }}">
-  <header class="p-edithead">
+{% comment %}
+New / Edit banner, in the offer and coupon editors' look (owner 2026-12-31): a header with the status and
+the place, one card per step with an icon (name, image with its focus, texts IT | EN side by side, links,
+look, when), the live preview on top on phones and in a sticky right column from 1024 px, the other
+actions as a card at the end. The save bar stays at the bottom on every screen (it has two buttons).
+{% endcomment %}
+<div class="pe cp-page cp-edit bn-edit" data-bn-editor data-bn-max-bytes="{{ max_bytes }}">
+  <header class="pe-head">
     <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
-    <div class="p-edithead-title"><h1 class="p-h1">{% if o %}{{ o.name }}{% else %}{% translate "New banner" %}{% endif %}</h1><span class="p-pill{{ pill }}">{{ status_label }}</span></div>
+    <div class="pe-title">
+      <h1 class="p-h1 pe-h1">{% if o %}{{ o.name }}{% else %}{% translate "New banner" %}{% endif %}</h1>
+      <p class="pe-sub bn-sub"><span class="p-pill p-dot{{ pill }}">{{ status_label }}</span><span class="bn-place-chip">{% include "portal/partials/icon.html" with name="pin" %}{{ slot_label }}</span></p>
+    </div>
   </header>
   {% if alert %}<div class="p-alert" role="alert"><p>{{ alert }}{% if stale %} <a href="{{ action }}">{% translate "Reload the latest version" %}</a>{% endif %}</p></div>
   {% elif form.errors %}<div class="p-alert" role="alert"><p>{% translate "Please check the fields marked in red." %}</p>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
   {% if choose_again %}<div class="p-alert" role="alert"><p>{% translate "Choose the image again: it was not saved." %}</p></div>{% endif %}
-  {% if readonly %}<div class="bn-note" role="note"><p>{% translate "This banner has ended. Duplicate it to use it again." %}</p></div>{% endif %}
+  {% if readonly %}<div class="bn-note" role="note">{% include "portal/partials/icon.html" with name="history" %}<p>{% translate "This banner has ended. Duplicate it to use it again." %}</p></div>{% endif %}
   <div class="cp-cols bn-cols">
     <aside class="cp-side" aria-label="{% translate 'Preview' %}">
-      <details class="cp-preview" open>
-        <summary class="p-h2">{% translate "Preview" %}</summary>
+      <details class="pe-card cp-preview" open>
+        <summary class="pe-h2">{% include "portal/partials/icon.html" with name="store" %}{% translate "Preview" %}</summary>
         <div id="bn-warns" class="bn-warns" role="status" aria-live="polite">{% include "portal/banners/_warns.html" %}</div>
         <div id="bn-preview" class="bn-preview" hx-disinherit="*" hx-post="{% url 'portal:banner_preview' %}" hx-trigger="input from:#banner-form delay:400ms, change from:#banner-form delay:400ms" hx-include="#banner-form" hx-params="not image,image_mobile" hx-swap="innerHTML" hx-sync="this:replace">
           {% include "portal/banners/_preview.html" %}
@@ -34,80 +43,90 @@
         <input type="hidden" name="pending_mobile" value="">
         <input type="hidden" name="pending_mobile_size" value="">
         <fieldset class="bn-fields"{% if readonly %} disabled{% endif %}>
-          <section class="p-section">
-            <h2 class="p-h2">{% translate "Basics" %}</h2>
+          <section class="pe-card">
+            <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="pencil" %}{% translate "Name" %}</h2></div>
             {% include "portal/products/_field.html" with field=form.name %}
-            <p class="bn-place"><span class="lbl">{% translate "Place" %}</span> {{ slot_label }}</p>
           </section>
 
-          <section class="p-section">
-            <h2 class="p-h2">{% translate "Image" %}</h2>
-            <div class="fld{% if form.image.errors %} has-error{% endif %}">
-              <label for="{{ form.image.id_for_label }}">{{ form.image.label }}</label>
-              {{ form.image }}
-              <p class="err" data-bn-file-note="image" data-type="{% translate 'Only JPEG, PNG, WebP or GIF images can be chosen.' %}" data-size="{% translate 'This file is too large.' %}" role="alert" hidden></p>
-              <p class="help">{% blocktranslate with w=spec.rec_w h=spec.rec_h mw=spec.min_w mh=spec.min_h %}Recommended {{ w }}×{{ h }}, at least {{ mw }}×{{ mh }}. JPEG, PNG or WebP.{% endblocktranslate %}</p>
-              {% for e in form.image.errors %}<p class="err">{{ e }}</p>{% endfor %}
+          <section class="pe-card">
+            <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="image" %}{% translate "Image" %}</h2></div>
+            <div class="bn-imgrow">
+              <div class="fld bn-up{% if form.image.errors %} has-error{% endif %}">
+                <label for="{{ form.image.id_for_label }}">{{ form.image.label }}</label>
+                {{ form.image }}
+                <p class="err" data-bn-file-note="image" data-type="{% translate 'Only JPEG, PNG, WebP or GIF images can be chosen.' %}" data-size="{% translate 'This file is too large.' %}" role="alert" hidden></p>
+                <p class="help">{% blocktranslate with w=spec.rec_w h=spec.rec_h mw=spec.min_w mh=spec.min_h %}Recommended {{ w }}×{{ h }}, at least {{ mw }}×{{ mh }}. JPEG, PNG or WebP.{% endblocktranslate %}</p>
+                {% for e in form.image.errors %}<p class="err">{{ e }}</p>{% endfor %}
+              </div>
+              {% include "portal/banners/_focus.html" %}
             </div>
-            {% include "portal/banners/_focus.html" %}
-            <div class="fld{% if form.image_mobile.errors %} has-error{% endif %}">
-              <label for="{{ form.image_mobile.id_for_label }}">{{ form.image_mobile.label }}</label>
+            <div class="fld bn-up bn-phonefld{% if form.image_mobile.errors %} has-error{% endif %}">
+              <label for="{{ form.image_mobile.id_for_label }}">{% include "portal/partials/icon.html" with name="phone" %}{{ form.image_mobile.label }}</label>
               <div class="bn-phone">
                 <img class="bn-phone-thumb" data-bn-phone-thumb src="{{ phone_thumb }}" alt="" width="72" height="90"{% if not phone_thumb %} hidden{% endif %}>
-                {% if phone_thumb %}<label class="chk" for="{{ form.remove_image_mobile.id_for_label }}">{{ form.remove_image_mobile }}<span>{% translate "Remove" %}</span></label>{% endif %}
+                <div class="bn-phone-pick">
+                  {{ form.image_mobile }}
+                  {% if phone_thumb %}<label class="chk" for="{{ form.remove_image_mobile.id_for_label }}">{{ form.remove_image_mobile }}<span>{% translate "Remove" %}</span></label>{% endif %}
+                </div>
               </div>
-              {{ form.image_mobile }}
               <p class="err" data-bn-file-note="image_mobile" data-type="{% translate 'Only JPEG, PNG, WebP or GIF images can be chosen.' %}" data-size="{% translate 'This file is too large.' %}" role="alert" hidden></p>
               <p class="help">{% blocktranslate with w=phone_spec.rec_w h=phone_spec.rec_h mw=phone_spec.min_w mh=phone_spec.min_h %}Recommended {{ w }}×{{ h }}, at least {{ mw }}×{{ mh }}. Empty: the image above is used.{% endblocktranslate %}</p>
               {% for e in form.image_mobile.errors %}<p class="err">{{ e }}</p>{% endfor %}
             </div>
           </section>
 
-          <section class="p-section">
-            <h2 class="p-h2">{% translate "Texts – Italian" %}</h2>
-            {% if is_hero %}{% include "portal/products/_field.html" with field=form.eyebrow_it %}{% endif %}
-            {% include "portal/products/_field.html" with field=form.headline_it %}
-            {% if is_hero %}{% include "portal/products/_field.html" with field=form.accent_it %}{% endif %}
-            {% include "portal/products/_field.html" with field=form.text_it %}
-            {% include "portal/products/_field.html" with field=form.cta_text_it %}
-            {% if is_hero %}{% include "portal/products/_field.html" with field=form.cta2_text_it %}{% endif %}
+          <section class="pe-card">
+            <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="chat" %}{% translate "Texts" %}</h2><p class="pe-headnote bn-langnote">EN · {% translate "Empty: Italian is shown." %}</p></div>
+            <div class="bn-langs">
+              <div class="bn-lang"><span class="bn-tag" aria-hidden="true">IT</span><div class="bn-lang-fields">
+                {% if is_hero %}{% include "portal/products/_field.html" with field=form.eyebrow_it %}{% endif %}
+                {% include "portal/products/_field.html" with field=form.headline_it %}
+                {% if is_hero %}{% include "portal/products/_field.html" with field=form.accent_it %}{% endif %}
+                {% include "portal/products/_field.html" with field=form.text_it %}
+                {% include "portal/products/_field.html" with field=form.cta_text_it %}
+                {% if is_hero %}{% include "portal/products/_field.html" with field=form.cta2_text_it %}{% endif %}
+              </div></div>
+              <div class="bn-lang"><span class="bn-tag" aria-hidden="true">EN</span><div class="bn-lang-fields">
+                {% if is_hero %}{% include "portal/products/_field.html" with field=form.eyebrow_en %}{% endif %}
+                {% include "portal/products/_field.html" with field=form.headline_en %}
+                {% if is_hero %}{% include "portal/products/_field.html" with field=form.accent_en %}{% endif %}
+                {% include "portal/products/_field.html" with field=form.text_en %}
+                {% include "portal/products/_field.html" with field=form.cta_text_en %}
+                {% if is_hero %}{% include "portal/products/_field.html" with field=form.cta2_text_en %}{% endif %}
+              </div></div>
+            </div>
           </section>
 
-          <section class="p-section">
-            <h2 class="p-h2">{% translate "Texts – English" %}</h2>
-            <p class="help">{% translate "Empty: Italian is shown." %}</p>
-            {% if is_hero %}{% include "portal/products/_field.html" with field=form.eyebrow_en %}{% endif %}
-            {% include "portal/products/_field.html" with field=form.headline_en %}
-            {% if is_hero %}{% include "portal/products/_field.html" with field=form.accent_en %}{% endif %}
-            {% include "portal/products/_field.html" with field=form.text_en %}
-            {% include "portal/products/_field.html" with field=form.cta_text_en %}
-            {% if is_hero %}{% include "portal/products/_field.html" with field=form.cta2_text_en %}{% endif %}
+          <section class="pe-card">
+            <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="share" %}{% if is_hero %}{% translate "Links" %}{% else %}{% translate "Link" %}{% endif %}</h2></div>
+            <div class="bn-links{% if is_hero %} is-two{% endif %}">
+              <div class="bn-linkbox">{% if is_hero %}<p class="bn-linkh">{% translate "First button" %}</p>{% endif %}{% include "portal/banners/_link.html" with kind=form.cta_kind category=form.cta_category occasion=form.cta_occasion recipient=form.cta_recipient path=form.cta_path %}</div>
+              {% if is_hero %}<div class="bn-linkbox"><p class="bn-linkh">{% translate "Second button" %}</p>{% include "portal/banners/_link.html" with kind=form.cta2_kind category=form.cta2_category occasion=form.cta2_occasion recipient=form.cta2_recipient path=form.cta2_path %}</div>{% endif %}
+            </div>
           </section>
 
-          <section class="p-section">
-            <h2 class="p-h2">{% if is_hero %}{% translate "Links" %}{% else %}{% translate "Link" %}{% endif %}</h2>
-            {% include "portal/banners/_link.html" with kind=form.cta_kind category=form.cta_category occasion=form.cta_occasion recipient=form.cta_recipient path=form.cta_path %}
-            {% if is_hero %}{% include "portal/banners/_link.html" with kind=form.cta2_kind category=form.cta2_category occasion=form.cta2_occasion recipient=form.cta2_recipient path=form.cta2_path %}{% endif %}
+          <section class="pe-card">
+            <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="palette" %}{% translate "Look" %}</h2></div>
+            <div class="bn-look">
+              <fieldset class="cp-radios">
+                <legend class="lbl">{{ form.position.label }}</legend>
+                <div class="cp-seg">{% for radio in form.position.field.choices %}<label class="cp-card"><input type="radio" name="position" value="{{ radio.0 }}"{% if form.position.value == radio.0 %} checked{% endif %}><span>{{ radio.1 }}</span></label>{% endfor %}</div>
+                {% for e in form.position.errors %}<p class="err">{{ e }}</p>{% endfor %}
+              </fieldset>
+              <fieldset class="cp-radios">
+                <legend class="lbl">{{ form.tone.label }}</legend>
+                <div class="cp-seg">{% for radio in form.tone.field.choices %}<label class="cp-card"><input type="radio" name="tone" value="{{ radio.0 }}"{% if form.tone.value == radio.0 %} checked{% endif %}><span class="bn-swatch is-{{ radio.0 }}" aria-hidden="true">Aa</span><span>{{ radio.1 }}</span></label>{% endfor %}</div>
+                {% for e in form.tone.errors %}<p class="err">{{ e }}</p>{% endfor %}
+              </fieldset>
+            </div>
           </section>
 
-          <section class="p-section">
-            <h2 class="p-h2">{% translate "Look" %}</h2>
-            <fieldset class="cp-radios">
-              <legend>{{ form.position.label }}</legend>
-              {% for radio in form.position.field.choices %}<label class="cp-card"><input type="radio" name="position" value="{{ radio.0 }}"{% if form.position.value == radio.0 %} checked{% endif %}><span>{{ radio.1 }}</span></label>{% endfor %}
-              {% for e in form.position.errors %}<p class="err">{{ e }}</p>{% endfor %}
-            </fieldset>
-            <fieldset class="cp-radios">
-              <legend>{{ form.tone.label }}</legend>
-              {% for radio in form.tone.field.choices %}<label class="cp-card"><input type="radio" name="tone" value="{{ radio.0 }}"{% if form.tone.value == radio.0 %} checked{% endif %}><span class="bn-swatch is-{{ radio.0 }}" aria-hidden="true">Aa</span><span>{{ radio.1 }}</span></label>{% endfor %}
-              {% for e in form.tone.errors %}<p class="err">{{ e }}</p>{% endfor %}
-            </fieldset>
-          </section>
-
-          <section class="p-section">
-            <h2 class="p-h2">{% translate "When" %}</h2>
-            {% include "portal/products/_field.html" with field=form.starts_at %}
-            {% include "portal/products/_field.html" with field=form.ends_at %}
+          <section class="pe-card">
+            <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="clock" %}{% translate "When" %}</h2></div>
+            <div class="cp-pair">
+              {% include "portal/products/_field.html" with field=form.starts_at %}
+              {% include "portal/products/_field.html" with field=form.ends_at %}
+            </div>
           </section>
         </fieldset>
 
@@ -125,13 +144,16 @@
         {% endif %}
       </form>
 
-      {% if o %}
-      <div class="bn-more" role="group" aria-label="{% translate 'More actions' %}">
-        {% if "duplicate" in actions %}<form method="post" action="{% url 'portal:banner_duplicate' banner_id=o.pk %}">{% csrf_token %}<button type="submit" class="btn btn-line">{% translate "Duplicate" %}</button></form>{% endif %}
-        {% if "end" in actions %}<a class="btn btn-line" href="{% url 'portal:banner_end' banner_id=o.pk %}">{% translate "End now" %}</a>{% endif %}
-        {% if "unpublish" in actions %}<a class="btn btn-line" href="{% url 'portal:banner_unpublish' banner_id=o.pk %}">{% translate "Unpublish" %}</a>{% endif %}
-        {% if "delete" in actions %}<a class="btn btn-line bn-danger" href="{% url 'portal:banner_delete' banner_id=o.pk %}">{% translate "Delete" %}</a>{% endif %}
-      </div>
+      {% if o and actions %}
+      <section class="pe-card bn-more" aria-labelledby="bn-more-h">
+        <div class="pe-cardhead"><h2 id="bn-more-h" class="pe-h2">{% include "portal/partials/icon.html" with name="dots" %}{% translate "More actions" %}</h2></div>
+        <div class="bn-more-list" role="group">
+          {% if "duplicate" in actions %}<form method="post" action="{% url 'portal:banner_duplicate' banner_id=o.pk %}">{% csrf_token %}<button type="submit" class="btn btn-line">{% include "portal/partials/icon.html" with name="layers" %}<span>{% translate "Duplicate" %}</span></button></form>{% endif %}
+          {% if "end" in actions %}<a class="btn btn-line" href="{% url 'portal:banner_end' banner_id=o.pk %}">{% include "portal/partials/icon.html" with name="history" %}<span>{% translate "End now" %}</span></a>{% endif %}
+          {% if "unpublish" in actions %}<a class="btn btn-line" href="{% url 'portal:banner_unpublish' banner_id=o.pk %}">{% include "portal/partials/icon.html" with name="pause" %}<span>{% translate "Unpublish" %}</span></a>{% endif %}
+          {% if "delete" in actions %}<a class="btn btn-line bn-danger" href="{% url 'portal:banner_delete' banner_id=o.pk %}">{% include "portal/partials/icon.html" with name="close" %}<span>{% translate "Delete" %}</span></a>{% endif %}
+        </div>
+      </section>
       {% endif %}
     </div>
   </div>

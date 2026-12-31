@@ -82,7 +82,7 @@ def _click(page: Page, loc: Any) -> None:
 
 
 def _pill(page: Page) -> Any:
-    return page.locator(".p-edithead .p-pill")
+    return page.locator(".pe-head .p-pill")
 
 
 def _sweep(page: Page, label: str) -> None:
