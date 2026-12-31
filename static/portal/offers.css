@@ -40,7 +40,7 @@ html[data-theme=dark] .of-onoffer { background: #3f2523; border-color: #6b3a37; 
 .p-offer-name { color: var(--muted); }
 
 /* detail (R18, owner 2026-12-30): the product editor's cards (.pe-* in products.css) */
-.of-detail { --t-sold: #1f7a4d; --t-res: #c58a17; --t-res-ink: #7a5b17; --t: var(--t-sold); --t-bg: #e1f3e8; max-width: 1180px; padding-bottom: 24px; }
+.of-detail { --t-sold: #1f7a4d; --t-res: #c58a17; --t-res-ink: #7a5b17; --t: var(--t-sold); --t-bg: #e1f3e8; max-width: 1600px; padding-bottom: 24px; }
 .of-detail.is-scheduled { --t: #2b5f9e; --t-bg: #e3edf8; }
 .of-detail.is-ended { --t: #545b66; --t-bg: #eceef1; }
 html[data-theme=dark] .of-detail { --t-sold: #8fd6ad; --t-res: #e0b04f; --t-res-ink: #e6c26b; --t-bg: #213d2e; }
@@ -80,7 +80,10 @@ html[data-theme=dark] .of-detail.is-ended { --t: #bcc2cc; --t-bg: #3a3d42; }
 .of-prods .pe-cardhead { margin-bottom: 2px; }
 .of-plist, .of-lines { list-style: none; margin: 0; padding: 0; }
 .of-prod, .of-line { display: grid; align-items: center; gap: 6px 12px; padding: 10px 0; }
-.of-prod { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.of-prod { grid-template-columns: 40px minmax(0, 1fr); }
+/* a narrow card: the price has its own row under the name, so the name keeps the width */
+.of-prod > .of-price { grid-column: 2; justify-content: flex-start; }
+.of-prod > .of-price small { text-align: left; }
 .of-prod + .of-prod { border-top: 1px solid var(--line); }
 .of-prod:last-child { padding-bottom: 0; }
 .of-prod > *, .of-line > * { min-width: 0; margin: 0; }
@@ -88,7 +91,8 @@ html[data-theme=dark] .of-detail.is-ended { --t: #bcc2cc; --t-bg: #3a3d42; }
 .of-pic.is-none { display: grid; place-items: center; color: var(--muted); }
 .of-pic .pi { width: 19px; height: 19px; }
 .of-pname { overflow-wrap: anywhere; line-height: 1.3; }
-.of-pname a { display: block; padding: 6px 0 0; font-size: 15px; font-weight: 650; }
+/* touch: a 44 px tall link; the negative margins keep the name 6 px down and the SKU right under it */
+.of-pname a { display: block; padding: 12.5px 0; margin: -6.5px 0 -12.5px; font-size: 15px; font-weight: 650; }
 .of-pname a:hover { color: var(--red-t); }
 .of-pname small, .of-vcell small { display: block; color: var(--muted); font-size: 12.5px; }
 .of-prod > .of-use { grid-column: 1 / -1; }
@@ -132,23 +136,29 @@ html[data-theme=dark] .of-price .p-off, html[data-theme=dark] .of-pv-price .p-of
   .of-totals.has-margin { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.4fr); }
   .of-totals > .is-margin { grid-column: auto; padding: 0 0 0 16px; border-top: 0; border-left: 1px solid var(--line); }
 }
-@media (min-width: 1024px) and (max-width: 1239px) {  /* sidebar + side column: the margin has its own row */
+@media (min-width: 1200px) and (max-width: 1279px) {  /* sidebar + side column: the margin has its own row */
   .of-totals.has-margin { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .of-totals > .is-margin { grid-column: 1 / -1; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); }
 }
 /* as wide as the card allows: at 1024 px the sidebar and the side column leave little */
 @container (min-width: 560px) {
   .of-prod { grid-template-columns: 40px minmax(0, 1fr) 190px 170px; }
+  .of-prod > .of-price { grid-column: auto; }
   .of-line { grid-template-columns: minmax(0, 1fr) 190px 170px; }
   .of-price { justify-content: flex-start; }
   .of-price small { text-align: left; }
   .of-prod > .of-use, .of-use { grid-column: auto; }
   .of-lines { margin-left: 19px; padding-left: 31px; }
 }
+/* a wide card (24" screens): price and use columns grow, so the row does not open a gap in the middle */
+@container (min-width: 900px) {
+  .of-prod { grid-template-columns: 40px minmax(0, 1fr) 260px 300px; }
+  .of-line { grid-template-columns: minmax(0, 1fr) 260px 300px; }
+}
 @media (min-width: 640px) { .pe-dlg:has(.of-effects, .of-ask) { width: min(480px, calc(100vw - 48px)); } }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .of-btn { min-height: 36px; font-size: 13.5px; }
-  .of-pname a { padding: 0; font-size: 14.5px; }
+  .of-pname a { padding: 0; margin: 0; font-size: 14.5px; }
 }
 
 /* New / Edit: the cards of the detail page with fields in them */
@@ -244,12 +254,27 @@ html[data-theme=dark] .of-price .p-off, html[data-theme=dark] .of-pv-price .p-of
   .of-qty { grid-column: 3; grid-row: 1; grid-template-columns: 78px minmax(0, 1fr); align-items: center; gap: 10px; }
   .of-qty small { text-align: left; }
 }
-@media (min-width: 640px) {
+/* two fields side by side only when the card itself is wide enough (at 1024 px the preview column leaves little) */
+.of-edit .pe-main > .pe-card:not(.of-prods) { container-type: inline-size; }
+@container (min-width: 520px) {
   .of-pair, .of-langs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .of-lang + .of-lang { padding: 0 0 0 16px; border: 0; border-left: 1px solid var(--line); }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   .of-bar { left: auto; width: 320px; }
+}
+/* the detail page: below 1200 px the side cards go under the products, side by side from 768 px */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .of-detail:not(.of-edit) .pe-cols { grid-template-columns: minmax(0, 1fr); }
+  .of-detail:not(.of-edit) .pe-side { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* edit at 1024-1279 px: a slimmer preview column leaves the form more room */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .of-edit .pe-cols { grid-template-columns: minmax(0, 1fr) 300px; }
+}
+/* 24" and larger: the page uses the width, the side column grows a little */
+@media (min-width: 1600px) {
+  .of-detail .pe-cols { grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; }
 }
 @media (min-width: 1024px) {
   .of-edit .pe-acts { display: flex; }
@@ -272,3 +297,74 @@ html[data-theme=dark] .of-price .p-off, html[data-theme=dark] .of-pv-price .p-of
 .of-pv-strip { border-radius: 10px; overflow: hidden; }
 .of-pv .obanner { margin: 0; }
 .of-pv-card { max-width: 170px; }
+
+/* ---- New / Edit polish (owner 2026-12-31): softer cards, product tiles, unit in the value, a switch,
+   a drop area for the banner and an IT / EN switch on the preview. Pure CSS, the form posts the same. ---- */
+.of-edit .pe-card { gap: 6px; padding: 18px; border-radius: 18px; transition: box-shadow .2s, border-color .2s; }
+.of-edit .pe-card:focus-within { border-color: color-mix(in srgb, var(--red-t) 28%, var(--line)); box-shadow: var(--shadow-md); }
+.of-chead { align-items: flex-start; margin-bottom: 12px; }
+.of-chead .pe-h2 > span { display: grid; gap: 1px; min-width: 0; }
+.of-csub { color: var(--muted); font-size: 12.5px; font-weight: 400; line-height: 1.35; }
+.of-edit .pe-h2 .pi { flex: none; }
+
+/* products: each one is its own tile */
+.of-blocks { display: grid; gap: 10px; }
+.of-blocks:has(.of-block) { margin-top: 6px; }
+.of-block { padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); transition: border-color .15s, box-shadow .15s; }
+.of-block + .of-block { border-top: 1px solid var(--line); }
+.of-block:hover { border-color: color-mix(in srgb, var(--red-t) 22%, var(--line)); }
+.of-block:focus-within { border-color: color-mix(in srgb, var(--red-t) 40%, var(--line)); box-shadow: var(--ring); }
+.of-block.has-error { padding-left: 14px; border-color: var(--danger); box-shadow: none; }
+.of-block:has(.of-keep:not(:checked)) { border-style: dashed; background: var(--hover); }
+.of-block .of-pic { border-radius: 10px; object-fit: cover; }
+.of-vars { margin-top: 4px; }
+.of-var + .of-var { border-top: 1px dashed var(--line); }
+
+/* the value shows its unit: % for "% off", € for "€ off" and "Fixed price" */
+.of-value { position: relative; flex-basis: 96px; }
+.of-value input { padding-right: 30px; font-weight: 650; }
+.of-value::after { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; font-weight: 600; pointer-events: none; content: "€"; }
+.of-disc:has(input[value=pct]:checked) .of-value::after { content: "%"; }
+
+/* "Hide when sold out" as a switch */
+.of-edit .fld .chk input[type=checkbox] { appearance: none; position: relative; width: 42px; height: 24px; margin: 0; border-radius: 999px; background: var(--bd, #d6d0c8); cursor: pointer; transition: background .2s; }
+.of-edit .fld .chk input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s; }
+.of-edit .fld .chk input[type=checkbox]:checked { background: var(--red-t); }
+.of-edit .fld .chk input[type=checkbox]:checked::after { transform: translateX(18px); }
+.of-edit .fld .chk input[type=checkbox]:focus-visible { outline: 2px solid var(--red-t); outline-offset: 2px; }
+.of-edit .of-pair + .fld { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.of-thumb .chk { min-height: 44px; }
+
+/* banner: a drop area with a real button */
+.of-form .of-up input[type=file] { min-height: 64px; padding: 12px; border: 1.5px dashed var(--bd); border-radius: 14px; background: var(--field, var(--card)); color: var(--muted); font-size: 16px; cursor: pointer; transition: border-color .15s, background .15s; }  /* 16 px on touch: no zoom (D0009); a mouse desktop has 13.5 px below */
+.of-form .of-up input[type=file]:hover, .of-form .of-up input[type=file]:focus-visible { outline: 0; border-color: var(--red-t); background: var(--tint); }
+.of-form .of-up input[type=file]::file-selector-button { margin-right: 12px; min-height: 38px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-sm); }
+.of-form .of-up input[type=file]::file-selector-button:hover { border-color: var(--red-t); color: var(--red-t); }
+.of-thumb img { box-shadow: var(--shadow-sm); }
+
+/* preview: IT or EN at a time (the switch sits outside the swapped area, so it survives a refresh) */
+.of-pvtabs { flex: none; display: flex; padding: 3px; border-radius: 10px; background: var(--hover); }
+.of-pvtabs label { position: relative; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 8px; color: var(--muted); font-size: 12.5px; font-weight: 700; letter-spacing: .05em; cursor: pointer; }
+.of-pvtabs input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.of-pvtabs label:has(input:checked) { background: var(--card); color: var(--red-t); box-shadow: var(--shadow-sm); }
+.of-pvtabs label:has(input:focus-visible) { outline: 2px solid var(--red-t); outline-offset: 1px; }
+.of-side:has(#of-pv-it:checked) .of-pv .cp-pv-lang:nth-of-type(2),
+.of-side:has(#of-pv-en:checked) .of-pv .cp-pv-lang:nth-of-type(1) { display: none; }
+.of-pv .cp-pv-h { display: none; }
+.of-pv .cp-pv-sample { padding: 8px 12px; border-radius: 10px; background: var(--tint); color: var(--red-t); font-size: 13px; font-weight: 600; }
+.of-pv .cp-pv-lang { margin: 4px 0 0; }
+.of-pv-card { max-width: 200px; }
+/* a product without a photo: a soft gift box instead of an empty square */
+.of-pv .pc-media:not(:has(img)) { background: linear-gradient(135deg, var(--tint), var(--hover)); }
+.of-pv .pc-media:not(:has(img))::after { content: "🎁"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; opacity: .55; }
+.of-pv .pc-media { position: relative; }
+@media (min-width: 1024px) {
+  .of-edit .pe-card { padding: 20px 22px; }
+  /* the preview stays in view and scrolls by itself when it is taller than the screen */
+  .of-edit .of-side { max-height: calc(100vh - 88px); overflow-y: auto; overscroll-behavior: contain; border-radius: 18px; scrollbar-width: thin; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .of-pvtabs label { min-height: 30px; min-width: 38px; }
+  .of-form .of-up input[type=file] { min-height: 56px; font-size: 13.5px; }
+  .of-form .of-up input[type=file]::file-selector-button { min-height: 32px; }
+}

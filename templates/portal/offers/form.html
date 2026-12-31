@@ -33,7 +33,7 @@ dialog, and the form is then sent again as it stands (apps/portal/password_step.
       {% for name, value in locked_values %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
 
       <section class="pe-card">
-        <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="clock" %}{% translate "Time" %}</h2></div>
+        <div class="pe-cardhead of-chead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="clock" %}<span>{% translate "Time" %}<small class="of-csub">{% translate "When the offer starts and stops." %}</small></span></h2></div>
         <div class="of-pair">
           {% include "portal/products/_field.html" with field=form.starts_at %}
           {% include "portal/products/_field.html" with field=form.ends_at %}
@@ -42,7 +42,7 @@ dialog, and the form is then sent again as it stands (apps/portal/password_step.
       </section>
 
       <section class="pe-card">
-        <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="pencil" %}{% translate "Texts" %}</h2></div>
+        <div class="pe-cardhead of-chead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Texts" %}<small class="of-csub">{% translate "What the shop shows, in Italian and English." %}</small></span></h2></div>
         <div class="of-langs">
           <div class="of-lang"><span class="of-tag" aria-hidden="true">IT</span><div>
             {% include "portal/products/_field.html" with field=form.title_it %}
@@ -56,7 +56,7 @@ dialog, and the form is then sent again as it stands (apps/portal/password_step.
       </section>
 
       <section class="pe-card of-prods of-products">
-        <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="gift" %}{% translate "Products" %}</h2></div>
+        <div class="pe-cardhead of-chead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="gift" %}<span>{% translate "Products" %}<small class="of-csub">{% translate "The discount of each product and how many are on offer." %}</small></span></h2></div>
         {% for e in line_errors %}<p class="err" role="alert">{{ e }}</p>{% endfor %}
         <input type="hidden" id="of-keep-none" name="products" value="">
         <p id="of-limit" class="err" role="alert" aria-live="polite"></p>
@@ -76,7 +76,7 @@ dialog, and the form is then sent again as it stands (apps/portal/password_step.
       </section>
 
       <section class="pe-card">
-        <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="sliders" %}{% translate "Rules" %}</h2></div>
+        <div class="pe-cardhead of-chead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="sliders" %}<span>{% translate "Rules" %}<small class="of-csub">{% translate "Limits, order on the home page and the shop link." %}</small></span></h2></div>
         <div class="of-pair">
           {% include "portal/products/_field.html" with field=form.max_qty_per_order %}
           {% include "portal/products/_field.html" with field=form.priority %}
@@ -86,8 +86,7 @@ dialog, and the form is then sent again as it stands (apps/portal/password_step.
       </section>
 
       <section class="pe-card">
-        <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="image" %}{% translate "Shop banner" %}</h2></div>
-        <p class="help">{% translate "Optional. Without an image the shop shows a styled card with the title, subtitle and the best discount." %}</p>
+        <div class="pe-cardhead of-chead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="image" %}<span>{% translate "Shop banner" %}<small class="of-csub">{% translate "Optional. Without an image the shop shows a styled card with the title, subtitle and the best discount." %}</small></span></h2></div>
         <div class="of-pair">
           <div class="fld of-up{% if form.banner_desktop.errors %} has-error{% endif %}">
             <label for="{{ form.banner_desktop.id_for_label }}">{{ form.banner_desktop.label }}</label>
@@ -112,9 +111,10 @@ dialog, and the form is then sent again as it stands (apps/portal/password_step.
       </div>
     </form>
 
-    <aside class="pe-side" aria-label="{% translate 'Preview' %}">
+    <aside class="pe-side of-side" aria-label="{% translate 'Preview' %}">
       <section class="pe-card">
-        <div class="pe-cardhead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="store" %}{% translate "Customers see" %}</h2></div>
+        <div class="pe-cardhead of-chead"><h2 class="pe-h2">{% include "portal/partials/icon.html" with name="store" %}<span>{% translate "Customers see" %}<small class="of-csub">{% translate "Live preview of the shop." %}</small></span></h2>
+          <div class="of-pvtabs" role="radiogroup" aria-label="{% translate 'Preview language' %}"><label><input type="radio" name="of_pv_lang" id="of-pv-it" checked><span>IT</span></label><label><input type="radio" name="of_pv_lang" id="of-pv-en"><span>EN</span></label></div></div>
         <div id="of-preview" class="cp-pv of-pv" hx-disinherit="*" aria-live="polite" hx-post="{% url 'portal:offer_preview' %}" hx-trigger="input from:.of-cols delay:400ms, change from:.of-cols delay:400ms" hx-include="#offer-form" hx-params="not banner_desktop,banner_mobile" hx-swap="innerHTML" hx-sync="this:replace">
           {% include "portal/offers/_preview.html" %}
         </div>
