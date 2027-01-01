@@ -6,9 +6,11 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from django.template.loader import render_to_string
 from django.utils import timezone
 
-from apps.catalogue.models import Category, Product, Variant
+from apps.catalogue.models import Category, Product, Recipient, Variant
+from apps.catalogue.selectors import card_from_values
 from apps.catalogue.services import products
 from apps.orders.tests.factories import make_line, make_order
 from apps.stock.services._common import SYSTEM
@@ -141,6 +143,47 @@ def test_best_puts_sold_out_last_and_falls_back_to_newest(make_live):
     assert names == ["Newest", "Older", "Empty pinned"]
 
 
+def test_new_arrivals_put_sold_out_last(make_live):
+    make_live("Empty newest", qty=0, is_new=True)
+    make_live("Older", created_at=_old(3))
+    make_live("Newer")
+    assert [c.card.name for c in new_block("it").cards] == ["Newer", "Older", "Empty newest"]
+
+
+def _finder(html: str) -> str:
+    return html.split('<div class="finder">')[1].split("</section>")[0]
+
+
+def test_gift_finder_links_only_choices_with_products(client, shop_settings, make_live):
+    rose = make_live("Rosa")
+    Variant.objects.filter(product=make_live("Borsa")).update(price=Decimal("100.00"))
+    Variant.objects.filter(product=make_live("Nascosto", active=False)).update(price=Decimal("30"))
+    her = Recipient.objects.create(slug="lei", name_it="Lei", name_en="Her", sort=1)
+    Recipient.objects.create(slug="lui", name_it="Lui", name_en="Him", sort=2)
+    rose.recipients.add(her)
+    assert [(b.slug, b.count) for b in home_sections("en").budgets] == [("0-25", 1), ("100-", 1)]
+    finder = _finder(client.get("/en/").text)
+    assert re.findall(r'href="([^"]+)"', finder) == [
+        "/en/shop/?per=lei",
+        "/en/shop/?price=0-25",
+        "/en/shop/?price=100-",
+    ]
+    assert "Up to €25" in finder and "€100 and up" in finder
+    for link, name in (("?per=lei", "Rosa"), ("?price=100-", "Borsa")):
+        page = client.get("/en/shop/" + link).text
+        other = "Borsa" if name == "Rosa" else "Rosa"
+        assert name in page and other not in page
+
+
+def test_trust_facts_come_from_the_settings(client, shop_settings, make_live):
+    make_live("Rosa")
+    shop_settings.return_window_days = 21
+    shop_settings.free_shipping_threshold = None
+    shop_settings.save()
+    trust = client.get("/en/").text.split('class="services trust"')[1].split("</section>")[0]
+    assert "Returns within 21 days" in trust and "Free shipping" not in trust
+
+
 def test_hidden_products_never_listed(make_live, make_category):
     make_live("Visible")
     make_live("Off category", cat=make_category("spenta", "Spenta", active=False))
@@ -153,14 +196,14 @@ def test_home_query_count_is_fixed(client, shop_settings, make_live, django_asse
     for i in range(3):
         make_live(f"A{i}")
     with django_assert_max_num_queries(
-        17
-    ):  # 15 (the grids share one offer_prices call) + the live banners + the page links
+        19
+    ):  # 15 (the grids share one offer_prices call) + banners, page links, gift finder (2)
         assert client.get("/it/").status_code == 200
     for i in range(30):
         make_live(f"B{i}")
     with django_assert_max_num_queries(
-        17
-    ):  # 15 (the grids share one offer_prices call) + the live banners + the page links
+        19
+    ):  # 15 (the grids share one offer_prices call) + banners, page links, gift finder (2)
         assert client.get("/it/").status_code == 200
 
 
@@ -226,3 +269,32 @@ def test_demo_offer_card_shows_countdown_and_up_to_3_items(
     assert "has-offer" in html and "data-countdown=" in html
     assert html.count('class="ho-items"') == 1
     assert "Termina tra" in html
+
+
+# ---- the shop card (2027-01-01) -----------------------------------------------------------------
+
+
+def test_card_button_names_the_product_and_sold_out_leads_to_it(
+    client, settings, shop_settings, make_live
+):
+    settings.STOREFRONT_CART_ENABLED = True
+    make_live("Rosa")
+    make_live("Finito", qty=0)
+    html = client.get("/en/shop/").text
+    assert 'aria-label="Add to bag: Rosa"' in html and "Add to bag: Finito" not in html
+    assert re.search(r'class="btn btn-line pc-see" href="[^"]+" aria-label="Details: Finito"', html)
+
+
+def test_card_has_the_second_photo_only_when_there_is_one():
+    def card(hover: str, mode: str = "shop") -> str:
+        data = card_from_values(
+            name_it="Rosa", prices=[Decimal("5")], image_url="/m/1.webp", slug="rosa"
+        )
+        return render_to_string(
+            "catalogue/partials/product_card.html",
+            {"card": data, "mode": mode, "slug": "rosa", "hover_image": hover},
+        )
+
+    assert '<img class="b" src="/m/2.webp" alt="" loading="lazy"' in card("/m/2.webp")
+    assert 'class="b"' not in card("") and 'class="b"' not in card("/m/2.webp", "portal")
+    assert "pc-shop" not in card("", "portal")

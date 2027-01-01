@@ -1,0 +1,95 @@
+{% load i18n %}{% comment %}
+Charts and short reports of Home (BRD 05). Context: apps/portal/dashboard/build.page_context and `is_owner`.
+The period links and the dates form swap only #insights. Charts are SVG in percent, or drawn by dashboard.js
+from data-chart (the same numbers are in its table, so nothing is only in the picture).
+{% endcomment %}<div id="insights" class="dx">
+  <section class="dx-sec" aria-labelledby="dx-head">
+    <header class="dx-head">
+      <div><h2 id="dx-head" class="dx-h2">{% translate "Shop figures" %}</h2><p class="dx-sub">{{ period.label }} · {% blocktranslate with d=period.before_label %}compared with {{ d }}{% endblocktranslate %}{% if period.open_today %}, {% translate "up to the same time of day" %}{% endif %}</p></div>
+      <a class="btn btn-line dx-xlsx" href="{{ xlsx_url }}" hx-boost="false">{% include "portal/partials/icon.html" with name="sheet" %}<span>Excel</span></a>
+    </header>
+    <div class="dx-filter" hx-target="#insights" hx-select="#insights" hx-swap="outerHTML show:none" hx-indicator="#insights">
+      <nav class="dx-seg" aria-label="{% translate 'Period' %}">{% for c in presets %}<a id="dx-p-{{ c.key }}" href="{{ c.url }}"{% if c.on %} class="on" aria-current="true"{% endif %}>{{ c.label }}</a>{% endfor %}</nav>
+      <nav class="dx-seg dx-seg-ch" aria-label="{% translate 'Channel' %}">{% for c in channel_links %}<a id="dx-ch-{{ c.key }}" href="{{ c.url }}"{% if c.on %} class="on" aria-current="true"{% endif %}>{{ c.label }}</a>{% endfor %}</nav>
+      <details class="dx-own"{% if not period.key or period.errors %} open{% endif %}>
+        <summary>{% include "portal/partials/icon.html" with name="clock" %}{% translate "Own dates" %}</summary>
+        <form method="get" action="{% url 'portal:home' %}" novalidate>
+          {% if period.channel %}<input type="hidden" name="ch" value="{{ period.channel }}">{% endif %}
+          <div class="fld"><label for="dx-from">{% translate "From" %}</label><input id="dx-from" type="date" name="from" value="{{ period.first|date:'Y-m-d' }}"></div>
+          <div class="fld"><label for="dx-to">{% translate "To" %}</label><input id="dx-to" type="date" name="to" value="{{ period.last|date:'Y-m-d' }}"></div>
+          <button type="submit" class="btn btn-primary">{% translate "Show" %}</button>
+        </form>
+      </details>
+    </div>
+    {% if period.errors %}<div class="p-alert" role="alert">{% for e in period.errors %}<p>{{ e }}</p>{% endfor %}<p>{% translate "The dates were not used." %}</p></div>{% endif %}
+
+    <dl class="dx-kpis">{% for k in kpis %}
+      <div class="dx-kpi dx-k-{{ k.key }}"><dt>{{ k.label }}</dt><dd>{{ k.value }}</dd>
+        <dd class="dx-delta is-{{ k.change.tone }}">{% if k.change.text %}<span>{% if k.change.tone == "up" %}<i aria-hidden="true">▲</i>{% elif k.change.tone == "down" %}<i aria-hidden="true">▼</i>{% endif %}{{ k.change.text }}</span> {% endif %}<small>{% blocktranslate with v=k.before %}before {{ v }}{% endblocktranslate %}</small></dd>
+        {% if k.note %}<dd class="dx-kpi-note">{{ k.note }}</dd>{% endif %}
+        {% if k.spark %}<dd class="dx-spark" aria-hidden="true"><svg viewBox="0 0 100 24" preserveAspectRatio="none" focusable="false"><polyline points="{{ k.spark }}" vector-effect="non-scaling-stroke"/></svg></dd>{% endif %}
+      </div>{% endfor %}
+    </dl>
+
+    <div class="dx-grid">
+      <section class="dx-card dx-w4" data-dx-card="trend" aria-labelledby="dx-trend">
+        <header class="dx-card-h"><h3 id="dx-trend">{% include "portal/partials/icon.html" with name="trend" %}{% translate "Over time" %}</h3>
+          <div class="dx-tabs" role="group" aria-label="{% translate 'Over time' %}">{% for m in trend.metrics %}<button type="button" data-dx-show="{{ m.key }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ m.label }}</button>{% endfor %}</div>
+        </header>
+        {% if trend.has %}
+        <ul class="dx-keys"><li><i class="is-now" aria-hidden="true"></i>{{ trend.data.nowLabel }}</li>{% if trend.data.beforeNames %}<li><i class="is-before" aria-hidden="true"></i>{{ trend.data.beforeLabel }}</li>{% endif %}</ul>
+        <div class="dx-plot" data-chart="{{ trend_json }}" tabindex="0" role="img" aria-label="{% translate 'Line chart. Use the left and right arrow keys to read it, or open the table below.' %}"></div>
+        <p class="dx-note">{% if is_owner %}{% translate "Delivered orders, before returns. Profit is after returns." %}{% else %}{% translate "Delivered orders, before returns." %}{% endif %}{% if trend.partial %} {{ trend.partial }}{% endif %}</p>
+        <details class="dx-more"><summary>{% translate "Show as table" %}</summary><div class="dx-tablebox" tabindex="0" role="region" aria-label="{% translate 'Over time' %}"><table class="dx-table"><thead><tr><th scope="col">{% translate "Date" %}</th>{% for m in trend.metrics %}<th scope="col">{{ m.label }}</th>{% endfor %}</tr></thead><tbody>{% for r in trend.rows %}<tr><th scope="row">{{ r.name }}</th>{% for c in r.cells %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></details>
+        {% else %}<div class="dx-empty">{% include "portal/partials/icon.html" with name="chart" %}<p>{% translate "No sales in this period" %}</p><small>{% translate "Choose a longer period above." %}</small></div>{% endif %}
+      </section>
+
+      <section class="dx-card dx-w2" aria-labelledby="dx-channel">
+        <header class="dx-card-h"><h3 id="dx-channel">{% include "portal/partials/icon.html" with name="store" %}{% translate "Online and counter" %}</h3></header>
+        {% if channels.has %}{% include "portal/dashboard/_split.html" with parts=channels.parts %}{% else %}<p class="dx-none">{% translate "Nothing in this period" %}</p>{% endif %}
+        <header class="dx-card-h dx-card-h2"><h3>{% include "portal/partials/icon.html" with name="orders" %}{% translate "What became of the orders" %}</h3></header>
+        {% if outcomes.total %}{% include "portal/dashboard/_split.html" with parts=outcomes.parts %}<p class="dx-note">{% blocktranslate count n=outcomes.total %}{{ n }} order placed in this period{% plural %}{{ n }} orders placed in this period{% endblocktranslate %}</p>{% else %}<p class="dx-none">{% translate "Nothing in this period" %}</p>{% endif %}
+      </section>
+
+      {% translate "Best products" as t_prod %}{% translate "Before returns" as t_gross %}{% include "portal/dashboard/_panels.html" with id="products" title=t_prod icon="gift" panels=top_products sub=t_gross cls="dx-w3" %}
+      {% translate "Categories" as t_cat %}{% include "portal/dashboard/_panels.html" with id="categories" title=t_cat icon="grid" panels=categories sub=t_gross cls="dx-w3" %}
+
+      <section class="dx-card dx-w4" aria-labelledby="dx-busy">
+        <header class="dx-card-h"><h3 id="dx-busy">{% include "portal/partials/icon.html" with name="clock" %}{% translate "When customers buy" %}</h3>{% if busy.best %}<p class="dx-tagline">{% translate "Busiest" %}: <b>{{ busy.best }}</b></p>{% endif %}</header>
+        {% if busy.best %}<table class="dx-heat"><thead><tr><td></td>{% for h in busy.heads %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead><tbody>{% for r in busy.rows %}<tr><th scope="row"><abbr title="{{ r.name }}">{{ r.short }}</abbr></th>{% for c in r.cells %}<td class="h{{ c.step }}" data-tip="{{ c.text }}" data-tip-name="{{ c.when }}"><span>{{ c.n }}</span></td>{% endfor %}</tr>{% endfor %}</tbody></table>
+        <p class="dx-scale" aria-hidden="true">{% translate "Fewer" %}<i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h5"></i>{% translate "More" %}</p>
+        {% else %}<p class="dx-none">{% translate "Nothing in this period" %}</p>{% endif %}
+      </section>
+
+      {% translate "Money received" as t_money %}{% translate "Less what was paid back" as t_net %}{% include "portal/dashboard/_panels.html" with id="money" title=t_money icon="cash" panels=money sub=t_net cls="dx-w2" %}
+
+      <section class="dx-card dx-w6 dx-returns" aria-labelledby="dx-returns">
+        <header class="dx-card-h"><h3 id="dx-returns">{% include "portal/partials/icon.html" with name="undo" %}{% translate "Returns" %}</h3><p class="dx-tagline">{% blocktranslate count n=returns.total %}{{ n }} return{% plural %}{{ n }} returns{% endblocktranslate %}{% if returns.refunded %} · {% translate "Refunded in this period" %} <b>{{ returns.refunded }}</b>{% endif %}</p></header>
+        {% if returns.bars %}{% include "portal/dashboard/_bars.html" with bars=returns.bars %}{% else %}<p class="dx-none">{% translate "No returns in this period" %}</p>{% endif %}
+      </section>
+    </div>
+  </section>
+
+  <section class="dx-sec" aria-labelledby="dx-now">
+    <header class="dx-head"><div><h2 id="dx-now" class="dx-h2">{% translate "Right now" %}</h2><p class="dx-sub">{% translate "Money and stock as they are at this moment" %}</p></div></header>
+    <div class="dx-grid">
+      <section class="dx-card dx-w2" aria-labelledby="dx-dues">
+        <header class="dx-card-h"><h3 id="dx-dues">{% include "portal/partials/icon.html" with name="clock" %}{% translate "To collect, by age" %}</h3></header>
+        <p class="dx-big">{{ dues.total }}<small>{% blocktranslate count n=dues.orders %}{{ n }} order{% plural %}{{ n }} orders{% endblocktranslate %}</small></p>
+        {% include "portal/dashboard/_bars.html" with bars=dues.bars %}
+        <a class="dx-link" href="{% url 'portal:orders' %}?f=due">{% translate "See the orders" %}{% include "portal/partials/icon.html" with name="chev-right" %}</a>
+      </section>
+      <section class="dx-card dx-w2" aria-labelledby="dx-stock">
+        <header class="dx-card-h"><h3 id="dx-stock">{% include "portal/partials/icon.html" with name="stock" %}{% translate "Stock health" %}</h3></header>
+        {% if stock.value %}<p class="dx-big">{{ stock.value }}<small>{% translate "value at cost" %}</small></p>{% else %}<p class="dx-big">{{ stock.total }}<small>{% translate "products and sizes on sale" %}</small></p>{% endif %}
+        {% include "portal/dashboard/_split.html" with parts=stock.parts %}
+      </section>
+      <section class="dx-card dx-w2" aria-labelledby="dx-slow">
+        <header class="dx-card-h"><h3 id="dx-slow">{% include "portal/partials/icon.html" with name="pause" %}{% translate "Not selling" %}</h3><p class="dx-tagline">{% blocktranslate with n=slow.days %}No sale for {{ n }} days{% endblocktranslate %}</p></header>
+        {% if slow.rows %}<p class="dx-big">{% if slow.value %}{{ slow.value }}<small>{% blocktranslate count n=slow.count %}tied up in {{ n }} item{% plural %}tied up in {{ n }} items{% endblocktranslate %}</small>{% else %}{{ slow.count }}<small>{% translate "products and sizes" %}</small>{% endif %}</p>
+        <ul class="dx-rows">{% for r in slow.rows %}<li><a href="{{ r.url }}"><span><b>{{ r.name }}</b><small>{% if r.label %}{{ r.label }} · {% endif %}{% if r.last_sold %}{% blocktranslate with d=r.last_sold|date:"d/m/Y" %}last sold {{ d }}{% endblocktranslate %}{% else %}{% translate "never sold" %}{% endif %}</small></span><em>{% blocktranslate with n=r.pieces %}{{ n }} pcs{% endblocktranslate %}</em></a></li>{% endfor %}</ul>
+        {% else %}<p class="dx-none">{% translate "Everything in stock is selling" %}</p>{% endif %}
+      </section>
+    </div>
+  </section>
+</div>

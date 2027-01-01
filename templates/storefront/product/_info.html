@@ -29,7 +29,7 @@
   <ul class="perks pdp-perks">
     {% if sf.free_shipping_threshold %}<li>{% blocktranslate with amount=sf.free_shipping_threshold|money:LANGUAGE_CODE %}Free shipping over {{ amount }}{% endblocktranslate %}</li>{% endif %}
     <li>{% translate "Gift wrapping and card included" %}</li>
-    {% if page.product.returnable %}<li>{% blocktranslate with n=sf.shop.return_window_days %}Returns within {{ n }} days{% endblocktranslate %}</li>{% endif %}
+    {% if page.product.returnable %}<li>{% blocktranslate with n=sf.shop.return_window_days %}Returns within {{ n }} days{% endblocktranslate %}</li>{% else %}<li>{% translate "This product cannot be returned." %}</li>{% endif %}
   </ul>
 
   {% include "storefront/product/_accordion.html" %}

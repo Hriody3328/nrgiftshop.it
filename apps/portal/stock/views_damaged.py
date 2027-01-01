@@ -1,6 +1,7 @@
 """Damaged stock (F9). Staff see the list with quantities only: the cost selectors, the "at risk"
 total and every action are owner-only (S2, S4). Mark damaged, write off and repair are
-confirm pages with a note and the stale `expected_*` stamp.
+confirm pages with a note and the stale `expected_*` stamp; write off and repair also open in the
+list's dialog (`?modal=1`).
 """
 
 from typing import Any
@@ -28,6 +29,7 @@ from apps.stock.models import DamagedLot
 from apps.stock.selectors import adjustments as selectors
 from apps.stock.services import damaged as services
 
+from ..dialogs import go_to, in_modal, page_behind
 from .forms import clean_q, int_or_none
 from .forms_adjust import DamagedActionForm, MarkDamagedForm
 from .pager import numbered_pager, paginate, query_string
@@ -50,12 +52,28 @@ ACTIONS = {
         "ask": gettext_lazy("Write these units off as a loss?"),
         "done": gettext_lazy("Written off."),
         "danger": True,
+        "icon": "trash",
+        "sum": gettext_lazy("Loss"),
+        "reasons": (
+            gettext_lazy("Broken"),
+            gettext_lazy("Cannot be repaired"),
+            gettext_lazy("Parts missing"),
+            gettext_lazy("Thrown away"),
+        ),
     },
     "repair": {
         "title": gettext_lazy("Repair"),
         "ask": gettext_lazy("Put these repaired units back into their original lot?"),
         "done": gettext_lazy("Repaired: the units are back in stock."),
         "danger": False,
+        "icon": "wrench",
+        "sum": gettext_lazy("Back in stock"),
+        "reasons": (
+            gettext_lazy("Repaired"),
+            gettext_lazy("Cleaned"),
+            gettext_lazy("New packaging"),
+            gettext_lazy("It was not damaged"),
+        ),
     },
 }
 
@@ -194,17 +212,24 @@ def damaged_action(request: HttpRequest, lot_id: int, action: str) -> HttpRespon
     row = selectors.damaged_list_with_cost().filter(id=lot_id).first()
     lot_url = reverse("portal:damaged_action", kwargs={"lot_id": lot_id, "action": action})
     list_url = reverse("portal:damaged_list")
+    modal = in_modal(request)
+
+    def leave() -> HttpResponse:
+        return go_to(page_behind(request, list_url)) if modal else redirect(list_url)
+
     if row is None:  # unknown, or already empty (another action took the last units)
-        if request.method == "POST" and DamagedLot.objects.filter(pk=lot_id).exists():
+        if (modal or request.method == "POST") and DamagedLot.objects.filter(pk=lot_id).exists():
             messages.error(request, _("The damaged stock changed since you opened this."))
-            return redirect(list_url)
+            return leave()
         raise Http404("No such damaged lot")
     lot = dress(row)
+    lot["source_label"] = str(SOURCE_LABELS.get(lot["source"], lot["source"]))
 
     def reply(form: DamagedActionForm, status: int = 200, **extra: Any) -> HttpResponse:
         context = {
             "form": form,
             "lot": lot,
+            "unit_cents": int(lot["unit_cost"] * 100),
             "action_key": action,
             "spec": spec,
             "action": lot_url,
@@ -214,7 +239,8 @@ def damaged_action(request: HttpRequest, lot_id: int, action: str) -> HttpRespon
             "stale": False,
             **extra,
         }
-        return render(request, "portal/damaged/action.html", context, status=status)
+        page = "_action_modal.html" if modal else "action.html"
+        return render(request, f"portal/damaged/{page}", context, status=status)
 
     if request.method != "POST":
         initial: dict[str, Any] = {"qty": lot["qty_left"], "expected_qty_left": lot["qty_left"]}
@@ -249,4 +275,4 @@ def damaged_action(request: HttpRequest, lot_id: int, action: str) -> HttpRespon
             stale=isinstance(exc, StaleEditError),
         )
     messages.success(request, str(spec["done"]))
-    return redirect(list_url)
+    return leave()

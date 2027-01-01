@@ -1173,14 +1173,31 @@ def test_e7_damaged_mark_write_off_and_repair(
         assert page.locator(".s-stat.is-value").count() == 1
 
         def act(name: str, qty: str, note: str) -> None:
-            with page_change(page):
-                row().locator("a.s-link, .s-dacts a", has_text=re.compile(name)).first.tap()
+            """In the list's dialog; afterwards the same search is still there, without a reload."""
+            row().locator(".s-dacts a", has_text=re.compile(name)).tap()
+            dialog = page.locator("#pe-modal[open] .da-dlg")
+            expect(dialog).to_be_visible()
+            page.evaluate("window.__spa = 1")
+            left = int(dialog.locator(".da-left b").inner_text())
+            expect(dialog.locator("#id_qty")).to_have_value(str(left))
+            for _ in range(left - int(qty)):
+                dialog.locator("[data-da-step='-1']").tap()
+            expect(dialog.locator("#id_qty")).to_have_value(qty)
+            expect(dialog.locator("[data-da-sum]")).to_have_text(f"€{int(qty) * 10}.00")
+            dialog.locator("button[type=submit]").tap()  # no reason yet: refused in the dialog
+            expect(dialog.locator(".fld.has-error #id_note")).to_be_visible()
+            expect(dialog.locator("#id_qty")).to_have_value(qty)
+            chip = dialog.locator(".da-chip").first
+            chip.tap()
+            expect(chip).to_have_attribute("aria-pressed", "true")
+            expect(dialog.locator("#id_note")).not_to_have_value("")
+            dialog.locator("#id_note").fill(note)
+            expect(chip).to_have_attribute("aria-pressed", "false")
+            dialog.locator("button[type=submit]").tap()
+            expect(page.locator("#pe-modal[open]")).to_have_count(0)
             page.wait_for_load_state("networkidle")
-            page.fill("#id_qty", qty)
-            page.fill("#id_note", note)
-            _tap(page, ".p-actions button[type='submit']")
-            page.wait_for_url(re.compile(r"/portal/damaged/(\?.*)?$"))
-            page.wait_for_load_state("networkidle")
+            assert page.url.endswith(f"/portal/damaged/?q={stamp}"), page.url
+            assert page.evaluate("window.__spa") == 1
 
         # write off 1: damaged 6 -> 5, on hand unchanged
         act("Write off|Scarico", "1", "Broken beyond use")
@@ -1196,14 +1213,16 @@ def test_e7_damaged_mark_write_off_and_repair(
         assert row().locator(".s-dacts a[href*='/supplier/']").count() == 0
 
         # too many units on the form is refused, nothing changes
-        with page_change(page):
-            row().locator(".s-dacts a").first.tap()
-        page.wait_for_load_state("networkidle")
-        page.fill("#id_qty", "9")
-        page.fill("#id_note", "Way too many")
-        _tap(page, ".p-actions button[type='submit']")
-        page.wait_for_load_state("networkidle")
-        expect(page.locator(".p-alert, .err").first).to_be_visible()
+        row().locator(".s-dacts a").first.tap()
+        dialog = page.locator("#pe-modal[open] .da-dlg")
+        dialog.locator("#id_qty").fill("9")
+        dialog.locator("#id_note").fill("Way too many")
+        dialog.locator("button[type=submit]").tap()
+        expect(dialog.locator(".p-alert, .err").first).to_be_visible()
+
+        # the full page behind the dialog (a new tab) works on its own
+        page.goto(f"{e2e_base_url}{row().locator('.s-dacts a').first.get_attribute('href')}")
+        expect(page.locator(".da-page [data-da-sum]")).to_have_text("€30.00")
         assert _tiles(page, e2e_base_url, v)["damaged"] == 3
         assert not _only_real_errors(errors), errors
     finally:

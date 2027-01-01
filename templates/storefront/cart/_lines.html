@@ -19,7 +19,7 @@ drawer; on the page the forms post normally and the server answers 303).
       {% if ln.label %}<p class="cl-label">{{ ln.label }}</p>{% endif %}
       {% include "storefront/cart/_parts.html" %}
       {% if ln.error %}
-      <p class="cl-err" role="alert">{% if ln.available is not None and ln.available < ln.qty %}{% blocktranslate with n=ln.available %}Only {{ n }} available.{% endblocktranslate %}{% else %}{% translate "This item cannot be ordered." %}{% endif %}</p>
+      <p class="cl-err" role="alert">{% if ln.available == 0 %}{% translate "Sold out" %}{% elif ln.available is not None and ln.available < ln.qty %}{% blocktranslate with n=ln.available %}Only {{ n }} available.{% endblocktranslate %}{% else %}{% translate "This item cannot be ordered." %}{% endif %}</p>
       {% elif ln.qty >= ln.max_qty %}
       <p class="cl-err">{% if ln.cap_reason == "line" %}{% blocktranslate with n=ln.max_qty %}Maximum {{ n }} per item.{% endblocktranslate %}{% else %}{% blocktranslate with n=ln.max_qty %}Only {{ n }} available.{% endblocktranslate %}{% endif %}</p>
       {% endif %}

@@ -1,11 +1,13 @@
 {% load i18n shop_format %}{% comment %}
-One card per damaged lot (a table row from 768 px: photo | name | left | details | actions). Context: `rows` (selector rows + name, label, source_label), `is_owner`.
+One card per damaged lot, a table row from 768 px: photo | product | left | details | at risk | actions. A tap on the
+row opens the product's stock card. Context: `rows` (selector rows + name, label, source_label), `is_owner`.
 Staff rows come from the public selector: quantities only, no cost field exists in them (S2).
-Owner rows add `at_risk` and the two action links. The hidden input is the scroll window's dedupe key.
+Owner rows add `at_risk` and the two actions, which open in the dialog (#pe-modal; the href is the full page).
+The hidden input is the scroll window's dedupe key.
 {% endcomment %}{% for r in rows %}
 <li class="s-row s-drow">
   <input type="hidden" data-select-item value="{{ r.id }}">
-  <div class="s-link s-dlink">
+  <a class="s-link s-dlink" href="{% url 'portal:stock_card' variant_id=r.variant_id %}">
     {% if r.thumb_url %}<img class="s-thumb" src="{{ r.thumb_url }}" alt="" width="48" height="48" loading="lazy">{% else %}<span class="s-thumb s-thumb-empty" aria-hidden="true">{% include "portal/partials/icon.html" with name="gift" %}</span>{% endif %}
     <span class="s-text">
       <strong class="s-name">{{ r.name }}</strong>
@@ -13,12 +15,14 @@ Owner rows add `at_risk` and the two action links. The hidden input is the scrol
       <small class="s-sku">{{ r.sku }}</small>
     </span>
     <span class="s-avail"><span class="s-big">{{ r.qty_left }}</span><small class="s-sku">{% blocktranslate with n=r.qty_in %}of {{ n }}{% endblocktranslate %}</small></span>
-    <span class="s-meta">{{ r.source_label }} · {{ r.created_at|date:"d/m/Y" }}{% if is_owner %} · {% blocktranslate with v=r.at_risk|money %}at risk {{ v }}{% endblocktranslate %}{% endif %}</span>
-  </div>
+    <span class="s-meta da-meta"><span class="da-src is-{{ r.source }}">{% if r.source == "return" %}{% include "portal/partials/icon.html" with name="undo" %}{% else %}{% include "portal/partials/icon.html" with name="stock" %}{% endif %}{{ r.source_label }}</span><time datetime="{{ r.created_at|date:'c' }}">{{ r.created_at|date:"d/m/Y" }}</time></span>
+    {% if is_owner %}<span class="da-risk"><small>{% translate "At risk" %}</small>{{ r.at_risk|money }}</span>{% endif %}
+  </a>
   {% if is_owner %}
   <div class="s-dacts">
-    <a class="btn btn-line" href="{% url 'portal:damaged_action' lot_id=r.id action='write-off' %}">{% translate "Write off" %}</a>
-    <a class="btn btn-line" href="{% url 'portal:damaged_action' lot_id=r.id action='repair' %}">{% translate "Repair" %}</a>
+    {% url 'portal:damaged_action' lot_id=r.id action='repair' as repair_url %}{% url 'portal:damaged_action' lot_id=r.id action='write-off' as off_url %}
+    <a class="da-act is-repair" href="{{ repair_url }}" {% include "portal/partials/_dialog_link.html" with url=repair_url %}>{% include "portal/partials/icon.html" with name="wrench" %}<span>{% translate "Repair" %}</span></a>
+    <a class="da-act is-off" href="{{ off_url }}" {% include "portal/partials/_dialog_link.html" with url=off_url %}>{% include "portal/partials/icon.html" with name="trash" %}<span>{% translate "Write off" %}</span></a>
   </div>
   {% endif %}
 </li>

@@ -1,0 +1,10 @@
+{% load i18n %}{% comment %}Card with one list of bars per figure; the buttons choose which one shows. Context: `id`, `title`, `icon`, `sub`, `panels`.{% endcomment %}<section class="dx-card {{ cls }}" data-dx-card="{{ id }}" aria-labelledby="dx-{{ id }}">
+  <header class="dx-card-h"><h3 id="dx-{{ id }}">{% include "portal/partials/icon.html" with name=icon %}{{ title }}</h3>
+    {% if panels|length > 1 %}<div class="dx-tabs" role="group" aria-label="{{ title }}">{% for p in panels %}<button type="button" data-dx-show="{{ p.key }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ p.label }}</button>{% endfor %}</div>{% endif %}
+  </header>
+  {% for p in panels %}<div data-dx-panel="{{ p.key }}"{% if not forloop.first %} hidden{% endif %}>
+    {% if p.bars %}{% include "portal/dashboard/_bars.html" with bars=p.bars %}{% elif not p.loss %}<p class="dx-none">{% translate "Nothing in this period" %}</p>{% endif %}
+    {% if p.loss %}<p class="dx-loss">{% include "portal/partials/icon.html" with name="alert" %}{{ p.loss }}</p>{% endif %}
+  </div>{% endfor %}
+  {% if sub %}<p class="dx-note">{{ sub }}</p>{% endif %}
+</section>

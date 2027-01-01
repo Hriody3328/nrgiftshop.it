@@ -145,3 +145,5 @@ body[data-page="auth"] #main .auth-card { max-width: none; margin: 0; padding: 0
   .acct:has(> .acct-nav) > .page-head { grid-column: 1 / -1; grid-row: 1; }
   .acct > .acct-nav { grid-column: 1; grid-row: 2 / -1; }
 }
+/* auth pages: the message sits inside the card, right above the title */
+[data-page="auth"] main .flash-msgs { margin-bottom: 16px; }

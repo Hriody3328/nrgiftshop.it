@@ -90,9 +90,10 @@ def test_latest_orders(staff_client):
 def test_query_budget(staff_client, owner_client, django_assert_max_num_queries, costed):
     staff_client.get(HOME)
     owner_client.get(HOME)
-    with django_assert_max_num_queries(12):
+    # a fixed number: the charts read one aggregate each, never one per product or day
+    with django_assert_max_num_queries(25):
         staff_client.get(HOME)
-    with django_assert_max_num_queries(12):
+    with django_assert_max_num_queries(36):
         owner_client.get(HOME)
 
 

@@ -40,6 +40,8 @@ LINK_KEEP = timedelta(days=7)
 
 
 def redact_sent_order_links() -> str:
-    """V22: the token URL and the pickup PIN leave the outbox 7 days after the mail was sent."""
-    count = redact_sent(prefix="order_", keys=("url", "pin"), older_than=LINK_KEEP)
+    """V22: the token URL and the pickup PIN leave the outbox 7 days after the mail was sent, and
+    so do the delivery address (`summary`) and the gift notes (`lines`)."""
+    keys = ("url", "pin", "summary", "lines")
+    count = redact_sent(prefix="order_", keys=keys, older_than=LINK_KEEP)
     return f"redacted {count}"

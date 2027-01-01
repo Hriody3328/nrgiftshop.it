@@ -258,12 +258,12 @@ def test_home_query_count_is_fixed_with_offers(client, owner, cat, django_assert
     for i in range(3):
         offer_of(owner, line(live(cat, f"a{i}", "25.00", is_new=True)))  # one product per offer
     with django_assert_max_num_queries(
-        22
-    ):  # 14 before offers: + active offers, hidden ids, hero lines, 3 offer_prices; + banners
+        24
+    ):  # 14 before offers: + active offers, hero, 3 offer_prices, banners, finder (2)
         assert client.get("/it/").status_code == 200
     for i in range(20):
         live(cat, f"b{i}", "25.00", is_new=True)
     with django_assert_max_num_queries(
-        22
-    ):  # 14 before offers: + active offers, hidden ids, hero lines, 3 offer_prices; + banners
+        24
+    ):  # 14 before offers: + active offers, hero, 3 offer_prices, banners, finder (2)
         assert client.get("/it/").status_code == 200

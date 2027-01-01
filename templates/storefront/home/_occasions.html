@@ -1,6 +1,7 @@
-{% load i18n shop_format %}{% if s.occasions %}
-<section class="sec">
+{% load i18n shop_format %}{% if s.occasions or s.recipients or s.budgets %}
+<section class="sec soft">
   <div class="wrap">
+    {% if s.occasions %}
     <div class="sec-head"><div><h2>{% translate "For every occasion" %}</h2><p>{% translate "Birthdays, anniversaries, graduations and celebrations." %}</p></div></div>
     <div class="occs">
       {% for o in s.occasions %}
@@ -10,6 +11,19 @@
       </a>
       {% endfor %}
     </div>
+    {% endif %}
+    {% if s.recipients or s.budgets %}{# the gift finder: one tap to the shop, already filtered #}
+    <div class="finder">
+      {% if s.recipients %}
+      <div class="fd"><h3 id="fd-who">{% translate "Who is the gift for?" %}</h3>
+        <ul class="chips" aria-labelledby="fd-who">{% for r in s.recipients %}<li><a class="chip" href="{% url 'storefront:shop' %}?per={{ r.slug|urlencode }}">{{ r|tr:"name" }}</a></li>{% endfor %}</ul></div>
+      {% endif %}
+      {% if s.budgets %}
+      <div class="fd"><h3 id="fd-price">{% translate "What is your budget?" %}</h3>
+        <ul class="chips" aria-labelledby="fd-price">{% for b in s.budgets %}<li><a class="chip" href="{% url 'storefront:shop' %}?price={{ b.slug }}">{% if not b.low %}{% blocktranslate with high=b.high %}Up to €{{ high }}{% endblocktranslate %}{% elif b.high %}€{{ b.low }} – €{{ b.high }}{% else %}{% blocktranslate with low=b.low %}€{{ low }} and up{% endblocktranslate %}{% endif %}</a></li>{% endfor %}</ul></div>
+      {% endif %}
+    </div>
+    {% endif %}
   </div>
 </section>
 {% endif %}

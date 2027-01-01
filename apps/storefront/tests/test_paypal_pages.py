@@ -172,7 +172,10 @@ def test_buttons_are_hidden_when_the_order_is_not_payable(a_client, a_placed, ca
         Order.objects.filter(pk=order.pk).update(status="cancelled")
     else:
         Order.objects.filter(pk=order.pk).update(expires_at=timezone.now() + timedelta(minutes=1))
-    r = a_client.get(done(order))
+    r = a_client.get(done(order), follow=False)
+    if case == "terminal":  # nothing is reserved any more: on to the order page
+        assert r.status_code == 303
+        r = a_client.get(r["Location"])
     assert r.status_code == 200 and SDK not in r.text and "data-paypal" not in r.text
     assert_global_csp(r)
 
@@ -202,6 +205,17 @@ def test_in_flight_done_page_says_payment_in_progress(a_client, a_placed):
     att = start(a_placed.order, "full")
     PaymentAttempt.objects.filter(pk=att.pk).update(status=AttemptStatus.PENDING)
     assert "Payment in progress" in a_client.get(done(a_placed.order)).text
+
+
+def test_an_unpaid_order_page_leads_back_to_the_payment(a_client, a_placed):
+    """Before: "To pay" with no way to pay once the done page was left (2027-01-01)."""
+    order = a_placed.order
+    r = a_client.get(u("order", order.number))
+    assert f'href="{done(order)}"' in r.text and "Pay now €" in r.text and SDK not in r.text
+    assert SDK in a_client.get(done(order)).text
+    start(order, "full")
+    PaymentAttempt.objects.update(status=AttemptStatus.PENDING)
+    assert f'href="{done(order)}"' not in a_client.get(u("order", order.number)).text
 
 
 def test_c_orders_never_get_buttons(client, stocked):
@@ -292,7 +306,7 @@ def test_a_pay_grant_never_gives_access_to_tracking(client, ready, staff):
     raw = pt.issue_pay_token(ready, actor=staff)
     client.get(pay_url(ready, raw))
     assert client.get(u("order", ready.number)).status_code == 404
-    assert client.get(u("checkout_done", ready.number)).status_code == 404
+    assert client.get(u("checkout_done", ready.number))["Location"] == u("order", ready.number)
 
 
 @pytest.mark.parametrize("kind", ["wrong", "expired", "used", "other_order", "empty"])

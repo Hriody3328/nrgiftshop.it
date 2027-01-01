@@ -55,7 +55,11 @@ def test_a_linked_customer_sees_a_counter_sale_only_once_delivered(
     order = hold(owner, (variant, 1), customer=customer)
     client.force_login(customer)
     for name in PAGES:
-        assert client.get(url(name, order.number)).status_code == 404, name
+        r = client.get(url(name, order.number))
+        if name == "checkout_done":  # a known or unknown number: always on to the order page
+            assert r["Location"] == url("order", order.number)
+        else:
+            assert r.status_code == 404, name
     for name in ("order_reorder", "order_cancel_request"):
         assert client.post(url(name, order.number)).status_code == 404, name
     counter_paypal.switch_payment(order, method="cash", actor=owner)

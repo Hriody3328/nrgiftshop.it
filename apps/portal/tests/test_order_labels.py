@@ -591,3 +591,16 @@ def test_shipped_order_without_a_live_shipment_can_add_a_tracking_number(staff_c
     new = live(sc_order)
     assert new.tracking_number == "TRK-9999" and new.source != "sendcloud"
     assert "Change tracking number" in page(staff_client, sc_order)
+
+
+def test_the_next_step_is_shown_after_a_hand_typed_tracking_number(staff_client, make_confirmed):
+    """A Standard order shipped without a bought label lost its main button (2027-01-01)."""
+    order = make_confirmed("standard")
+    sent = {"action": "ship", "carrier": "brt", "tracking_number": "123456789"}
+    shown(staff_client, post(staff_client, "order_act", order, **sent))
+    assert refresh(order).status == "shipped"
+    assert staff_client.get(url_of("order_detail", order)).context["primary"] == "collect"
+    from apps.orders.tests.svc import paypal_in
+
+    paypal_in(order, order.total)
+    assert staff_client.get(url_of("order_detail", order)).context["primary"] == "deliver"

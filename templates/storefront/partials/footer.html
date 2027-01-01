@@ -1,14 +1,25 @@
 {% load static i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}
 <footer class="footer"><div class="wrap">
   <div class="f-grid">
-    <div class="f-brand"><img src="{% static 'storefront/img/logo-120.webp' %}" alt="NR Gift Shop Firenze" width="96" height="96" loading="lazy"><p>{% translate "Italian gifts hand-picked and wrapped in our shop in Florence, shipped across Italy." %}</p>
+    <div class="f-brand">
+      <div class="f-head">
+      <a class="f-logo" href="{% url 'storefront:home' %}"><img src="{% static 'storefront/img/logo-120.webp' %}" alt="" width="52" height="52" loading="lazy"><span><b>NR Gift Shop</b><small>Firenze</small></span></a>
       {% if sf.shop.instagram_url or sf.shop.facebook_url %}
-      <p class="f-social">
-        {% if sf.shop.instagram_url %}<a href="{{ sf.shop.instagram_url }}" rel="noopener" target="_blank">Instagram</a>{% endif %}
-        {% if sf.shop.facebook_url %}<a href="{{ sf.shop.facebook_url }}" rel="noopener" target="_blank">Facebook</a>{% endif %}
-      </p>
+      <div class="f-social">
+        {% if sf.shop.instagram_url %}<a href="{{ sf.shop.instagram_url }}" rel="noopener" target="_blank" aria-label="Instagram" title="Instagram"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.5 7.500h.01"/></svg></a>{% endif %}
+        {% if sf.shop.facebook_url %}<a href="{{ sf.shop.facebook_url }}" rel="noopener" target="_blank" aria-label="Facebook" title="Facebook"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 21v-7.500h2.800l.5-3.200H14V8.400c0-1 .5-1.7 1.8-1.700h1.600V3.900A15 15 0 0 0 15 3.700c-2.5 0-4 1.5-4 4.100v2.500H8.200v3.200H11V21z"/></svg></a>{% endif %}
+      </div>
       {% endif %}
+      </div>
+      <p>{% translate "Italian gifts hand-picked and wrapped in our shop in Florence, shipped across Italy." %}</p>
+      <div class="f-acts">
+        {% if sf.whatsapp_digits %}<a class="f-act" href="https://wa.me/{{ sf.whatsapp_digits }}" rel="noopener" target="_blank"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8.3 19z"/><path d="M9 9.500c0 3 2.5 5.5 5.5 5.500l1-1.5-2-1-1 .7a4 4 0 0 1-1.7-1.700l.7-1-1-2z"/></svg>WhatsApp</a>{% endif %}
+        {% if sf.shop.phone %}<a class="f-act" href="tel:{{ sf.phone_href }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>{% translate "Call us" %}</a>{% endif %}
+        <a class="f-act" href="{% url 'storefront:contact' %}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>{% translate "Write to us" %}</a>
+        {% if sf.cart_enabled %}<a class="f-act" href="{% url 'storefront:order_link' %}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg>{% translate "Track order" %}</a>{% endif %}
+      </div>
     </div>
+    <div class="f-cols">
     {# at most 5 links per column, then a "View all" link (owner request 2026-12-14) #}
     <details class="fg" open><summary><h2 class="fg-t">{% translate "Shop" %}</h2></summary><ul>
       {% for c in sf.categories|slice:":4" %}{% if forloop.counter < 4 or not sf.offers_active %}<li><a href="{% url 'storefront:shop' %}?cat={{ c.slug }}">{{ c|tr:"name" }}</a></li>{% endif %}{% endfor %}
@@ -34,18 +45,24 @@
       {% for link in sf.pages.info_shown %}<li><a href="{{ link.href }}"{% if link.lang %} lang="{{ link.lang }}"{% endif %}>{{ link.title }}</a></li>{% endfor %}
     </ul></details>
     {% endif %}
-    {% with hours=sf.shop|tr:"opening_hours" %}{% if sf.address_lines or hours or sf.shop.phone or sf.whatsapp_digits or sf.shop.email %}
+    {% with hours=sf.shop|tr:"opening_hours" %}{% if sf.address_lines or hours or sf.shop.phone or sf.shop.email %}
     <details class="fg" open><summary><h2 class="fg-t">{% translate "The shop" %}</h2></summary><ul>
-      {% for line in sf.address_lines %}<li>{{ line }}</li>{% endfor %}
-      {% if hours %}<li>{{ hours|linebreaksbr }}</li>{% endif %}
+      {% if sf.address_lines %}<li class="f-adr"><a href="https://www.google.com/maps/search/?api=1&amp;query={{ sf.shop.shop_name|urlencode:'' }}{% for line in sf.address_lines %}%2C%20{{ line|urlencode:'' }}{% endfor %}" rel="noopener" target="_blank" title="{% translate 'Open in Maps' %}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.500A7 7 0 0 0 5 9.500C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>{% for line in sf.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</span></a></li>{% endif %}
+      {% if hours %}<li class="f-hours"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>{{ hours|linebreaksbr }}</span></li>{% endif %}
       {% if sf.shop.phone %}<li><a href="tel:{{ sf.phone_href }}">{{ sf.shop.phone }}</a></li>{% endif %}
-      {% if sf.whatsapp_digits %}<li><a href="https://wa.me/{{ sf.whatsapp_digits }}" rel="noopener">WhatsApp</a></li>{% endif %}
       {% if sf.shop.email %}<li><a href="mailto:{{ sf.shop.email }}">{{ sf.shop.email }}</a></li>{% endif %}
     </ul></details>
     {% endif %}{% endwith %}
+    </div>
   </div>
   <div class="f-legal">
-    <span>© {% now "Y" %} {{ sf.shop.shop_name }}{% if sf.shop.vat_number %} · P.IVA {{ sf.shop.vat_number }}{% endif %}</span>
-    <span><a href="{% url 'storefront:terms' %}">{% translate "Terms of sale" %}</a> · <a href="{% url 'storefront:privacy' %}">Privacy</a>{% if sf.pages.cookie %} · <a href="{{ sf.pages.cookie }}">Cookie</a>{% endif %}</span>
+    <div class="f-who">
+      <span class="f-terms"><a href="{% url 'storefront:terms' %}">{% translate "Terms of sale" %}</a> · <a href="{% url 'storefront:privacy' %}">Privacy</a>{% if sf.pages.cookie %} · <a href="{{ sf.pages.cookie }}">Cookie</a>{% endif %}</span>
+      <span>© {% now "Y" %} {{ sf.shop.shop_name }}{% if sf.shop.vat_number %} · P.IVA {{ sf.shop.vat_number }}{% endif %}</span>
+    </div>
+    {% if sf.paypal_open %}<div class="f-pay"><span class="sr">{% translate "Secure payment with PayPal" %}</span>
+      <span class="f-safe" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{% translate "Secure payment" %}</span>
+      <span class="f-pp" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="#003087" d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106z"/><path fill="#009cde" d="M21.222 6.917a3.35 3.35 0 0 0-.607-.541c-.013.076-.026.175-.041.254-.93 4.778-4.005 7.201-9.138 7.201h-2.19a.563.563 0 0 0-.556.479l-1.187 7.527h-.506l-.24 1.516a.56.56 0 0 0 .554.647h3.882c.46 0 .85-.334.922-.788.06-.26.76-4.852.816-5.09a.932.932 0 0 1 .923-.788h.58c3.76 0 6.705-1.528 7.565-5.946.36-1.847.174-3.388-.777-4.471z"/></svg><b>Pay<i>Pal</i></b></span></div>{% endif %}
+    <a class="f-top" href="#top">{% translate "Back to top" %}<span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></a>
   </div>
 </div></footer>

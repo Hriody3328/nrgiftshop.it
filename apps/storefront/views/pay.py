@@ -104,6 +104,8 @@ def _pay(request: HttpRequest, number: str) -> HttpResponse:
             "page_key": "checkout",
             "csp_nonce": get_nonce(request),
             "sdk": sdk_config(order),
+            # only for who may open that page: a pay grant alone may not
+            "order_url": reverse("storefront:order", args=[order.number]) if viewer else "",
             # a pay grant dies with the capture (single use): reload only where the page survives
             "reload_after_pay": viewer and order.channel != Channel.STORE,
         }

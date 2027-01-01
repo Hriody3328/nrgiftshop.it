@@ -1,6 +1,7 @@
 """Damaged-stock screens (plan-004 Build B, F9): staff see quantities only, every action is
 owner-only, each action is a confirm page with a stale stamp (409) and 422 with typed values."""
 
+import json
 import re
 
 import pytest
@@ -347,3 +348,79 @@ def test_replayed_mark_damaged_form_says_already_saved(owner_client, owner, vari
     assert replay.status_code == 302
     assert [str(m) for m in get_messages(replay.wsgi_request)][-1] == "Already saved."
     assert counters(variant) == (5, 0) and DamagedLot.objects.count() == 1
+
+
+# ---- write off / repair in the list's dialog ----------------------------------------------------
+
+HX = {"HTTP_HX_REQUEST": "true"}
+
+
+def behind(query: str = "", path: str = LIST) -> dict[str, str]:
+    return HX | {"HTTP_HX_CURRENT_URL": f"http://testserver{path}{query}"}
+
+
+def went_to(response) -> str:
+    assert response.status_code == 204
+    return json.loads(response["HX-Location"])["path"]
+
+
+@pytest.mark.usefixtures("strict_templates")
+@pytest.mark.parametrize("action", ["write-off", "repair"])
+def test_dialog_gives_the_form_only(owner_client, damaged, action):
+    html = owner_client.get(LIST).content.decode()
+    assert f'hx-get="{url(damaged, action)}?modal=1"' in html and 'id="pe-modal"' in html
+    response = owner_client.get(f"{url(damaged, action)}?modal=1", **HX)
+    html = response.content.decode()
+    assert response.status_code == 200 and "<html" not in html and "INVALID" not in html
+    assert f'hx-post="{url(damaged, action)}?modal=1"' in html
+    assert 'data-da-max="2"' in html and 'data-da-cents="1731"' in html and "€34.62" in html
+    assert not STYLE_ATTR.search(html) and not re.search(r"<button(?![^>]*\btype=)", html)
+    # without htmx (a new tab) the same address is the full page
+    assert "<html" in owner_client.get(f"{url(damaged, action)}?modal=1").content.decode()
+
+
+@pytest.mark.parametrize(("action", "after"), [("write-off", (3, 1)), ("repair", (4, 1))])
+def test_dialog_save_returns_to_the_same_search(owner_client, damaged, variant, action, after):
+    address = f"{url(damaged, action)}?modal=1"
+    response = owner_client.post(address, act(damaged), **behind("?q=rosa&page=1"))
+    assert went_to(response) == f"{LIST}?q=rosa&page=1"
+    assert counters(variant) == after
+
+
+@pytest.mark.parametrize("path", ["/portal/orders/", "//evil.example/", "/portal/damaged/new/"])
+def test_dialog_save_never_leads_to_another_page(owner_client, damaged, path):
+    address = f"{url(damaged, 'repair')}?modal=1"
+    response = owner_client.post(address, act(damaged), **behind("?q=x", path))
+    assert went_to(response) == LIST
+
+
+def test_dialog_keeps_a_refused_form(owner_client, damaged, variant):
+    address = f"{url(damaged, 'write-off')}?modal=1"
+    bad = owner_client.post(address, act(damaged, qty="3", note="Typed note"), **HX)
+    html = bad.content.decode()
+    assert bad.status_code == 422 and "<html" not in html and "Typed note" in html
+    assert "More units than are left in this damaged lot." in html
+    stale = owner_client.post(address, act(damaged) | {"expected_qty_left": "9"}, **HX)
+    html = stale.content.decode()
+    assert stale.status_code == 409 and "Nothing was saved." in html
+    assert f'hx-get="{address}"' in html  # Reload stays in the dialog
+    assert counters(variant) == (3, 2)
+
+
+def test_dialog_of_an_emptied_lot_goes_back_to_the_list(owner_client, owner, damaged, variant):
+    write_off(damaged.pk, actor=owner, qty=2, expected_qty_left=2, note="All of it")
+    address = f"{url(damaged, 'repair')}?modal=1"
+    assert went_to(owner_client.get(address, **behind())) == LIST
+    data = {"qty": "1", "expected_qty_left": "2", "note": "Too late"}
+    assert went_to(owner_client.post(address, data, **behind())) == LIST
+    assert counters(variant) == (3, 0)
+    assert owner_client.get("/portal/damaged/999999/repair/?modal=1", **HX).status_code == 404
+
+
+def test_dialog_is_owner_only(staff_client, damaged, variant):
+    for action in ("write-off", "repair"):
+        address = f"{url(damaged, action)}?modal=1"
+        assert staff_client.get(address, **HX).status_code == 403
+        assert staff_client.post(address, act(damaged), **HX).status_code == 403
+    assert counters(variant) == (3, 2)
+    assert "pe-modal-body" not in staff_client.get(LIST).content.decode().split("<template")[0]

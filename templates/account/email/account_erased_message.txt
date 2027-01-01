@@ -1,6 +1,6 @@
 {% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao,
 
-il tuo account NR Gift Shop e stato eliminato e i tuoi dati personali sono stati resi anonimi. Gli ordini restano nei nostri registri senza nome, telefono, email e indirizzo, come richiesto dalla legge per i dati contabili. Non puoi piu accedere con questo account. Se non sei stato tu, contatta subito il negozio.
+il tuo account NR Gift Shop è stato eliminato e i tuoi dati personali sono stati resi anonimi. Gli ordini restano nei nostri registri senza nome, telefono, email e indirizzo, come richiesto dalla legge per i dati contabili. Non puoi più accedere con questo account. Se non sei stato tu, contatta subito il negozio.
 
 Messaggio automatico di NR Gift Shop.{% if SITE_URL %} {{ SITE_URL }}{% endif %}{% else %}Hello,
 

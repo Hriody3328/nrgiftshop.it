@@ -43,11 +43,13 @@ from .models import (
     ReturnOrigin,
     ReturnPartKind,
     ReturnPartStatus,
+    ReturnReason,
     ReturnRefund,
     ReturnStatus,
     TaxFreeRecord,
     TaxFreeState,
 )
+from .rules import WITHDRAWAL_DAYS
 
 ZERO = Decimal("0.00")
 PER_PAGE = 25
@@ -572,9 +574,36 @@ class RefundSuggestion:
     balance: Decimal  # > 0 unpaid, < 0 overpaid (the refund service refuses that)
 
 
+def _delivery_fee_due(order: Order, ret: CustomerReturn) -> Decimal:
+    """The delivery fee a full return gives back. A shop fault: what was paid. A change of mind
+    within the legal withdrawal time (every such return of the order): what was paid, but never
+    more than standard delivery costs (Consumer Code art. 56: no extra for a faster method)."""
+    if ret.reason in SHOP_FAULT:
+        return order.shipping_fee
+    if ret.reason != ReturnReason.CHANGED_MIND or order.delivered_at is None:
+        return ZERO
+    last_day = timezone.localdate(order.delivered_at) + timedelta(days=WITHDRAWAL_DAYS)
+    others = (
+        CustomerReturn.objects.filter(order_id=order.pk)
+        .exclude(pk=ret.pk)
+        .exclude(status=S.REJECTED)
+        .exclude(reason__in=SHOP_FAULT)
+        .values_list("reason", "created_at")
+    )
+    for reason, asked in [(ret.reason, ret.created_at), *others]:
+        if reason != ReturnReason.CHANGED_MIND or timezone.localdate(asked) > last_day:
+            return ZERO
+    if order.delivery_method == "standard":
+        return order.shipping_fee
+    standard = next(
+        (m.fee for m in shop_selectors.shipping_methods() if m.code == "standard"), ZERO
+    )
+    return min(order.shipping_fee, standard)
+
+
 def refund_suggestion(ret: CustomerReturn) -> RefundSuggestion:
-    """Owner only: what to propose for a received return. Shipping is allowed only for a shop
-    fault when this receive completes the whole order."""
+    """Owner only: what to propose for a received return. Shipping is allowed only when this
+    receive completes the whole order, and by the rule of `_delivery_fee_due`."""
     order = ret.order
     b = order_selectors.balance(order)
     goods = ret.goods_value or ZERO
@@ -584,7 +613,8 @@ def refund_suggestion(ret: CustomerReturn) -> RefundSuggestion:
         .exclude(pk=ret.pk)
         .exists()
     )
-    if ret.reason in SHOP_FAULT and order.shipping_fee > 0 and not shipping_repaid:
+    fee = _delivery_fee_due(order, ret)
+    if fee > 0 and not shipping_repaid:
         received = (
             CustomerReturnLine.objects.filter(order_line__order_id=order.pk)
             .exclude(customer_return__status=S.REJECTED)
@@ -592,7 +622,7 @@ def refund_suggestion(ret: CustomerReturn) -> RefundSuggestion:
         )
         ordered = OrderLine.objects.filter(order_id=order.pk).aggregate(n=Sum("qty"))["n"]
         if received == ordered:
-            shipping = order.shipping_fee
+            shipping = fee
     max_total = max(b.amount_due, ZERO)
     total = min(goods + shipping, max_total)
     return RefundSuggestion(

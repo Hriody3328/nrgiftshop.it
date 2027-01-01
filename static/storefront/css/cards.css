@@ -49,3 +49,41 @@
 .otag { display: inline-block; font-style: normal; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; background: var(--red); color: #fff; border-radius: 999px; padding: 2px 8px; vertical-align: middle; }
 /* no photo: a thin gold gift (also the big frame of the product page) */
 .pc-media:not(:has(img))::before, .pdp-ph::before { content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8913a' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S10.500 3 8.300 3a2 2 0 0 0 0 4zM12 7s1.500-4 3.700-4a2 2 0 0 1 0 4z'/%3E%3C/svg%3E") center / 30% no-repeat; opacity: .55; }
+
+/* ---------- the shop card, 2027-01-01 (portal cards keep the plain look): a framed card that
+   lifts under the mouse, name in the shop's serif, price and button on one line in every row */
+.pc-shop { --gold: #b8913a; --gold-t: #856621; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: #fff; transition: border-color .25s, box-shadow .25s, transform .25s; }
+.pc-shop .pc-media { border-radius: 0; }
+.pc-shop .pc-media:not(:has(img)) { background: linear-gradient(160deg, #fbf7ee, var(--gold-l)); }
+.pc-shop .pc-body { container-type: inline-size; gap: 2px; padding: 14px; }
+.pc-shop .pc-cat { overflow: hidden; color: var(--gold-t); font-weight: 600; letter-spacing: .04em; text-overflow: ellipsis; white-space: nowrap; }
+.pc-shop .pc-body h4 { min-height: 0; font-family: "Playfair Display", Georgia, serif; font-size: 17px; font-weight: 600; font-variant-numeric: lining-nums; line-height: 1.3; }
+.pc-shop .pc-foot { margin-top: auto !important; padding-top: 8px; }
+.pc-shop .price { font-size: 17px; white-space: nowrap; }
+.pc-shop .pc-flag { box-shadow: 0 2px 8px rgba(28, 27, 26, .12); }
+.pc-shop .pc-link:focus-visible::after { outline-offset: -2px; border-radius: 16px; }
+.pc-shop .pc-addform { margin-top: 10px; }
+.pc-shop .btn { gap: 7px; border-color: transparent; background: var(--gold-l); font-weight: 600; transition: background .2s, color .2s; }
+.pc-shop .btn svg.i { width: 18px; height: 18px; flex: none; }
+.pc-shop .btn:hover, .pc-shop .btn:focus-visible { border-color: transparent; background: var(--red); color: #fff; }
+.pc-shop .btn:active { transform: scale(.98); }
+.pc-shop .pc-see, .pc-shop .pc-see:hover { border-color: var(--line); background: #fff; color: var(--ink); }
+.pc-shop .pc-short { display: none; }
+@container (max-width: 172px) { /* narrow cards: icon and one word */
+  .pc-shop .pc-long { display: none; }
+  .pc-shop .pc-short { display: inline; }
+}
+.pc-shop.pc-sold .pc-media img { opacity: .6; filter: grayscale(.6); }
+.pc-shop.pc-sold .pc-media img.b { display: none; }
+@media (hover: none) { .pc-shop .pc-media img.b { display: none; } } /* never downloaded on a phone */
+@media (hover: hover) {
+  .pc-shop:hover { border-color: #dcc691; box-shadow: 0 14px 34px rgba(28, 27, 26, .12); transform: translateY(-4px); }
+  .pc-shop:hover .pc-media img { transform: scale(1.05); }
+}
+@media (max-width: 640px) {
+  .pc-shop .pc-body { padding: 10px 10px 12px; }
+  .pc-shop .pc-body h4, .pc-shop .price { font-size: 16px; }
+  .pc-shop .pc-foot .price { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; }
+  .pc-shop .price s { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .pc-shop, .pc-shop .pc-media img { transition: none; } .pc-shop:hover, .pc-shop:hover .pc-media img { transform: none; } }

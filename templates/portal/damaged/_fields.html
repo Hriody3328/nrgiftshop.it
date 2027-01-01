@@ -1,0 +1,38 @@
+{% load i18n shop_format %}{% comment %}
+What the write-off / repair form asks, the same in the dialog and on the full page: the lot, how many units (all of
+them to start with) with the value that follows (stock.js, data-da), and why: a tap on a ready reason writes the note.
+Context: form, lot, spec, action_key, stale, error_lines, reload_url, in_dialog.{% endcomment %}
+{% if stale %}<div class="p-alert" role="alert"><p>{% for line in error_lines %}{{ line }} {% endfor %}{% translate "Nothing was saved." %} <a href="{{ reload_url }}"{% if in_dialog %} {% include "portal/partials/_dialog_link.html" with url=reload_url %}{% endif %}>{% translate "Reload the latest version" %}</a></p></div>
+{% elif form.errors or error_lines %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+{{ form.expected_qty_left }}
+<div class="da-lot">
+  {% if lot.thumb_url %}<img class="s-thumb" src="{{ lot.thumb_url }}" alt="" width="48" height="48">{% else %}<span class="s-thumb s-thumb-empty" aria-hidden="true">{% include "portal/partials/icon.html" with name="gift" %}</span>{% endif %}
+  <div class="da-lot-t">
+    <strong>{{ lot.name }}{% if lot.label %} · {{ lot.label }}{% endif %}</strong>
+    <small>{{ lot.sku }} · {{ lot.source_label }} · {{ lot.created_at|date:"d/m/Y" }}</small>
+    <small>{{ lot.unit_cost|money }} {% translate "each" %}, {% if lot.cost_includes_vat %}{% translate "incl. IVA" %}{% else %}{% translate "excl. IVA" %}{% endif %}</small>
+  </div>
+  <p class="da-left"><b>{{ lot.qty_left }}</b><small>{% translate "left" %}</small></p>
+</div>
+<div class="da-count{% if form.qty.errors %} has-error{% endif %}" data-da data-da-max="{{ lot.qty_left }}" data-da-cents="{{ unit_cents }}">
+  <div class="fld">
+    <label for="id_qty">{% translate "How many?" %}</label>
+    <div class="da-line">
+      <div class="r-step">
+        <button type="button" class="r-stepbtn" data-da-step="-1" aria-label="{% translate 'Less' %}">&minus;</button>
+        <input type="text" id="id_qty" name="qty" value="{{ form.qty.value|default_if_none:'' }}" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" required{% if form.qty.errors %} aria-invalid="true" aria-describedby="da-qty-err"{% endif %}>
+        <button type="button" class="r-stepbtn" data-da-step="1" aria-label="{% translate 'More' %}">+</button>
+      </div>
+      {% if lot.qty_left > 1 %}<button type="button" class="da-all" data-da-all>{% blocktranslate with n=lot.qty_left %}All {{ n }}{% endblocktranslate %}</button>{% endif %}
+    </div>
+    {% for e in form.qty.errors %}<p class="err" id="da-qty-err" role="alert">{{ e }}</p>{% endfor %}
+  </div>
+  <p class="da-sum is-{{ action_key }}"><small>{{ spec.sum }}</small><output for="id_qty" data-da-sum>{{ lot.at_risk|money }}</output></p>
+</div>
+<div class="fld{% if form.note.errors %} has-error{% endif %}">
+  <label for="id_note">{% translate "Why?" %}</label>
+  <div class="da-chips">{% for reason in spec.reasons %}<button type="button" class="da-chip" data-da-note="{{ reason }}" aria-pressed="false">{{ reason }}</button>{% endfor %}</div>
+  <textarea id="id_note" name="note" rows="2" maxlength="300" autocomplete="off" required placeholder="{% translate 'Tap a reason or write your own' %}" aria-describedby="da-note-help"{% if form.note.errors %} aria-invalid="true"{% endif %}>{{ form.note.value|default_if_none:"" }}</textarea>
+  {% for e in form.note.errors %}<p class="err" role="alert">{{ e }}</p>{% endfor %}
+  <p class="help" id="da-note-help">{% translate "Do not type amounts here." %}</p>
+</div>

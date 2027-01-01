@@ -116,7 +116,8 @@ def test_portal_page_does_not_query_the_shell(client, make_user):
         client.get("/portal/")
     sql = " ".join(q["sql"] for q in ctx.captured_queries)
     assert "catalogue_occasion" not in sql
-    assert "catalogue_category" not in sql
+    # the sales per category on Home join the table; the shop's menu would read from it
+    assert 'FROM "catalogue_category"' not in sql
 
 
 @pytest.mark.django_db
@@ -184,6 +185,41 @@ def test_footer_shows_social_and_whatsapp_when_set(client, shop_settings):
     assert 'href="https://wa.me/39055' in html
     assert "https://www.instagram.com/nrgift" in html
     assert "facebook.com" not in html
+
+
+@pytest.mark.django_db
+def test_footer_quick_actions_map_link_and_language(client, shop_settings, settings):
+    settings.STOREFRONT_CART_ENABLED = True
+    shop_settings.address_street = "Via dell'Oca & Figli 3"
+    shop_settings.address_city = "Firenze"
+    shop_settings.phone = "+39 055 123456"
+    shop_settings.whatsapp = "+390551234567"
+    shop_settings.save()
+    html = client.get("/it/").content.decode()
+    footer = html[html.index('<footer class="footer">') :]
+    actions = footer.split('<div class="f-acts">')[1].split("</div>")[0]
+    assert re.findall(r'href="([^"]+)"', actions) == [
+        "https://wa.me/390551234567",
+        "tel:+39055123456",
+        "/it/contatti/",
+        "/it/ordine/nuovo-link/",
+    ]
+    assert "%2C%20Via%20dell%27Oca%20%26%20Figli%203%2C%20Firenze" in footer
+    assert 'name="language"' not in footer  # the switch is in the header and the phone menu
+    assert "Torna su" in footer
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("is_open", "ready", "shown"), [(True, True, True), (True, False, False), (False, True, False)]
+)
+def test_footer_names_paypal_only_when_it_can_take_money(
+    client, shop_settings, monkeypatch, is_open, ready, shown
+):
+    monkeypatch.setattr("apps.orders.gate.checkout_open", lambda: is_open)
+    monkeypatch.setattr("apps.storefront.context_processors.paypal_ready", lambda: ready)
+    html = client.get("/en/").content.decode()
+    assert ("Secure payment with PayPal" in html) is shown
 
 
 @pytest.mark.django_db

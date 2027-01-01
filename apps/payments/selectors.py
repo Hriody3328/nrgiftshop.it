@@ -53,7 +53,8 @@ class PaySlot:
 
 @dataclass(frozen=True)
 class PayLink:
-    """Tracking page: `due` = a link to the pay page, `in_progress` = a note."""
+    """Tracking page: `due` = a link to the pay page, `open` = a link back to the
+    buttons of the done page, `in_progress` = a note."""
 
     state: str
     amount: Decimal
@@ -112,7 +113,8 @@ def payment_state(order: Order) -> str:
 
 def pay_link(order: Order, request: HttpRequest) -> PayLink | None:
     """Tracking page: the link while Confirmed / Shipped / Ready with a balance and nothing in
-    flight; a note while a payment is in flight."""
+    flight; `open` (back to the buttons of the done page) while a New A / B order waits for its
+    first payment; a note while a payment is in flight."""
     b = balance(order)
     if has_payment_in_flight(order):
         if order.status == OrderStatus.NEW or order.status in _BALANCE_STATUSES:
@@ -120,6 +122,9 @@ def pay_link(order: Order, request: HttpRequest) -> PayLink | None:
         return None
     if not is_configured():
         return None
+    slot = pay_slot(order, request)
+    if slot is not None:
+        return PayLink("open", slot.amount, order.number)
     # the same rule the create endpoint applies (review flag, status, balance > 0)
     due = _amount_or_none(order, AttemptPurpose.BALANCE)
     if due is None:

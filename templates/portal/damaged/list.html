@@ -5,11 +5,11 @@
 {% block content %}
 {% comment %}Damaged stock in the shared list pattern (stock.css): the owner's cost at risk, then one card per
 source with how many damaged lots it holds for the current search (a tap filters), the search, a card per lot
-on phones and a table from 768 px. Staff see quantities only (S2).{% endcomment %}
+on phones and a table from 768 px; Repair and Write off open in the dialog. Staff see quantities only (S2).{% endcomment %}
 <div class="s-page s-listpage">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Damaged stock" %} <span class="p-count">{{ page.paginator.count }}</span></h1>
-    {% if is_owner %}<div class="p-head-acts"><a class="btn btn-primary" href="{% url 'portal:damaged_new' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Mark damaged" %}</span></a></div>{% endif %}
+    {% if is_owner %}<div class="p-head-acts"><a class="btn btn-primary da-new" href="{% url 'portal:damaged_new' %}" aria-label="{% translate 'Mark damaged' %}">{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Mark damaged" %}</span></a></div>{% endif %}
   </div>
   <nav class="s-stats s-dstats{% if is_owner %} has-value{% endif %}" aria-label="{% translate 'Filter' %}">
     {% if is_owner %}{% with v=at_risk|money %}
@@ -36,7 +36,7 @@ on phones and a table from 768 px. Staff see quantities only (S2).{% endcomment 
   {% if rows %}
     <div id="p-results" class="p-results" hx-target="#p-results" hx-select="#p-results" hx-swap="outerHTML show:none" hx-indicator="#p-results" hx-disinherit="hx-target hx-select hx-swap hx-indicator">
       <div class="s-table s-dtable{% if is_owner %} has-acts{% endif %}">
-        <div class="s-thead" aria-hidden="true"><span class="s-th-main">{% translate "Product" %}</span><span class="s-th-avail">{% translate "Left" %}</span><span class="s-th-meta">{% translate "Details" %}</span>{% if is_owner %}<span></span>{% endif %}</div>
+        <div class="s-thead" aria-hidden="true"><span class="s-th-main">{% translate "Product" %}</span><span class="s-th-avail">{% translate "Left" %}</span><span class="s-th-meta">{% translate "Source" %}</span>{% if is_owner %}<span class="s-th-num">{% translate "At risk" %}</span><span></span>{% endif %}</div>
         <ul id="s-rows" class="s-rows">{% include "portal/damaged/_rows.html" %}</ul>
       </div>
       {% include "portal/stock/_more.html" %}
@@ -56,4 +56,5 @@ on phones and a table from 768 px. Staff see quantities only (S2).{% endcomment 
   {% endif %}
   </div>
 </div>
+{% if is_owner %}{% include "portal/partials/_dialog.html" %}{% endif %}
 {% endblock %}

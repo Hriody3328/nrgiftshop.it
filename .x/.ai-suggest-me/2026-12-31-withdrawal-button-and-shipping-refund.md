@@ -12,3 +12,5 @@ Found while drafting the legal pages. Read from secondary sources, **not** from 
 - On a withdrawal the shop refunds what the customer paid, including the **standard** delivery cost (not the extra for express).
 - `refund_suggestion` (`apps/orders/return_selectors.py`) offers shipping only for a shop fault with the whole order returned. Staff would be told too low an amount.
 - Idea: for reason "changed mind" on a whole online order, suggest min(paid shipping, standard fee).
+
+_2027-01-01: point 2 is built (`_delivery_fee_due` in `apps/orders/return_selectors.py`). Point 1: see `2027-01-01-eu-rules-open-points.md`._

@@ -217,7 +217,7 @@ def test_offer_and_banner_keep_the_card_and_trust_line(client, owner, make_categ
     body = page(client)
     hero = hero_of(body)
     assert "hero-in hero-brand has-offer bn-tone-light bn-pos-center" in hero
-    assert 'class="hero-offer"' in hero and 'class="hero-trust"' in hero
+    assert 'class="hero-offer"' in hero and 'class="services trust"' in body
     assert "Buon Natale" in hero
 
 
@@ -242,7 +242,7 @@ def test_banners_cost_one_query(client, owner, stocked, django_assert_num_querie
         return len(queries)
 
     before = home_queries()
-    assert before <= 17  # the shell includes the page links query
+    assert before <= 19  # with the page links and the gift finder (2)
     for slot in ("hero", "promo_a", "promo_b"):
         make_live(owner, slot)
     assert home_queries() == before

@@ -1,0 +1,97 @@
+/* Storefront footer. Compact on purpose (owner 2026-12-14): link rows are 28 px on a desktop and a
+   full 44 px tap on phones, where the groups are closed until opened (storefront.js). */
+.footer { margin-top: 24px; padding: 24px 0 8px; background: var(--soft); border-top: 3px solid var(--red); font-size: 14px; }
+.footer a { transition: color .2s, background .2s, border-color .2s; }
+.footer a:focus-visible, .fg summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; border-radius: 6px; }
+.footer svg.i { width: 18px; height: 18px; flex: none; }
+
+.f-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px 56px; }
+.f-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 20px 24px; align-items: start; }
+
+/* the shop: name, one sentence, the ways to reach us */
+.f-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.f-logo { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; }
+.f-logo img { width: 52px; height: 52px; border-radius: 12px; }
+.f-logo span { display: flex; flex-direction: column; line-height: 1.1; }
+.f-logo b { font-family: var(--serif); font-size: 19px; font-weight: 600; }
+.f-logo small { margin-top: 3px; font-size: 12px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--gold-t); }
+.f-brand p { margin: 10px 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.f-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.f-act { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-weight: 500; white-space: nowrap; }
+.f-act svg.i { color: var(--red); }
+.f-act:hover { border-color: var(--red); color: var(--red); }
+.f-act:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.f-social { display: flex; gap: 6px; }
+.f-social a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: #fff; }
+.f-social svg.i { width: 20px; height: 20px; }
+.f-social a:hover { background: var(--red); border-color: var(--red); color: #fff; }
+
+/* link groups */
+.fg summary { display: flex; align-items: center; min-height: 28px; margin-bottom: 4px; list-style: none; cursor: default; }
+.fg summary::-webkit-details-marker { display: none; }
+.fg-t { margin: 0; font: 600 14px/1.4 var(--sans); letter-spacing: 0; }
+.footer ul { list-style: none; margin: 0; padding: 0; color: var(--muted); }
+.footer ul a { display: inline-flex; align-items: center; gap: 8px; min-width: 44px; min-height: 28px; overflow-wrap: anywhere; }
+.footer ul a:hover { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+.footer ul li.f-more a { color: var(--red); font-weight: 500; }
+.footer li.f-adr a, .f-hours { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }
+.f-adr svg.i, .f-hours svg.i { margin-top: 2px; color: var(--gold-t); }
+
+/* last line, kept to ONE slim row (owner 2027-01-01): legal pages + who we are, payment, back up.
+   The language switch is in the header (phones: in the menu). */
+.f-legal { display: flex; align-items: center; gap: 8px 20px; margin-top: 16px; padding-top: 8px; border-top: 1px solid #e0dad1; font-size: 13px; color: var(--muted); }
+.f-who { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
+.f-terms a { display: inline-flex; align-items: center; min-height: 28px; font-weight: 500; color: var(--ink); }
+.f-legal a:hover { color: var(--red); }
+.f-pay { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; white-space: nowrap; }
+.f-safe { display: inline-flex; align-items: center; gap: 6px; }
+.f-safe svg.i { width: 16px; height: 16px; color: var(--green); }
+.f-pp { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; }
+.f-pp svg { width: 16px; height: 16px; }
+.f-pp b { font: italic 700 14px/1 var(--sans); letter-spacing: -.02em; color: #003087; }
+.f-pp i { color: #0079b8; }
+.f-top { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.f-who:nth-last-child(2) + .f-top { margin-left: auto; }
+.f-top span { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 50%; background: #fff; transition: background .2s, border-color .2s, color .2s; }
+.footer .f-top svg.i { width: 15px; height: 15px; }
+.f-top:hover span { background: var(--red); border-color: var(--red); color: #fff; }
+
+@media (min-width: 641px) { .fg summary { pointer-events: none; } }
+
+/* tablets and small laptops: the shop on top, its text and buttons side by side */
+@media (max-width: 1279px) {
+  .f-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 641px) and (max-width: 1279px) {
+  .f-brand { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 32px; align-items: center; }
+  .f-brand p { grid-column: 1; margin: 6px 0 0; }
+  .f-acts { grid-column: 2; grid-row: 1 / span 2; }
+  .f-head { justify-content: flex-start; gap: 24px; }
+  .f-cols { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 20px 16px; padding-top: 16px; border-top: 1px solid #e0dad1; }
+}
+
+@media (min-width: 641px) and (max-width: 720px) { /* the text above the buttons, all four in a row */
+  .f-brand { display: block; }
+  .f-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .f-acts { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-top: 12px; }
+}
+/* phones: groups stack as accordions in one white card */
+@media (max-width: 640px) {
+  .footer { padding-top: 20px; }
+  .f-grid { gap: 16px; }
+  .f-cols { display: block; border: 1px solid var(--line); border-radius: var(--r); background: #fff; }
+  .fg + .fg { border-top: 1px solid var(--line); }
+  .fg summary { justify-content: space-between; min-height: 48px; margin: 0; padding: 0 16px; cursor: pointer; }
+  .fg summary::after { content: ""; width: 8px; height: 8px; margin: 0 4px 4px 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+  .fg[open] summary::after { margin-bottom: -4px; transform: rotate(225deg); }
+  .fg[open] .fg-t { color: var(--red); }
+  .fg ul { padding: 0 16px 8px; }
+  .footer ul a { display: flex; min-height: 44px; }
+  .f-legal { flex-wrap: wrap; justify-content: space-between; gap: 0 4px; margin-top: 14px; padding-top: 4px; }
+  .f-who { order: 1; flex: 1 0 100%; gap: 0 10px; }
+  .f-pay { gap: 6px; margin: 0; }
+  .f-pp { padding: 0 8px; }
+  .f-top { gap: 6px; }
+  .f-terms a, .f-top { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .footer a, .fg summary::after { transition: none; } }

@@ -6,6 +6,7 @@ token and point to the resend-link page instead. Contexts never hold cost or pro
 """
 
 from datetime import timedelta
+from decimal import Decimal
 from typing import Any
 
 from django.conf import settings
@@ -14,13 +15,14 @@ from django.urls import NoReverseMatch, reverse
 from django.utils import timezone, translation
 
 from apps.accounts.models import Role, User
+from apps.core.money import format_eur
 from apps.core.privacy import ERASED_DOMAIN
 from apps.notify import selectors as notify_selectors
 from apps.notify.models import Channel
 from apps.notify.services import notify
 from apps.shop import selectors as shop_selectors
 
-from . import details_selectors, hooks, pin
+from . import details_selectors, hooks, pin, selectors
 from .models import (
     RETURN_PAID_BACK,
     SHOP_FAULT,
@@ -35,6 +37,7 @@ from .models import (
     ReturnPartStatus,
     ReturnRefund,
 )
+from .rules import WITHDRAWAL_DAYS
 
 GUEST_PLACED_CAP = 3  # order_placed mails per email per 24 h for guest orders
 CAP_WINDOW = timedelta(hours=24)
@@ -87,11 +90,86 @@ def _lines(order: Order, *, gift_notes: bool) -> list[dict[str, Any]]:
     for ln in OrderLine.objects.filter(order_id=order.pk):
         name = (ln.product_name_en if en else "") or ln.product_name_it
         label = (ln.variant_label_en if en else "") or ln.variant_label_it
-        row: dict[str, Any] = {"name": f"{name} ({label})" if label else name, "qty": ln.qty}
+        row: dict[str, Any] = {
+            "name": f"{name} ({label})" if label else name,
+            "qty": ln.qty,
+            "total": format_eur(ln.unit_price * ln.qty),
+        }
         if gift_notes and ln.gift_note:
             row["gift_note"] = ln.gift_note  # escaped by the template, never marked safe
         rows.append(row)
     return rows
+
+
+def _payment_text(order: Order, *, en: bool) -> str:
+    pickup = order.delivery_method == "pickup"
+    if order.payment_option == PaymentOption.A:
+        return "PayPal, paid in full online" if en else "PayPal, importo intero online"
+    if en:
+        later = "at pickup" if pickup else "on delivery"
+    else:
+        later = "al ritiro" if pickup else "alla consegna"
+    if order.payment_option == PaymentOption.B:
+        deposit = format_eur(order.deposit_amount)
+        if order.deposit_amount >= order.total:
+            return f"{deposit} with PayPal" if en else f"{deposit} con PayPal"
+        rest = format_eur(order.total - order.deposit_amount)
+        if en:
+            return f"deposit {deposit} with PayPal, {rest} {later}"
+        return f"acconto {deposit} con PayPal, {rest} {later}"
+    money = selectors.balance(order)  # a deposit order switched to pay-later holds money already
+    if money.paid > 0:
+        paid, rest = format_eur(money.paid), format_eur(max(money.balance, Decimal(0)))
+        if en:
+            return f"{paid} already paid, {rest} {later}"
+        return f"{paid} già pagati, {rest} {later}"
+    return f"{format_eur(order.total)} {later}"
+
+
+DELIVERY_NAMES = {  # method -> (English, Italian)
+    "standard": ("standard delivery", "spedizione standard"),
+    "express": ("express delivery", "consegna express"),
+    "pickup": ("pickup in the shop", "ritiro in negozio"),
+}
+
+
+def _summary(order: Order) -> dict[str, Any]:
+    """The contract on a durable medium (Consumer Code art. 51): prices, payment, delivery, the
+    right of withdrawal and who sells. Amounts are ready-made text; no cost, no staff text."""
+    en = order.language == "en"
+    shop = shop_selectors.get_settings()
+    city = " ".join(p for p in (order.addr_cap, order.addr_city) if p)
+    if city and order.addr_province:
+        city = f"{city} ({order.addr_province})"
+    pickup = order.delivery_method == "pickup"
+    address = [] if pickup else [order.addr_recipient or order.name, order.addr_street, city]
+    lines = OrderLine.objects.filter(order_id=order.pk).select_related("variant__product")
+    final = [
+        (ln.product_name_en if en else "") or ln.product_name_it
+        for ln in lines
+        if not ln.variant.product.returnable
+    ]
+    can_return = len(final) < len(lines)
+    window = shop.return_window_days
+    vat = f"P.IVA {shop.vat_number}" if shop.vat_number else ""
+    seller = [shop.legal_name, *_shop_lines(), vat, shop.email, shop.phone]
+    names = DELIVERY_NAMES.get(order.delivery_method or "", ("", ""))
+    return {
+        "subtotal": format_eur(order.subtotal),
+        "discount": format_eur(order.coupon_discount) if order.coupon_discount else "",
+        "shipping": format_eur(order.shipping_fee) if order.shipping_fee else "",
+        "total": format_eur(order.total),
+        "payment": _payment_text(order, en=en),
+        "delivery": names[0] if en else names[1],
+        "address": [line for line in address if line],
+        "withdraw_days": WITHDRAWAL_DAYS if can_return else 0,
+        # the shop's own longer offer, kept apart from the legal right
+        "extra_days": window if can_return and window > WITHDRAWAL_DAYS else 0,
+        "final": list(dict.fromkeys(final)),
+        "seller": [line for line in dict.fromkeys(seller) if line],
+        "contact_url": _absolute("contact", order.language),
+        "terms_url": _absolute("terms", order.language),
+    }
 
 
 def _base_context(order: Order) -> dict[str, Any]:
@@ -153,6 +231,7 @@ def order_placed(
         "url": _tracking_url(order, raw_token),
         "deposit": str(order.deposit_amount) if deposit else "",
         "lines": _lines(order, gift_notes=False),
+        "summary": _summary(order),
     }
     _queue(order, "order_placed", context, dedupe_key or f"order-{order.pk}-placed")
 
@@ -277,6 +356,7 @@ def on_event(order: Order, event: OrderEvent) -> None:
             **_base_context(order),
             "url": _tracking_url(order, raw),
             "lines": _lines(order, gift_notes=True),
+            "summary": _summary(order),
             **hooks.fire_mail_extras(order, event),
         }
         _queue(order, "order_confirmed", context, f"order-{order.pk}-{kind}-{event.pk}")
@@ -309,6 +389,7 @@ def on_event(order: Order, event: OrderEvent) -> None:
     context = _base_context(order)
     if kind == "confirmed":
         context["lines"] = _lines(order, gift_notes=True)
+        context["summary"] = _summary(order)
     key = f"order-{order.pk}-{kind}-{event.pk}"
     if kind == "ready_for_pickup":
         context["pin"] = (

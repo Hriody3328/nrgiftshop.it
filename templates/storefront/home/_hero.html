@@ -14,10 +14,6 @@
           {% if b.cta %}<a class="btn btn-light" href="{{ b.cta.href }}">{{ b.cta.text }}</a>{% endif %}
           {% if b.cta2 %}<a class="btn btn-ghost" href="{{ b.cta2.href }}">{{ b.cta2.text }}</a>{% endif %}
         </div>
-        <div class="hero-trust">
-          {% if sf.free_shipping_threshold %}<div><b>{{ sf.free_shipping_threshold|money:LANGUAGE_CODE }}</b>{% translate "Free shipping over this amount" %}</div>{% endif %}
-          <div><b>{% translate "Gift wrap" %}</b>{% translate "Always included" %}</div>
-        </div>
       </div>
       {% if offer %}{% include "storefront/home/_hero_offer.html" with offer=offer %}{% endif %}
     </div>

@@ -1,5 +1,6 @@
 """plan-012 A3a: the owner approves or rejects a return; the refund suggestion."""
 
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
@@ -16,6 +17,7 @@ from apps.orders.errors import (
 )
 from apps.orders.models import CustomerReturn, CustomerReturnLine, Order, OrderEvent
 from apps.orders.services.returns import approve_return, reject_return
+from apps.shop.models import ShippingMethod
 from apps.stock.models import VariantStock
 
 from .return_helpers import delivered_online, make_return
@@ -116,7 +118,13 @@ def receive_raw(ret, back):
 
 @pytest.mark.parametrize(
     ("qty", "reason", "shipping"),
-    [(2, "damaged", True), (2, "changed_mind", False), (1, "wrong_item", False)],
+    [
+        (2, "damaged", True),
+        (2, "changed_mind", True),  # the legal right of withdrawal gives the delivery fee back
+        (1, "changed_mind", False),
+        (2, "other", False),
+        (1, "wrong_item", False),
+    ],
 )
 def test_refund_suggestion(owner, staff, variant, qty, reason, shipping):
     order = delivered_online(owner, staff, variant, qty=2)
@@ -130,3 +138,36 @@ def test_refund_suggestion(owner, staff, variant, qty, reason, shipping):
     assert s.max_total == D("55.00") and s.paid == D("50.00") and s.balance == D("5.00")
     assert s.total == s.goods_value + s.shipping_fee
     assert s.credit_only == D("5.00")
+
+
+def test_a_late_part_ends_the_delivery_refund(owner, staff, variant):
+    """Both halves must be withdrawn in time, whichever is received last."""
+    order = delivered_online(owner, staff, variant, qty=2)
+    late = receive_raw(make_return(order, owner, qty=1, reason="changed_mind")[0], 1)
+    last = make_return(order, owner, qty=1, reason="changed_mind")[0]
+    CustomerReturnLine.objects.filter(customer_return=last).update(
+        qty_restock=1, qty_damaged=0, first_unit=2, value=D("25.00")
+    )
+    last.order.shipping_fee, last.order.delivery_method = D("5.00"), "standard"
+    assert return_selectors.refund_suggestion(last).shipping_fee == D("5.00")
+    # `last` was asked on day 2, the other half on day 20 (the row's date is frozen in the database)
+    last.order.delivered_at = late.created_at - timedelta(days=20)
+    last.created_at = last.order.delivered_at + timedelta(days=2)
+    assert return_selectors.refund_suggestion(last).shipping_fee == D("0.00")
+
+
+@pytest.mark.parametrize(
+    ("method", "days", "fee"),
+    [
+        ("standard", 14, "9.00"),
+        ("standard", 15, "0.00"),  # past the legal time: the shop's own policy, goods only
+        ("express", 2, "5.90"),  # never more than standard delivery costs
+    ],
+)
+def test_withdrawal_pays_back_standard_delivery(owner, staff, variant, method, days, fee):
+    ShippingMethod.objects.filter(code="standard").update(fee=D("5.90"))
+    order = delivered_online(owner, staff, variant, qty=1)
+    ret = receive_raw(make_return(order, owner, qty=1, reason="changed_mind")[0], 1)
+    ret.order.shipping_fee, ret.order.delivery_method = D("9.00"), method
+    ret.created_at = ret.order.delivered_at + timedelta(days=days)
+    assert return_selectors.refund_suggestion(ret).shipping_fee == D(fee)

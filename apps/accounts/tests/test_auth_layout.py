@@ -3,6 +3,7 @@
 import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.test import RequestFactory
+from django.urls import reverse
 
 from apps.accounts.context_processors import PORTAL_LAYOUT, STOREFRONT_LAYOUT, auth_layout
 from apps.accounts.models import User
@@ -44,3 +45,9 @@ def test_staff_and_owner_use_the_portal(make_user):
 def test_the_context_processor_is_registered(settings):
     options = settings.TEMPLATES[0]["OPTIONS"]["context_processors"]
     assert "apps.accounts.context_processors.auth_layout" in options
+
+
+def test_a_changed_password_page_leads_to_the_log_in(client, settings):
+    settings.CUSTOMER_ACCOUNTS_ENABLED = True
+    html = client.get("/accounts/password/reset/key/done/").content.decode()
+    assert reverse("storefront:login") in html and "/accounts/login/" in html

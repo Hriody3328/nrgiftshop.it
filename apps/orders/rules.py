@@ -13,6 +13,7 @@ from typing import Protocol
 from django.utils.translation import gettext_noop
 
 OPTIONS = ("A", "B", "C")
+WITHDRAWAL_DAYS = 14  # the legal right of withdrawal, whatever the shop's own return window
 
 # Reason codes the UI turns into text (`OPTION_REASONS`, translated when shown).
 DISABLED = "option_disabled"

@@ -20,10 +20,17 @@
     <h1>{% translate "Payment is not available yet" %}</h1>
     <p>{% translate "We have reserved your items, but online payment is not open yet. Your order is not confirmed until it is paid." %}</p>
     {% endif %}
-    {% if expires_at and not pay_state == "received" %}<p class="muted">{% blocktranslate with when=expires_at|date:"d/m/Y H:i" %}Your reservation is kept until {{ when }}.{% endblocktranslate %}</p>{% endif %}
+    {% if expires_at and pay_state != "received" and pay_state != "in_progress" %}<p class="muted">{% blocktranslate with when=expires_at|date:"d/m/Y H:i" %}Your reservation is kept until {{ when }}.{% endblocktranslate %}</p>{% endif %}
     <p>{% translate "Total" %}: <b>{{ order.total|money }}</b></p>
+    {% if slot %}
+    <a class="btn btn-line" href="{{ tracking_url }}">{% translate "Follow your order" %}</a>
+    {% elif pay_state == "received" or pay_state == "in_progress" %}
+    <a class="btn btn-red" href="{{ tracking_url }}">{% translate "Follow your order" %}</a>
+    <a class="btn btn-line" href="{% url 'storefront:contact' %}">{% translate "Contact us about this order" %}</a>
+    {% else %}
     <a class="btn btn-red" href="{% url 'storefront:contact' %}">{% translate "Contact us about this order" %}</a>
     <a class="btn btn-line" href="{{ tracking_url }}">{% translate "Follow your order" %}</a>
+    {% endif %}
   </section>
   {% if slot %}{% include "storefront/payments/_paypal.html" with reload_after_pay=True %}{% endif %}
 </div>

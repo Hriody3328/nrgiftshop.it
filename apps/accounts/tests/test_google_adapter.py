@@ -271,3 +271,12 @@ def test_the_error_hook_logs_the_code_only():
     adapter.on_authentication_error(make_request(), None, error="denied", exception=Exception("e"))
     row = ActivityLog.objects.get(action="customer.google_error")
     assert row.data == {"code": "denied"}
+
+
+def test_the_token_library_of_the_google_callback_is_installed():
+    """allauth imports PyJWT only inside the callback: without the `socialaccount` extra every
+    Google log in ended in a 500 (customer check 2027-01-01)."""
+    import importlib
+
+    assert importlib.import_module("allauth.socialaccount.internal.jwtkit")
+    assert importlib.import_module("jwt")

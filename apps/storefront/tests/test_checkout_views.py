@@ -159,7 +159,7 @@ def test_page_is_clean_and_hardened(client, stocked):
     assert r["X-Robots-Tag"] == "noindex"
     assert not INLINE_SCRIPT.search(r.text) and not STYLE_ATTR.search(r.text)
     assert "hx-on" not in r.text and COST_SENTINEL not in r.text
-    assert "Confirm order" in r.text and 'name="checkout_key"' in r.text
+    assert "Order with obligation to pay" in r.text and 'name="checkout_key"' in r.text
 
 
 def test_consent_links_to_the_terms_page(client, stocked):
@@ -337,7 +337,7 @@ def test_validation_errors_give_422_with_field_markup(client, stocked):
     )
     assert r.status_code == 422
     assert 'class="f err"' in r.text and "aria-invalid" in r.text and 'class="fmsg"' in r.text
-    assert Order.objects.count() == 0 and "Confirm order" in r.text
+    assert Order.objects.count() == 0 and "Order with obligation to pay" in r.text
 
 
 def test_stale_fingerprint_gives_409_with_a_fresh_one(client, stocked):
@@ -532,3 +532,38 @@ def test_after_an_offer_409_the_fresh_fingerprint_places_the_order(client, stock
             {**data, "quote_fingerprint": fresh, "checkout_key": r.context["checkout_key"]},
         )
     assert again.status_code == 303 and Order.objects.count() == 1
+
+
+def test_delivery_prices_say_free_when_this_cart_ships_free(client, stocked):
+    """The option cards and the summary must agree (customer check 2027-01-01)."""
+    ShopSettings.objects.filter(pk=1).update(free_shipping_threshold=Decimal("1000.00"))
+    cart_for(client, stocked)
+    fees = {d["code"]: d["fee"] for d in client.get(u("checkout")).context["deliveries"]}
+    assert fees["standard"] > 0
+    ShopSettings.objects.filter(pk=1).update(free_shipping_threshold=Decimal("1.00"))
+    fees = {d["code"]: d["fee"] for d in client.get(u("checkout")).context["deliveries"]}
+    assert not any(fees.values())
+    quote = client.post(u("checkout_quote"), {"delivery_method": "standard"}).text
+    assert 'id="co-fee-standard" hx-swap-oob="true">Free<' in quote
+
+
+def test_checkout_says_what_can_be_returned(client, stocked):
+    cart_for(client, stocked)
+    assert "days from delivery to change your mind" in client.get(u("checkout")).text
+    type(stocked.product).objects.filter(pk=stocked.product_id).update(returnable=False)
+    text = client.get(u("checkout")).text
+    assert "Cannot be returned: " in text and "days from delivery to change" not in text
+
+
+def test_a_sold_out_line_is_named_and_leads_back_to_the_cart(client, stocked):
+    from apps.orders.tests.svc import place
+
+    cart_for(client, stocked)
+    data = form_data(client, stocked)
+    for n in (1, 2):  # other shoppers take all 20 pieces
+        place((stocked, 10), email=f"{n}@example.test", session=f"s{n}")
+    r = client.post(u("checkout"), data)
+    assert r.status_code == 409 and "is sold out. Remove it from your cart." in r.text
+    assert "Only 0" not in r.text and "Back to the cart" in r.text
+    cart = client.get(u("cart")).text
+    assert "Sold out" in cart and "Only 0" not in cart

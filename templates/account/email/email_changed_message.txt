@@ -1,6 +1,6 @@
 {% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao{% if user.full_name %} {{ user.full_name }}{% endif %},
 
-l'indirizzo email del tuo account NR Gift Shop e stato cambiato da un proprietario. Da ora l'account usa un altro indirizzo e questo non e piu collegato. Se non te lo aspettavi, contatta il proprietario del negozio.
+l'indirizzo email del tuo account NR Gift Shop è stato cambiato da un proprietario. Da ora l'account usa un altro indirizzo e questo non è più collegato. Se non te lo aspettavi, contatta il proprietario del negozio.
 
 Messaggio automatico di NR Gift Shop.{% if SITE_URL %} {{ SITE_URL }}{% endif %}{% else %}Hello{% if user.full_name %} {{ user.full_name }}{% endif %},
 

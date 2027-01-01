@@ -8363,3 +8363,145 @@ msgstr ""
 #, python-format
 msgid "Choose: %(name)s"
 msgstr ""
+
+msgid "Loss"
+msgstr ""
+
+msgid "Broken"
+msgstr ""
+
+msgid "Cannot be repaired"
+msgstr ""
+
+msgid "Parts missing"
+msgstr ""
+
+msgid "Thrown away"
+msgstr ""
+
+msgid "Back in stock"
+msgstr ""
+
+msgid "Cleaned"
+msgstr ""
+
+msgid "New packaging"
+msgstr ""
+
+msgid "It was not damaged"
+msgstr ""
+
+msgid "How many?"
+msgstr ""
+
+#, python-format
+msgid "All %(n)s"
+msgstr ""
+
+msgid "Tap a reason or write your own"
+msgstr ""
+
+msgid "Do not type amounts here."
+msgstr ""
+
+msgid "each"
+msgstr ""
+
+msgid "left"
+msgstr ""
+
+msgid "Source"
+msgstr ""
+
+msgid "Order with obligation to pay"
+msgstr ""
+
+#, python-format
+msgid ""
+"You have %(n)s days from delivery to change your mind and return the items."
+msgstr ""
+
+#, python-format
+msgid "Cannot be returned: %(items)s."
+msgstr ""
+
+msgid ""
+"We cannot open this order here: the link is old or belongs to someone else. "
+"Ask for a new one below, or use the newest email about your order."
+msgstr ""
+
+#, python-format
+msgid "Pay now %(amount)s"
+msgstr ""
+
+msgid "Password changed"
+msgstr ""
+
+msgid "You can now log in with your new password."
+msgstr ""
+
+#, python-format
+msgid "%(name)s is sold out. Remove it from your cart."
+msgstr ""
+
+#, python-format
+msgid "%(name)s: only %(n)d available."
+msgstr ""
+
+msgid "Back to the cart"
+msgstr ""
+
+msgctxt "page"
+msgid "Checkout"
+msgstr ""
+
+msgid ""
+"The payment did not arrive in time, so this order is closed and the items "
+"are back on sale."
+msgstr ""
+
+#: templates/storefront/partials/footer.html
+msgid "Track order"
+msgstr ""
+
+#: templates/storefront/partials/footer.html
+msgid "Open in Maps"
+msgstr ""
+
+#: templates/storefront/partials/footer.html
+msgid "Secure payment with PayPal"
+msgstr ""
+
+#: templates/storefront/partials/footer.html
+msgid "Back to top"
+msgstr ""
+
+#: templates/storefront/home.html
+msgid "Why shop with us"
+msgstr ""
+
+#: templates/storefront/home.html
+msgid "For the items that can be returned."
+msgstr ""
+
+#: templates/storefront/home.html
+msgid "Who is the gift for?"
+msgstr ""
+
+#: templates/storefront/home.html
+msgid "What is your budget?"
+msgstr ""
+
+#: templates/storefront/home.html
+#, python-format
+msgid "Up to €%(high)s"
+msgstr ""
+
+#: templates/storefront/home.html
+#, python-format
+msgid "€%(low)s and up"
+msgstr ""
+
+#: templates/storefront/partials/footer.html
+msgid "Secure payment"
+msgstr ""

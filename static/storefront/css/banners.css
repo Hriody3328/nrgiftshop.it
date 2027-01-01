@@ -14,7 +14,6 @@
 .hero-in.hero-brand.bn-tone-dark::before { background: linear-gradient(135deg, rgba(246, 239, 224, .94) 0%, rgba(246, 239, 224, .88) 50%, rgba(246, 239, 224, .74) 100%); }
 .bn-tone-dark.hero-brand .eyebrow, .bn-tone-dark.hero-brand h1 em { color: var(--red); }
 .bn-tone-dark.hero-brand .hero-txt p { color: var(--ink); }
-.bn-tone-dark.hero-brand .hero-trust, .bn-tone-dark.hero-brand .hero-trust b { color: var(--ink); }
 .bn-tone-dark .hero-txt .btn-light { background: var(--red); color: #fff; }
 .bn-tone-dark .hero-txt .btn-light:hover { background: var(--red-d); }
 .bn-tone-dark .hero-txt .btn-ghost { border-color: var(--ink); color: var(--ink); }
@@ -23,10 +22,10 @@
 /* text position: alignment on phones, the whole column from 641 px */
 .hero-brand.bn-pos-center .hero-txt { text-align: center; }
 .hero-brand.bn-pos-center .hero-txt p { margin-left: auto; margin-right: auto; }
-.hero-brand.bn-pos-center .cta, .hero-brand.bn-pos-center .hero-trust { justify-content: center; }
+.hero-brand.bn-pos-center .cta { justify-content: center; }
 .hero-brand.bn-pos-right .hero-txt { text-align: right; }
 .hero-brand.bn-pos-right .hero-txt p { margin-left: auto; }
-.hero-brand.bn-pos-right .cta, .hero-brand.bn-pos-right .hero-trust { justify-content: flex-end; }
+.hero-brand.bn-pos-right .cta { justify-content: flex-end; }
 
 @media (min-width: 641px) {
   .hero-in.hero-brand::before { background: linear-gradient(100deg, rgba(90, 10, 14, .94) 0%, rgba(134, 17, 22, .82) 45%, rgba(134, 17, 22, .35) 100%); }
@@ -42,7 +41,7 @@
 @media (min-width: 961px) {
   .hero-brand.has-offer .hero-txt { justify-self: stretch; width: auto; text-align: left; }
   .hero-brand.has-offer .hero-txt p { margin-left: 0; margin-right: 0; }
-  .hero-brand.has-offer .cta, .hero-brand.has-offer .hero-trust { justify-content: flex-start; }
+  .hero-brand.has-offer .cta { justify-content: flex-start; }
   .hero-in.hero-brand.has-offer::before { transform: none; background: linear-gradient(100deg, rgba(90, 10, 14, .94) 0%, rgba(134, 17, 22, .82) 45%, rgba(134, 17, 22, .35) 100%); }
   .hero-in.hero-brand.bn-tone-dark.has-offer::before { background: linear-gradient(100deg, rgba(246, 239, 224, .95) 0%, rgba(246, 239, 224, .88) 45%, rgba(246, 239, 224, .35) 100%); }
 }

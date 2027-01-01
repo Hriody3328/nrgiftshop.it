@@ -9,6 +9,7 @@
     <h1>{% translate "Get a new order link" %}</h1>
     <p class="muted">{% translate "Enter your order number and the email you used. If they match, we send you a new link." %}</p>
   </div>
+  {% if missing %}<p class="cbanner err" role="status">{% translate "We cannot open this order here: the link is old or belongs to someone else. Ask for a new one below, or use the newest email about your order." %}</p>{% endif %}
   {% if sent %}<p class="cbanner ok" role="status">{% translate "If the details match an order, we have sent a new link to its email address." %}</p>{% endif %}
   <form class="co co-link" method="post" action="{% url 'storefront:order_link' %}" novalidate>
     {% csrf_token %}

@@ -51,8 +51,8 @@ from apps.orders.errors import (
     ValidationFailed,
 )
 from apps.orders.fingerprint import make_fingerprint
-from apps.orders.models import Cart, Channel, Order
-from apps.orders.pricing import QuoteItem
+from apps.orders.models import Cart, Channel, Order, OrderStatus
+from apps.orders.pricing import Quote, QuoteItem
 from apps.orders.rules import NEEDS_ACCOUNT, NEEDS_VERIFIED, OPTION_REASONS, Denied
 from apps.orders.selectors import can_view
 from apps.orders.services.checkout import submit_checkout
@@ -197,21 +197,25 @@ def _option_cards(
     return cards
 
 
-def _delivery_cards(delivery: str) -> list[dict[str, Any]]:
+def _delivery_cards(delivery: str, q: Quote) -> list[dict[str, Any]]:
+    """The methods with the fee THIS cart pays: nothing once free shipping applies."""
     names = {
         "standard": gettext("Standard delivery"),
         "express": gettext("Express delivery"),
         "pickup": gettext("Pickup in the shop"),
     }
+    threshold = shop_selectors.get_settings().free_shipping_threshold
+    free = threshold is not None and q.subtotal - q.coupon_discount >= threshold
     cards = []
     for m in shop_selectors.shipping_methods():
         if not m.active or m.code not in names:
             continue
+        waived = m.code == delivery and q.coupon_shipping_waived > 0
         cards.append(
             {
                 "code": m.code,
                 "name": names[m.code],
-                "fee": m.fee,
+                "fee": 0 if m.code == "pickup" or free or waived else m.fee,
                 "cutoff": m.cutoff_time if m.code == "express" else None,
                 "checked": m.code == delivery,
             }
@@ -262,10 +266,13 @@ def _page_context(
         "cap": cap,
         "option": option,
         "options": _option_cards(cv, option, request=request),
-        "deliveries": _delivery_cards(delivery),
+        "deliveries": _delivery_cards(delivery, q),
         "fingerprint": make_fingerprint(q),
         "shipping_note": shipping_note,
         "gift_lines": [ln for ln in cv.lines if ln.gift_note or ln.gift_wrap],
+        "returnable": any(ln.returnable for ln in cv.lines),
+        "not_returnable": [ln.name for ln in cv.lines if not ln.returnable],
+        "cart_problem": any(ln.error for ln in cv.lines),
         "oob": oob,
         "notices": list(cv.notices),
         "coupon_line": coupon_line or coupon_context.line_for(request, q),
@@ -673,7 +680,13 @@ def _order_or_404(request: HttpRequest, number: str) -> Order:
 
 @require_http_methods(["GET", "HEAD"])
 def checkout_done(request: HttpRequest, number: str) -> HttpResponse:
-    order = _order_or_404(request, number)
+    try:
+        order = _order_or_404(request, number)
+    except Http404:
+        if not ORDER_NUMBER.match(number):
+            raise
+        # paid, then confirmed in the background: the order page offers a new link (or opens)
+        return _see_other(reverse("storefront:order", args=[number]))
     waiting = order.payment_option != "C"
     template = (
         "storefront/checkout/done_waiting.html"
@@ -688,7 +701,11 @@ def checkout_done(request: HttpRequest, number: str) -> HttpResponse:
     }
     slot = pay_slot(order, request) if waiting else None
     if waiting:
-        ctx.update({"slot": slot, "pay_state": payment_state(order)})
+        pay_state = payment_state(order)
+        if pay_state == "none" and order.status != OrderStatus.NEW:
+            # expired or cancelled: "we have reserved your items" is no longer true
+            return _see_other(reverse("storefront:order", args=[order.number]))
+        ctx.update({"slot": slot, "pay_state": pay_state})
     if slot is not None:  # only this response may load PayPal's SDK (S21)
         ctx.update({"csp_nonce": get_nonce(request), "sdk": sdk_config(order)})
     response = harden(render(request, template, ctx))

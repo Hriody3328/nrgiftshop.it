@@ -1,25 +1,18 @@
 {% extends "portal/base.html" %}
-{% load i18n static shop_format %}
+{% load i18n static %}
 {% block title %}{{ spec.title }}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
 {% block content %}
-<div class="p-confirm s-damaged-action">
-  <h1 class="p-h1">{{ spec.title }}: {{ lot.name }}{% if lot.label %} ({{ lot.label }}){% endif %}</h1>
-  {% if stale %}<div class="p-alert" role="alert"><p>{% for line in error_lines %}{{ line }} {% endfor %}{% translate "Nothing was saved." %} <a href="{{ reload_url }}">{% translate "Reload the latest version" %}</a></p></div>
-  {% elif form.errors or error_lines %}<div class="p-alert" role="alert">{% if form.errors %}<p>{% translate "Please check the fields marked in red." %}</p>{% endif %}{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
-  <p>{{ spec.ask }}</p>
-  <dl class="s-dl">
-    <div><dt>{% translate "Product" %}</dt><dd>{{ lot.name }}{% if lot.label %} · {{ lot.label }}{% endif %} <small class="s-sku">{{ lot.sku }}</small></dd></div>
-    <div><dt>{% translate "Units left" %}</dt><dd>{% blocktranslate with n=lot.qty_left total=lot.qty_in %}{{ n }} of {{ total }}{% endblocktranslate %}</dd></div>
-    <div><dt>{% translate "Unit cost" %}</dt><dd>{{ lot.unit_cost|money }} <small>{% if lot.cost_includes_vat %}{% translate "incl. IVA" %}{% else %}{% translate "excl. IVA" %}{% endif %}</small></dd></div>
-    <div><dt>{% translate "At risk" %}</dt><dd>{{ lot.at_risk|money }}</dd></div>
-  </dl>
-  <form method="post" action="{{ action }}" class="p-form" novalidate>
+{# The full page behind the list's dialog (_action_modal.html): a new tab, a direct link, no script. #}
+<div class="s-page da-page">
+  <header class="p-edithead s-head">
+    <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
+    <div class="p-edithead-title"><h1 class="p-h1">{{ spec.title }}</h1></div>
+  </header>
+  <form method="post" action="{{ action }}" class="p-section da-form is-{{ action_key }}" novalidate>
     {% csrf_token %}
-    {{ form.expected_qty_left }}
-    {% for e in form.expected_qty_left.errors %}<p class="err">{{ e }}</p>{% endfor %}
-    {% include "portal/products/_field.html" with field=form.qty %}
-    {% include "portal/products/_field.html" with field=form.note %}
+    <p class="da-ask">{{ spec.ask }}</p>
+    {% include "portal/damaged/_fields.html" with in_dialog=False %}
     <div class="p-actions">
       <button type="submit" class="btn {% if spec.danger %}btn-danger{% else %}btn-primary{% endif %}">{{ spec.title }}</button>
       <a class="btn btn-line" href="{{ back_url }}">{% translate "Cancel" %}</a>
@@ -27,4 +20,3 @@
   </form>
 </div>
 {% endblock %}
-

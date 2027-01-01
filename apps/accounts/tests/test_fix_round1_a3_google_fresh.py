@@ -108,7 +108,7 @@ def test_password_changed_mails_the_customer_in_italian(mailoutbox):
     user = _linked_customer()
     _send(password_changed, user)
     assert len(mailoutbox) == 1
-    assert mailoutbox[0].subject == "La password del tuo account NR Gift Shop e stata cambiata"
+    assert mailoutbox[0].subject == "La password del tuo account NR Gift Shop è stata cambiata"
 
 
 def test_staff_password_change_sends_no_customer_notice(mailoutbox, make_user):

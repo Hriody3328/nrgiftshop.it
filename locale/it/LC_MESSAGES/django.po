@@ -4391,7 +4391,7 @@ msgstr ""
 
 #: templates/storefront/home.html:0
 msgid "chosen in Florence."
-msgstr "scelti a Firenze."
+msgstr "scelto a Firenze."
 
 #: templates/storefront/partials/_suggest.html:0
 #: templates/storefront/shop/_results.html:0
@@ -9018,3 +9018,151 @@ msgstr "Scegli"
 #, python-format
 msgid "Choose: %(name)s"
 msgstr "Scegli: %(name)s"
+
+msgid "Loss"
+msgstr "Perdita"
+
+msgid "Broken"
+msgstr "Rotto"
+
+msgid "Cannot be repaired"
+msgstr "Non riparabile"
+
+msgid "Parts missing"
+msgstr "Mancano dei pezzi"
+
+msgid "Thrown away"
+msgstr "Buttato"
+
+msgid "Back in stock"
+msgstr "Torna in magazzino"
+
+msgid "Cleaned"
+msgstr "Pulito"
+
+msgid "New packaging"
+msgstr "Nuova confezione"
+
+msgid "It was not damaged"
+msgstr "Non era danneggiato"
+
+msgid "How many?"
+msgstr "Quanti?"
+
+#, python-format
+msgid "All %(n)s"
+msgstr "Tutti %(n)s"
+
+msgid "Tap a reason or write your own"
+msgstr "Tocca un motivo o scrivilo tu"
+
+msgid "Do not type amounts here."
+msgstr "Non scrivere importi qui."
+
+msgid "each"
+msgstr "l'uno"
+
+msgid "left"
+msgstr "rimasti"
+
+msgid "Source"
+msgstr "Provenienza"
+
+msgid "Order with obligation to pay"
+msgstr "Ordina con obbligo di pagare"
+
+#, python-format
+msgid ""
+"You have %(n)s days from delivery to change your mind and return the items."
+msgstr ""
+"Hai %(n)s giorni dalla consegna per ripensarci e restituire gli articoli."
+
+#, python-format
+msgid "Cannot be returned: %(items)s."
+msgstr "Non si possono restituire: %(items)s."
+
+msgid ""
+"We cannot open this order here: the link is old or belongs to someone else. "
+"Ask for a new one below, or use the newest email about your order."
+msgstr ""
+"Non possiamo aprire questo ordine qui: il link è vecchio o è di un'altra "
+"persona. Chiedine uno nuovo qui sotto oppure usa l'ultima email sul tuo "
+"ordine."
+
+#, python-format
+msgid "Pay now %(amount)s"
+msgstr "Paga ora %(amount)s"
+
+msgid "Password changed"
+msgstr "Password cambiata"
+
+msgid "You can now log in with your new password."
+msgstr "Ora puoi accedere con la nuova password."
+
+#, python-format
+msgid "%(name)s is sold out. Remove it from your cart."
+msgstr "%(name)s è esaurito. Toglilo dal carrello."
+
+#, python-format
+msgid "%(name)s: only %(n)d available."
+msgstr "%(name)s: disponibili solo %(n)d."
+
+msgid "Back to the cart"
+msgstr "Torna al carrello"
+
+msgctxt "page"
+msgid "Checkout"
+msgstr "Cassa"
+
+msgid ""
+"The payment did not arrive in time, so this order is closed and the items "
+"are back on sale."
+msgstr ""
+"Il pagamento non è arrivato in tempo: l'ordine è chiuso e gli articoli sono "
+"di nuovo in vendita."
+
+#: templates/storefront/partials/footer.html
+msgid "Track order"
+msgstr "Traccia ordine"
+
+#: templates/storefront/partials/footer.html
+msgid "Open in Maps"
+msgstr "Apri in Maps"
+
+#: templates/storefront/partials/footer.html
+msgid "Secure payment with PayPal"
+msgstr "Pagamento sicuro con PayPal"
+
+#: templates/storefront/partials/footer.html
+msgid "Back to top"
+msgstr "Torna su"
+
+#: templates/storefront/home.html
+msgid "Why shop with us"
+msgstr "Perché scegliere noi"
+
+#: templates/storefront/home.html
+msgid "For the items that can be returned."
+msgstr "Per gli articoli che prevedono il reso."
+
+#: templates/storefront/home.html
+msgid "Who is the gift for?"
+msgstr "Per chi è il regalo?"
+
+#: templates/storefront/home.html
+msgid "What is your budget?"
+msgstr "Qual è il tuo budget?"
+
+#: templates/storefront/home.html
+#, python-format
+msgid "Up to €%(high)s"
+msgstr "Fino a €%(high)s"
+
+#: templates/storefront/home.html
+#, python-format
+msgid "€%(low)s and up"
+msgstr "Da €%(low)s in su"
+
+#: templates/storefront/partials/footer.html
+msgid "Secure payment"
+msgstr "Pagamento sicuro"

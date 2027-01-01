@@ -1,10 +1,11 @@
 """Data for the home page (F1). Fixed query count, no per-card queries.
 
 New arrivals: `is_new` first, then newest. "I più amati": pins, then units sold in the last 90 days,
-then newest (so a shop with no sales yet still fills the row). Sold-out products go last there.
+then newest (so a shop with no sales yet still fills the row). Sold-out products go last in both.
+The gift finder links to the shop filters: for whom and price, only choices with products.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from django.db.models import Case, IntegerField, QuerySet, Value, When
@@ -28,6 +29,7 @@ from apps.stock.selectors.stock import annotate_product_stock
 
 from .cards import ShopCard, build_cards, load_products, shop_cards
 from .offer import HeroOffer, hero_finish, hero_offer, hero_plan
+from .shop import PRICE_BUCKETS, price_bucket_counts
 
 NEW_COUNT = 12
 BEST_COUNT = 12
@@ -45,12 +47,25 @@ class NewBlock:
 
 
 @dataclass(frozen=True)
+class Budget:
+    """One price choice of the gift finder: the `price` value of the shop and its limits in euros
+    (`low` = 0: up to `high`; `high` = None: from `low` up)."""
+
+    slug: str
+    low: int
+    high: int | None
+    count: int
+
+
+@dataclass(frozen=True)
 class HomeSections:
     categories: list[Term]
     new: NewBlock
     best_cards: list[ShopCard]
     occasions: list[Term]
     offer: HeroOffer | None = None
+    recipients: list[Term] = field(default_factory=list)
+    budgets: list[Budget] = field(default_factory=list)
 
     @property
     def gift_box(self) -> Term | None:
@@ -71,11 +86,20 @@ def _listed(hidden: frozenset[int]) -> QuerySet[Product]:
     return qs.exclude(pk__in=hidden) if hidden else qs
 
 
+def _out_last() -> Case:
+    """1 for a sold-out product (after `annotate_product_stock`): sorts it behind the others."""
+    return Case(When(stock_available__lte=0, then=1), default=0, output_field=IntegerField())
+
+
 def _new_qs(cat_slug: str, hidden: frozenset[int]) -> QuerySet[Product]:
     qs = _listed(hidden).filter(new_q())
     if cat_slug:
         qs = qs.filter(category__slug=cat_slug)
-    return annotate_product_stock(with_card_related(qs)).order_by("-is_new", "-created_at", "-id")
+    return (
+        annotate_product_stock(with_card_related(qs))
+        .annotate(out_last=_out_last())
+        .order_by("out_last", "-is_new", "-created_at", "-id")
+    )
 
 
 def _new_parts(
@@ -103,13 +127,21 @@ def new_block(
 
 def _best_qs(hidden: frozenset[int]) -> QuerySet[Product]:
     sold = Coalesce(units_sold_subquery(90), Value(0), output_field=IntegerField())
-    out_last = Case(When(stock_available__lte=0, then=1), default=0, output_field=IntegerField())
     qs = (
         annotate_product_stock(with_card_related(_listed(hidden)))
-        .annotate(sold_90d=sold, out_last=out_last)
+        .annotate(sold_90d=sold, out_last=_out_last())
         .order_by("out_last", "-is_bestseller_pin", "-sold_90d", "-created_at", "-id")
     )
     return qs[:BEST_COUNT]
+
+
+def _budgets(hidden: frozenset[int]) -> list[Budget]:
+    counts = price_bucket_counts(_listed(hidden))
+    return [
+        Budget(slug, low, high, counts[slug])
+        for slug, (low, high) in PRICE_BUCKETS.items()
+        if counts[slug]
+    ]
 
 
 def home_sections(lang: str, offers: tuple[ActiveOffer, ...] | None = None) -> HomeSections:
@@ -135,6 +167,8 @@ def home_sections(lang: str, offers: tuple[ActiveOffer, ...] | None = None) -> H
         best_cards=built[1],
         occasions=occasions,
         offer=hero,
+        recipients=[r for r in public_terms("recipient") if r.count],
+        budgets=_budgets(hidden),
     )
 
 

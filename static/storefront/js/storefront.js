@@ -105,6 +105,14 @@
     if (next) next.value = window.location.pathname + window.location.search;
   }, true);
 
+  /* ---- home: the chosen Novità tab stays in view after the swap (the row slides on phones) ---- */
+  document.addEventListener("htmx:afterSettle", () => {
+    const on = document.querySelector("#new-block .new-tabs .chip.on");
+    if (!on) return;
+    const row = on.parentElement;
+    row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  });
+
   /* ---- footer link groups: accordions on phones (closed), always open from 641 px up ---- */
   const phone = window.matchMedia ? window.matchMedia("(max-width: 640px)") : null;
   function syncFooter() {

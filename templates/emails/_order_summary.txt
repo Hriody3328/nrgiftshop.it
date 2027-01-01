@@ -1,0 +1,16 @@
+{% if lines %}{% for l in lines %}- {{ l.qty }} x {{ l.name }}{% if l.total %}: {{ l.total }}{% endif %}{% if l.gift_note %} ({% if LANGUAGE_CODE == "it" %}Biglietto{% else %}Gift note{% endif %}: {{ l.gift_note }}){% endif %}
+{% endfor %}{% endif %}{% if summary %}
+{% if LANGUAGE_CODE == "it" %}Subtotale{% else %}Subtotal{% endif %}: {{ summary.subtotal }}{% if summary.discount %}
+{% if LANGUAGE_CODE == "it" %}Sconto{% else %}Discount{% endif %}: -{{ summary.discount }}{% endif %}
+{% if LANGUAGE_CODE == "it" %}Spedizione{% else %}Shipping{% endif %}: {% if summary.shipping %}{{ summary.shipping }}{% elif LANGUAGE_CODE == "it" %}Gratuita{% else %}Free{% endif %}
+{% if LANGUAGE_CODE == "it" %}Totale (IVA inclusa){% else %}Total (VAT included){% endif %}: {{ summary.total }}
+
+{% if LANGUAGE_CODE == "it" %}Pagamento{% else %}Payment{% endif %}: {{ summary.payment }}
+{% if LANGUAGE_CODE == "it" %}Consegna{% else %}Delivery{% endif %}: {{ summary.delivery }}{% for line in summary.address %}
+{{ line }}{% endfor %}
+{% if summary.withdraw_days %}
+{% if LANGUAGE_CODE == "it" %}Diritto di recesso: hai {{ summary.withdraw_days }} giorni dalla consegna per restituire quello che hai comprato, senza dare un motivo.{% if summary.extra_days %} Il negozio accetta resi fino a {{ summary.extra_days }} giorni dalla consegna.{% endif %} Chiedi il reso dalla pagina del tuo ordine oppure scrivici{% else %}Right of withdrawal: you have {{ summary.withdraw_days }} days from delivery to return what you bought, without giving a reason.{% if summary.extra_days %} The shop accepts returns up to {{ summary.extra_days }} days from delivery.{% endif %} Ask for the return on your order page or write to us{% endif %}: {{ summary.contact_url }}{% endif %}{% if summary.final %}
+{% if LANGUAGE_CODE == "it" %}Non restituibile{% else %}Cannot be returned{% endif %}: {{ summary.final|join:", " }}.{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Venditore{% else %}Seller{% endif %}: {{ summary.seller|join:" · " }}
+{% if LANGUAGE_CODE == "it" %}Condizioni di vendita{% else %}Terms of sale{% endif %}: {{ summary.terms_url }}{% endif %}

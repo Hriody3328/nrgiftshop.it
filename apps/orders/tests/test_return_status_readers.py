@@ -145,7 +145,7 @@ def save(owner, data):
 def test_the_return_window_setting(owner):
     assert save(owner, payments_input(return_window_days=45)).return_window_days == 45
     assert save(owner, payments_input()).return_window_days == 45  # not sent: kept
-    for bad in (0, 366):
+    for bad in (0, 13, 366):  # the law gives 14 days at least
         with pytest.raises(ShopValidationFailed) as e:
             save(owner, payments_input(return_window_days=bad))
         assert "return_window_days" in e.value.errors

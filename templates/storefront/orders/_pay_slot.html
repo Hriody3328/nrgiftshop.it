@@ -6,6 +6,9 @@
   <h2 id="h-pay">{% translate "Payment" %}</h2>
   {% if pay_link.state == "due" %}
   <a class="btn btn-red" href="{{ pay_url }}">{% blocktranslate with amount=pay_link.amount|money %}Pay the balance {{ amount }}{% endblocktranslate %}</a>
+  {% elif pay_link.state == "open" %}
+  {% if order.expires_at %}<p class="muted">{% blocktranslate with when=order.expires_at|date:"d/m/Y H:i" %}Your reservation is kept until {{ when }}.{% endblocktranslate %}</p>{% endif %}
+  <a class="btn btn-red btn-block" href="{% url 'storefront:checkout_done' order.number %}">{% blocktranslate with amount=pay_link.amount|money %}Pay now {{ amount }}{% endblocktranslate %}</a>
   {% else %}
   <p role="status">{% translate "Payment in progress" %}</p>
   {% endif %}

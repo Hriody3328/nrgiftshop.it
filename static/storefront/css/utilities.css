@@ -21,9 +21,6 @@
 .mmenu { overflow-y: auto; padding-bottom: max(20px, env(safe-area-inset-bottom)); padding-top: max(20px, env(safe-area-inset-top)); }
 .mmenu .x { width: 44px; height: 44px; display: grid; place-items: center; }
 
-/* footer tap targets on phones */
-.footer ul a { display: inline-block; padding: 10px 0; min-width: 44px; }
-.f-legal a { display: inline-block; padding: 12px 4px; }
 .news input { font-size: 16px; }
 
 /* placeholder home */
@@ -32,6 +29,7 @@
 .hsearch input { font-size: 16px; }
 .hicons { align-items: center; }
 @media (max-width: 960px) { .header .lang { display: none; } }
+@media (min-width: 961px) and (max-width: 1060px) { .header .wrap { gap: 16px; padding: 0 20px; } .header .hnav { gap: 14px; margin-left: 0; } } /* the bag stays on screen */
 .noscroll { overflow: hidden; }
 
 /* phones: burger + logo + wordmark + three icons fit from 360 px with a smaller wordmark */
@@ -44,7 +42,6 @@
   .header .hicons { gap: 0; }
 }
 @media (max-width: 349px) { .header .brand span { display: none; } }
-.footer ul a { padding: 12px 0; min-height: 44px; }
 .lang button { height: 44px; }
 
 /* desktop nav: 44 px tap height without changing the demo look */
@@ -86,48 +83,3 @@ html.js .nojs-only { display: none; }
 .mm-sub a { font-size: 16px; padding: 12px 0; min-height: 44px; }
 .mm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; padding-top: 24px; }
 .mm-actions .btn { min-height: 48px; }
-
-/* footer: social links; on phones the link groups stack as accordions (storefront.js closes them) */
-.f-social { display: flex; gap: 4px 16px; flex-wrap: wrap; }
-.f-social a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
-.f-social a:hover { color: var(--red); }
-.fg summary { list-style: none; cursor: default; }
-.fg summary::-webkit-details-marker { display: none; }
-.fg summary { display: flex; align-items: center; min-height: 44px; margin-bottom: 4px; } /* 44 px tap target */
-.fg-t { margin: 0; }
-@media (max-width: 640px) {
-  .f-grid { grid-template-columns: 1fr; gap: 0; }
-  .fg { border-bottom: 1px solid var(--line); }
-  .fg summary { display: flex; justify-content: space-between; align-items: center; min-height: 52px; cursor: pointer; }
-  .fg-t { margin: 0; }
-  .fg summary::after { content: "+"; font-size: 20px; color: var(--muted); }
-  .fg[open] summary::after { content: "−"; }
-  .fg ul { padding-bottom: 12px; }
-  .f-brand { margin-bottom: 16px; }
-}
-@media (min-width: 641px) { .fg summary { pointer-events: none; } }
-
-/* compact footer (owner 2026-12-14, twice): tight link rows everywhere (WCAG 2.5.8 minimum is
-   24 px), logo beside the text, little space above. The e2e checker allows 24 px in the footer. */
-.footer { margin-top: 24px; padding: 20px 0 12px; }
-.f-grid { gap: 16px 24px; }
-.f-brand { display: flex; gap: 12px; align-items: flex-start; }
-.f-brand img { width: 48px; height: 48px; border-radius: 10px; margin: 0; flex: none; }
-.f-brand p { margin: 0; font-size: 13px; line-height: 1.45; }
-.footer ul { gap: 0; font-size: 14px; }
-.footer ul li { padding: 0; }
-.footer ul li:not(:has(a)) { padding: 3px 0; } /* address and hours lines */
-.footer ul a { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0; }
-.footer ul li.f-more a { color: var(--red); font-weight: 500; }
-.fg summary { min-height: 28px; margin-bottom: 4px; }
-.f-legal { margin-top: 12px; padding-top: 4px; align-items: center; }
-.f-legal a { padding: 4px; }
-@media (min-width: 641px) { .f-brand { flex-direction: column; } }
-@media (max-width: 960px) and (min-width: 641px) { .f-brand { flex-direction: row; } }
-@media (max-width: 640px) {
-  .f-grid { gap: 0; }
-  .f-brand { margin-bottom: 8px; }
-  .fg summary { min-height: 44px; margin-bottom: 0; } /* the accordion head stays a full tap */
-  .footer ul a { min-height: 44px; } /* a full tap (D0009): the groups are closed until opened */
-  .fg ul { padding-bottom: 6px; }
-}

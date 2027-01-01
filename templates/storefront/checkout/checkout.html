@@ -1,6 +1,6 @@
 {% extends "storefront/base.html" %}
 {% load static i18n shop_format %}
-{% block title %}{% translate "Checkout" %} — NR Gift Shop Firenze{% endblock %}
+{% block title %}{% translate "Checkout" context "page" %} — NR Gift Shop Firenze{% endblock %}
 {% block page_key %}checkout{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><meta name="robots" content="noindex">{% endblock %}
 {% block extra_body %}<script src="{% static 'storefront/js/checkout.js' %}" defer></script>{% endblock %}
@@ -8,8 +8,8 @@
 {% url 'storefront:privacy' as privacy_url %}{% url 'storefront:terms' as terms_url %}
 <div class="wrap">
   <div class="page-head">
-    <div class="crumbs"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span>/</span><a href="{% url 'storefront:cart' %}">{% translate "Cart" %}</a><span>/</span><span>{% translate "Checkout" %}</span></div>
-    <h1>{% translate "Checkout" %}</h1>
+    <div class="crumbs"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span>/</span><a href="{% url 'storefront:cart' %}">{% translate "Cart" %}</a><span>/</span><span>{% translate "Checkout" context "page" %}</span></div>
+    <h1>{% translate "Checkout" context "page" %}</h1>
   </div>
   {# Re-quote trigger: a plain div, not the form, so htmx does not validate the (maybe empty) required fields first. #}
   <div id="co-quote" hidden hx-post="{% url 'storefront:checkout_quote' %}" hx-trigger="co-quote" hx-include="#co-form" hx-target="#co-summary" hx-swap="innerHTML" hx-sync="this:replace"></div>
@@ -23,6 +23,7 @@
     <input type="hidden" name="quote_fingerprint" id="id_quote_fingerprint" value="{{ fingerprint }}">
     {% if sf.account_enabled and not request.user.is_authenticated %}<p class="cbanner ok co-login">{% translate "Have an account?" %} <a href="{{ login_url }}">{% translate "Log in" %}</a></p>{% endif %}
     {% for n in notices %}<p class="cbanner err" role="alert">{{ n }}</p>{% endfor %}
+    {% if cart_problem %}<p><a class="btn btn-line" href="{% url 'storefront:cart' %}">{% translate "Back to the cart" %}</a></p>{% endif %}
     {% if form.non_field_errors %}<p class="cbanner err" role="alert">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</p>{% endif %}
 
     <div class="co-main">
@@ -52,7 +53,7 @@
         {% for d in deliveries %}
         <label class="co-opt" for="id_delivery_{{ d.code }}">
           <input type="radio" name="delivery_method" id="id_delivery_{{ d.code }}" value="{{ d.code }}" data-quote data-delivery{% if d.checked %} checked{% endif %}>
-          <span><b>{{ d.name }}</b><small>{% if d.fee %}{{ d.fee|money }}{% else %}{% translate "Free" %}{% endif %}</small>{% if d.cutoff %}<small>{% blocktranslate with t=d.cutoff|time:"H:i" %}Order before {{ t }} to ship the same day.{% endblocktranslate %}</small>{% endif %}</span>
+          <span><b>{{ d.name }}</b>{% include "storefront/checkout/_fee.html" %}{% if d.cutoff %}<small>{% blocktranslate with t=d.cutoff|time:"H:i" %}Order before {{ t }} to ship the same day.{% endblocktranslate %}</small>{% endif %}</span>
         </label>
         {% endfor %}
       </div>
@@ -134,10 +135,12 @@
         <label class="opt" for="id_accept_terms"><input type="checkbox" id="id_accept_terms" name="accept_terms" required{% if form.accept_terms.value and not legal_changed %} checked{% endif %}{% if form.accept_terms.errors %} aria-invalid="true" aria-describedby="err_terms"{% endif %}><span>{% blocktranslate with url=privacy_url terms=terms_url %}I accept the <a href="{{ terms }}">terms of sale</a> and have read the <a href="{{ url }}">privacy notice</a>. *{% endblocktranslate %}</span></label>
         {% if form.accept_terms.errors %}<p class="fmsg" id="err_terms">{{ form.accept_terms.errors.0 }}</p>{% endif %}
       </div>
+      {% if returnable %}<p class="muted co-small">{% blocktranslate with n=sf.shop.return_window_days %}You have {{ n }} days from delivery to change your mind and return the items.{% endblocktranslate %}</p>{% endif %}
+      {% if not_returnable %}<p class="muted co-small">{% blocktranslate with items=not_returnable|join:", " %}Cannot be returned: {{ items }}.{% endblocktranslate %}</p>{% endif %}
     </section>
 
     <div class="co-submit">
-      <button class="btn btn-red" type="submit" id="co-submit">{% translate "Confirm order" %}</button>
+      <button class="btn btn-red" type="submit" id="co-submit">{% translate "Order with obligation to pay" %}</button>
     </div>
     </div>
   </form>

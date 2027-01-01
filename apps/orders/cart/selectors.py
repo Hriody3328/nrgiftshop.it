@@ -80,6 +80,7 @@ class CartLine:
     parts: tuple[CartPart, ...] = ()  # offer part first, then the normal part
     on_offer: bool = False  # any part is on offer
     offer_split: str = ""  # why the offer part is smaller than the line ("left" / "max")
+    returnable: bool = True  # False: the customer must know before ordering
 
 
 @dataclass(frozen=True)
@@ -100,6 +101,13 @@ def _english() -> bool:
 
 def _pick(it: str, en: str) -> str:
     return (en or it) if _english() else it
+
+
+def short_text(name: str, left: int) -> str:
+    """What the shopper reads when a cart line asks for more than there is."""
+    if left <= 0:
+        return gettext("%(name)s is sold out. Remove it from your cart.") % {"name": name}
+    return gettext("%(name)s: only %(n)d available.") % {"name": name, "n": left}
 
 
 def _items_for_view(cart: Cart) -> list[CartItem]:
@@ -164,7 +172,7 @@ def cart_view(
         product = item.variant.product
         name = _pick(product.name_it, product.name_en)
         if ql is not None and ql.error == pricing.SHORT_STOCK:
-            notices.append(gettext("Only %(n)d available.") % {"n": ql.available or 0})
+            notices.append(short_text(name, ql.available or 0))
         lines.append(
             CartLine(
                 variant_id=item.variant_id,
@@ -175,6 +183,7 @@ def cart_view(
                 qty=item.qty,
                 max_qty=max(min(free, cap_line), 0),
                 gift_note=item.gift_note,
+                returnable=product.returnable,
                 gift_wrap=item.gift_wrap,
                 list_price=ql.list_price if ql else Decimal("0.00"),
                 unit_price=ql.unit_price if ql else Decimal("0.00"),

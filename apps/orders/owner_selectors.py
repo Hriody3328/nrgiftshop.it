@@ -1,16 +1,18 @@
 """Owner-only reads: cost and profit (V24). Staff code never imports this module."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
 from django.db.models import DecimalField, Exists, F, OuterRef, Subquery, Sum, Value
 from django.db.models.functions import Coalesce, Least
+from django.db.models.query import QuerySet
 
 from apps.audit.models import ActivityLog
 from apps.stock.models import OrderLineLot, StockMovement
 
+from .insight_selectors import SOLD, Window, bucket
 from .models import (
     RETURN_PAID_BACK,
     CustomerReturn,
@@ -18,6 +20,7 @@ from .models import (
     OrderCost,
     OrderLineCost,
     ReturnLineCost,
+    ReturnPartKind,
     ReturnPartStatus,
     ReturnRefund,
     ReturnStatus,
@@ -26,6 +29,7 @@ from .pricing import coupon_share
 from .selectors import OrderView, staff_order_view
 
 ZERO = Decimal("0.00")
+_MONEY = DecimalField(max_digits=12, decimal_places=2)
 _FINISHED_RETURNS = (ReturnStatus.REFUNDED, ReturnStatus.CLOSED)
 
 
@@ -73,6 +77,26 @@ def owner_costs(order_id: int) -> dict[str, Any]:
     }
 
 
+def _with_goods_paid_back(qs: "QuerySet[CustomerReturn]") -> "QuerySet[CustomerReturn]":
+    """Add `goods_back`: what a finished return paid back for the goods (the revenue given back)."""
+    given = (
+        ReturnRefund.objects.filter(
+            customer_return_id=OuterRef("pk"), status=ReturnPartStatus.COMPLETED
+        )
+        .order_by()
+        .values("customer_return_id")
+        .annotate(s=Sum(RETURN_PAID_BACK))
+        .values("s")
+    )
+    return qs.annotate(
+        goods_back=Least(  # goods first: what PayPal paid back short comes off the delivery fee
+            F("goods_value"),
+            Coalesce(Subquery(given, output_field=_MONEY), Value(ZERO)),
+            output_field=_MONEY,
+        )
+    )
+
+
 def profit_between(start: datetime, end: datetime) -> Decimal:
     """Σ line profit of the orders delivered in [start, end) (aware datetimes), frozen at delivery
     (`OrderLineCost`), net of the returns finished in the same window (cost regained less revenue
@@ -86,30 +110,98 @@ def profit_between(start: datetime, end: datetime) -> Decimal:
         return_line__customer_return__finished_at__gte=start,
         return_line__customer_return__finished_at__lt=end,
     ).values_list("cost_reversed", flat=True)
-    money = DecimalField(max_digits=12, decimal_places=2)
-    given = (
-        ReturnRefund.objects.filter(
-            customer_return_id=OuterRef("pk"), status=ReturnPartStatus.COMPLETED
-        )
-        .order_by()
-        .values("customer_return_id")
-        .annotate(s=Sum(RETURN_PAID_BACK))
-        .values("s")
-    )
-    revenue = Least(  # goods first: what PayPal paid back short comes off the delivery fee
-        F("goods_value"),
-        Coalesce(Subquery(given, output_field=money), Value(ZERO)),
-        output_field=money,
-    )
     lost = (
-        CustomerReturn.objects.filter(
-            status__in=_FINISHED_RETURNS, finished_at__gte=start, finished_at__lt=end
+        _with_goods_paid_back(
+            CustomerReturn.objects.filter(
+                status__in=_FINISHED_RETURNS, finished_at__gte=start, finished_at__lt=end
+            )
         )
-        .annotate(amount=Value(ZERO, output_field=money) - revenue)
+        .annotate(amount=Value(ZERO, output_field=_MONEY) - F("goods_back"))
         .values_list("amount", flat=True)
     )
     rows = lines.order_by().union(regained.order_by(), lost.order_by(), all=True)
     return sum((r for r in rows if r is not None), ZERO)
+
+
+# --- the charts of the portal Home (BRD 05 R1, R5) ------------------------------------------------
+@dataclass
+class ProfitPoint:
+    """Goods sold in one day or month, net of the returns finished in it."""
+
+    profit: Decimal = ZERO
+    revenue: Decimal = ZERO  # goods only, after coupons: what the margin is taken on
+
+
+def profit_by_bucket(window: Window, unit: str) -> dict[date, ProfitPoint]:
+    """`profit_between`, per day or month and with the channel filter (without one the points add
+    up to it). Three queries."""
+    out: dict[date, ProfitPoint] = {}
+    sold = (
+        OrderLineCost.objects.filter(
+            window.on("order_line__order__delivered_at", "order_line__order__channel")
+        )
+        .order_by()
+        .values(b=bucket("order_line__order__delivered_at", unit))
+        .annotate(p=Sum("profit"), c=Sum("cost_total"))
+    )
+    for r in sold:
+        out[r["b"]] = ProfitPoint(r["p"], r["p"] + r["c"])
+    regained = (
+        ReturnLineCost.objects.filter(
+            window.on(
+                "return_line__customer_return__finished_at",
+                "return_line__customer_return__order__channel",
+            ),
+            return_line__customer_return__status__in=_FINISHED_RETURNS,
+        )
+        .order_by()
+        .values(b=bucket("return_line__customer_return__finished_at", unit))
+        .annotate(c=Sum("cost_reversed"))
+    )
+    for back in regained:
+        out.setdefault(back["b"], ProfitPoint()).profit += back["c"]
+    for day, amount in (
+        _with_goods_paid_back(
+            CustomerReturn.objects.filter(
+                window.on("finished_at", "order__channel"), status__in=_FINISHED_RETURNS
+            )
+        )
+        .annotate(b=bucket("finished_at", unit))
+        .values_list("b", "goods_back")
+    ):
+        if amount is not None:
+            point = out.setdefault(day, ProfitPoint())
+            point.profit -= amount
+            point.revenue -= amount
+    return out
+
+
+def profit_by_product(window: Window) -> dict[int, Decimal]:
+    """{product id: profit} of the orders in `insight_selectors.products_sold`."""
+    rows = (
+        OrderLineCost.objects.filter(
+            window.on("order_line__order__delivered_at", "order_line__order__channel"),
+            order_line__order__status__in=SOLD,
+        )
+        .order_by()
+        .values(product_id=F("order_line__variant__product_id"))
+        .annotate(p=Sum("profit"))
+    )
+    return {r["product_id"]: r["p"] for r in rows}
+
+
+def refunded_for_returns(window: Window) -> Decimal:
+    """The money customers got back for returns in the window (delivery fee included). A part that
+    only wrote off an unpaid balance moved no money."""
+    return (
+        ReturnRefund.objects.filter(
+            window.on("finished_at", "customer_return__order__channel"),
+            status=ReturnPartStatus.COMPLETED,
+        )
+        .exclude(kind=ReturnPartKind.CREDIT)
+        .aggregate(s=Sum(RETURN_PAID_BACK))["s"]
+        or ZERO
+    )
 
 
 # --- returns (plan-012) --------------------------------------------------------------------------

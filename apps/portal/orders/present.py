@@ -303,7 +303,7 @@ def detail_context(
     label_ready = shipment is not None and has_sendcloud_label(shipment)
     pickup = order["delivery_method"] == "pickup"
     standard = order["delivery_method"] == "standard"
-    if standard and shipment is not None and not label_ready:
+    if primary == actions.SHIP and standard and shipment is not None and not label_ready:
         # pending, problem or any other live shipment without a usable label: Ship would be a
         # dead link (the form is not shown); "Check again" / "Void label" are the next steps
         primary = ""

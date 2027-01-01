@@ -21,4 +21,5 @@
 {% if oob %}
 <input type="hidden" name="quote_fingerprint" id="id_quote_fingerprint" value="{{ fingerprint }}" hx-swap-oob="true">
 {% include "storefront/checkout/_options.html" %}
+{% for d in deliveries %}{% include "storefront/checkout/_fee.html" %}{% endfor %}
 {% endif %}

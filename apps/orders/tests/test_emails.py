@@ -8,6 +8,7 @@ import pytest
 from django.db import transaction
 from django.utils import timezone
 
+from apps.core.money import format_eur
 from apps.notify.models import NotificationOutbox, Status
 from apps.notify.rendering import render_email, render_telegram
 from apps.notify.services import notify
@@ -24,6 +25,7 @@ from apps.orders.tests.svc import (
     place,
     stock_up,
 )
+from apps.shop.models import ShopSettings
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("shop_ready")]
 NOTE = '<a href="https://evil.example/x">click</a>'
@@ -178,7 +180,7 @@ def test_redaction_blanks_url_and_pin_after_seven_days(stocked):
     old = notify(
         template="order_ready",
         to_address="a@example.test",
-        context={"url": "u", "pin": "1", "number": "N"},
+        context={"url": "u", "pin": "1", "number": "N", "summary": {}, "lines": []},
     )
     fresh = notify(
         template="order_ready", to_address="b@example.test", context={"url": "u", "pin": "1"}
@@ -243,3 +245,60 @@ def test_coupon_fields_are_in_the_base_and_the_alert_context(owner, staff):
     emails.new_order_alert(order)
     for row in _rows("order_new_alert"):
         assert (row.context["coupon_code"], row.context["coupon_discount"]) == ("TEN", "5.00")
+
+
+# --- the contract on a durable medium (customer check 2027-01-01) ------------------------------
+@pytest.mark.parametrize("lang", ["it", "en"])
+def test_the_mails_carry_the_whole_contract(stocked, lang):
+    ShopSettings.objects.filter(pk=1).update(
+        legal_name="NR Srl", vat_number="12345678903", email="shop@example.test"
+    )
+    order = place((stocked, 2)).order
+    order.language = lang
+    emails.order_placed(order, "tok123")
+    emails.on_event(order, SimpleNamespace(type="auto_confirmed", pk=9, data={}))
+    words = (
+        ("Subtotale", "Spedizione", "IVA inclusa", "Diritto di recesso", "Condizioni di vendita")
+        if lang == "it"
+        else ("Subtotal", "Shipping", "VAT included", "Right of withdrawal", "Terms of sale")
+    )
+    for template in ("order_placed", "order_confirmed"):
+        row = _rows(template)[0]
+        mail = render_email(row.template, row.context, lang)
+        for body in (mail.html, mail.text):
+            for word in (*words, format_eur(order.total), order.addr_street, "P.IVA 12345678903"):
+                assert word in body, (template, word)
+            assert "PayPal" in body and "shop@example.test" in body
+            assert "cost" not in body.lower().replace("costa", "")
+
+
+def test_mail_of_a_pickup_and_of_a_non_returnable_product(stocked):
+    type(stocked.product).objects.filter(pk=stocked.product_id).update(returnable=False)
+    buyer = make_customer(verified=True)
+    order = place((stocked, 1), option="C", delivery="pickup", user=buyer).order
+    order.language = "en"
+    emails.order_placed(order, "tok123")
+    row = _rows("order_placed")[0]
+    text = render_email(row.template, row.context, "en").text
+    assert f"{format_eur(order.total)} at pickup" in text and "Shipping: Free" in text
+    assert "Cannot be returned: " in text and "Right of withdrawal" not in text
+    assert row.context["summary"]["address"] == []
+
+
+def test_mail_never_asks_again_for_money_already_paid(stocked):
+    buyer = make_customer(verified=True)
+    order = place((stocked, 2), option="C", delivery="pickup", user=buyer).order
+    order = paypal_in(order, "10.00")
+    order.language = "en"
+    text = emails._summary(order)["payment"]
+    assert text == f"€10.00 already paid, {format_eur(order.total - 10)} at pickup"
+
+
+def test_mail_keeps_the_legal_right_apart_from_the_longer_shop_window(stocked):
+    order = place((stocked, 1)).order
+    assert (emails._summary(order)["withdraw_days"], emails._summary(order)["extra_days"]) == (
+        14,
+        30,
+    )
+    ShopSettings.objects.filter(pk=1).update(return_window_days=14)
+    assert emails._summary(order)["extra_days"] == 0

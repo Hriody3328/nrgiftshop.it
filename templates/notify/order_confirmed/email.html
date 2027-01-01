@@ -5,9 +5,7 @@
 <p>{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}</p>
 <p>{% if LANGUAGE_CODE == "it" %}Il tuo ordine {{ number }} è confermato. Lo prepariamo subito.{% else %}Your order {{ number }} is confirmed. We are preparing it now.{% endif %}</p>
 {% if coupon_code %}<p>{% if LANGUAGE_CODE == "it" %}Codice sconto{% else %}Discount code{% endif %} <b>{{ coupon_code }}</b>: {% if coupon_discount != "0.00" %}-€{{ coupon_discount }}{% elif LANGUAGE_CODE == "it" %}spedizione gratuita{% else %}free shipping{% endif %}</p>{% endif %}
-{% if lines %}<ul>
-{% for l in lines %}<li>{{ l.qty }} x {{ l.name }}{% if l.gift_note %}<br><i>{% if LANGUAGE_CODE == "it" %}Biglietto{% else %}Gift note{% endif %}: {{ l.gift_note }}</i>{% endif %}</li>
-{% endfor %}</ul>{% endif %}
+{% include "emails/_order_summary.html" %}
 {% if url %}<p><a href="{{ url }}">{% if LANGUAGE_CODE == "it" %}Segui il tuo ordine{% else %}Follow your order{% endif %}</a></p>
 <p><small>{% if LANGUAGE_CODE == "it" %}Il link è personale: non condividerlo.{% else %}The link is personal: do not share it.{% endif %}</small></p>{% endif %}
 <p><small><a href="{{ link_url }}">{% if LANGUAGE_CODE == "it" %}Richiedi un nuovo link per l'ordine{% else %}Request a new link for your order{% endif %}</a></small></p>

@@ -127,7 +127,8 @@ def test_confirm_page_for_a_password_customer_has_both_options(client):
 def test_confirm_page_ignores_an_unsafe_next(client):
     client.force_login(make_customer())
     r = client.get(u("account_confirm") + "?next=https://evil.example/")
-    assert "evil.example" not in r.text.split("<main", 1)[1]  # (the hreflang links echo the URL)
+    main = r.text.split("<main", 1)[1].split("</main>", 1)[0]
+    assert "evil.example" not in main  # (the hreflang links and the language switch echo the URL)
     assert "next=%2Fen%2Faccount%2Fsettings%2F" in r.text
 
 

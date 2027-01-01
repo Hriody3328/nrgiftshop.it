@@ -18,6 +18,7 @@ from apps.marketing.offer_selectors import ActiveOffer, active_offers
 from apps.marketing.session import get_code
 from apps.orders import gate
 from apps.orders.cart.selectors import cart_count
+from apps.payments.selectors import paypal_ready
 from apps.shop.models import ShopSettings
 from apps.shop.selectors import get_settings
 
@@ -77,6 +78,11 @@ class StorefrontShell:
     @property
     def checkout_open(self) -> bool:
         return gate.checkout_open()
+
+    @property
+    def paypal_open(self) -> bool:
+        """A customer can really pay with PayPal now (the footer names it only then)."""
+        return gate.checkout_open() and paypal_ready()
 
     @cached_property
     def cart_count(self) -> int:

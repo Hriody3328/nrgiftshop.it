@@ -572,3 +572,59 @@ function nrSheetNoScroll(on) {
     fld.querySelectorAll(".err").forEach((n) => n.remove());
   });
 })();
+
+/* Write off / repair of damaged stock (dialog and full page): the stepper stays between 1 and the units
+   left, "All" fills it, the value follows, and a ready reason writes the note. */
+(function () {
+  "use strict";
+  const euro = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" });
+
+  function refresh(box) {
+    const input = box.querySelector("input[name=qty]");
+    const max = Number(box.dataset.daMax);
+    const n = /^\d{1,5}$/.test(input.value) ? Number(input.value) : 0;
+    box.querySelector("[data-da-sum]").textContent = euro.format((n * Number(box.dataset.daCents)) / 100);
+    box.querySelector("[data-da-step='-1']").disabled = n <= 1;
+    box.querySelector("[data-da-step='1']").disabled = n >= max;
+    const all = box.querySelector("[data-da-all]");
+    if (all) all.disabled = n === max;
+  }
+  function chips(form) {
+    const note = form.querySelector("textarea[name=note]");
+    form.querySelectorAll("[data-da-note]").forEach((chip) => {
+      chip.setAttribute("aria-pressed", String(chip.dataset.daNote === note.value.trim()));
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    const step = t && t.closest("[data-da-step], [data-da-all]");
+    if (step) {
+      const box = step.closest("[data-da]");
+      const input = box.querySelector("input[name=qty]");
+      const max = Number(box.dataset.daMax);
+      const now = /^\d{1,5}$/.test(input.value) ? Number(input.value) : 0;
+      const next = step.hasAttribute("data-da-all") ? max : now + Number(step.dataset.daStep);
+      input.value = String(Math.min(max, Math.max(1, next)));
+      refresh(box);
+      return;
+    }
+    const chip = t && t.closest("[data-da-note]");
+    if (!chip) return;
+    chip.form.querySelector("textarea[name=note]").value = chip.dataset.daNote;
+    chips(chip.form);
+  });
+  document.addEventListener("input", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    const box = t && t.closest("[data-da]");
+    if (box) refresh(box);
+    else if (t && t.form && t.form.querySelector("[data-da]")) chips(t.form);
+  });
+  document.addEventListener("htmx:load", (e) => {
+    if (!(e.target instanceof Element)) return;
+    e.target.querySelectorAll("[data-da]").forEach((box) => {
+      refresh(box);
+      chips(box.closest("form"));
+    });
+  });
+})();

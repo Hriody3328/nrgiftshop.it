@@ -1,5 +1,5 @@
 # Resume
-_Last updated: 2027-01-01 (home PC). **Latest: customer Returns, money pages, storefront fixes and customer return requests. COMMITTED + PUSHED.** Earlier notes below still hold._
+_Last updated: 2027-01-01 (home PC). **Latest: product cards, Home, footer, portal dashboard, storefront check, Damaged stock. COMMITTED; run `uv sync` after a pull (allauth extras).** Earlier notes below still hold._
 
 ## 2026-12-31 home PC: customer Returns pages, few entries, every screen (COMMITTED + PUSHED)
 Owner's request: return entry and view modern, easy on every screen, few entries. No migration, no setting, no change in a service, money or stock rule.
@@ -12,7 +12,48 @@ Owner's request: return entry and view modern, easy on every screen, few entries
 - **Orders list:** a sale waiting for PayPal no longer has a button line of its own; its status pill is the button (`.o-ppopen` over the status cell), rows keep one height at 360 to 1920. 146 related unit tests passed.
 - **Money pages** (2027-01-01): `/portal/payments/review/` opens the money page in the dialog after the password; the money page is redesigned (what the money still needs in one line, folded forms, PayPal history). `apps/portal/payments/present.py` (`next_step`, `manual_limits`); display only, the services still check every amount.
 
-## 2027-01-01 home PC: storefront checked and fixed, customer returns (COMMITTED + PUSHED, latest)
+## 2027-01-01 home PC: product cards and occasion tiles restyled (COMMITTED, latest)
+Owner asked: make the cards more gorgeous. Display only.
+- `product_card.html` in shop mode is `.pc-shop` (end of `cards.css`): framed, lifts under the mouse, serif name, gold button with a bag icon that turns red, second photo on hover (`ShopCard.hover_image`, not loaded on touch screens), a Details button when sold out. Portal cards are byte-identical. Occasion tiles: end of `pages.css`.
+- Checks: unit storefront + catalogue + marketing + content + portal 4385 passed (1 timing test under load); e2e cards / shop / cart / offers 138 passed, return requests 7 after seeding; home + mobile_layout + pages 80 passed again with the final footer. Header 961-1060 px: smaller gaps, the bag icon was off screen.
+
+## 2027-01-01 home PC: storefront Home upgraded, same design language (COMMITTED)
+Owner asked: check the home page, make it a standard modern one, keep the design pattern. No migration, no setting.
+- Order: hero, why buy here (`home/_trust.html`, facts from the settings), categories, Novità, promos, occasions + gift finder (for whom / budget, links to the shop's own `per` and `price` filters), Most loved, the shop card (`home/_shop.html`). Styles at the end of `pages.css`.
+- Phones: product rows slide sideways (page 7865 -> 4818 px at 360). Tablets: full rows only, promos side by side.
+- Novità: sold-out products last. `selectors/home.py` `budgets` / `recipients` (+2 queries), `price_bucket_counts` shared with the shop filters. Italian headline corrected: "scelto a Firenze".
+- Not built, needs the owner: `.x/.ai-suggest-me/2027-01-01-home-page-gaps.md`.
+- Checks: storefront + content + marketing unit tests 1698 passed, 3 timing tests (`test_hostile_input_is_fast`) failed under load and passed alone; e2e: new `test_home_ui.py` 9, mobile_layout + storefront + banner + offer + cart + pages 115 passed; ruff, mypy, import contracts clean; looked at 360 to 2560 px.
+
+## 2027-01-01 home PC: storefront footer redesigned (COMMITTED)
+Owner asked: footer modern and user friendly. No migration, no setting.
+- `templates/storefront/partials/footer.html`, all its styles now in `static/storefront/css/footer.css` (old rules removed from style.css / utilities.css). Quick buttons (WhatsApp, Call, Write, Track order), social icons, address opens Maps; last row is one slim line: legal pages, ©, PayPal mark, back to top (owner: no language switch there); phones: accordions in one card. Still compact (owner 2026-12-14). Empty shop settings hide their part.
+- `sf.paypal_open`: the footer names PayPal only when checkout is open and PayPal can take money.
+- Home product grid: 3 columns at 641-720 px (4 caused a sideways scroll).
+- Checks: storefront + accounts + architecture unit tests 1159 (one narrowed after, its file passed); content 1638-run timing tests pass alone; storefront e2e 146 passed + 4 order-page tests after resetting used-up seed data; ruff, mypy, import contracts clean; seen at 360 to 2560 px.
+
+## 2027-01-01 home PC: charts and short reports on the portal Home (COMMITTED)
+Owner asked: analytics, graphs and more reports on `/portal/`, modern, interactive, right on every screen. No migration, no new setting, no library.
+- **Code:** `apps/portal/dashboard/` (`period.py` what is asked and compared, `build.py` the figures, `views.py` the Excel file `/portal/insights.xlsx`), reads in `apps/orders/insight_selectors.py` (staff-safe), `owner_selectors.profit_by_bucket / profit_by_product / refunded_for_returns` (owner only), `apps/stock/selectors/insights.py`. Templates `templates/portal/dashboard/`, `static/portal/css/dashboard.css`, `static/portal/js/dashboard.js` (own SVG chart, CSP-safe).
+- **Page:** work cards, then a period (7 / 30 / 90 days, this month, 12 months, own dates) and channel filter that swaps only `#insights`; 5 key figures against the period before; line chart (Sales / Orders / Profit) with tooltip, arrow keys and table; online / counter; what became of the orders; best products; categories; weekday by hour; money received by method (owner: by person); returns; then right now: dues by age, stock health, not sold for 60 days.
+- **Rules:** a sale in the charts is a delivered order, before returns (a past month never changes); profit is after returns, on the day a return finished. The "Today's sales" card still leaves out an order returned in full. While the period ends today it is compared up to the same time of day. Staff never get profit, cost, refund sums or money per person.
+- Portal is English only (D0012): no Italian texts added.
+- Checks: full unit suite 9193 passed, 1 skipped, 2 failed (`test_page_html::test_hostile_input_is_fast`, timing tests under load; the file passed alone after, 151 passed); e2e dashboard + spa_nav + mobile_layout + orders 86 passed; ruff, mypy (254), import contracts clean; independent review done (10 findings, 9 fixed, 1 accepted: staff see the net money received, as on the order page).
+
+## 2027-01-01 home PC: walked the storefront as a customer, every issue fixed (COMMITTED, latest)
+Owner asked: use the real pages as a customer with test data, try every transaction, check cookies / EU rules, fix what is wrong. Google and PayPal were pretend servers (real PayPal popup log in still untested). No migration.
+- **Needs `uv sync` on every PC / an image rebuild on deploy:** `django-allauth[mfa,socialaccount]` (PyJWT was missing: every Google log in ended in a 500).
+- Orders: portal keeps its next-step button for a shipped Standard order with a typed tracking number; an unpaid order page has "Pay now" back to the payment; an expired order says so; an order page without access shows the "new link" form (still 404, same for unknown numbers); done page main button = follow the order; delivery cards say Free when this cart ships free; sold-out line is named and links to the cart.
+- EU: button "Order with obligation to pay"; `order_placed` / `order_confirmed` mails carry prices, payment, delivery, 14-day right (+ the longer shop window), seller, terms (`emails._summary`, `templates/emails/_order_summary.*`, redacted after 7 days); returns / not returnable shown at checkout and on the product; a full change-of-mind return within 14 days also suggests the standard delivery fee (`_delivery_fee_due`); return window setting min 14.
+- Small: log in button after a password reset, Italian accents in account mails, page title "Cassa".
+- Checks: unit 9148 passed, 1 skipped; storefront + orders e2e 166 passed, 5 skipped; ruff, mypy, lint-imports clean; independent review done.
+- Open for the owner / adviser: `.x/.ai-suggest-me/2027-01-01-eu-rules-open-points.md` (guest withdrawal form, 30-day lowest price, GPSR producer data, legal pages, shop data). Known limits from the review: a guest's notice by mail has no date field, so a return typed by staff after day 14 suggests no delivery fee; the Express cap uses today's standard fee.
+
+## 2027-01-01 home PC: Damaged stock list + Repair / Write off in the dialog (COMMITTED)
+- `/portal/damaged/`: soft green Repair and red Write off buttons, source pill, own At risk column, row opens the stock card. Both actions open in `#pe-modal` (`damaged/_action_modal.html`, shared `_fields.html`; `action.html` stays the full page): stepper, live value, ready reasons (`stock.js` `data-da`). After a save the same search / page is kept (`dialogs.page_behind`). Mark damaged is still a page.
+- Checks: `tests/e2e/test_stock_ui.py` 121 passed, `test_damaged_pages.py` 38 passed, ruff / mypy / lint-imports clean.
+
+## 2027-01-01 home PC: storefront checked and fixed, customer returns (COMMITTED + PUSHED)
 Owner asked (going to sleep): check the whole storefront, fix design and development gaps, full testing. No migration, no new setting.
 - **plan-012 slice B built:** the customer asks for a return from My orders (`services/returns_customer.py`, `views/account_returns.py`, `forms_returns.py`, IT `/ordine/<n>/reso/`), sees its state on the order page, gets a mail; staff handle it in the portal like any other.
 - **Checkout:** a phone number is required for a delivery (own, recipient's or the saved address's), two columns on desktop, `*` marks.

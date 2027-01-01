@@ -29,8 +29,12 @@ def test_pages_render_without_inline_code(client, shop_settings, path):
 
 def test_about_has_no_demo_makers_or_fake_stats(client, shop_settings):
     html = client.get("/en/about/").content.decode()
+    main = (
+        html.split("<main", 1)[1].split("</main>", 1)[0].lower()
+    )  # no CSRF token: it can hold "46"
+    main = re.sub(r"\?v=\w+", "", main)  # nor a file digest
     for fake in ("Ceramiche Nove", "46", "2019", "unsplash", "artisans"):
-        assert fake.lower() not in html.lower().replace("/static/", "")
+        assert fake.lower() not in main
     assert "A gift shop, not a warehouse" in html
 
 

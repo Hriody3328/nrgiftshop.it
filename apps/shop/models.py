@@ -33,7 +33,8 @@ C_EXPIRY_HOURS = (1, 168)
 MAX_OPEN_UNPAID = (1, 10)
 MAX_LINE_QTY = (1, 99)
 MAX_ORDER_UNITS = (1, 999)
-RETURN_WINDOW_DAYS = (1, 365)  # plan-012
+RETURN_WINDOW_DB = (1, 365)  # plan-012, the column CHECK
+RETURN_WINDOW_DAYS = (14, 365)  # what the owner may set: the law gives 14 days at least
 
 
 class ShopSettings(models.Model):
@@ -212,8 +213,8 @@ class ShopSettings(models.Model):
             ),
             models.CheckConstraint(
                 condition=Q(
-                    return_window_days__gte=RETURN_WINDOW_DAYS[0],
-                    return_window_days__lte=RETURN_WINDOW_DAYS[1],
+                    return_window_days__gte=RETURN_WINDOW_DB[0],
+                    return_window_days__lte=RETURN_WINDOW_DB[1],
                 ),
                 name="shop_settings_return_window_range",
             ),

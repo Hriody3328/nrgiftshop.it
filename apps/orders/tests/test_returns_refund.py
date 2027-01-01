@@ -19,6 +19,7 @@ from apps.orders.errors import (
     TransitionRefused,
     ValidationFailed,
 )
+from apps.orders.insight_selectors import Window
 from apps.orders.models import (
     Order,
     OrderCredit,
@@ -551,6 +552,27 @@ def test_damaged_units_stay_a_loss_in_the_profit(owner, staff, variant):
     assert costs["profit_net"] == D("-5.00")
     start = timezone.now() - timedelta(days=1)
     assert owner_selectors.profit_between(start, timezone.now() + timedelta(days=1)) == D("-5.00")
+    # the Home charts say the same, by day and by channel
+    window = {c: Window(start, timezone.now() + timedelta(days=1), c) for c in ("", "store")}
+    for w in window.values():
+        (point,) = owner_selectors.profit_by_bucket(w, "day").values()
+        assert (point.profit, point.revenue) == (D("-5.00"), D("0.00"))
+        assert owner_selectors.refunded_for_returns(w) == D("50.00")
+    online = Window(start, timezone.now() + timedelta(days=1), "online")
+    assert owner_selectors.profit_by_bucket(online, "day") == {}
+    assert owner_selectors.refunded_for_returns(online) == 0
+
+
+def test_a_return_lowers_the_profit_of_the_day_it_finished(order, owner):
+    ret = received_return(order, owner, qty=1)
+    refund(ret, owner, "25.00", {cash(order).pk: D("25.00")})
+    earlier = timezone.now() - timedelta(days=40)
+    Order.objects.filter(pk=order.pk).update(delivered_at=earlier)
+    window = Window(earlier - timedelta(days=1), timezone.now() + timedelta(days=1))
+    points = owner_selectors.profit_by_bucket(window, "day")
+    assert [points[d].profit for d in sorted(points)] == [D("60.00"), D("-20.00")]
+    assert [points[d].revenue for d in sorted(points)] == [D("75.00"), D("-25.00")]
+    assert owner_selectors.profit_between(window.start, window.end) == D("40.00")
 
 
 def test_the_order_status_is_read_again_before_it_is_moved(order, owner):

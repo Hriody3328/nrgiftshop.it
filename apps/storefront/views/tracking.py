@@ -112,6 +112,8 @@ def _label(table: dict[str, str], code: str) -> str:
 
 @require_http_methods(["GET", "HEAD"])
 def order(request: HttpRequest, number: str) -> HttpResponse:
+    """Every refusal looks the same, whether the order exists or not. It is not a dead end: a
+    confirmation in the background rotates the token, so a guest's own browser can land here."""
     if not ORDER_NUMBER.match(number):
         raise Http404
     token = request.GET.get("t")
@@ -125,14 +127,14 @@ def order(request: HttpRequest, number: str) -> HttpResponse:
             or unfinished_sale(found)
             or not tokens.verify_token(found.access_token_hash, found.token_expires_at, token)
         ):
-            raise Http404
+            return _no_access(request, number)
         tokens.set_grant(request.session, found.pk, found.access_token_hash)
         return harden(
             HttpResponseRedirect(request.path), referrer="no-referrer"
         )  # 302, token stripped
     found = Order.objects.filter(number=number).first()
     if found is None or not can_view(request, found) or unfinished_sale(found):
-        raise Http404
+        return _no_access(request, number)
     return render_order(request, found)
 
 
@@ -181,10 +183,20 @@ def render_order(
 
 
 def _link_page(
-    request: HttpRequest, form: ResendLinkForm, *, status: int = 200, sent: bool = False
+    request: HttpRequest,
+    form: ResendLinkForm,
+    *,
+    status: int = 200,
+    sent: bool = False,
+    missing: bool = False,
 ) -> HttpResponse:
-    ctx = {"page_key": "tracking", "form": form, "sent": sent}
+    ctx = {"page_key": "tracking", "form": form, "sent": sent, "missing": missing}
     return harden(render(request, "storefront/orders/link.html", ctx, status=status))
+
+
+def _no_access(request: HttpRequest, number: str) -> HttpResponse:
+    form = ResendLinkForm(initial={"number": number})
+    return _link_page(request, form, status=404, missing=True)
 
 
 @require_http_methods(["GET", "HEAD", "POST"])

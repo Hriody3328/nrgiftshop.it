@@ -1,13 +1,12 @@
 {% extends "emails/base.txt" %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}
 
-{% if LANGUAGE_CODE == "it" %}Grazie per il tuo ordine {{ number }} (totale € {{ total }}).{% else %}Thank you for your order {{ number }} (total € {{ total }}).{% endif %}
+{% if LANGUAGE_CODE == "it" %}Grazie per il tuo ordine {{ number }} (totale €{{ total }}).{% else %}Thank you for your order {{ number }} (total €{{ total }}).{% endif %}
 
 {% if coupon_code %}{% if LANGUAGE_CODE == "it" %}Codice sconto{% else %}Discount code{% endif %} {{ coupon_code }}: {% if coupon_discount != "0.00" %}-€{{ coupon_discount }}{% elif LANGUAGE_CODE == "it" %}spedizione gratuita{% else %}free shipping{% endif %}
 
-{% endif %}{% if deposit %}{% if LANGUAGE_CODE == "it" %}Abbiamo ricevuto l'acconto di € {{ deposit }}. Il resto si paga alla consegna.{% else %}We received your deposit of € {{ deposit }}. The rest is paid on delivery.{% endif %}
+{% endif %}{% if deposit %}{% if LANGUAGE_CODE == "it" %}Abbiamo ricevuto l'acconto di €{{ deposit }}. Il resto si paga {% if delivery == "pickup" %}al ritiro{% else %}alla consegna{% endif %}.{% else %}We received your deposit of €{{ deposit }}. The rest is paid {% if delivery == "pickup" %}at pickup{% else %}on delivery{% endif %}.{% endif %}
 
-{% endif %}{% if lines %}{% for l in lines %}- {{ l.qty }} x {{ l.name }}{% if l.gift_note %} ({% if LANGUAGE_CODE == "it" %}Biglietto{% else %}Gift note{% endif %}: {{ l.gift_note }}){% endif %}
-{% endfor %}{% endif %}
+{% endif %}{% include "emails/_order_summary.txt" %}
 {% if url %}{% if LANGUAGE_CODE == "it" %}Segui il tuo ordine{% else %}Follow your order{% endif %}: {{ url }}
 {% if LANGUAGE_CODE == "it" %}Il link è personale: non condividerlo.{% else %}The link is personal: do not share it.{% endif %}{% endif %}
 

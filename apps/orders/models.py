@@ -678,7 +678,7 @@ class ReturnReason(models.TextChoices):
     OTHER = "other"
 
 
-SHOP_FAULT = (ReturnReason.DAMAGED, ReturnReason.WRONG_ITEM)  # shipping may be refunded
+SHOP_FAULT = (ReturnReason.DAMAGED, ReturnReason.WRONG_ITEM)
 
 
 class ReturnOrigin(models.TextChoices):

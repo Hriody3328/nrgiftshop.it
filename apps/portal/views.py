@@ -9,6 +9,8 @@ from apps.accounts.permissions import RoleRequiredMixin
 from apps.orders import portal_selectors
 
 from . import menu
+from .dashboard.build import page_context
+from .dashboard.period import read_period
 from .orders import present
 
 PORTAL_ROLES = (Role.OWNER, Role.STAFF)
@@ -16,8 +18,9 @@ LATEST_ORDERS = 5
 
 
 class PortalHomeView(RoleRequiredMixin, TemplateView):
-    """Home (plan-008 F01): whole-card links that open the matching filtered list. The owner's
-    extra cards (needs review, profit, rate jumps) are built in the owner branch only."""
+    """Home (plan-008 F01): whole-card links that open the matching filtered list, then the charts
+    and short reports of a period (`dashboard`, BRD 05). The owner's extra figures (needs review,
+    profit, cost, rate jumps) are built in the owner branch only."""
 
     allowed_roles = PORTAL_ROLES
     template_name = "portal/home.html"
@@ -45,6 +48,7 @@ class PortalHomeView(RoleRequiredMixin, TemplateView):
                 )
             ),
             "profit": None,
+            **page_context(read_period(self.request.GET), owner=owner),
         }
         if owner:
             from apps.orders import owner_selectors  # owner branch only (S02)

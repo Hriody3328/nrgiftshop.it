@@ -302,6 +302,20 @@ def _offer_options(
     return options, sum(o.count for o in options)
 
 
+def price_bucket_counts(qs: QuerySet[Product]) -> dict[str, int]:
+    """Products of `qs` per price bucket, by their lowest price (one query)."""
+    found = _with_price(qs).aggregate(
+        **{
+            f"b{i}": Count(
+                "pk",
+                filter=Q(price_from__gte=low) & (Q(price_from__lt=high) if high else Q()),
+            )
+            for i, (low, high) in enumerate(PRICE_BUCKETS.values())
+        }
+    )
+    return {slug: found[f"b{i}"] or 0 for i, slug in enumerate(PRICE_BUCKETS)}
+
+
 def _facets(query: ShopQuery, lang: str, scope: Scope, offers: tuple[ActiveOffer, ...]) -> Facets:
     """Faceted counts: 5 queries (+1 for the term names, +1 while an offer is active), each
     ignoring its own group's filter."""
@@ -324,16 +338,7 @@ def _facets(query: ShopQuery, lang: str, scope: Scope, offers: tuple[ActiveOffer
         .values_list("recipient__slug")
         .annotate(n=Count("product_id"))
     )
-    priced = _with_price(_filtered(query, frozenset({"price"}), scope))
-    bucket_counts = priced.aggregate(
-        **{
-            f"b{i}": Count(
-                "pk",
-                filter=Q(price_from__gte=low) & (Q(price_from__lt=high) if high else Q()),
-            )
-            for i, (low, high) in enumerate(PRICE_BUCKETS.values())
-        }
-    )
+    bucket_counts = price_bucket_counts(_filtered(query, frozenset({"price"}), scope))
     new_count = _filtered(query, frozenset({"new"}), scope).filter(new_q()).count()
     offer_options, offers_count = _offer_options(query, lang, scope, offers)
 
@@ -348,10 +353,10 @@ def _facets(query: ShopQuery, lang: str, scope: Scope, offers: tuple[ActiveOffer
         FacetOption(
             slug,
             _BUCKET_LABELS[slug],
-            bucket_counts[f"b{i}"] or 0,
+            bucket_counts[slug],
             query.price == slug and not query.custom_price,
         )
-        for i, slug in enumerate(PRICE_BUCKETS)
+        for slug in PRICE_BUCKETS
     ]
     return Facets(
         cats=options(cats, cat_counts, query.cats),

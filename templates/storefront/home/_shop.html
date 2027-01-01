@@ -1,0 +1,18 @@
+{% load static i18n %}{# the shop in one card: who we are, where, how to reach us #}
+<section class="sec u-pt-8">
+  <div class="wrap">
+    <div class="shopcard">
+      <img src="{% static 'storefront/img/logo-640.webp' %}" alt="" width="180" height="180" loading="lazy" decoding="async">
+      <div>
+        <span class="eyebrow">{% translate "Our shop" %}</span>
+        <h2>{% translate "A small gift shop in the heart of Florence" %}</h2>
+        <p>{% translate "We choose Italian gifts with care. Every parcel is wrapped by hand in our shop, with paper, ribbon and a card." %}</p>
+        {% if sf.address_lines %}<p class="sc-adr">{{ sf.address_lines|join:", " }}</p>{% endif %}
+      </div>
+      <div class="sc-acts">
+        <a class="btn btn-dark" href="{% url 'storefront:about' %}">{% translate "About us" %}</a>
+        <a class="btn btn-line" href="{% url 'storefront:contact' %}">{% translate "Write to us" %}</a>
+      </div>
+    </div>
+  </div>
+</section>

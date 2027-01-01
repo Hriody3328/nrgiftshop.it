@@ -1,0 +1,6 @@
+{% comment %}Ranked bars of one figure. Context: `bars` (name, value, w, share, optional url / late). The bar is an SVG with a width in percent: no inline style (CSP), right at every width.{% endcomment %}<ol class="dx-bars">
+  {% for b in bars %}<li{% if b.late %} class="is-late"{% endif %}>{% if b.url %}<a href="{{ b.url }}" data-tip="{{ b.value }}{% if b.share %} · {{ b.share }}{% endif %}" data-tip-name="{{ b.name }}">{% else %}<div data-tip="{{ b.value }}{% if b.share %} · {{ b.share }}{% endif %}" data-tip-name="{{ b.name }}">{% endif %}
+    <span class="dx-bar-n">{{ b.name }}</span><span class="dx-bar-v">{{ b.value }}{% if b.share %}<small>{{ b.share }}</small>{% endif %}</span>
+    <svg class="dx-bar" aria-hidden="true" focusable="false"><rect class="t" width="100%" height="8" rx="4"/><rect class="v" width="{{ b.w }}%" height="8" rx="4"/></svg>
+  {% if b.url %}</a>{% else %}</div>{% endif %}</li>{% endfor %}
+</ol>

@@ -1,0 +1,2 @@
+{% load i18n shop_format %}{# The price of one delivery method. `oob` refreshes it with the summary: a coupon or the free-shipping limit can change it. #}
+<small id="co-fee-{{ d.code }}"{% if oob %} hx-swap-oob="true"{% endif %}>{% if d.fee %}{{ d.fee|money }}{% else %}{% translate "Free" %}{% endif %}</small>

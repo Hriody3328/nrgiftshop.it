@@ -39,6 +39,7 @@ class ShopCard:
     sold_out: bool
     single_variant_id: int | None = None  # the one buyable variant, for the card's Add button
     offer: CardOffer | None = None  # set while the cheapest variant is on offer
+    hover_image: str = ""  # the thumb of the second photo, shown while the mouse is on the card
 
 
 @dataclass(frozen=True)
@@ -93,11 +94,18 @@ def build_cards(grids: Iterable[LoadedProducts], *, lang: str) -> list[list[Shop
                     sold_out=g.available.get(p.pk, 0) <= 0,
                     single_variant_id=_single_buyable(p, g.available.get(p.pk, 0)),
                     offer=offers.get(p.pk),
+                    hover_image=second_thumb(p),
                 )
                 for p, c in zip(g.products, cards, strict=True)
             ]
         )
     return out
+
+
+def second_thumb(product: Product) -> str:
+    """The thumb of the second photo ("" without one). Reads the prefetched images."""
+    images = list(product.images.all())
+    return images[1].thumb.url if len(images) > 1 and images[1].thumb else ""
 
 
 def shop_cards(qs: QuerySet[Product], *, lang: str) -> list[ShopCard]:

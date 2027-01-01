@@ -101,8 +101,6 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .hero .cta { display: flex; gap: 12px; flex-wrap: wrap; }
 .hero-img { height: 100%; min-height: 520px; }
 .hero-img img { width: 100%; height: 100%; object-fit: cover; }
-.hero-trust { display: flex; gap: 28px; margin-top: 36px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
-.hero-trust b { display: block; color: var(--ink); font-size: 20px; font-family: var(--serif); }
 
 /* category circles */
 .cats { display: grid; grid-template-columns: repeat(9, 1fr); gap: 20px; }
@@ -126,6 +124,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .grid.g5 { grid-template-columns: repeat(5, 1fr); }
 @media (max-width: 1200px) { .grid, .grid.g5, .grid.g6 { grid-template-columns: repeat(5, 1fr); } }
 @media (max-width: 1060px) { .grid, .grid.g5, .grid.g6 { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 720px) { .grid, .grid.g5, .grid.g6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* four cards no longer fit */
 
 /* the product card rules live in cards.css, linked before this file */
 
@@ -172,16 +171,6 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .news form { display: flex; gap: 10px; background: #fff; border-radius: 999px; padding: 6px; }
 .news input { flex: 1; min-width: 0; border: 0; outline: none; padding: 0 18px; background: none; color: var(--ink); }
 .news button { height: 44px; padding: 0 22px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 500; }
-.footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 56px 0 28px; }
-.f-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 1.2fr; gap: 32px; }
-/* the "Information" column (plan-009 pages) makes a sixth block: keep one row on wide screens */
-@media (min-width: 1201px) { .f-grid:has(> :nth-child(6)) { grid-template-columns: 1.3fr repeat(4, 1fr) 1.2fr; gap: 28px; } }
-.f-brand img { width: 96px; height: 96px; border-radius: 16px; margin-bottom: 16px; }
-.f-brand p { color: var(--muted); max-width: 32ch; font-size: 14px; }
-.fg-t { font-family: var(--sans); letter-spacing: 0; line-height: inherit; font-size: 14px; font-weight: 600; margin: 0 0 14px; }
-.footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-size: 14px; color: var(--muted); }
-.footer ul a:hover { color: var(--red); }
-.f-legal { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .pay { display: flex; gap: 6px; flex-wrap: wrap; }
 .pay span { border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 600; color: var(--ink); }
 
@@ -329,8 +318,6 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
   .cats { grid-template-columns: repeat(5, 1fr); }
   .occs, .makers { grid-template-columns: repeat(3, 1fr); }
   .hnav { gap: 18px; }
-  .f-grid { grid-template-columns: 1fr 1fr 1fr; }
-  .f-brand { grid-column: 1 / -1; }
 }
 @media (max-width: 960px) {
   .wrap { padding: 0 20px; }
@@ -357,7 +344,6 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
   .occs { grid-template-columns: repeat(2, 1fr); }
   .makers { grid-template-columns: repeat(2, 1fr); }
   .services, .values { grid-template-columns: 1fr; }
-  .f-grid { grid-template-columns: 1fr 1fr; }
   .sec-head { flex-direction: column; align-items: flex-start; }
   .hero h1 { font-size: 36px; }
   .news { padding: 30px 22px; }

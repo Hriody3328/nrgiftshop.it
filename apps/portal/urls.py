@@ -5,6 +5,7 @@ from .activity.urls import urlpatterns as activity_urlpatterns
 from .catalogue.urls import urlpatterns as catalogue_urlpatterns
 from .content.urls import urlpatterns as content_urlpatterns
 from .customers.urls import urlpatterns as customers_urlpatterns
+from .dashboard.urls import urlpatterns as dashboard_urlpatterns
 from .marketing.urls import urlpatterns as marketing_urlpatterns
 from .orders.urls import urlpatterns as orders_urlpatterns
 from .payments.urls import urlpatterns as payments_urlpatterns
@@ -20,6 +21,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("", views.PortalHomeView.as_view(), name="home"),
     path("account/password/", account_password.password_change, name="password_change"),
     path("account/password/reset/", account_password.password_reset, name="password_reset"),
+    *dashboard_urlpatterns,
     *catalogue_urlpatterns,
     *shopsettings_urlpatterns,
     *team_urlpatterns,

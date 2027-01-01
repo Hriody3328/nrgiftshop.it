@@ -16,7 +16,7 @@ HERO_TEXTS = {
     "it": (
         "Benvenuti a Firenze",
         "Il regalo giusto,",
-        "scelti a Firenze.",
+        "scelto a Firenze.",
         None,  # checked against the catalogue below
         "Scopri il negozio",
         "Box regalo",

@@ -394,15 +394,63 @@ a.s-pick { display: grid; align-content: center; grid-template-columns: minmax(0
 .s-now { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .s-note { color: var(--ink); font-size: 14px; overflow-wrap: anywhere; }
 .s-neg { color: var(--danger); }
-.s-dlink { cursor: default; }
 .s-dacts { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 14px 12px; }
 @media (max-width: 639.98px) {
   .s-stats.s-astats:not(.has-value) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .s-stats.s-dstats:not(.has-value) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .s-stats.s-dstats.has-value .s-stat.is-value { grid-column: 1 / -1; }
+  .s-stats.s-dstats.has-value .s-stat.is-value { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ico label n"; align-items: center; column-gap: 10px; }
+  .s-dstats .is-value .s-stat-n, .s-dstats .is-value .s-stat-label { margin-top: 0; }
+  .s-dstats .is-value .s-stat-units { display: inline; }
 }
-.s-dacts .btn { min-height: 44px; padding: 0 6px; font-size: 14px; }
-.s-damaged-action { display: grid; gap: 12px; max-width: 560px; }
+/* the two actions: a soft colour each (green gives back, red is a loss), an icon and the word */
+.da-act { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 11px; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background-color .15s, color .15s; }
+.da-act .pi { flex: none; width: 17px; height: 17px; }
+.is-repair { --da: #1f7a4d; --da-bg: #e1f3e8; }
+.is-off, .is-write-off { --da: #b3261e; --da-bg: #fdeceb; }
+html[data-theme=dark] .is-repair { --da: #8fd6ad; --da-bg: #213d2e; }
+html[data-theme=dark] .is-off, html[data-theme=dark] .is-write-off { --da: #ff9a91; --da-bg: #4a2724; }
+.da-act { background: var(--da-bg); color: var(--da); }
+.da-act:hover { background: var(--da); color: #fff; }
+html[data-theme=dark] .da-act:hover { color: #1c1b1a; }
+.da-act:focus-visible { outline: 2px solid var(--da); outline-offset: 2px; }
+.da-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.da-src { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; background: #eceef1; color: #545b66; font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap; }
+.da-src.is-return { background: #e3eefb; color: #1d5fa8; }
+html[data-theme=dark] .da-src { background: #3a3d42; color: #bcc2cc; }
+html[data-theme=dark] .da-src.is-return { background: #24364d; color: #9cc5f5; }
+.da-src .pi { width: 13px; height: 13px; }
+.da-risk { grid-column: 2 / -1; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+.da-risk small { margin-right: 6px; color: var(--muted); font-size: 13px; font-weight: 400; }
+@media (max-width: 479.98px) { .da-new span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+
+/* write off / repair (dialog and full page): the lot, a stepper with the value beside it, ready reasons */
+.da-page { max-width: 600px; }
+.da-form { display: grid; gap: 14px; }
+.da-form > *, .da-form .fld { min-width: 0; margin: 0; }
+.da-ask { color: var(--muted); font-size: 14px; }
+.da-dlg.is-repair .pv-badge { background: linear-gradient(140deg, #17663f, #2e9a64); }
+.da-lot { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--hover); }
+.da-lot .s-thumb { grid-row: auto; background: var(--card); }
+.da-lot-t { display: grid; gap: 1px; min-width: 0; }
+.da-lot-t strong { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.da-lot-t small { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.da-left { display: grid; justify-items: center; margin: 0; line-height: 1.1; }
+.da-left b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.da-left small { color: var(--muted); font-size: 12px; }
+.da-count { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.pe-dlg .da-count .fld { margin: 0; }
+.da-line { display: flex; align-items: center; gap: 8px; }
+.da-count .fld .r-step input[type=text] { width: 64px; padding: 0 4px; text-align: center; font-weight: 700; height: 44px; min-height: 44px; font-size: 18px; }
+.da-count.has-error .fld .r-step input[type=text] { border-color: var(--danger); }
+.da-all, .da-chip { min-height: 44px; padding: 0 14px; border: 1px solid var(--bd); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.da-chip { font-weight: 500; }
+.da-all:hover, .da-chip:hover { background: var(--hover); border-color: var(--bd-h); }
+.da-all:disabled { opacity: .45; cursor: default; }
+.da-chip[aria-pressed=true] { border-color: var(--red-t); background: var(--tint); color: var(--red-t); font-weight: 600; }
+.da-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 10px; }
+.da-sum { display: grid; justify-items: end; gap: 1px; min-height: 44px; margin: 0 0 0 auto; padding: 5px 14px; border-radius: 12px; background: var(--da-bg); color: var(--da); }
+.da-sum small { font-size: 12px; font-weight: 600; }
+.da-sum output { font-size: 18px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 
 @media (min-width: 640px) {
   .s-card-acts { grid-template-columns: repeat(2, auto); }
@@ -410,18 +458,22 @@ a.s-pick { display: grid; align-content: center; grid-template-columns: minmax(0
 @media (min-width: 768px) {
   /* photo | product (details under it) | change or units left (| the owner's damaged actions) */
   .s-table.s-atable .s-thead, .s-table.s-atable .s-link, .s-table.s-dtable .s-thead, .s-table.s-dtable .s-link { grid-template-columns: 48px minmax(0, 1fr) 150px; }
-  .s-table.s-dtable.has-acts .s-thead, .s-table.s-dtable.has-acts .s-link { grid-template-columns: 48px minmax(0, 1fr) 150px 196px; }
+  .s-table.s-dtable.has-acts .s-thead, .s-table.s-dtable.has-acts .s-link { grid-template-columns: 48px minmax(0, 1fr) 72px 84px 198px; }
+  .s-dtable .da-act { padding: 0 9px; }
   /* details and note on one cut line under the product: a row as tall as a stock row */
   .s-table.s-atable .s-ameta { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .s-table.s-atable .s-ameta .s-note { font-size: inherit; }
   .s-table.s-atable .s-ameta .s-note::before { content: " · "; color: var(--muted); }
   .s-drow { position: relative; }
+  .s-dtable .da-risk { grid-column: 4; grid-row: 1 / span 2; align-self: center; text-align: right; }
+  .da-risk small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .s-dacts { position: absolute; top: 50%; right: 14px; transform: translateY(-50%); padding: 0; grid-template-columns: repeat(2, auto); }
 }
 @media (min-width: 1280px) {
   /* the details get their own column, as on the stock list */
   .s-table.s-atable .s-thead, .s-table.s-atable .s-link, .s-table.s-dtable .s-thead, .s-table.s-dtable .s-link { grid-template-columns: 48px minmax(0, 1.4fr) 150px minmax(0, 2fr); }
-  .s-table.s-dtable.has-acts .s-thead, .s-table.s-dtable.has-acts .s-link { grid-template-columns: 48px minmax(0, 1.4fr) 150px minmax(0, 2fr) 196px; }
+  .s-table.s-dtable.has-acts .s-thead, .s-table.s-dtable.has-acts .s-link { grid-template-columns: 48px minmax(0, 1.5fr) 110px minmax(0, 1.2fr) 110px 222px; }
+  .s-table.s-dtable .da-risk { grid-column: 5; }
   /* the details column: the details, the note on its own line under them, each cut to one line */
   .s-table.s-atable .s-ameta { display: grid; gap: 1px; line-height: 1.35; }
   .s-table.s-atable .s-ameta > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -429,7 +481,10 @@ a.s-pick { display: grid; align-content: center; grid-template-columns: minmax(0
 }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .s-mode { min-height: 40px; }
-  .s-dacts .btn, .s-picked-row .btn { min-height: 36px; }
+  .s-picked-row .btn { min-height: 36px; }
+  .da-act { min-height: 34px; border-radius: 9px; font-size: 13px; }
+  .da-all, .da-chip { min-height: 34px; font-size: 13px; }
+  .da-count .fld .r-step input[type=text], .da-count .r-stepbtn { height: 40px; min-height: 40px; }
   .s-adjust .fld input:not([type=checkbox]):not([type=radio]), .s-adjust .fld select { min-height: 38px; height: 38px; font-size: 14px; padding: 0 12px; border-radius: 9px; }
   .s-apply { min-height: 40px; width: auto; }
 }

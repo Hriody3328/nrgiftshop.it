@@ -1,0 +1,12 @@
+{% load i18n %}{% comment %}
+Write off or repair in the list's dialog (full page: action.html, same fields and rules). A refused form comes back
+here (409, 422); a saved one moves to the list it was opened from, with its message.{% endcomment %}
+<form class="pe-dlg-form da-dlg is-{{ action_key }}" method="post" action="{{ action }}" hx-post="{{ action }}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" data-nav-problem novalidate>
+  {% csrf_token %}
+  {% include "portal/partials/_dialog_head.html" with icon=spec.icon title=spec.title subtitle=spec.ask %}
+  <div class="pe-dlg-body">{% include "portal/damaged/_fields.html" with in_dialog=True %}</div>
+  <footer class="pe-dlg-foot">
+    <button class="btn btn-line" type="button" data-pe-close>{% translate "Cancel" %}</button>
+    <button class="btn {% if spec.danger %}btn-danger{% else %}btn-primary{% endif %}" type="submit">{{ spec.title }}</button>
+  </footer>
+</form>
