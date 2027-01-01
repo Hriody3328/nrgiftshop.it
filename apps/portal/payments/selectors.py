@@ -182,8 +182,8 @@ class ReviewRow:
 
 
 def review_orders() -> QuerySet[Order]:
-    """Orders carrying the review flag, newest first."""
-    return Order.objects.filter(needs_review=True).order_by("-id")
+    """Orders carrying the review flag, newest first (with the account, for the customer's name)."""
+    return Order.objects.filter(needs_review=True).select_related("user").order_by("-id")
 
 
 def review_page(page_number: str | None) -> tuple[Page, list[ReviewRow]]:
@@ -246,6 +246,15 @@ class MoneyPanel:
     manual_rows: list[ManualRow]  # payment rows paid by cash / card terminal / bank, row_left > 0
     refund_codes: tuple[str, ...]  # the manual refund reason codes the order allows now
     can_credit: bool  # a credit needs a balance to lower and a non-New order
+    refused_deposit: str  # keep / refund, chosen when the delivery was refused ("" otherwise)
+
+
+def refused_deposit(order: Order) -> str:
+    """What was decided about the money when the delivery was refused: keep or refund."""
+    if order.status != OrderStatus.DELIVERY_REFUSED:
+        return ""
+    event = order.events.filter(to_status=OrderStatus.DELIVERY_REFUSED).order_by("-id").first()
+    return str(event.data.get("deposit", "")) if event else ""
 
 
 def money_panel(order: Order) -> MoneyPanel:
@@ -302,4 +311,5 @@ def money_panel(order: Order) -> MoneyPanel:
         manual_rows=manual_rows,
         refund_codes=allowed_refund_codes(order.status, bal.paid, bal.amount_due),
         can_credit=order.status != OrderStatus.NEW and bal.balance > 0,
+        refused_deposit=refused_deposit(order),
     )

@@ -33,6 +33,7 @@ def test_new_terms_version_mid_checkout(shopper, e2e_base_url: str, screenshot_d
     old_code = hidden.input_value()
     page.fill("#id_email", email)
     page.fill("#id_name", "Mario Rossi")
+    page.fill("#id_phone", "3331234567")
     page.fill("#id_street", "Via Roma 1")
     page.fill("#id_cap", "50100")
     page.wait_for_load_state("networkidle")

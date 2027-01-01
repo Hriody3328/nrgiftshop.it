@@ -29,7 +29,7 @@ from apps.portal.views import PORTAL_ROLES
 
 from . import present, texts
 
-Q_MAX = 40
+Q_MAX = 100
 
 
 def is_owner(request: HttpRequest) -> bool:
@@ -103,22 +103,31 @@ def return_list(request: HttpRequest) -> HttpResponse:
     if status_key not in return_selectors.STATUS_KEYS:
         status_key = "open"
     q = request.GET.get("q", "").replace("\x00", "").strip()[:Q_MAX]
-    page = return_selectors.return_list(status_key, q, request.GET.get("page"), owner=owner)
+    channel = request.GET.get("ch", "")
+    if channel not in {key for key, _label, _icon in texts.CHANNELS}:
+        channel = ""
+    page = return_selectors.return_list(
+        status_key, q, request.GET.get("page"), owner=owner, channel=channel
+    )
     list_url = reverse("portal:return_list")
-    params = {"status": "" if status_key == "open" else status_key, "q": q}
+    params = {"status": "" if status_key == "open" else status_key, "ch": channel, "q": q}
 
     def link(number: int | None) -> str:
         query = query_string(params, page=number)
         return f"{list_url}?{query}" if query else list_url
 
-    filtered = bool(q or status_key != "open")
+    def address(**changes: str) -> str:
+        query = query_string(params, **changes)
+        return f"{list_url}?{query}" if query else list_url
+
+    filtered = bool(q or channel or status_key != "open")
     rows = [present.list_row(r, owner=owner) for r in page.object_list]
     pager = numbered_pager(
         page, link, key="", per_page=return_selectors.PER_PAGE, next_url=link(None)
     )
     if "?" not in pager["page_url"]:
         pager["page_url"] += "?"  # the phone scroll window appends "&page=N"
-    counts = return_selectors.status_counts(q)
+    counts = return_selectors.status_counts(q, channel)
     context = {
         "rows": rows,
         "count": page.paginator.count,
@@ -130,10 +139,15 @@ def return_list(request: HttpRequest) -> HttpResponse:
                 "icon": icon,
                 "count": counts[key],
                 "on": key == status_key,
-                "url": f"{list_url}?{query_string({'status': key, 'q': q})}",
+                "url": address(status=key),
             }
             for key, label, icon in texts.CHIPS
         ],
+        "segments": [
+            {"key": key, "label": label, "icon": icon, "on": key == channel, "url": address(ch=key)}
+            for key, label, icon in texts.CHANNELS
+        ],
+        "channel": channel,
         "status_key": status_key,
         "q": q,
         "filtered": filtered,

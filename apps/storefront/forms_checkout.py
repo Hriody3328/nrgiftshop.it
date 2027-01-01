@@ -14,6 +14,7 @@ from apps.core.validators import normalize_cap, normalize_province
 
 DELIVERIES = ("standard", "express", "pickup")
 OPTIONS = ("A", "B", "C")
+MIN_PHONE_DIGITS = 8
 ORDER_NUMBER = re.compile(r"^NR-\d{4}-\d{6,}$")
 
 
@@ -54,8 +55,10 @@ class CheckoutForm(forms.Form):
         choices, so any posted id fails with the same error as a deleted one (no oracle)."""
         super().__init__(*args, **kwargs)
         self.user = user
-        ids = [str(a.pk) for a in addresses_of(user.pk)] if user is not None else []
+        saved = addresses_of(user.pk) if user is not None else []
+        ids = [str(a.pk) for a in saved]
         self.address_ids = ids
+        self.address_phones = {str(a.pk): a.phone for a in saved}
         self.fields["saved_address"].choices = [("", "")] + [(i, i) for i in ids]  # type: ignore[attr-defined]
         if user is not None:
             self.fields["email"] = forms.CharField(required=False)
@@ -66,6 +69,8 @@ class CheckoutForm(forms.Form):
             data["email"] = self.user.email
         if data.get("delivery_method") == "pickup":
             return data
+        # the courier (or our own driver) calls before the delivery (BRD 01 section 6)
+        self._check_phone(data, "phone")
         if data.get("saved_address"):
             # the saved address is used as stored: the manual fields are ignored
             for name in (
@@ -79,7 +84,10 @@ class CheckoutForm(forms.Form):
             ):
                 data[name] = ""
             data["save_address"] = False
+            self._need_phone(data, self.address_phones.get(data["saved_address"], ""))
             return data
+        self._check_phone(data, "address_phone")
+        self._need_phone(data, data.get("address_phone", ""))
         if not data.get("street"):
             self.add_error("street", _("Enter the street and number."))
         try:
@@ -95,6 +103,17 @@ class CheckoutForm(forms.Form):
         if not data.get("recipient") and data.get("name"):
             data["recipient"] = data["name"]
         return data
+
+    def _check_phone(self, data: dict[str, Any], name: str) -> None:
+        digits = [ch for ch in data.get(name, "") if ch.isdigit()]
+        if data.get(name) and len(digits) < MIN_PHONE_DIGITS:
+            self.add_error(name, _("Enter a valid phone number."))
+
+    def _need_phone(self, data: dict[str, Any], recipient_phone: str) -> None:
+        if "phone" in self.errors or "address_phone" in self.errors:
+            return
+        if not data.get("phone") and not recipient_phone:
+            self.add_error("phone", _("Enter a phone number for the delivery."))
 
 
 class QuoteForm(forms.Form):

@@ -1,0 +1,20 @@
+{% load i18n %}{% comment %}
+Reject or close a return in the detail page's dialog (full page: reason.html, same form and rules). A refused form
+comes back here (422); everything else moves to the return with its message.{% endcomment %}
+<form class="pe-dlg-form" method="post" action="{{ action }}" hx-post="{{ action }}?modal=1" hx-target="#pe-modal-body" hx-swap="innerHTML" hx-push-url="false" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" data-nav-problem novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="expected_status" value="{{ expected_status }}">
+  {% include "portal/partials/_dialog_head.html" with icon="close" title=title subtitle=number %}
+  <div class="pe-dlg-body">
+    <div class="fld{% if error %} has-error{% endif %}">
+      <label for="r-reason">{% translate "Reason" %}</label>
+      <textarea id="r-reason" name="reason" maxlength="300" rows="3" required aria-describedby="r-reason-help"{% if error %} aria-invalid="true"{% endif %}>{{ value }}</textarea>
+      <p class="help" id="r-reason-help">{{ hint }}</p>
+      {% if error %}<p class="r-error" role="alert">{{ error }}</p>{% endif %}
+    </div>
+  </div>
+  <footer class="pe-dlg-foot">
+    <button class="btn btn-line" type="button" data-pe-close>{% translate "Cancel" %}</button>
+    <button class="btn btn-danger" type="submit">{{ button }}</button>
+  </footer>
+</form>

@@ -23,14 +23,14 @@
 {% wish_owner as wish_owner_id %}{% if wish_owner_id %}{% url 'storefront:wishlist_sync' as wish_sync_url %}{% url 'storefront:wishlist_items' as wish_items_url %}{% endif %}
 <body data-page="{% block page_key %}home{% endblock %}"{% if wish_owner_id %} data-wish-sync="{{ wish_sync_url }}" data-wish-items="{{ wish_items_url }}" data-wish-owner="{{ wish_owner_id }}" data-csrf="{{ csrf_token }}"{% endif %}>
   <a class="skip" href="#main">{% translate "Skip to content" %}</a>
-  <div class="topbar">{% if sf.free_shipping_threshold %}{% blocktranslate with amount=sf.free_shipping_threshold|money:LANGUAGE_CODE %}<b>Free</b> shipping across Italy over {{ amount }} · Gift wrapping always included{% endblocktranslate %}{% else %}{% translate "Gift wrapping always included" %}{% endif %}</div>
+  <div class="topbar">{% if sf.free_shipping_threshold %}{% blocktranslate with amount=sf.free_shipping_threshold|money:LANGUAGE_CODE %}<b>Free</b> shipping across Italy over {{ amount }}{% endblocktranslate %}<span class="tb-more"> · {% translate "Gift wrapping always included" %}</span>{% else %}{% translate "Gift wrapping always included" %}{% endif %}</div>
   {% include "storefront/partials/header.html" %}
   {% include "storefront/partials/coupon_banner.html" %}
   {% include "storefront/partials/mobile_menu.html" %}
   {% if sf.cart_enabled %}
   <div class="veil" id="veil" data-drawer-close></div>
   <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true" inert>
-    <p class="cart-flash" id="cart-flash" role="alert" hidden data-msg-limit="{% translate 'Too many requests. Please wait a moment and try again.' %}"></p>
+    <p class="cart-flash" id="cart-flash" role="alert" hidden data-msg-limit="{% translate 'Too many requests. Please wait a moment and try again.' %}" data-msg-error="{% translate 'Something went wrong. Reload the page and try again.' %}"></p>
     <div class="drawer-inner" id="drawer-inner"></div>
   </aside>
   {% endif %}

@@ -71,7 +71,7 @@
 
   function fetchState() {
     return fetch(body.dataset.wishSync, { credentials: "same-origin", headers: { Accept: "application/json" } })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok ? r.json() : r.text().then(() => null))) // read it, or the request stays open
       .catch(() => null);
   }
 
@@ -147,9 +147,10 @@
     if (!ids.length) { box.textContent = ""; toggleEmpty(box, true); return; }
     box.setAttribute("aria-busy", "true");
     fetch(box.dataset.src + "?ids=" + ids.join(","), { headers: { "X-Requested-With": "fetch" } })
-      .then((r) => (r.ok ? r.text() : ""))
+      .then((r) => r.text().then((html) => (r.ok ? html : "")))
       .then((html) => {
         box.innerHTML = html;
+        if (window.htmx) window.htmx.process(box); // the Add buttons of the new cards
         toggleEmpty(box, !box.querySelector(".pc"));
         paint();
       })

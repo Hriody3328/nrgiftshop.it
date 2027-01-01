@@ -34,8 +34,16 @@
 @media (max-width: 960px) { .header .lang { display: none; } }
 .noscroll { overflow: hidden; }
 
-/* 360 px: the header must fit burger + logo + three icons, so the wordmark hides (logo stays) */
-@media (max-width: 420px) { .header .brand span { display: none; } }
+/* phones: burger + logo + wordmark + three icons fit from 360 px with a smaller wordmark */
+@media (max-width: 420px) {
+  .header .brand { gap: 8px; min-width: 0; flex-shrink: 1; min-height: 44px; }
+  .header .brand img { width: 40px; height: 40px; }
+  .header .brand b { font-size: 15px; white-space: nowrap; }
+  .header .brand small { font-size: 9px; }
+  .header .wrap { gap: 6px; padding: 0 10px; }
+  .header .hicons { gap: 0; }
+}
+@media (max-width: 349px) { .header .brand span { display: none; } }
 .footer ul a { padding: 12px 0; min-height: 44px; }
 .lang button { height: 44px; }
 
@@ -43,7 +51,8 @@
 .hnav { align-items: center; }
 .hnav a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; }
 
-/* top bar: one line, ellipsis */
+/* top bar: one line; the gift-wrap half only where it fits */
+@media (max-width: 560px) { .tb-more { display: none; } }
 .topbar { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* no-JS / JS helpers (storefront.js sets html.js) */

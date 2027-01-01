@@ -1,0 +1,6 @@
+{% extends "emails/base.txt" %}{% block content %}{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Ciao {{ name }},{% else %}Hello {{ name }},{% endif %}
+
+{% if LANGUAGE_CODE == "it" %}Abbiamo ricevuto la tua richiesta di reso {{ return_number }} per l'ordine {{ number }}:{% else %}We received your return request {{ return_number }} for order {{ number }}:{% endif %}
+{% for item in items %}- {{ item.qty }} x {{ item.name }}
+{% endfor %}
+{% if LANGUAGE_CODE == "it" %}La controlliamo e ti scriviamo come rimandarci gli articoli. Non spedire nulla prima della nostra email.{% else %}We will check it and write to you how to send the items back. Please do not send anything before our email.{% endif %}{% endautoescape %}{% endblock %}

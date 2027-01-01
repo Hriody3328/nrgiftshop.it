@@ -354,6 +354,17 @@ html[data-theme=dark] .o-pflag.is-request { background: #48391a; color: #e6c26b;
 .o-srow .s-pnoline { flex-wrap: wrap; row-gap: 4px; }
 .o-srow .s-pnoline .s-pno { flex: 0 0 auto; }
 .o-srow .o-row-act .btn .pi { width: 17px; height: 17px; }
+/* "Waiting for PayPal" is a button: the link covers the status cell (the strip's right half on phones), because a
+   link cannot sit inside the row's own link; the row keeps the height of the others */
+.o-srow:has(> .o-ppopen) { position: relative; }
+.o-ppopen { position: absolute; right: 0; bottom: 0; width: 50%; height: 60px; border-radius: 14px; }
+.o-pppill { display: inline-flex; align-items: center; gap: 2px; border: 1px solid currentColor; background: var(--card); transition: background-color .15s, color .15s; }
+.o-srow .s-pf-v .o-pppill { max-width: none; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+.o-pppill .pi { flex: none; width: 13px; height: 13px; margin-right: -3px; stroke-width: 2.6; }
+.o-srow:has(> .o-ppopen:is(:hover, :focus-visible)) .o-pppill { background: #7a5b17; border-color: #7a5b17; color: #fff; }
+html[data-theme=dark] .o-srow:has(> .o-ppopen:is(:hover, :focus-visible)) .o-pppill { background: #e6c26b; border-color: #e6c26b; color: #2b2210; }
+.o-ppopen:focus-visible { outline: 2px solid var(--red-t); outline-offset: -3px; }
+@media (min-width: 768px) { .o-ppopen { top: 0; width: 156px; height: auto; } }
 
 /* columns. Phones: total top right, then payment | status in the strip under the card. 768 px: date | order
    and customer (time, pieces, delivery under it) | payment | total | status. 1280 px: time, pieces and

@@ -1,0 +1,22 @@
+{% load static i18n %}{% comment %}A form whose security code is too old (another tab logged in or out). Django gives this page no
+request data, so it stands on its own like 500.html, in both languages.{% endcomment %}<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>NR Gift Shop</title>
+  <link rel="stylesheet" href="{% static 'storefront/css/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'storefront/css/utilities.css' %}">
+</head>
+<body>
+  <main class="sec">
+    <div class="wrap">
+      <h1>{% translate "This page is too old" %}</h1>
+      <p class="muted">{% translate "Nothing was saved. Go back, reload the page and try again." %}</p>
+      <a class="btn btn-red" href="/">{% translate "Back to the home page" %}</a>
+    </div>
+  </main>
+</body>
+</html>

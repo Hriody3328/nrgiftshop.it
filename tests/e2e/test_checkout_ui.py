@@ -118,6 +118,7 @@ def test_zz_an_a_order_ends_on_the_pay_section(shopper, e2e_base_url: str, scree
     open_checkout(page, e2e_base_url)
     page.fill("#id_email", "e2e-buyer@example.it")
     page.fill("#id_name", "Mario Rossi")
+    page.fill("#id_phone", "3331234567")
     page.fill("#id_street", "Via Roma 1")
     page.fill("#id_cap", "50100")
     page.wait_for_load_state("networkidle")

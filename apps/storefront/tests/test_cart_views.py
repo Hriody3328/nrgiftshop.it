@@ -281,9 +281,12 @@ def test_card_add_button_only_for_a_single_buyable_variant(client, cat, settings
     build_product(cat, "zero", name_it="Zero", variants=[V(qty=0)])
     html = client.get(u("shop")).content.decode()
     forms = re.findall(r'<div class="pc-addform">.*?</div>', html, re.S)
-    assert len(forms) == 1 and f'"variant_id": "{vid(one)}"' in forms[0]
-    assert 'hx-post="' in forms[0] and "csrfmiddlewaretoken" in forms[0]
-    assert "<form" not in forms[0]  # the shop grid sits inside the GET filter form: no nesting
+    adds = [f for f in forms if "hx-post" in f]
+    assert len(adds) == 1 and f'"variant_id": "{vid(one)}"' in adds[0]
+    picks = [f for f in forms if "pc-pick" in f]  # more than one size: a link to choose
+    assert len(picks) == 1 and "/it/prodotto/due/" in picks[0]
+    assert "csrfmiddlewaretoken" in adds[0]
+    assert "<form" not in adds[0]  # the shop grid sits inside the GET filter form: no nesting
     settings.STOREFRONT_CART_ENABLED = False
     assert "pc-addform" not in client.get(u("shop")).content.decode()
 

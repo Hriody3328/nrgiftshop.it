@@ -95,6 +95,7 @@ ACTION_LABELS = {
     "stock.supplier_created": gettext_lazy("Supplier added"),
     "stock.supplier_updated": gettext_lazy("Supplier changed"),
     "order.return_created": gettext_lazy("Return recorded"),
+    "order.return_requested": gettext_lazy("Return asked by the customer"),
     "order.return_approved": gettext_lazy("Return approved"),
     "order.return_rejected": gettext_lazy("Return rejected"),
     "order.return_received": gettext_lazy("Return received and checked"),

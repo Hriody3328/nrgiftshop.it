@@ -3,17 +3,17 @@
 {% block title %}{% translate "Refund" %} {{ number }}{% endblock %}
 {# Money step: its own shell, not boosted, so it always loads and posts normally (D0011). #}
 {% block shell %} data-shell="portal-plain"{% endblock shell %}
-{% block extra_head %}<meta name="referrer" content="same-origin">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
 {% comment %}The owner's refund of one received return (plan-012 AC5, AC6). Phones: the amount, then where the
 money goes, the button in a sticky bar; from 768 px two columns. The sums move with returns.js and are
 checked again by the services.{% endcomment %}
-<div class="r-page r-refund">
-  <header class="p-edithead">
+<div class="pe r-page r-refund">
+  <header class="pe-head">
     <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
-    <div class="p-edithead-title"><h1 class="p-h1">{% translate "Refund" %}</h1></div>
+    <div class="pe-title"><h1 class="p-h1 pe-h1">{% translate "Refund" %}</h1>
+      <p class="pe-sub">{{ number }} · {% translate "Order" %} {{ order_number }}</p></div>
   </header>
-  <p class="r-sub">{{ number }} · {% translate "Order" %} {{ order_number }}</p>
   {% if overpaid %}<p class="p-alert" role="alert">{% translate "The order is overpaid: fix it in the money panel first." %} <a class="r-orderlink" href="{{ money_url }}">{% translate "Money panel" %}</a></p>{% endif %}
   {% if errors.form %}<p class="p-alert" role="alert">{{ errors.form }}</p>{% endif %}
   <form class="r-form" method="post" action="{{ action }}" novalidate data-r-refund
@@ -25,8 +25,8 @@ checked again by the services.{% endcomment %}
     <input type="hidden" name="expected_paid" value="{{ s.paid|floatformat:'2u' }}">
     <input type="hidden" name="expected_goods_value" value="{{ s.goods_value|floatformat:'2u' }}">
     <div class="r-cols">
-      <section class="p-section" aria-labelledby="r-amount-h">
-        <h2 class="p-h2" id="r-amount-h">{% translate "Amount" %}</h2>
+      <section class="pe-card" aria-labelledby="r-amount-h">
+        <h2 class="pe-h2" id="r-amount-h">{% include "portal/partials/icon.html" with name="cash" %}<span>{% translate "Amount" %}</span></h2>
         <dl class="r-facts">
           <div><dt>{% blocktranslate count q=pcs %}Goods value ({{ q }} pc){% plural %}Goods value ({{ q }} pcs){% endblocktranslate %}</dt><dd>{{ s.goods_value|money }}</dd></div>
         </dl>
@@ -39,7 +39,7 @@ checked again by the services.{% endcomment %}
           {% if errors.total %}<p class="r-error" role="alert">{{ errors.total }}</p>{% endif %}
           {% if capped %}<p class="help">{% blocktranslate with a=s.max_total|money %}The order only counts {{ a }} as still due.{% endblocktranslate %}</p>{% endif %}
         </div>
-        <div class="fld{% if errors.adjust_reason %} has-error{% endif %}">
+        <div class="fld{% if errors.adjust_reason %} has-error{% endif %}" data-r-whybox>
           <label for="r-why">{% translate "Why the total changed" %} <span data-r-required{% if not reason_required %} hidden{% endif %}>({% translate "required" %})</span></label>
           <textarea id="r-why" name="adjust_reason" maxlength="300" rows="2" aria-describedby="r-why-help" data-r-reason{% if reason_required %} required{% endif %}>{{ adjust_reason }}</textarea>
           <p class="help" id="r-why-help">{% translate "No personal data here." %}</p>
@@ -47,8 +47,8 @@ checked again by the services.{% endcomment %}
         </div>
         <p class="r-sub r-sum">{% blocktranslate with p=s.paid|money d=unpaid|money %}Paid {{ p }} · Still due {{ d }}{% endblocktranslate %}</p>
       </section>
-      <section class="p-section" aria-labelledby="r-split-h">
-        <h2 class="p-h2" id="r-split-h">{% translate "Give back through" %}</h2>
+      <section class="pe-card" aria-labelledby="r-split-h">
+        <h2 class="pe-h2" id="r-split-h">{% include "portal/partials/icon.html" with name="swap" %}<span>{% translate "Give back through" %}</span></h2>
         {% if rows %}
         <ul class="r-pick">
           {% for r in rows %}

@@ -1,4 +1,5 @@
-/* Returns (plan-012): the quantity steppers of New return (0 .. still returnable) and of Receive
+/* Returns (plan-012): the quantity steppers of New return (0 .. still returnable; a tap on the
+   product or Everything fills them, the count and the exception field follow) and of Receive
    (back to stock + damaged never above what was asked, with "Not received: n"), and the live sums of
    the refund page. Events are delegated, so it works after a boosted change and on a direct load (the
    refund page is never boosted). CSP-safe, no inline code. */
@@ -34,6 +35,40 @@
         button.disabled = input.disabled ||
           (up ? whole(input.value) >= whole(input.max) : whole(input.value) <= 0);
       });
+      const count = input.closest(".r-count");
+      if (count) count.classList.toggle("has-n", whole(input.value) > 0);
+    });
+    if (asked === null) line.classList.toggle("is-picked", inputs.some((i) => whole(i.value) > 0));
+    picked(line.closest("form[data-r-new]"));
+  }
+
+  // New return: how many pieces are chosen, and the exception's reason only when a chosen product needs it
+  function picked(form) {
+    if (!form) return;
+    let total = 0;
+    let special = false;
+    form.querySelectorAll("[data-r-line]").forEach((line) => {
+      const n = boxes(line).reduce((sum, i) => sum + whole(i.value), 0);
+      total += n;
+      if (n && line.hasAttribute("data-r-exc")) special = true;
+    });
+    const out = form.querySelector("[data-r-picked]");
+    if (out) {
+      out.hidden = !total;
+      out.querySelector("[data-r-count]").textContent = String(total);
+    }
+    const why = form.querySelector("[data-r-exception]");
+    if (why) why.hidden = !special && !why.hasAttribute("data-r-always");
+  }
+
+  // Everything (New return) / All to stock, All damaged (Receive): fill every open line at once
+  function fill(form, kind) {
+    form.querySelectorAll("[data-r-line]").forEach((line) => {
+      boxes(line).forEach((input) => {
+        if (input.disabled) return;
+        input.value = !kind || input.name.startsWith(`${kind}_`) ? input.max : "0";
+      });
+      sync(line, null, false);
     });
   }
 
@@ -67,6 +102,8 @@
     const changed = value !== null && value !== suggested;
     form.querySelector("[data-r-reason]").required = changed;
     form.querySelector("[data-r-required]").hidden = !changed;
+    const why = form.querySelector("[data-r-whybox]"); // nothing to explain while the total is the suggested one
+    if (why) why.hidden = !changed && !form.querySelector("[data-r-reason]").value.trim() && !why.classList.contains("has-error");
     const give = value === null ? 0 : value - Math.min(value, cents(form.dataset.rUnpaid));
     const allocated = Array.from(form.querySelectorAll("[data-r-alloc]"))
       .reduce((sum, input) => sum + (cents(input.value) || 0), 0);
@@ -91,11 +128,27 @@
     if (!root || !root.querySelectorAll) return;
     const lines = root.matches && root.matches("[data-r-line]") ? [root] : root.querySelectorAll("[data-r-line]");
     lines.forEach((line) => sync(line, null, false));
+    root.querySelectorAll("[data-r-all], [data-r-quick]").forEach((el) => { el.hidden = false; });
     root.querySelectorAll("form[data-r-refund]").forEach((form) => refundSync(form, false));
   }
 
   document.addEventListener("click", (event) => {
-    const button = event.target instanceof Element ? event.target.closest("[data-r-step]") : null;
+    const el = event.target instanceof Element ? event.target : null;
+    const all = el && el.closest("[data-r-all], [data-r-fill]");
+    if (all) {
+      fill(all.closest("form"), all.dataset.rFill || "");
+      return;
+    }
+    const tap = el && el.closest("[data-r-tap]");
+    if (tap) { // the photo or the name of a product: the first piece (the + button does the same)
+      const box = tap.closest("[data-r-line]").querySelector("input[data-r-qty]");
+      if (box && !box.disabled && !whole(box.value)) {
+        box.value = "1";
+        sync(tap.closest("[data-r-line]"), box, true);
+      }
+      return;
+    }
+    const button = el && el.closest("[data-r-step]");
     if (!button) return;
     const input = button.parentElement.querySelector("input[data-r-qty]");
     const line = button.closest("[data-r-line]");

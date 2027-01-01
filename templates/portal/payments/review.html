@@ -1,27 +1,33 @@
 {% extends "portal/base.html" %}
 {% load i18n static shop_format %}
 {% block title %}{% translate "Needs review" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/payments.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><link rel="stylesheet" href="{% static 'portal/css/payments.css' %}"><link rel="stylesheet" href="{% static 'portal/css/dialog.css' %}">{% endblock %}
 {% block content %}
-{% comment %}Orders flagged for a money review, in the shared list pattern (stock.css): count pill, a card per
-order on phones and a table from 768 px (order | reason | total | paid | balance). A row opens the order's
-money panel, which is never boosted (D0011).{% endcomment %}
+{% comment %}Orders flagged for a money review, built like the orders list (stock.css `s-ptable`, orders.css; owner
+2027-01-01): date, order and customer, why it is here, total, paid, balance. A row leads to the order's money page:
+the password opens in the dialog when it is needed (payments_order_open), then the page loads normally (D0011).{% endcomment %}
 <div class="s-page s-listpage pm-review">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Needs review" %} <span class="p-count">{{ pager.total }}</span></h1>
   </div>
   <div id="p-list" class="p-list">
   {% if rows %}
-    <div class="s-table pm-table">
-      <div class="s-thead" aria-hidden="true"><span>{% translate "Order" %}</span><span>{% translate "Reason" %}</span><span class="s-th-num">{% translate "Total" %}</span><span class="s-th-num">{% translate "Paid" %}</span><span class="s-th-num">{% translate "Balance" %}</span></div>
-      <ul class="s-rows">{% for r in rows %}
-        <li class="s-row pm-rrow">
-          <a class="s-link pm-rlink" href="{% url 'portal:payments_order' number=r.order.number %}" hx-boost="false" title="{% translate 'Open money panel' %}">
-            <span class="s-text"><strong class="s-pno">{{ r.order.number }}</strong></span>
-            <span class="pm-reason"><span class="p-pill bad">{{ r.reason }}</span></span>
-            <span class="s-pf pm-total"><small class="s-pf-l">{% translate "Total" %}</small><span class="s-pf-v">{{ r.balance.total|money }}</span></span>
-            <span class="s-pf pm-paidc"><small class="s-pf-l">{% translate "Paid" %}</small><span class="s-pf-v">{{ r.balance.paid|money }}</span></span>
-            <span class="s-pf pm-bal"><small class="s-pf-l">{% translate "Balance" %}</small><span class="s-pf-v{% if r.balance.balance > 0 %} pm-owed{% endif %}">{{ r.balance.balance|money }}</span></span>
+    <div class="s-table s-ptable o-table pm-table">
+      <div class="s-thead" aria-hidden="true"><span>{% translate "Date" %}</span><span>{% translate "Order" %} · {% translate "Customer" %}</span><span class="s-th-items">{% translate "Reason" %}</span><span class="s-th-num">{% translate "Total" %}</span><span class="s-th-num">{% translate "Paid" %}</span><span class="s-th-num">{% translate "Balance" %}</span></div>
+      <ul class="s-rows">{% now "Y" as this_year %}{% for r in rows %}{% url 'portal:payments_order_open' number=r.order.number as open_url %}
+        <li class="s-row s-prow o-srow">
+          <a class="s-link s-plink pm-rlink" href="{% url 'portal:payments_order' number=r.order.number %}" title="{% translate 'Open money panel' %}" {% include "portal/partials/_gate_link.html" with url=open_url %}>
+            <time class="s-pdate" datetime="{{ r.order.created_at|date:'c' }}" title="{{ r.order.created_at|date:'d/m/Y H:i' }}"><b>{{ r.order.created_at|date:"j" }}</b><small>{{ r.order.created_at|date:"M" }}{% if r.order.created_at|date:"Y" != this_year %} {{ r.order.created_at|date:"y" }}{% endif %}</small></time>
+            <span class="s-text">
+              <span class="s-pnoline"><strong class="s-pno">{{ r.order.number }}</strong><span class="o-chan {% if r.store %}is-store{% else %}is-online{% endif %}">{% if r.store %}{% include "portal/partials/icon.html" with name="store" %}<span class="o-chan-t">{% translate "Counter" %}</span>{% else %}{% include "portal/partials/icon.html" with name="globe" %}<span class="o-chan-t">{% translate "Online" %}</span>{% endif %}</span></span>
+              <span class="s-psup">{{ r.name|default:"—" }}</span>
+            </span>
+            <span class="s-meta pm-why">{% include "portal/partials/icon.html" with name="alert" %}<span>{{ r.reason }}</span></span>
+            <span class="s-pf s-ptotal"><small class="s-pf-l">{% translate "Total" %}</small><span class="s-pf-v">{{ r.balance.total|money }}</span></span>
+            <span class="s-pfs">
+              <span class="s-pf pm-paidc"><small class="s-pf-l">{% translate "Paid" %}</small><span class="s-pf-v">{{ r.balance.paid|money }}</span></span>
+              <span class="s-pf s-pdue"><small class="s-pf-l">{% translate "Balance" %}</small><span class="s-pf-v{% if r.balance.balance > 0 %} pm-owed{% endif %}">{{ r.balance.balance|money }}</span></span>
+            </span>
           </a>
         </li>{% endfor %}
       </ul>
@@ -35,4 +41,5 @@ money panel, which is never boosted (D0011).{% endcomment %}
   {% endif %}
   </div>
 </div>
+{% include "portal/partials/_dialog.html" %}
 {% endblock %}

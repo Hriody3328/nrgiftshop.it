@@ -1,33 +1,49 @@
 {% extends "portal/base.html" %}
-{% load i18n shop_format %}
+{% load i18n static shop_format %}
 {% block title %}{% translate "Return" %} {{ number }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% endblock %}
 {% block content %}
-{% comment %}One return (plan-012). Phones: one card under the other and the actions in the bar above the portal's
-bottom bar; from 768 px two columns and the actions in the header. Refund parts, money and cost are the
-owner's only (`parts`, `money`, `costs` are None for staff). Links into the money pages are not boosted
-(D0011: gated money steps load normally).{% endcomment %}
-<div class="r-page r-detail">
-  <header class="p-edithead r-head">
+{% comment %}One return (plan-012; owner 2026-12-31: modern, every screen). The header with the main button, the steps as a
+line, one card that says what to do now, then the goods and the money beside the sale, notes, cost and timeline.
+Phones: one column and the main button in the bar above the portal's bottom bar. Reject and Close open in the
+dialog. Refund parts, money and cost are the owner's only (`parts`, `money`, `costs` are None for staff). Links
+into the money pages are not boosted (D0011: gated money steps load normally).{% endcomment %}
+<div class="pe r-page r-detail">
+  <header class="pe-head r-head">
     <a class="btn btn-line p-back" href="{{ list_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
-    <div class="p-edithead-title"><h1 class="p-h1">{{ number }}</h1> <span class="p-pill {{ status.kind }}">{{ status.label }}</span></div>
-    {% if has_bar %}<div class="p-edithead-acts r-headacts">{% include "portal/returns/_actions.html" %}</div>{% endif %}
+    <div class="pe-title">
+      <h1 class="p-h1 pe-h1">{{ number }}</h1>
+      <p class="pe-sub"><span class="p-pill p-dot {{ status.kind }}">{{ status.label }}</span> {% blocktranslate count q=pcs %}{{ q }} pc{% plural %}{{ q }} pcs{% endblocktranslate %} · {{ reason }}</p>
+    </div>
+    <div class="pe-acts">
+      {% if has_bar %}<div class="r-headacts">{% include "portal/returns/_actions.html" %}</div>{% endif %}
+      {% if has_menu %}
+      <details class="p-menu pe-menu r-menu">
+        <summary class="pe-iconbtn" aria-label="{% translate 'More actions' %}">{% include "portal/partials/icon.html" with name="dots" %}</summary>
+        <div class="p-menu-list">
+          {% if do.close %}<a class="p-danger" href="{{ close_url }}" {% include "portal/partials/_dialog_link.html" with url=close_url %}>{% translate "Close without refund" %}</a>{% endif %}
+          {% if do.reject %}<a class="p-danger" href="{{ reject_url }}" {% include "portal/partials/_dialog_link.html" with url=reject_url %}>{% translate "Reject" %}</a>{% endif %}
+        </div>
+      </details>
+      {% endif %}
+    </div>
   </header>
-  <p class="r-sub">{% translate "Order" %} <a class="r-orderlink" href="{{ order_url }}">{{ order_number }}</a> · {{ channel }} · {% blocktranslate count q=pcs %}{{ q }} pc{% plural %}{{ q }} pcs{% endblocktranslate %} · {{ reason }} · {{ created_at|date:"d/m/Y" }}</p>
   {% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
-  <ol class="r-progress" aria-label="{% translate 'Progress' %}">
-    {% for s in steps %}<li class="is-{{ s.state }}"{% if s.state == "now" %} aria-current="step"{% endif %}>{{ s.label }}</li>{% endfor %}
-  </ol>
-  {% if do.waiting %}<p class="r-note" role="status">{% translate "Waiting for the owner." %}</p>{% endif %}
-  {% if status_raw == "refunding" %}<p class="r-note" role="status">{% translate "A PayPal refund is still open." %}</p>{% endif %}
+  <section class="pe-card r-now" aria-label="{% translate 'Progress' %}">
+    <ol class="r-progress">
+      {% for s in steps %}<li class="is-{{ s.state }}"{% if s.state == "now" %} aria-current="step"{% endif %}><span>{{ s.label }}</span></li>{% endfor %}
+    </ol>
+    {% if next %}<div class="r-note" role="status"><span class="r-note-ico" aria-hidden="true">{% include "portal/partials/icon.html" with name=next.icon %}</span><p><strong>{{ next.title }}</strong><small>{{ next.text }}</small></p></div>{% endif %}
+  </section>
   <div class="r-cols">
     <div class="r-main">
-      <section class="p-section r-items" aria-labelledby="r-items-h">
-        <h2 class="p-h2" id="r-items-h">{% translate "Items" %}</h2>
+      <section class="pe-card r-items" aria-labelledby="r-items-h">
+        <h2 class="pe-h2" id="r-items-h">{% include "portal/partials/icon.html" with name="gift" %}<span>{% translate "Items" %}</span></h2>
         {% include "portal/returns/_lines.html" %}
       </section>
       {% if money and money.goods_value is not None %}
-      <section class="p-section r-money" aria-labelledby="r-money-h">
-        <h2 class="p-h2" id="r-money-h">{% translate "Refund" %}</h2>
+      <section class="pe-card r-money" aria-labelledby="r-money-h">
+        <h2 class="pe-h2" id="r-money-h">{% include "portal/partials/icon.html" with name="cash" %}<span>{% translate "Refund" %}</span></h2>
         <dl class="r-facts">
           <div><dt>{% translate "Goods value" %}</dt><dd>{{ money.goods_value|money }}</dd></div>
           {% if money.refund_total is not None %}
@@ -60,9 +76,18 @@ owner's only (`parts`, `money`, `costs` are None for staff). Links into the mone
       {% endif %}
     </div>
     <div class="r-side">
+      <section class="pe-card r-sale-card" aria-labelledby="r-sale-h">
+        <h2 class="pe-h2" id="r-sale-h">{% include "portal/partials/icon.html" with name="receipt" %}<span>{% translate "The sale" %}</span></h2>
+        <dl class="r-facts">
+          <div><dt>{% translate "Order" %}</dt><dd><a class="r-orderlink" href="{{ order_url }}">{{ order_number }}</a></dd></div>
+          {% if customer %}<div><dt>{% translate "Customer" %}</dt><dd>{{ customer }}</dd></div>{% endif %}
+          <div><dt>{% translate "Sold" %}</dt><dd>{{ channel }}{% if delivered_at %} · {{ delivered_at|date:"d/m/Y" }}{% endif %}</dd></div>
+          <div><dt>{% translate "Return asked" %}</dt><dd>{{ created_at|date:"d/m/Y" }}</dd></div>
+        </dl>
+      </section>
       {% if customer_note or staff_note or exception_reason or decision_reason %}
-      <section class="p-section r-notes" aria-labelledby="r-notes-h">
-        <h2 class="p-h2" id="r-notes-h">{% translate "Notes" %}</h2>
+      <section class="pe-card r-notes" aria-labelledby="r-notes-h">
+        <h2 class="pe-h2" id="r-notes-h">{% include "portal/partials/icon.html" with name="chat" %}<span>{% translate "Notes" %}</span></h2>
         {% if customer_note %}<p class="r-quote"><span class="r-muted">{% translate "Customer" %}:</span> {{ customer_note }}</p>{% endif %}
         {% if staff_note %}<p class="r-quote"><span class="r-muted">{% translate "Staff" %}:</span> {{ staff_note }}</p>{% endif %}
         {% if exception_reason %}<p class="r-quote"><span class="r-muted">{% translate "Exception" %}:</span> {{ exception_reason }}</p>{% endif %}
@@ -70,8 +95,8 @@ owner's only (`parts`, `money`, `costs` are None for staff). Links into the mone
       </section>
       {% endif %}
       {% if costs %}
-      <section class="p-section r-cost" aria-labelledby="r-cost-h">
-        <h2 class="p-h2" id="r-cost-h">{% translate "Cost" %}</h2>
+      <section class="pe-card r-cost" aria-labelledby="r-cost-h">
+        <h2 class="pe-h2" id="r-cost-h">{% include "portal/partials/icon.html" with name="trend" %}<span>{% translate "Cost" %}</span></h2>
         <dl class="r-facts">
           <div><dt>{% translate "Back to stock" %}</dt><dd>{{ costs.back_to_stock|money }}</dd></div>
           <div><dt>{% translate "At risk (damaged)" %}</dt><dd>{{ costs.at_risk|money }}</dd></div>
@@ -82,8 +107,8 @@ owner's only (`parts`, `money`, `costs` are None for staff). Links into the mone
         </dl>
       </section>
       {% endif %}
-      <section class="p-section r-hist" aria-labelledby="r-hist-h">
-        <h2 class="p-h2" id="r-hist-h">{% translate "Timeline" %}</h2>
+      <section class="pe-card r-hist" aria-labelledby="r-hist-h">
+        <h2 class="pe-h2" id="r-hist-h">{% include "portal/partials/icon.html" with name="history" %}<span>{% translate "Timeline" %}</span></h2>
         <ol class="r-timeline">
           {% for e in timeline %}<li><span>{{ e.label }}</span><small class="r-muted">{{ e.at|date:"d/m/Y H:i" }}{% if e.who %} · {{ e.who }}{% endif %}</small></li>
           {% empty %}<li class="r-muted">{% translate "Nothing yet." %}</li>{% endfor %}
@@ -93,4 +118,5 @@ owner's only (`parts`, `money`, `costs` are None for staff). Links into the mone
   </div>
   {% if has_bar %}<div class="p-savebar r-bar r-actionbar">{% include "portal/returns/_actions.html" %}</div>{% endif %}
 </div>
+{% if has_menu %}{% include "portal/partials/_dialog.html" %}{% endif %}
 {% endblock %}

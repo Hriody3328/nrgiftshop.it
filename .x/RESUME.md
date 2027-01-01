@@ -1,7 +1,30 @@
 # Resume
-_Last updated: 2026-12-31 (office PC). **Latest: portal UI polish (offer, coupon, banner, lists, password dialog, customer page). COMMITTED and PUSHED (`29f9522` + this note). Another PC: `git pull`, then `/resume`.** Earlier notes below still hold._
+_Last updated: 2027-01-01 (home PC). **Latest: customer Returns, money pages, storefront fixes and customer return requests. COMMITTED + PUSHED.** Earlier notes below still hold._
 
-## 2026-12-31 office PC: portal UI polish by the owner's requests (COMMITTED + PUSHED, latest)
+## 2026-12-31 home PC: customer Returns pages, few entries, every screen (COMMITTED + PUSHED)
+Owner's request: return entry and view modern, easy on every screen, few entries. No migration, no setting, no change in a service, money or stock rule.
+- **New return** (`returns/views_new.py`, `return_selectors.find_returnable`): lists recent returnable sales; typing searches number, name, email, phone, SKU, product; one product starts at 1 piece; tap a product to add it; Everything; reason buttons; "Save & check" goes on to Receive (owner), staff get the return waiting for approval.
+- **Receive:** All to stock / All damaged, "Save & refund" (owner; password gate unchanged; boosted post answers 204 + HX-Redirect so the message survives).
+- **View:** steps, "what to do now" card, one main button, Reject / Close in the dots menu and in the dialog. **Refund:** the why box only when the total differs.
+- Purchase returns (supplier) looked at 360 / 1366: already in the purchase-form design, left as they are.
+- Checks: full unit suite 9224 passed, 2 failed (`test_spa_shell` expected the old hx-sync, corrected; `test_page_html::test_hostile_input_is_fast[inline]` is a timing test, failed while e2e ran beside it), both rerun after. e2e returns (4) + spa_nav returns (1) passed after the last change; the whole mobile_layout + spa_nav ran before the review fixes (79 passed, 1 outdated test corrected). Screens 360 / 390 / 768 / 1024 / 1366 / 1920 + dark at 390. Reviewer: 3 minor, fixed.
+- **List** (2027-01-01, owner: "like the orders list"): `returns/list.html` uses the orders list's markup (`s-ptable o-table`, `orders.css`): date block, customer, channel badge, All / Online / Counter (`?ch=`), search also by name, email, phone, reason with icon, amber row when a return waits for approval. Old misaligned desktop header gone. Checks after it: test_returns_pages, test_returns_create, test_spa_shell 88 passed; 5 return e2e passed; 360 to 1920 + dark 390 looked at. Full suite not rerun after this part.
+- **Orders list:** a sale waiting for PayPal no longer has a button line of its own; its status pill is the button (`.o-ppopen` over the status cell), rows keep one height at 360 to 1920. 146 related unit tests passed.
+- **Money pages** (2027-01-01): `/portal/payments/review/` opens the money page in the dialog after the password; the money page is redesigned (what the money still needs in one line, folded forms, PayPal history). `apps/portal/payments/present.py` (`next_step`, `manual_limits`); display only, the services still check every amount.
+
+## 2027-01-01 home PC: storefront checked and fixed, customer returns (COMMITTED + PUSHED, latest)
+Owner asked (going to sleep): check the whole storefront, fix design and development gaps, full testing. No migration, no new setting.
+- **plan-012 slice B built:** the customer asks for a return from My orders (`services/returns_customer.py`, `views/account_returns.py`, `forms_returns.py`, IT `/ordine/<n>/reso/`), sees its state on the order page, gets a mail; staff handle it in the portal like any other.
+- **Checkout:** a phone number is required for a delivery (own, recipient's or the saved address's), two columns on desktop, `*` marks.
+- **Fixed:** Add button on the wishlist page, language switch losing the shop filters, silent cart errors, a proper page for an expired form (`403_csrf.html`), return days read from the settings, coupon banner without a cart, Track order in the footer, "due" on My orders, phone header, gift picture for products without a photo, order / cart / account pages in two columns.
+- **Reviews:** reviewer (0 blockers, 4 should fix, 5 nits) + security-auditor (1 low): all fixed, tests added.
+- **Checks:** full unit suite 9292 passed, 17 failed; the 17 (15 missing Italian texts, 1 CSS place, 1 over-wide assertion) corrected and their files passed after; the whole suite was not run again. Full e2e: 638 passed, 6 failed, 17 skipped; the 6 (login test hitting the wishlist sync limit) and all skips passed in a rerun of 5 files (86 passed, 0 skipped). ruff, format, mypy (253), import contracts (7), makemigrations clean. Storefront pages at 360 / 390 / 768 / 1280 / 1920: no overflow, no console errors.
+- **After that:** product cards keep prices in one line; a product with sizes has a "Choose" button (`pc-pick`). Checked: storefront + catalogue unit tests 1109 (one outdated test corrected), storefront + layout e2e 103 passed.
+- **e2e seeds:** `tests/e2e/return_request_seed.py`, `tests/e2e/variant_seed.py` (not in nightly.yml yet: there those tests skip).
+- **Left:** `.x/.ai-suggest-me/2027-01-01-storefront-audit-left.md`; cart / checkout / accounts stay closed in production until the PayPal proofs.
+**Next:** owner looks at the new pages; release items wait for the owner.
+
+## 2026-12-31 office PC: portal UI polish by the owner's requests (COMMITTED + PUSHED)
 The owner accepted UI polish after the code freeze. No migration, no new setting.
 **Done (commits on top of `a1d81e5`):**
 - `ef0f8a0` offer detail fits 360 to 1920 px (24", 16", 14" screens).
@@ -17,7 +40,7 @@ The owner accepted UI polish after the code freeze. No migration, no new setting
 
 **Next steps:** unchanged from the home PC section below: office DB `export_release_copy`, owner checks the list, TEST product 200 (owner's OK), go/no-go, owner questions (DNS, Gmail app password, backup OAuth, Sentry, withdrawal button, `docs/user pass.txt` out of the repo, RT, POS printer).
 
-## 2026-12-31 home PC: storefront release prep while the owner slept (COMMITTED + PUSHED, latest)
+## 2026-12-31 home PC: storefront release prep while the owner slept (COMMITTED + PUSHED)
 **Done (on top of `f21f919`):**
 - **SEO:** `/sitemap.xml`, canonical, hreflang, link previews, JSON-LD, favicon (`apps/storefront/seo.py`, `selectors/sitemap.py`, `views/seo.py`, `urls_root.py`, `{% block seo %}` in the storefront base, empty in `404.html`). Every address is built on `SITE_URL`, so it must be right in production.
 - **Cookie box removed** (D0014: technical cookies only). Phone footer links 44 px, headings h2. New text gold `--gold-t: #856621` in `static/storefront/css/style.css` (one line to change if the owner dislikes it).

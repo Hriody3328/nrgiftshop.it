@@ -1,0 +1,1 @@
+{% autoescape off %}{% if LANGUAGE_CODE == "it" %}Richiesta di reso {{ return_number }} ricevuta{% else %}Return request {{ return_number }} received{% endif %}{% endautoescape %}

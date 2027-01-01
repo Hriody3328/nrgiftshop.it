@@ -11,8 +11,9 @@
     </div>
     {# at most 5 links per column, then a "View all" link (owner request 2026-12-14) #}
     <details class="fg" open><summary><h2 class="fg-t">{% translate "Shop" %}</h2></summary><ul>
-      {% for c in sf.categories|slice:":4" %}<li><a href="{% url 'storefront:shop' %}?cat={{ c.slug }}">{{ c|tr:"name" }}</a></li>{% endfor %}
+      {% for c in sf.categories|slice:":4" %}{% if forloop.counter < 4 or not sf.offers_active %}<li><a href="{% url 'storefront:shop' %}?cat={{ c.slug }}">{{ c|tr:"name" }}</a></li>{% endif %}{% endfor %}
       <li><a href="{% url 'storefront:shop' %}?new=1">{% translate "New arrivals" %}</a></li>
+      {% if sf.offers_active %}<li><a href="{% url 'storefront:shop' %}?offer={{ sf.offers_link }}">{% translate "Offers" %}</a></li>{% endif %}
       <li class="f-more"><a href="{% url 'storefront:shop' %}">{% translate "View all" %} <span aria-hidden="true">→</span></a></li>
     </ul></details>
     {% if sf.occasions %}
@@ -22,6 +23,7 @@
     </ul></details>
     {% endif %}
     <details class="fg" open><summary><h2 class="fg-t">{% translate "Help" %}</h2></summary><ul>
+      {% if sf.cart_enabled %}<li><a href="{% url 'storefront:order_link' %}">{% translate "Track your order" %}</a></li>{% endif %}
       <li><a href="{% url 'storefront:contact' %}">{% translate "Contact" %}</a></li>
       <li><a href="{{ sf.pages.corporate }}">{% translate "Corporate gifts" %}</a></li>
       <li><a href="{% url 'storefront:about' %}">{% translate "About us" %}</a></li>

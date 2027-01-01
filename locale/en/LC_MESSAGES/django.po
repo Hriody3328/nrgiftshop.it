@@ -7847,7 +7847,9 @@ msgstr ""
 
 #: apps/orders/services/counter.py
 #, python-format
-msgid "PayPal sale %(number)s is still waiting. Open or cancel it, or confirm that this is another customer."
+msgid ""
+"PayPal sale %(number)s is still waiting. Open or cancel it, or confirm that "
+"this is another customer."
 msgstr ""
 
 #: apps/orders/services/pay_token.py
@@ -7915,7 +7917,8 @@ msgid "Not paid yet."
 msgstr ""
 
 #: apps/portal/sales/views_counter_paypal.py
-msgid "This sale already has money on it. The owner cancels it on the order page."
+msgid ""
+"This sale already has money on it. The owner cancels it on the order page."
 msgstr ""
 
 #: apps/portal/sales/views_counter_paypal.py
@@ -7927,7 +7930,9 @@ msgid "PayPal is not available. Choose cash, card or bank transfer."
 msgstr ""
 
 #: apps/portal/sales/views_counter_paypal.py
-msgid "PayPal is checking the payment. Do not give the goods. Do not take other money yet."
+msgid ""
+"PayPal is checking the payment. Do not give the goods. Do not take other "
+"money yet."
 msgstr ""
 
 #: apps/portal/sales/views_counter_paypal.py
@@ -7935,7 +7940,8 @@ msgid "The payment was declined. The customer can try again."
 msgstr ""
 
 #: apps/portal/sales/views_counter_paypal.py
-msgid "PayPal is not reachable. Try again, or take cash, card or bank transfer."
+msgid ""
+"PayPal is not reachable. Try again, or take cash, card or bank transfer."
 msgstr ""
 
 #: templates/portal/counter/done.html
@@ -8077,19 +8083,28 @@ msgid "The owner must check this sale."
 msgstr ""
 
 #: apps/orders/services/counter_paypal.py
-msgid "The sale could not be completed because the stock records are wrong. Nothing was saved. Do not give the goods. Give back any money you just took and ask the owner to check the stock."
+msgid ""
+"The sale could not be completed because the stock records are wrong. Nothing"
+" was saved. Do not give the goods. Give back any money you just took and ask"
+" the owner to check the stock."
 msgstr ""
 
 #: apps/portal/sales/views_counter.py
-msgid "This sale was already started with PayPal. No cash or card was recorded. Start a new sale."
+msgid ""
+"This sale was already started with PayPal. No cash or card was recorded. "
+"Start a new sale."
 msgstr ""
 
 #: apps/portal/sales/views_counter.py
-msgid "This sale was already started with PayPal. No cash or card was recorded. The owner must check this sale."
+msgid ""
+"This sale was already started with PayPal. No cash or card was recorded. The"
+" owner must check this sale."
 msgstr ""
 
 #: apps/portal/sales/views_counter.py
-msgid "This sale was already started with PayPal. No cash or card was recorded. To take cash, card or bank transfer, use the buttons on this page."
+msgid ""
+"This sale was already started with PayPal. No cash or card was recorded. To "
+"take cash, card or bank transfer, use the buttons on this page."
 msgstr ""
 
 #: templates/portal/counter/_paypal_status.html
@@ -8106,4 +8121,245 @@ msgstr ""
 
 #: templates/portal/counter/sale.html
 msgid "Time is over"
+msgstr ""
+
+msgid "order/<str:number>/return/"
+msgstr ""
+
+#, python-format
+msgid "<b>Free</b> shipping across Italy over %(amount)s"
+msgstr ""
+
+msgid "Something went wrong. Reload the page and try again."
+msgstr ""
+
+msgid "Saved in your account, on every device."
+msgstr ""
+
+msgid "Track your order"
+msgstr ""
+
+#, python-format
+msgid ""
+"You can return this item within %(n)s days of delivery, unused and in its "
+"packaging."
+msgstr ""
+
+#, python-format
+msgid "If something arrives damaged, <a href=\"%(url)s\">write to us</a>."
+msgstr ""
+
+#, python-format
+msgid "Returns within %(n)s days"
+msgstr ""
+
+#, python-format
+msgid "due %(a)s"
+msgstr ""
+
+msgid ""
+"To return something from this order, write to us with the order number."
+msgstr ""
+
+msgid "Return items"
+msgstr ""
+
+#, python-format
+msgid "You can return items until %(d)s."
+msgstr ""
+
+msgid "if it is not you"
+msgstr ""
+
+msgid "Add a note or the recipient's phone"
+msgstr ""
+
+msgid "Recipient's phone"
+msgstr ""
+
+#, python-format
+msgid "Refunded: <b>%(a)s</b>"
+msgstr ""
+
+msgid "This page is too old. Reload it and try again."
+msgstr ""
+
+msgid "What do you want to return?"
+msgstr ""
+
+#, python-format
+msgid "How many of %(name)s"
+msgstr ""
+
+msgid "Cannot be returned"
+msgstr ""
+
+msgid "Already in a return"
+msgstr ""
+
+msgid "Why?"
+msgstr ""
+
+msgid "Anything we should know? (optional)"
+msgstr ""
+
+msgid ""
+"We check your request and write to you by email how to send the items back. "
+"Please do not send anything before."
+msgstr ""
+
+msgid "Send the request"
+msgstr ""
+
+msgid "This page is too old"
+msgstr ""
+
+msgid "Nothing was saved. Go back, reload the page and try again."
+msgstr ""
+
+msgid "I changed my mind"
+msgstr ""
+
+msgid "It arrived damaged"
+msgstr ""
+
+msgid "It is not what I ordered"
+msgstr ""
+
+msgid "Another reason"
+msgstr ""
+
+msgid "Choose how many from the list."
+msgstr ""
+
+msgid "Choose at least one item to return."
+msgstr ""
+
+msgid "A return cannot be asked for this order here. Contact us."
+msgstr ""
+
+msgid "A return of this order is already open."
+msgstr ""
+
+msgid "The time to return this order is over."
+msgstr ""
+
+msgid "Only a delivered order can be returned."
+msgstr ""
+
+#, python-format
+msgid "Only %(n)d can still be returned."
+msgstr ""
+
+msgid "This product is not on the order."
+msgstr ""
+
+#, python-format
+msgid "Return %(number)s requested. We will write to you by email."
+msgstr ""
+
+msgid "This return was already requested."
+msgstr ""
+
+msgid "Enter a valid phone number."
+msgstr ""
+
+msgid "Enter a phone number for the delivery."
+msgstr ""
+
+msgid "Request received"
+msgstr ""
+
+msgid "We are checking your request and will write to you."
+msgstr ""
+
+msgid "Approved"
+msgstr ""
+
+msgid "Bring or send the items to our shop with the return number on them."
+msgstr ""
+
+msgid "Not accepted"
+msgstr ""
+
+msgid "We have the items and are preparing your refund."
+msgstr ""
+
+msgid "Refund on its way"
+msgstr ""
+
+msgid "PayPal is sending your money back."
+msgstr ""
+
+msgid "Closed"
+msgstr ""
+
+#, python-format
+msgid "%(n)s bought"
+msgid_plural "%(n)s bought"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid ""
+"<strong>%(a)s</strong> is on its way back. PayPal has not confirmed it yet."
+msgstr ""
+
+#, python-format
+msgid ""
+"<strong>%(a)s</strong> may already be back with the customer. Check it in "
+"PayPal."
+msgstr ""
+
+#, python-format
+msgid "<strong>%(a)s</strong> still has to go back to the customer."
+msgstr ""
+
+#, python-format
+msgid ""
+"<strong>%(a)s</strong> was taken back after the delivery. Look at the PayPal"
+" history, then at the dispute in PayPal."
+msgstr ""
+
+#, python-format
+msgid "A PayPal payment of <strong>%(a)s</strong> is being processed."
+msgstr ""
+
+msgid "Cash, card and bank refunds have to wait until PayPal has finished."
+msgstr ""
+
+#, python-format
+msgid "Delivery refused: the shop keeps <strong>%(a)s</strong>."
+msgstr ""
+
+msgid ""
+"First say why the PayPal dashboard refund was made. Then the balance is "
+"right."
+msgstr ""
+
+msgid "No money is open on this order."
+msgstr ""
+
+msgid "PayPal history"
+msgstr ""
+
+msgid "Payments and refunds"
+msgstr ""
+
+msgid "Refund or correct"
+msgstr ""
+
+#, python-format
+msgid "The customer paid <strong>%(a)s</strong> too much."
+msgstr ""
+
+#, python-format
+msgid "The customer still has to pay <strong>%(a)s</strong>."
+msgstr ""
+
+msgid "Choose"
+msgstr ""
+
+#, python-format
+msgid "Choose: %(name)s"
 msgstr ""

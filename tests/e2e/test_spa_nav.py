@@ -419,7 +419,7 @@ def test_a_post_with_an_unknown_outcome_is_never_sent_again(make_page, e2e_base_
 
 
 def test_returns_pages_change_in_place(make_page, e2e_base_url) -> None:
-    """plan-012: Sales -> Returns -> New return -> back, the chips and Find, all without a
+    """plan-012: Sales -> Returns -> New return -> back, the chips and the search, all without a
     reload; returns.css comes with the portal base."""
     page = make_page(1280)
     errors = _watch_console(page)
@@ -436,8 +436,7 @@ def test_returns_pages_change_in_place(make_page, e2e_base_url) -> None:
         page.locator(".r-newbtn").click()
     assert page.url.endswith("/portal/returns/new/")
     with page.expect_response("**/portal/returns/new/lines/**"):
-        page.fill("#r-order-number", "NR-2000-999999")
-        page.locator(".r-findrow button").click()
+        page.fill("#r-order-number", "NR-2000-999999")  # typing searches
     expect(page.locator("#r-order")).to_contain_text("No delivered order with this number")
     with page_change(page):
         page.locator(".r-new .p-back").click()

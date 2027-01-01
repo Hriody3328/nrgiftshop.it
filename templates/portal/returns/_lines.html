@@ -1,6 +1,7 @@
 {% load i18n shop_format %}<ul class="r-lines">
   {% for ln in lines %}
   <li class="r-line">
+    {% include "portal/returns/_thumb.html" with url=ln.thumb_url %}
     <div class="r-what">
       <strong>{{ ln.name }}</strong>{% if ln.label %} <span class="r-muted">{{ ln.label }}</span>{% endif %}
       <small class="r-muted">{{ ln.sku }} · {% blocktranslate with a=ln.unit_price|money %}Paid {{ a }} each{% endblocktranslate %}</small>
@@ -8,7 +9,7 @@
     <div class="r-tags">
       <span class="r-tag">{% blocktranslate with n=ln.qty %}Asked {{ n }}{% endblocktranslate %}</span>
       {% if ln.received %}
-      <span class="r-tag is-ok">{% blocktranslate with n=ln.restock %}Back to stock {{ n }}{% endblocktranslate %}</span>
+      <span class="r-tag{% if ln.restock %} is-ok{% endif %}">{% blocktranslate with n=ln.restock %}Back to stock {{ n }}{% endblocktranslate %}</span>
       <span class="r-tag{% if ln.damaged %} is-bad{% endif %}">{% blocktranslate with n=ln.damaged %}Damaged {{ n }}{% endblocktranslate %}</span>
       {% endif %}
       {% if ln.value is not None %}<span class="r-value">{% translate "Value" %} <strong>{{ ln.value|money }}</strong></span>{% endif %}

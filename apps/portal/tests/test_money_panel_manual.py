@@ -145,10 +145,28 @@ def test_a_live_confirmed_order_offers_no_manual_refund_code(client, owner, cash
 def test_only_the_allowed_reason_codes_are_offered(client, owner, cancelling_cash):
     html = owner_page(client, owner, cancelling_cash)
     block = html[html.index('name="action" value="manual_refund"') :]
-    select = block[: block.index("</select>")]
-    assert 'value="cancel"' in select
+    form = block[: block.index("</form>")]
+    assert 'name="reason_code" value="cancel"' in form  # one code only: nothing to choose
     for other in ("refused", "late", "correction"):
-        assert f'value="{other}"' not in select
+        assert f'value="{other}"' not in form
+
+
+def test_the_page_says_what_the_money_needs_and_opens_that_form(
+    client, owner, cash_order, cancelling_cash
+):
+    page = " ".join(owner_page(client, owner, cash_order).split())
+    assert "The customer still has to pay <strong>€30.00</strong>." in page
+    assert '<details class="pm-more" open>' not in page
+    assert "PayPal history" not in page and "No attempts" not in page  # no empty boxes
+    page = " ".join(client.get(money_url(cancelling_cash)).content.decode().split())
+    assert "<strong>€50.00</strong> still has to go back to the customer." in page
+    opened = page.split('<details class="pm-more" open>')
+    assert len(opened) == 2 and "Refund cash / card / bank" in opened[1].split("</summary>")[0]
+    # the amount starts empty (money never leaves with one tap); a chip holds the whole of it
+    form = opened[1].split("</form>")[0]
+    assert re.search(r'<input type="text" name="amount"[^>]*>', form)
+    assert "value=" not in re.search(r'<input type="text" name="amount"[^>]*>', form).group(0)
+    assert 'data-pm-fill="50.00"' in form
 
 
 def test_paypal_money_is_not_offered_to_the_manual_forms(client, owner, stocked):

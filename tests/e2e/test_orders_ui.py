@@ -522,9 +522,9 @@ def test_t47_owner_sees_profit_and_owner_actions(
     page.locator(f"#owner a[href='/portal/payments/orders/{day['cancelling']}/']").click()
     expect(dialog.locator(".pm-dlg")).to_be_visible()  # the password is still fresh
     refund = page.locator("form:has(input[value=manual_refund])")
-    page.locator("details.pm-more", has_text="Refund cash").locator("summary").click()
-    refund.locator("input[name=amount]").fill("25.00")
-    refund.locator("select[name=reason_code]").select_option(index=0)
+    expect(refund.locator("input[name=amount]")).to_be_visible()  # open: money has to go back
+    _tap(page, refund.locator("[data-pm-fld]:has([name=amount]) .pm-chip"))
+    expect(refund.locator("input[name=amount]")).to_have_value("25.00")
     refund.locator("input[name=reason]").fill("E2E refund of a cancelled order")
     page.screenshot(path=".x/.tmp/e2e/p8-owner-refund-360.png")
     _tap(page, refund.locator("button[type=submit]"))

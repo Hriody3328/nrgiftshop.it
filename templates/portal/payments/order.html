@@ -5,9 +5,8 @@
 {% block shell %} data-shell="portal-plain"{% endblock shell %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/payments.css' %}"><link rel="stylesheet" href="{% static 'portal/css/sales.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
-{% comment %}The money panel, laid out as the purchase page (owner 2026-12-24): sticky header (← back to the order,
-"Money NR-…", the status), the balance as cells, every money row as the purchase Payment card's rows, then
-the corrections and refunds. From 1024 px the balance, credits and attempts sit in a column on the right.{% endcomment %}
+{% comment %}The money page of one order: sticky header (← back, "Money NR-…", the status), then _panel.html. From 1024 px
+the actions sit left and the money rows right.{% endcomment %}
 <div class="pm-page s-purchase">
   <header class="p-edithead s-head">
     <a class="btn btn-line p-back" href="{% url 'portal:order_detail' number=order.number %}" aria-label="{% translate 'Back' %}">&larr;</a>

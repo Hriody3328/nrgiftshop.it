@@ -1,6 +1,6 @@
 {% load i18n shop_format %}
 {# Only the account that owns the order sees this block (plan-007 F11). #}
-{% if extras.address %}
+{% if extras.address.street %}
 <section class="co-card" aria-labelledby="h-addr">
   <h2 id="h-addr">{% translate "Delivery address" %}</h2>
   <p class="acct-address">{{ extras.address.recipient }}<br>{{ extras.address.street }}<br>{{ extras.address.cap }} {{ extras.address.city }} ({{ extras.address.province }}){% if extras.address.phone %}<br>{{ extras.address.phone }}{% endif %}</p>
@@ -19,6 +19,10 @@
   <div class="acct-stack">
     {% if sf.cart_enabled %}
     <form method="post" action="{% url 'storefront:order_reorder' view.number %}">{% csrf_token %}<button class="btn btn-line btn-block" type="submit">{% translate "Order again" %}</button></form>
+    {% endif %}
+    {% if extras.can_request_return %}
+    <a class="btn btn-line btn-block" href="{% url 'storefront:order_return_request' view.number %}">{% translate "Return items" %}</a>
+    <p class="muted co-small od-until">{% blocktranslate with d=extras.return_until|date:"d/m/Y" %}You can return items until {{ d }}.{% endblocktranslate %}</p>
     {% endif %}
     <a class="btn btn-line btn-block" href="{% url 'storefront:order_receipt' view.number %}">{% translate "Receipt" %}</a>
     <a class="btn btn-line btn-block" href="{{ contact_url }}">{% translate "Contact us" %}</a>

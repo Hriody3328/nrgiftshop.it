@@ -7,6 +7,8 @@ which order numbers exist. Read-only: nothing here changes an order.
 
 import hashlib
 import time
+from typing import Any
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
@@ -17,9 +19,10 @@ from django.views.decorators.http import require_http_methods
 
 from apps.core import ratelimit
 from apps.fulfilment.selectors import tracking_for_customer
-from apps.orders import tokens
+from apps.orders import return_selectors, tokens
 from apps.orders.customer_selectors import owner_extras
 from apps.orders.models import Order
+from apps.orders.return_selectors import CustomerReturnView
 from apps.orders.selectors import can_view, may_see_pickup_pin, tracking_view
 from apps.payments.selectors import pay_link
 from apps.storefront.decorators import is_customer
@@ -71,6 +74,36 @@ EVENT_LABELS = {
     "partially_returned": "Partially returned",
     "returned": "Returned",
 }
+
+
+# what a return means for the customer: (chip, the next thing that happens)
+RETURN_LABELS = {
+    "requested": ("Request received", "We are checking your request and will write to you."),
+    "approved": ("Approved", "Bring or send the items to our shop with the return number on them."),
+    "rejected": ("Not accepted", ""),
+    "received": ("Received", "We have the items and are preparing your refund."),
+    "refunding": ("Refund on its way", "PayPal is sending your money back."),
+    "refunded": ("Completed", ""),
+    "closed": ("Closed", ""),
+}
+
+
+def returns_shown(rows: list[CustomerReturnView]) -> list[dict[str, Any]]:
+    shown = []
+    for row in rows:
+        chip, next_step = RETURN_LABELS.get(row.status, (row.status, ""))
+        shown.append(
+            {"row": row, "chip": gettext(chip), "next": gettext(next_step) if next_step else ""}
+        )
+    return shown
+
+
+def login_url(request: HttpRequest, found: Order) -> str:
+    """The log-in link of the order page for a visitor; "" when logged in or accounts are off."""
+    if not settings.CUSTOMER_ACCOUNTS_ENABLED or request.user.is_authenticated:
+        return ""
+    query = urlencode({"next": reverse("storefront:order", args=[found.number])})
+    return f"{reverse('storefront:login')}?{query}"
 
 
 def _label(table: dict[str, str], code: str) -> str:
@@ -134,6 +167,10 @@ def render_order(
         "pay_link": pay_link(found, request),
         "pay_url": reverse("storefront:order_pay", args=[found.number]),
         "extras": extras,
+        "returns": returns_shown(extras.returns) if extras else [],
+        # a guest cannot ask online (plan-012 Q12): the page says how to reach the shop instead
+        "guest_return": extras is None and return_selectors.can_request_return(found),
+        "login_url": login_url(request, found),
         "shipment": tracking_for_customer(found),
         "cancel_form": cancel_form or CancelRequestForm(),
         "cancel_error": cancel_error,

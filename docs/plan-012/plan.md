@@ -1,5 +1,5 @@
 # Plan 012 — Returns
-Status: approved for build 2026-12-25 (owner: all defaults Q1-Q14), adversarial review 1 folded in (v1.1); building slice A · Created: 2026-12-25 · Requirement: [docs/BRD/09-returns.md](../BRD/09-returns.md)
+Status: approved for build 2026-12-25 (owner: all defaults Q1-Q14), adversarial review 1 folded in (v1.1); slice A built 2026-12-25, slice B built 2027-01-01, slice C not started · Created: 2026-12-25 · Requirement: [docs/BRD/09-returns.md](../BRD/09-returns.md)
 
 Builds on: plan-005/006 (ledger, gate, `start_refund`), plan-008 (portal orders), plan-021 (entry_key, void-only, lock order), plan-023 (Tax Free), plan-025 (report viewer). It touches orders, payments, refunds and stock, so it needs an **independent adversarial review (architect)** before it is final (CLAUDE.md §6).
 

@@ -1,0 +1,7 @@
+{% load i18n shop_format %}{% comment %}The amount box of a money form with one button that fills in all of it (payments.js shows it). The box starts
+empty on purpose: money never leaves with a single tap. `full` = the most this form can take, `select` = a reason list
+above sets it (each option has its own limit).{% endcomment %}<div class="pm-fld" data-pm-fld>
+  <label>{% translate "Amount (EUR)" %}
+    <input type="text" name="amount" inputmode="decimal" autocomplete="off" required></label>
+  <button class="pm-chip" type="button" data-pm-fill="{{ full|floatformat:"2u" }}"{% if select %} data-pm-full{% endif %} hidden>{% translate "All" %} <b>{{ full|money }}</b></button>
+</div>

@@ -74,4 +74,4 @@ def test_template_message_has_an_italian_translation(msgid):
     assert re.findall(r"%\(\w+\)s", translated) == re.findall(r"%\(\w+\)s", msgid)
 
 
-SAME_IN_ITALIAN = {"PayPal"}
+SAME_IN_ITALIAN = {"PayPal", "Online"}

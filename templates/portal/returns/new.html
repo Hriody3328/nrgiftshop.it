@@ -1,25 +1,25 @@
 {% extends "portal/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% translate "New return" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% endblock %}
 {% block content %}
-{% comment %}New return (plan-012): the order number and Find, then the order's part of the form (_order_lines.html,
-swapped in by Find; without scripts Find loads this page with ?order=).{% endcomment %}
-<div class="r-page r-new">
-  <header class="p-edithead">
+{% comment %}New return (owner 2026-12-31: modern, every screen, few entries). First the sale: the last ones are
+listed, typing searches (order number, customer, phone, product). A tap opens this page with ?order=, a whole
+number typed opens the form in place (_order_lines.html). The search hides while the form is open (returns.css).{% endcomment %}
+<div class="pe r-page r-new">
+  <header class="pe-head">
     <a class="btn btn-line p-back" href="{{ list_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
-    <div class="p-edithead-title"><h1 class="p-h1">{% translate "New return" %}</h1></div>
+    <div class="pe-title"><h1 class="p-h1 pe-h1">{% translate "New return" %}</h1></div>
   </header>
   {% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
   <form class="r-find" method="get" action="{% url 'portal:return_new' %}" role="search"
-    hx-get="{% url 'portal:return_order_lines' %}" hx-target="#r-order" hx-swap="innerHTML" hx-sync="this:queue last" hx-indicator="#r-loading"
+    hx-get="{% url 'portal:return_order_lines' %}" hx-trigger="submit, input changed delay:300ms from:#r-order-number" hx-target="#r-order" hx-swap="innerHTML" hx-sync="this:replace" hx-indicator="#r-loading"
     hx-disinherit="hx-target hx-select hx-swap hx-indicator hx-sync">
-    <div class="fld">
-      <label for="r-order-number">{% translate "Order number" %}</label>
-      <span class="r-findrow">
-        <input id="r-order-number" type="text" name="order" value="{{ order_number }}" maxlength="40" required placeholder="NR-2026-000001" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search">
-        <button class="btn btn-line" type="submit">{% translate "Find" %}</button>
-      </span>
-    </div>
+    <label class="r-findlabel" for="r-order-number">{% translate "Which sale comes back?" %}</label>
+    <span class="r-findrow">
+      <span class="r-findbox">{% include "portal/partials/icon.html" with name="search" %}<input id="r-order-number" type="search" name="order" value="{{ order_number }}" maxlength="40" placeholder="{% translate 'Order no., name, phone or product' %}" autocomplete="off" spellcheck="false" enterkeyhint="search"></span>
+      <button class="btn btn-line" type="submit">{% translate "Find" %}</button>
+    </span>
     <p id="r-loading" class="r-loading htmx-indicator" role="status">{% translate "Looking for the order…" %}</p>
   </form>
   <div id="r-order" aria-live="polite">

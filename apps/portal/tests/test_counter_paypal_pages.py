@@ -456,6 +456,7 @@ def test_orders_list_and_detail_are_honest(desk, held):
     listed = desk.get("/portal/orders/?ch=store").content.decode()
     opens = f"{SALE}?paypal={held.number}"  # the counter page with the QR in its dialog
     assert "Waiting for PayPal" in listed and opens in listed
+    assert "o-ppopen" in listed and "o-row-act" not in listed  # no extra line in the row
     cards = {c["key"]: c for c in desk.get("/portal/orders/?ch=store").context["counter_cards"]}
     assert cards["today"]["count"] == 0
     html = desk.get(f"/portal/orders/{held.number}/").content.decode()

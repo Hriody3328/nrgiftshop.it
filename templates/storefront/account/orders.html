@@ -16,7 +16,7 @@
       <a class="acct-order-link" href="{% url 'storefront:order' r.number %}">
         <span class="acct-order-top"><b class="co-num">{{ r.number }}</b><span class="co-chip st-{{ r.status }}">{{ item.status_label }}</span></span>
         <span class="muted">{{ r.created_at|date:"d/m/Y" }} · {% blocktranslate count n=r.items %}{{ n }} item{% plural %}{{ n }} items{% endblocktranslate %}</span>
-        <span class="acct-order-bottom"><span class="acct-total">{{ r.total|money }}</span><span class="acct-pay {{ r.payment_badge }}">{% if r.payment_badge == "paid" %}{% translate "Paid" %}{% elif r.payment_badge == "deposit" %}{% translate "Deposit paid" %}{% else %}{% translate "Unpaid" %}{% endif %}</span></span>
+        <span class="acct-order-bottom"><span class="acct-total">{{ r.total|money }}</span><span class="acct-pay {{ r.payment_badge }}">{% if r.payment_badge == "paid" %}{% translate "Paid" %}{% elif r.payment_badge == "deposit" %}{% translate "Deposit paid" %}{% else %}{% translate "Unpaid" %}{% endif %}{% if r.due and r.payment_badge != "paid" %} · {% blocktranslate with a=r.due|money %}due {{ a }}{% endblocktranslate %}{% endif %}</span></span>
         {% if r.thumbs %}<span class="acct-thumbs">{% for t in r.thumbs %}<img src="{{ t }}" alt="" width="48" height="48" loading="lazy">{% endfor %}</span>{% endif %}
       </a>
     </li>

@@ -143,7 +143,7 @@ def test_review_list_is_owner_only(client, owner, staff, stocked):
     assert client.get(reverse("portal:payments_review")).status_code == 403
     client.force_login(owner)
     response = client.get(reverse("portal:payments_review"))
-    assert response.status_code == 200
+    assert response.status_code == 200 and "no-store" in response["Cache-Control"]
     html = response.content.decode()
     assert order.number in html and "paypal_amount_differs" in html and money_url(order) in html
 
@@ -581,3 +581,41 @@ def test_every_gate_reason_has_a_label_in_italian(code):
     with translation.override("it"):
         italian = selectors.reason_text(code)
     assert italian != english and "_" not in italian
+
+
+# --- the password in the review list's dialog (owner 2027-01-01) ---------------------------------
+def test_the_review_list_asks_the_password_in_the_dialog_then_opens_the_page(
+    client, owner, staff, stocked
+):
+    order, _capture = cancelling(stocked, owner)
+    path = reverse("portal:payments_order_open", kwargs={"number": order.number})
+    dialog = {"HTTP_HX_REQUEST": "true"}
+    client.force_login(staff)
+    assert client.get(f"{path}?modal=1", **dialog).status_code == 403
+    client.force_login(owner)
+    asked = client.get(f"{path}?modal=1", **dialog)
+    html = asked.content.decode()
+    assert asked.status_code == 200 and 'name="password_step"' in html and "<html" not in html
+    assert order.number not in html.split("<form", 1)[1].split(">", 1)[1]  # no money, only the form
+    wrong = client.post(f"{path}?modal=1", {"password_step": "1", "password": "no"}, **dialog)
+    assert wrong.status_code == 422 and "HX-Redirect" not in wrong
+    reauth(client)
+    opened = client.get(f"{path}?modal=1", **dialog)
+    assert opened.status_code == 204 and opened["HX-Redirect"] == money_url(order)
+    assert client.get(path)["Location"] == money_url(order)  # without scripts
+    unknown = reverse("portal:payments_order_open", kwargs={"number": "NR-0000-000000"})
+    assert client.get(f"{unknown}?modal=1", **dialog).status_code == 404
+
+
+def test_the_right_password_in_the_dialog_leads_to_the_money_page(client, owner, staff, stocked):
+    order, _capture = cancelling(stocked, owner)
+    password = "Money-Dialog-Pass-91"
+    owner.set_password(password)
+    owner.save(update_fields=["password"])
+    client.force_login(owner)
+    url = reverse("portal:payments_order_open", kwargs={"number": order.number}) + "?modal=1"
+    right = client.post(url, {"password_step": "1", "password": password}, HTTP_HX_REQUEST="true")
+    assert right.status_code == 303 and right["Location"] == url
+    opened = client.get(url, HTTP_HX_REQUEST="true")
+    assert opened.status_code == 204 and opened["HX-Redirect"] == money_url(order)
+    assert client.get(money_url(order)).status_code == 200

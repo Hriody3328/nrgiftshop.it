@@ -1,6 +1,6 @@
-"""New return (plan-012 URL contract `return_new`): find a delivered order, pick the units and a
-reason, save. `create_return` owns the rules; this page only says in advance what it will refuse
-(window, not returnable)."""
+"""New return (plan-012 URL contract `return_new`): tap a recent sale or search one, pick the units
+and a reason, save. `create_return` owns the rules; this page only says in advance what it will
+refuse (window, not returnable)."""
 
 from typing import Any
 from uuid import uuid4
@@ -20,6 +20,7 @@ from apps.orders.models import Order
 from apps.orders.services.returns import RETURNABLE_STATUSES, LineAsk, create_return
 from apps.portal.orders import present as order_present
 from apps.portal.orders.views import protect, see_other
+from apps.portal.stock.present import thumb_url
 from apps.portal.stock.texts import translate
 from apps.portal.views import PORTAL_ROLES
 from apps.shop import selectors as shop_selectors
@@ -29,7 +30,26 @@ from .views import banner, is_owner, status_of
 
 
 def _clean_number(raw: str) -> str:
-    return raw.replace("\x00", "").strip().upper()[:40]
+    return raw.replace("\x00", "").strip()[:40]
+
+
+def _pick_rows(q: str) -> list[dict[str, Any]]:
+    return [
+        {
+            "number": o.number,
+            "url": f"{reverse('portal:return_new')}?{urlencode({'order': o.number})}",
+            "name": o.name,
+            "counter": o.channel == "store",
+            "delivered_at": o.delivered_at,
+            "total": o.total,
+            "pcs": o.pcs_left,
+            "products": ", ".join(o.products[:2]),
+            "more": max(len(o.products) - 2, 0),
+            "thumb_url": thumb_url(o.thumb),
+            "outside": o.outside,
+        }
+        for o in return_selectors.find_returnable(q)
+    ]
 
 
 def _order_block(
@@ -43,24 +63,33 @@ def _order_block(
     exception_reason: str = "",
     entry_key: str = "",
 ) -> dict[str, Any]:
-    """What the order part of the form shows. `state`: empty, none, done or form."""
-    block: dict[str, Any] = {"state": "empty", "order_number": number, "is_owner": owner}
-    if not number:
-        return block
-    order = Order.objects.filter(number=number, status__in=RETURNABLE_STATUSES).first()
+    """What the order part of the form shows. `state`: pick (the sales to choose from), none,
+    done or form. A whole order number opens the form; anything else is a search."""
+    block: dict[str, Any] = {"state": "pick", "order_number": number, "is_owner": owner}
+    order = None
+    if number:
+        found = Order.objects.filter(number=number.upper(), status__in=RETURNABLE_STATUSES)
+        order = found.first()
     if order is None:
-        block["state"] = "none"
+        block["orders"] = _pick_rows(number)
+        if number and not block["orders"]:
+            block["state"] = "none"
         return block
+    block["order_number"] = number = order.number
     lines = return_selectors.returnable_lines(order)
     if not any(ln.left for ln in lines):
         block["state"] = "done"
         return block
     outside = return_selectors.is_outside_window(order)
     refused = outside and not owner
+    open_lines = sum(1 for ln in lines if ln.left)
     rows = []
     for ln in lines:
         locked = not ln.left or refused or not (ln.returnable or owner)
-        value = str(posted.get(f"qty_{ln.order_line_id}", "0")) if posted else "0"
+        # a sale with one product to give back: one piece is what is meant, "+" for more
+        value = "1" if open_lines == 1 and not locked else "0"
+        if posted:
+            value = str(posted.get(f"qty_{ln.order_line_id}", "0"))
         rows.append(
             {
                 "id": ln.order_line_id,
@@ -69,6 +98,7 @@ def _order_block(
                 "sku": ln.sku,
                 "unit_price": ln.unit_price,
                 "left": ln.left,
+                "thumb_url": thumb_url(ln.thumb),
                 "returnable": ln.returnable,
                 "locked": locked,
                 "value": value,
@@ -80,6 +110,10 @@ def _order_block(
             "state": "form",
             "action": reverse("portal:return_new"),
             "order_url": reverse("portal:order_detail", kwargs={"number": number}),
+            "change_url": reverse("portal:return_new"),
+            "customer": order.name,
+            "counter": order.channel == "store",
+            "can_all": not refused and sum(r["left"] for r in rows if not r["locked"]) > 1,
             "delivered_at": order.delivered_at,
             "window_end": return_selectors.window_end(order),
             "window_days": shop_selectors.get_settings().return_window_days,
@@ -89,7 +123,8 @@ def _order_block(
             "tax_free": return_selectors.has_live_tax_free(order.pk),
             "rows": rows,
             "reasons": [
-                (value, label, value == reason) for value, label in texts.REASON_LABELS.items()
+                (value, label, value == reason, texts.REASON_ICONS[value])
+                for value, label in texts.REASON_LABELS.items()
             ],
             "note": note,
             "exception_reason": exception_reason,
@@ -125,7 +160,7 @@ def return_new(request: HttpRequest) -> HttpResponse:
 
     form = forms.NewReturnForm(request.POST)
     asked, bad = forms.read_quantities(request.POST)
-    number = _clean_number(request.POST.get("order", ""))
+    number = _clean_number(request.POST.get("order", "")).upper()
 
     def reply(status: int, lines: list[str], **over: Any) -> HttpResponse:
         over.setdefault("entry_key", request.POST.get("entry_key", ""))
@@ -187,6 +222,8 @@ def return_new(request: HttpRequest) -> HttpResponse:
             request,
             _("This sale has a Tax Free record. The owner must correct the paper form by hand."),
         )
+    if request.POST.get("next") == "receive" and ret.status == "approved":
+        target = present.url("return_receive", ret.number)  # the goods are already on the counter
     return see_other(target)
 
 
@@ -209,12 +246,19 @@ def _line_errors(
 @require_role(*PORTAL_ROLES)
 @require_GET
 def return_order_lines(request: HttpRequest) -> HttpResponse:
-    """The order part of the New return form, swapped in by Find."""
+    """The order part of the New return page: the sales found while typing, or the form of the
+    order whose whole number was typed."""
     number = _clean_number(request.GET.get("order", ""))
     if not request.headers.get("HX-Request"):
         query = urlencode({"order": number})
         return protect(redirect(f"{reverse('portal:return_new')}?{query}"), form=False)
     block = _order_block(number, owner=is_owner(request))
     response = render(request, "portal/returns/_order_lines.html", {"found": block})
-    response["HX-Replace-Url"] = f"{reverse('portal:return_new')}?{urlencode({'order': number})}"
+    here = reverse("portal:return_new")
+    if block["state"] in (
+        "form",
+        "done",
+    ):  # no name or phone in the address
+        here = f"{here}?{urlencode({'order': block['order_number']})}"
+    response["HX-Replace-Url"] = here
     return protect(response)

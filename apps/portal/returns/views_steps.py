@@ -18,6 +18,7 @@ from apps.orders.models import ReturnReason, ReturnStatus
 from apps.orders.services.returns import approve_return, reject_return
 from apps.orders.services.returns_receive import receive_return
 from apps.orders.services.returns_refund import close_return
+from apps.portal.dialogs import go_to, in_modal
 from apps.portal.orders import present as order_present
 from apps.portal.orders.views import protect, see_other
 from apps.portal.stock.texts import translate
@@ -29,18 +30,26 @@ from .views import banner, is_owner, render_detail, return_id_of, status_of
 
 def _refused(request: HttpRequest, number: str, exc: OrderError) -> HttpResponse:
     status = status_of(exc)
+    if in_modal(request):
+        messages.error(request, " ".join(banner(exc)))
+        return go_to(present.url("return_detail", number))
     return render_detail(request, number, status=status, error_lines=banner(exc))
 
 
 def _done(request: HttpRequest, number: str, message: str) -> HttpResponse:
     messages.success(request, message)
-    return see_other(present.url("return_detail", number))
+    return _to_detail(request, number)
+
+
+def _to_detail(request: HttpRequest, number: str) -> HttpResponse:
+    target = present.url("return_detail", number)
+    return go_to(target) if in_modal(request) else see_other(target)
 
 
 def _not_now(request: HttpRequest, number: str) -> HttpResponse:
     """A form page opened for a return that is past that step."""
     messages.error(request, _("This status change is not allowed."))
-    return see_other(present.url("return_detail", number))
+    return _to_detail(request, number)
 
 
 @require_role(Role.OWNER)
@@ -75,8 +84,10 @@ def _reason_page(
         "expected_status": status_now,
         "value": value,
         "error": error,
+        "action": request.path,
     }
-    return protect(render(request, "portal/returns/reason.html", context, status=status))
+    page = "_reason_modal.html" if in_modal(request) else "reason.html"
+    return protect(render(request, f"portal/returns/{page}", context, status=status))
 
 
 def _reason_step(
@@ -188,6 +199,7 @@ def _receive_page(
         "expected_status": page.row.status,
         "action": present.url("return_receive", number),
         "back_url": present.url("return_detail", number),
+        "is_owner": is_owner(request),
     }
     return protect(render(request, "portal/returns/receive.html", context, status=status))
 
@@ -245,4 +257,13 @@ def return_receive(request: HttpRequest, number: str) -> HttpResponse:
     if was_received:
         messages.info(request, _("Already saved."))
         return see_other(present.url("return_detail", number))
+    if request.POST.get("next") == "refund" and is_owner(request):
+        messages.success(request, _("Return received and checked."))
+        refund = present.url("return_refund", number)  # its own gate asks the password
+        if request.headers.get("HX-Boosted"):
+            # a page of another shell: one normal load, so the message is not used up on the way
+            response = HttpResponse(status=204)
+            response["HX-Redirect"] = refund
+            return protect(response)
+        return see_other(refund)
     return _done(request, number, _("Return received and checked."))

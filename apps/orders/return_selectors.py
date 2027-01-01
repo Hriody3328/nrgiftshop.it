@@ -10,8 +10,10 @@ from typing import Any
 
 from django.core.paginator import Page, Paginator
 from django.db.models import (
+    CharField,
     Count,
     DecimalField,
+    Exists,
     F,
     IntegerField,
     OuterRef,
@@ -21,21 +23,24 @@ from django.db.models import (
     Sum,
     Value,
 )
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, NullIf, Replace
 from django.utils import timezone
 
 from apps.shop import selectors as shop_selectors
+from apps.stock.selectors import thumb_subquery
 
 from . import selectors as order_selectors
 from .models import (
     RETURN_PAID_BACK,
     SHOP_FAULT,
+    Channel,
     CustomerReturn,
     CustomerReturnLine,
     Order,
     OrderEvent,
     OrderLine,
     OrderStatus,
+    ReturnOrigin,
     ReturnPartKind,
     ReturnPartStatus,
     ReturnRefund,
@@ -75,6 +80,16 @@ def is_outside_window(order: Order, *, now: datetime | None = None) -> bool:
     return end is None or timezone.localdate(now or timezone.now()) > end
 
 
+def _thumb(variant: str) -> Coalesce:
+    """The stored thumb of a line's product: the variant's own photo, else the product's first."""
+    return Coalesce(
+        NullIf(F(f"{variant}__image__thumb"), Value("")),
+        thumb_subquery(f"{variant}__product_id"),
+        Value(""),
+        output_field=CharField(),
+    )
+
+
 def _lines_with_left(order: Order) -> "QuerySet[OrderLine]":
     taken = (
         CustomerReturnLine.objects.filter(order_line_id=OuterRef("pk"))
@@ -108,25 +123,126 @@ class ReturnableLine:
     qty: int
     left: int
     returnable: bool  # the product's flag (the owner may still take it, with a reason)
+    thumb: str = ""  # stored path
 
 
-def returnable_lines(order: Order, *, now: datetime | None = None) -> list[ReturnableLine]:
+def returnable_lines(
+    order: Order, *, now: datetime | None = None, language: str = "en"
+) -> list[ReturnableLine]:
     """Every line of the order, also those with nothing left. `now` is unused for the lines; ask
-    `is_outside_window(order, now=now)` for the window."""
-    rows = _lines_with_left(order).select_related("variant__product")
+    `is_outside_window(order, now=now)` for the window. `language` picks the names (the portal is
+    English, the customer's page is not)."""
+    en = language.startswith("en")
+    rows = (
+        _lines_with_left(order)
+        .select_related("variant__product")
+        .annotate(thumb_path=_thumb("variant"))
+    )
     return [
         ReturnableLine(
             order_line_id=ln.pk,
             variant_id=ln.variant_id,
-            name=ln.product_name_en or ln.product_name_it,
-            label=ln.variant_label_en or ln.variant_label_it,
+            name=(ln.product_name_en if en else "") or ln.product_name_it,
+            label=(ln.variant_label_en if en else "") or ln.variant_label_it,
             sku=ln.sku,
             unit_price=ln.unit_price,
             qty=ln.qty,
             left=max(ln.qty - ln.taken, 0),  # type: ignore[attr-defined]
             returnable=ln.variant.product.returnable,
+            thumb=ln.thumb_path or "",
         )
         for ln in rows
+    ]
+
+
+@dataclass(frozen=True)
+class ReturnableOrder:
+    number: str
+    name: str  # "" for a counter sale without a name
+    channel: str
+    delivered_at: datetime
+    total: Decimal
+    pcs_left: int
+    products: list[str]
+    thumb: str
+    outside: bool
+
+
+FIND_LIMIT = 8
+
+
+def find_returnable(q: str = "", limit: int = FIND_LIMIT) -> list[ReturnableOrder]:
+    """The orders New return offers: delivered, with units left, the latest delivery first. An
+    empty `q` gives the ones still inside the window; `q` searches number, name, email, phone,
+    product and SKU, also outside it (the page says so). Three queries at most."""
+    ordered = (
+        OrderLine.objects.filter(order_id=OuterRef("pk"))
+        .order_by()
+        .values("order_id")
+        .annotate(n=Sum("qty"))
+        .values("n")
+    )
+    taken = (
+        CustomerReturnLine.objects.filter(customer_return__order_id=OuterRef("pk"))
+        .exclude(customer_return__status=S.REJECTED)
+        .order_by()
+        .values("customer_return__order_id")
+        .annotate(n=Sum(_UNITS))
+        .values("n")
+    )
+    qs = Order.objects.filter(
+        status__in=(OrderStatus.DELIVERED, OrderStatus.PARTIALLY_RETURNED),
+        delivered_at__isnull=False,
+    ).annotate(
+        pcs_left=Coalesce(Subquery(ordered, output_field=IntegerField()), Value(0))
+        - Coalesce(Subquery(taken, output_field=IntegerField()), Value(0))
+    )
+    qs = qs.filter(pcs_left__gt=0)
+    days = shop_selectors.get_settings().return_window_days
+    first_day = timezone.localdate() - timedelta(days=days)
+    text = (q or "").strip()
+    if text:
+        lines = OrderLine.objects.filter(order_id=OuterRef("pk")).filter(
+            Q(sku__icontains=text)
+            | Q(product_name_en__icontains=text)
+            | Q(product_name_it__icontains=text)
+        )
+        compact = text.replace(" ", "")
+        qs = qs.annotate(_phone_compact=Replace("phone", Value(" "), Value(""))).filter(
+            Q(number__icontains=text)
+            | Q(name__icontains=text)
+            | Q(email__icontains=text)
+            | Q(_phone_compact__icontains=compact)
+            | Exists(lines)
+        )
+    else:
+        qs = qs.filter(delivered_at__date__gte=first_day)
+    orders = list(qs.order_by("-delivered_at", "-id")[:limit])
+    names: dict[int, list[str]] = {}
+    thumbs: dict[int, str] = {}
+    rows = (
+        OrderLine.objects.filter(order_id__in=[o.pk for o in orders])
+        .annotate(thumb_path=_thumb("variant"))
+        .order_by("order_id", "id")
+        .values_list("order_id", "product_name_en", "product_name_it", "thumb_path")
+    )
+    for order_id, name_en, name_it, thumb in rows:
+        names.setdefault(order_id, []).append(name_en or name_it)
+        if thumb:
+            thumbs.setdefault(order_id, thumb)
+    return [
+        ReturnableOrder(
+            number=o.number,
+            name=o.name,
+            channel=o.channel,
+            delivered_at=o.delivered_at,  # type: ignore[arg-type]
+            total=o.total,
+            pcs_left=o.pcs_left,
+            products=names.get(o.pk, []),
+            thumb=thumbs.get(o.pk, ""),
+            outside=timezone.localdate(o.delivered_at) < first_day,
+        )
+        for o in orders
     ]
 
 
@@ -136,6 +252,26 @@ def can_start_return(order: Order) -> bool:
     if order.status not in (OrderStatus.DELIVERED, OrderStatus.PARTIALLY_RETURNED):
         return False
     return any(units_left(order).values())
+
+
+def has_open_request(order: Order) -> bool:
+    """A return the customer asked for that the shop has not received or refused yet."""
+    return CustomerReturn.objects.filter(
+        order_id=order.pk, origin=ReturnOrigin.CUSTOMER, status__in=(S.REQUESTED, S.APPROVED)
+    ).exists()
+
+
+def can_request_return(order: Order, *, now: datetime | None = None) -> bool:
+    """Whether the customer may ask for a return from their account: a delivered online order,
+    inside the window, no request open, and a returnable unit left. The service checks it again."""
+    if (
+        order.channel != Channel.ONLINE
+        or order.status not in (OrderStatus.DELIVERED, OrderStatus.PARTIALLY_RETURNED)
+        or is_outside_window(order, now=now)
+        or has_open_request(order)
+    ):
+        return False
+    return any(ln.left and ln.returnable for ln in returnable_lines(order))
 
 
 def has_live_tax_free(order_id: int) -> bool:
@@ -171,34 +307,48 @@ def _part_money(total: Sum, **filters: Any) -> Subquery:
     return Subquery(parts, output_field=_MONEY)
 
 
-def _search(q: str) -> "QuerySet[CustomerReturn]":
-    """Returns whose own or order number holds `q` (all of them for an empty `q`)."""
+def _search(q: str, channel: str = "") -> "QuerySet[CustomerReturn]":
+    """Returns whose own number, order number or customer (name, email, phone) holds `q`, of one
+    order channel ("" = all)."""
     qs = CustomerReturn.objects.all()
+    if channel:
+        qs = qs.filter(order__channel=channel)
     text = (q or "").strip()
     if text:
-        qs = qs.filter(Q(number__icontains=text) | Q(order__number__icontains=text))
+        compact = text.replace(" ", "")
+        qs = qs.annotate(_phone_compact=Replace("order__phone", Value(" "), Value(""))).filter(
+            Q(number__icontains=text)
+            | Q(order__number__icontains=text)
+            | Q(order__name__icontains=text)
+            | Q(order__email__icontains=text)
+            | Q(_phone_compact__icontains=compact)
+        )
     return qs
 
 
-def status_counts(q: str = "") -> dict[str, int]:
-    """{status key: returns in it} for the cards above the list, with the list's search. One
-    aggregate query."""
-    counts = _search(q).aggregate(
+def status_counts(q: str = "", channel: str = "") -> dict[str, int]:
+    """{status key: returns in it} for the cards above the list, with the list's search and
+    channel. One aggregate query."""
+    counts = _search(q, channel).aggregate(
         **{key: Count("id", filter=Q(status__in=statuses)) for key, statuses in STATUS_KEYS.items()}
     )
     return {key: counts[key] or 0 for key in STATUS_KEYS}
 
 
 def return_list(
-    status_key: str = "open", q: str = "", page: Any = 1, *, owner: bool = False
+    status_key: str = "open",
+    q: str = "",
+    page: Any = 1,
+    *,
+    owner: bool = False,
+    channel: str = "",
 ) -> Page:
     """The portal list, newest first: one page query plus the pager's count. Rows are dicts:
-    id, number, status, reason, origin, created_at, order_number, channel, pcs, and
+    id, number, status, reason, origin, created_at, order_number, channel, customer, pcs, and
     `refund_total`, `planned` (the money parts) and `paid_back` (what really went back) for the
-    owner only. Unknown `status_key` means "open"; `q` searches the
-    return and order numbers."""
+    owner only. Unknown `status_key` means "open"; `q` searches the numbers and the customer."""
     statuses = STATUS_KEYS.get(status_key, STATUS_KEYS["open"])
-    qs = _search(q).filter(status__in=statuses)
+    qs = _search(q, channel).filter(status__in=statuses)
     fields = ["id", "number", "status", "reason", "origin", "created_at", "pcs"]
     if owner:
         qs = qs.annotate(
@@ -207,8 +357,21 @@ def return_list(
         )
         fields += ["refund_total", "planned", "paid_back"]
     rows = (
-        qs.annotate(pcs=_pcs(), order_number=F("order__number"), channel=F("order__channel"))
-        .values(*fields, "order_number", "channel")
+        qs.annotate(
+            pcs=_pcs(),
+            order_number=F("order__number"),
+            channel=F("order__channel"),
+            # as the orders list names them: typed name, account name, account or order email
+            customer=Coalesce(
+                NullIf("order__name", Value("")),
+                NullIf("order__user__full_name", Value("")),
+                NullIf("order__user__email", Value("")),
+                F("order__email"),
+                Value(""),
+                output_field=CharField(),
+            ),
+        )
+        .values(*fields, "order_number", "channel", "customer")
         .order_by("-created_at", "-id")
     )
     return Paginator(rows, PER_PAGE).get_page(page)
@@ -297,6 +460,7 @@ class ReturnLineView:
     qty_restock: int | None
     qty_damaged: int | None
     value: Decimal | None  # owner only
+    thumb: str = ""  # stored path
 
 
 @dataclass(frozen=True)
@@ -349,9 +513,11 @@ def return_page(number: str, *, owner: bool) -> ReturnPage | None:
             qty_restock=ln.qty_restock,
             qty_damaged=ln.qty_damaged,
             value=ln.value if owner else None,
+            thumb=ln.thumb_path or "",
         )
         for ln in CustomerReturnLine.objects.filter(customer_return_id=ret.pk)
         .select_related("order_line")
+        .annotate(thumb_path=_thumb("order_line__variant"))
         .order_by("position", "id")
     ]
     timeline = list(

@@ -36,10 +36,16 @@ def _check(page: Page, name: str, width: int, errors: list[str]) -> None:
 
 
 def _order_path(page: Page, base: str) -> str:
+    """The newest order that is still open (a delivered one has no cancel form)."""
     page.goto(f"{base}/it/account/ordini/", wait_until="networkidle")
-    href = page.locator("a[href*='/it/ordine/']").first.get_attribute("href")
-    assert href, "the demo customer has no order (run the seed)"
-    return re.sub(r"\?.*$", "", href)
+    links = page.locator("a[href*='/it/ordine/']")
+    paths = sorted({re.sub(r"\?.*$", "", str(a.get_attribute("href"))) for a in links.all()})
+    assert paths, "the demo customer has no order (run the seed)"
+    for path in reversed(paths):
+        page.goto(base + path, wait_until="networkidle")
+        if page.locator("details.acct-confirm").count():
+            return path
+    return paths[-1]
 
 
 STATIC_PAGES = [

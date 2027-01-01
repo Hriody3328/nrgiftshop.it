@@ -20,7 +20,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from apps.accounts.models import Role, User
 from apps.accounts.permissions import require_role
 from apps.orders.errors import OrderError, PermissionDeniedError, StaleOrder, ValidationFailed
-from apps.orders.models import Order
+from apps.orders.models import Channel, Order
 from apps.orders.selectors import balance, latest_flag_event_id
 from apps.orders.services import ledger, review
 from apps.orders.services.pay_token import issue_pay_token
@@ -28,12 +28,13 @@ from apps.payments.models import RefundStatus
 from apps.payments.services import gate, refunds
 from apps.portal.dialogs import in_modal
 from apps.portal.orders import formage
+from apps.portal.orders import present as order_present
 from apps.portal.orders import texts as order_texts
-from apps.portal.orders.views import see_other
+from apps.portal.orders.views import protect, see_other
 from apps.portal.password_step import password_first
 from apps.portal.stock.texts import translate
 
-from . import selectors
+from . import present, selectors
 from .forms import (
     ClassifyForm,
     ClearReviewForm,
@@ -65,6 +66,27 @@ MANUAL_CODE_LABELS = {
     "correction": gettext_lazy("Correction (overpaid)"),
     # display only: the form offers `panel.refund_codes`, which never holds `return`
     "return": gettext_lazy("Return"),
+}
+
+
+# Ready texts for the "why" boxes: a tap fills the box (payments.js), the owner can still type.
+QUICK_REASONS = {
+    "clear": (
+        gettext_lazy("Checked, all in order"),
+        gettext_lazy("Checked in PayPal"),
+        gettext_lazy("Settled with the customer"),
+    ),
+    "credit": (
+        gettext_lazy("Price agreed"),
+        gettext_lazy("Small damage"),
+        gettext_lazy("Goodwill"),
+    ),
+    "refund": (gettext_lazy("Money given back"), gettext_lazy("Agreed with the customer")),
+    "reverse": (
+        gettext_lazy("Typed by mistake"),
+        gettext_lazy("Wrong amount"),
+        gettext_lazy("Wrong method"),
+    ),
 }
 
 
@@ -102,7 +124,18 @@ def review_list(request: HttpRequest) -> HttpResponse:
         "total": page.paginator.count,
         "key": "",
     }
-    return render(request, "portal/payments/review.html", {"rows": rows, "pager": pager})
+    shown = [
+        {
+            "order": r.order,
+            "store": r.order.channel == Channel.STORE,
+            "name": order_present.customer_label(r.order),
+            "reason": r.reason,
+            "balance": r.balance,
+        }
+        for r in rows
+    ]
+    response = render(request, "portal/payments/review.html", {"rows": shown, "pager": pager})
+    return protect(response, form=False)
 
 
 # --- order money panel -------------------------------------------------------------------------
@@ -302,6 +335,21 @@ ACTIONS: dict[str, Callable[[HttpRequest, Order], None]] = {
 
 
 @require_role(Role.OWNER)
+@password_first
+@require_GET
+@never_cache
+def order_money_open(request: HttpRequest, number: str) -> HttpResponse:
+    """The review list's link: only the password opens in the dialog, then the money page itself
+    loads, once and normally (a gated money page is never swapped in, D0011)."""
+    url = reverse("portal:payments_order", kwargs={"number": _get_order(number).number})
+    if not in_modal(request):
+        return see_other(url)
+    response = HttpResponse(status=204)
+    response["HX-Redirect"] = url
+    return response
+
+
+@require_role(Role.OWNER)
 @password_first  # no `allow_get`: the password comes BEFORE the form (plan-008 R2)
 @require_http_methods(["GET", "POST"])
 @never_cache
@@ -335,8 +383,21 @@ def order_money(request: HttpRequest, number: str) -> HttpResponse:
     for item in refund_rows:
         item["form_key"] = uuid4()
     manual_forms = [
-        {"row": m, "refund_key": uuid4(), "reverse_key": uuid4()} for m in panel.manual_rows
+        {
+            "row": m,
+            "refund_key": uuid4(),
+            "reverse_key": uuid4(),
+            "options": [
+                (code, MANUAL_CODE_LABELS[code], limit)
+                for code, limit in present.manual_limits(panel, m.row_left).items()
+            ],
+        }
+        for m in panel.manual_rows
     ]
+    step = present.next_step(panel)
+    manual_ready = not step.busy and any(item["options"] for item in manual_forms)
+    # the form that gives the money back is open when money has to go back; the others are folded
+    paypal_ready = any(item["options"] for item in refund_rows)
     response = render(
         request,
         "portal/payments/_order_modal.html" if modal else "portal/payments/order.html",
@@ -353,7 +414,12 @@ def order_money(request: HttpRequest, number: str) -> HttpResponse:
             "issued": formage.issue(FORM_SCOPE, order.number),
             "flag_event_id": latest_flag_event_id(order),
             "manual_forms": manual_forms,
-            "manual_codes": [(c, MANUAL_CODE_LABELS[c]) for c in panel.refund_codes],
+            "manual_ready": manual_ready,
+            "step": step,
+            "open_paypal": step.gives_back and paypal_ready,
+            "open_manual": step.gives_back and not paypal_ready,
+            "has_actions": bool(refund_rows or manual_forms or panel.can_credit),
+            "quick": QUICK_REASONS,
         },
     )
     response["Referrer-Policy"] = "same-origin"

@@ -99,6 +99,12 @@
     if (p) setSuggest(p, box.textContent.trim() !== "");
   });
 
+  /* ---- language switch: the shop filters change the address in place, so read it on submit ---- */
+  document.addEventListener("submit", (e) => {
+    const next = e.target.querySelector ? e.target.querySelector("input[data-lang-here]") : null;
+    if (next) next.value = window.location.pathname + window.location.search;
+  }, true);
+
   /* ---- footer link groups: accordions on phones (closed), always open from 641 px up ---- */
   const phone = window.matchMedia ? window.matchMedia("(max-width: 640px)") : null;
   function syncFooter() {

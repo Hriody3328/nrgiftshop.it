@@ -558,7 +558,8 @@ def test_page_recent_purchase_shows_number_and_the_due_mark(
 def test_staff_page_has_no_money_cards(staff_client, money_suppliers):
     supplier = money_suppliers[0]
     html = staff_client.get(page(supplier)).content.decode()
-    assert "s-supbar-pills" not in html and "Balance" not in html and "payments" not in html
+    assert "s-supbar-pills" not in html and "Balance" not in html
+    assert 'id="payments"' not in html and "/payments/" not in html
     assert "Deactivate supplier" not in html and 'id="supplier-form"' in html
     assert "€10" not in html and "€" not in html
 

@@ -1,29 +1,31 @@
-{% load i18n shop_format portal_tags %}{% comment %}The money of one order: banners, ledger, corrections, refunds, balance. In the page (order.html) and in the
-dialog (_order_modal.html, `modal`: the forms post into the dialog).{% endcomment %}
+{% load i18n shop_format portal_tags %}{% comment %}The money of one order. In the page (order.html) and in the dialog (_order_modal.html, `modal`: the forms post
+into the dialog). Order (owner 2027-01-01: modern, every screen, little typing): what needs a check, the numbers with
+one line that says what the money still needs, what the owner can do (one folded row per action; the refund is open
+when money has to go back), then every money row. Boxes with nothing in them are not shown. Ready texts and "All €x"
+fill the boxes (payments.js); without scripts the boxes are typed. Every form keeps its hidden guards.{% endcomment %}
   {% if order.needs_review %}
   <section class="pm-banner" role="alert">
-    <h2>{% translate "This order needs review" %}</h2>
-    {% for text in panel.reasons %}<p><span class="p-pill bad">{{ text }}</span></p>{% endfor %}
-    <p>{% translate "Shipping, ready and delivery are blocked until you clear it. Clearing writes no money." %}</p>
-    {% if panel.unclassified %}<p class="pm-hint">{% translate "Classifying a PayPal dashboard refund does not clear this flag: use Clear once you have checked everything." %}</p>{% endif %}
-    <form class="pm-form pm-inline-2" method="post" action="{% url 'portal:payments_order' number=order.number %}"{% if modal %} hx-post="{% url 'portal:payments_order' number=order.number %}?modal=1" data-nav-problem{% endif %}>
+    <h2>{% include "portal/partials/icon.html" with name="alert" %}<span>{% translate "This order needs review" %}</span></h2>
+    <ul class="pm-reasons">{% for text in panel.reasons %}<li>{{ text }}</li>{% endfor %}</ul>
+    <p class="pm-small">{% translate "Shipping, ready and delivery are blocked until you clear it. Clearing writes no money." %}</p>
+    {% if panel.unclassified %}<p class="pm-small">{% translate "Classifying a PayPal dashboard refund does not clear this flag: use Clear once you have checked everything." %}</p>{% endif %}
+    <form class="pm-form pm-line" method="post" action="{% url 'portal:payments_order' number=order.number %}"{% if modal %} hx-post="{% url 'portal:payments_order' number=order.number %}?modal=1" data-nav-problem{% endif %}>
       {% csrf_token %}
       <input type="hidden" name="issued" value="{{ issued }}">
       <input type="hidden" name="action" value="clear">
       <input type="hidden" name="expected_flag_event_id" value="{{ flag_event_id }}">
-      <label>{% translate "Reason for clearing" %}
-        <input type="text" name="reason" maxlength="300" required autocomplete="off"></label>
-      <button class="btn btn-primary" type="submit">{% translate "Clear" %}</button>
+      {% translate "Reason for clearing" as why %}{% include "portal/payments/_why.html" with label=why texts=quick.clear %}
+      <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Clear" %}</span></button>
     </form>
   </section>
   {% endif %}
 
   {% if panel.unknown_refunds %}
   <section class="pm-banner" role="alert" aria-label="{% translate 'Refunds with an unknown outcome' %}">
-    <h2>{% translate "A refund may or may not have happened" %}</h2>
-    <p>{% translate "PayPal did not tell us whether these refunds were made. Check the PayPal dashboard first. If the money did not leave, mark the refund as not made so it can be tried again. If it did, leave it: PayPal will tell us." %}</p>
+    <h2>{% include "portal/partials/icon.html" with name="help" %}<span>{% translate "A refund may or may not have happened" %}</span></h2>
+    <p class="pm-small">{% translate "PayPal did not tell us whether these refunds were made. Check the PayPal dashboard first. If the money did not leave, mark the refund as not made so it can be tried again. If it did, leave it: PayPal will tell us." %}</p>
     {% for a in panel.unknown_refunds %}
-    <form class="pm-form pm-inline-2" method="post" action="{% url 'portal:payments_order' number=order.number %}"{% if modal %} hx-post="{% url 'portal:payments_order' number=order.number %}?modal=1" data-nav-problem{% endif %}>
+    <form class="pm-form pm-unknown" method="post" action="{% url 'portal:payments_order' number=order.number %}"{% if modal %} hx-post="{% url 'portal:payments_order' number=order.number %}?modal=1" data-nav-problem{% endif %}>
       {% csrf_token %}
       <input type="hidden" name="issued" value="{{ issued }}">
       <input type="hidden" name="action" value="release_unknown">
@@ -35,55 +37,88 @@ dialog (_order_modal.html, `modal`: the forms post into the dialog).{% endcommen
   </section>
   {% endif %}
 
-  <div class="pm-cols">
-  <div class="pm-main">
-
-  <section class="p-section s-card pm-box pm-s-ledger" aria-label="{% translate 'Ledger' %}">
-    <div class="s-card-head"><h2 class="p-h2">{% translate "Ledger" %}</h2>{% if panel.ledger %}<span class="s-chip">{{ panel.ledger|length }}</span>{% endif %}</div>
-    {% if panel.ledger %}
-    <ul class="s-paylist pm-ledger">
-      {% for r in panel.ledger %}{% with p=r.payment %}
-      <li class="s-payitem{% if p.kind == 'refund' or p.kind == 'reversal' %} is-minus{% endif %}">
-        <span class="s-payitem-main"><strong class="s-money{% if p.kind == 'refund' or p.kind == 'reversal' %} pm-neg{% endif %}">{% if p.kind == "refund" or p.kind == "reversal" %}-{% endif %}{{ p.amount|money }}</strong>
-          <span class="p-pill {% if p.kind == 'payment' or p.kind == 'reinstatement' %}{% else %}warn{% endif %}">{% if p.kind == "payment" %}{% translate "Payment" %}{% elif p.kind == "refund" %}{% translate "Refund" %}{% elif p.kind == "reversal" %}{% translate "Reversal" %}{% else %}{% translate "Reinstatement" %}{% endif %}</span>
-          <span class="s-paymethod">{{ p.method|pay_label:"method" }}</span>{% if r.refund_attempt %} <small>{{ r.refund_attempt.reason|pay_label:"refund_reason" }}</small>{% endif %}</span>
-        <small class="s-payitem-meta"><span class="pm-mono">{% if p.paypal_capture_id %}{{ p.paypal_capture_id }}{% elif p.paypal_refund_id %}{{ p.paypal_refund_id }}{% else %}{{ p.reference|default:"-" }}{% endif %}</span>
-          {% if p.verified_at %} · {% translate "Verified" %} {{ p.verified_at|date:"d/m/Y H:i" }}{% endif %}
-          {% if p.paypal_fee is not None %} · {% translate "Fee / net" %} {{ p.paypal_fee|money }} / {{ p.paypal_net|money }}{% endif %}</small>
-      </li>
-      {% endwith %}{% endfor %}
-    </ul>
-    {% else %}<p class="pm-empty">{% translate "No money rows yet." %}</p>{% endif %}
+  <section class="p-section s-card pm-box pm-balbox" aria-label="{% translate 'Balance' %}">
+    <dl class="pm-sum">
+      <div><dt>{% translate "Order total" %}</dt><dd>{{ panel.balance.total|money }}</dd></div>
+      {% if panel.balance.credits %}<div><dt>{% translate "Credits" %}</dt><dd>-{{ panel.balance.credits|money }}</dd></div>{% endif %}
+      <div><dt>{% translate "Paid" %}</dt><dd>{{ panel.balance.paid|money }}</dd></div>
+      <div class="pm-key{% if step.gives_back %} is-back{% elif panel.balance.balance > 0 %} is-due{% else %} is-ok{% endif %}"><dt>{% if panel.balance.balance < 0 %}{% translate "Overpaid" %}{% else %}{% translate "Balance" %}{% endif %}</dt><dd>{{ panel.balance.balance|money }}</dd></div>
+    </dl>
+    {% if step.kind != "wait" %}<p class="pm-next is-{{ step.kind }}">{% if step.kind == "back" %}{% include "portal/partials/icon.html" with name="undo" %}<span>{% blocktranslate with a=step.amount|money %}<strong>{{ a }}</strong> still has to go back to the customer.{% endblocktranslate %}</span>
+      {% elif step.kind == "over" %}{% include "portal/partials/icon.html" with name="undo" %}<span>{% blocktranslate with a=step.amount|money %}The customer paid <strong>{{ a }}</strong> too much.{% endblocktranslate %}</span>
+      {% elif step.kind == "due" %}{% include "portal/partials/icon.html" with name="clock" %}<span>{% blocktranslate with a=step.amount|money %}The customer still has to pay <strong>{{ a }}</strong>.{% endblocktranslate %}</span>
+      {% elif step.kind == "taken" %}{% include "portal/partials/icon.html" with name="alert" %}<span>{% blocktranslate with a=step.amount|money %}<strong>{{ a }}</strong> was taken back after the delivery. Look at the PayPal history, then at the dispute in PayPal.{% endblocktranslate %}</span>
+      {% elif step.kind == "classify" %}{% include "portal/partials/icon.html" with name="alert" %}<span>{% translate "First say why the PayPal dashboard refund was made. Then the balance is right." %}</span>
+      {% elif step.kind == "kept" %}{% include "portal/partials/icon.html" with name="check" %}<span>{% blocktranslate with a=step.amount|money %}Delivery refused: the shop keeps <strong>{{ a }}</strong>.{% endblocktranslate %}</span>
+      {% else %}{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "No money is open on this order." %}</span>{% endif %}</p>{% endif %}
+    {% if step.refunding %}<p class="pm-next is-wait">{% include "portal/partials/icon.html" with name="clock" %}<span>{% blocktranslate with a=step.refunding|money %}<strong>{{ a }}</strong> is on its way back. PayPal has not confirmed it yet.{% endblocktranslate %}</span></p>{% endif %}
+    {% if step.unsure %}<p class="pm-next is-wait">{% include "portal/partials/icon.html" with name="help" %}<span>{% blocktranslate with a=step.unsure|money %}<strong>{{ a }}</strong> may already be back with the customer. Check it in PayPal.{% endblocktranslate %}</span></p>{% endif %}
+    {% if step.paying %}<p class="pm-next is-wait">{% include "portal/partials/icon.html" with name="clock" %}<span>{% blocktranslate with a=step.paying|money %}A PayPal payment of <strong>{{ a }}</strong> is being processed.{% endblocktranslate %}</span></p>{% endif %}
+    {% if panel.fee_total or panel.net_total %}<p class="pm-fees">{% translate "PayPal fees" %} <strong>{{ panel.fee_total|money }}</strong> · {% translate "PayPal net received" %} <strong>{{ panel.net_total|money }}</strong></p>{% endif %}
   </section>
 
-  {% if panel.can_credit or manual_forms %}
-  <section class="p-section s-card pm-box pm-s-fix" aria-label="{% translate 'Corrections' %}">
-    <div class="s-card-head"><h2 class="p-h2">{% translate "Corrections (cash, card, bank)" %}</h2></div>
-    {% if panel.can_credit %}
-    <details class="pm-more">
-      <summary>{% include "portal/partials/icon.html" with name="ticket" %}<span>{% translate "Credit" %}</span></summary>
-      <form class="pm-form" method="post" action="{% url 'portal:payments_order' number=order.number %}"{% if modal %} hx-post="{% url 'portal:payments_order' number=order.number %}?modal=1" data-nav-problem{% endif %}>
+  <div class="pm-cols{% if not has_actions and not panel.unclassified %} is-one{% endif %}">
+  {% if has_actions or panel.unclassified %}
+  <div class="pm-main">
+  {% if panel.unclassified %}
+  <section class="p-section s-card pm-box" aria-label="{% translate 'PayPal dashboard refunds' %}">
+    <h2 class="pm-h">{% include "portal/partials/icon.html" with name="alert" %}<span>{% translate "Refunds made in the PayPal dashboard" %}</span></h2>
+    <p class="pm-hint">{% translate "Say why each one was made. This adds the matching credit once." %}</p>
+    {% for r in panel.unclassified %}
+    <form class="pm-form pm-line" method="post" action="{% url 'portal:payments_order' number=order.number %}"{% if modal %} hx-post="{% url 'portal:payments_order' number=order.number %}?modal=1" data-nav-problem{% endif %}>
+      {% csrf_token %}
+      <input type="hidden" name="issued" value="{{ issued }}">
+      <input type="hidden" name="action" value="classify">
+      <input type="hidden" name="payment" value="{{ r.payment.pk }}">
+      <label><span><strong>{{ r.payment.amount|money }}</strong> · <span class="pm-mono">{{ r.payment.paypal_refund_id }}</span></span>
+        <input type="text" name="reason" maxlength="300" required autocomplete="off" placeholder="{% translate 'Reason' %}"></label>
+      <button class="btn btn-primary" type="submit">{% translate "Classify" %}</button>
+    </form>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if has_actions %}
+  <section class="p-section s-card pm-box" aria-label="{% translate 'Refund or correct' %}">
+    <h2 class="pm-h">{% include "portal/partials/icon.html" with name="swap" %}<span>{% translate "Refund or correct" %}</span></h2>
+    {% if refund_rows %}
+    <details class="pm-more"{% if open_paypal %} open{% endif %}>
+      <summary>{% include "portal/partials/icon.html" with name="undo" %}<span>{% translate "Refund through PayPal" %}</span></summary>
+      {% for row in refund_rows %}
+      {% if row.options %}
+      <form class="pm-form pm-formrow" method="post" action="{% url 'portal:payments_order' number=order.number %}"{% if modal %} hx-post="{% url 'portal:payments_order' number=order.number %}?modal=1" data-nav-problem{% endif %}>
         {% csrf_token %}
         <input type="hidden" name="issued" value="{{ issued }}">
-        <input type="hidden" name="action" value="credit">
+        <input type="hidden" name="action" value="refund">
+        <input type="hidden" name="capture" value="{{ row.choice.capture.pk }}">
         <input type="hidden" name="expected_balance" value="{{ panel.balance.balance|floatformat:"2u" }}">
         <input type="hidden" name="expected_paid" value="{{ panel.balance.paid|floatformat:"2u" }}">
-        <input type="hidden" name="form_key" value="{{ credit_key }}">
-        <p class="pm-hint">{% blocktranslate with b=panel.balance.balance|money %}Lowers what the customer still has to pay. Balance now: {{ b }}.{% endblocktranslate %}</p>
+        <input type="hidden" name="expected_row_left" value="{{ row.choice.refundable|floatformat:"2u" }}">
+        <input type="hidden" name="form_key" value="{{ row.form_key }}">
+        <p class="pm-sub">{% blocktranslate with a=row.choice.capture.amount|money r=row.choice.refundable|money %}captured {{ a }}, refundable {{ r }}{% endblocktranslate %} · <span class="pm-mono">{{ row.choice.capture.paypal_capture_id }}</span></p>
         <div class="pm-pair">
-        <label>{% translate "Amount (EUR)" %}
-          <input type="text" name="amount" inputmode="decimal" autocomplete="off" required></label>
-        <label>{% translate "Reason" %}
-          <input type="text" name="reason" maxlength="300" autocomplete="off" required></label>
+        {% with first=row.options.0 %}
+        {% if row.options|length == 1 %}<input type="hidden" name="reason" value="{{ first.0 }}"><p class="pm-fixed"><span>{% translate "Reason" %}</span><strong>{{ first.1 }}</strong></p>
+        {% else %}<label>{% translate "Reason" %}
+          <select name="reason" required data-pm-limit>
+            {% for value, label, limit in row.options %}<option value="{{ value }}" data-limit="{{ limit|floatformat:"2u" }}" data-limit-text="{{ limit|money }}">{{ label }} ({% translate "up to" %} {{ limit|money }})</option>{% endfor %}
+          </select></label>{% endif %}
+        {% include "portal/payments/_amount.html" with full=first.2 select=True %}
+        {% endwith %}
         </div>
-        <button class="btn btn-primary" type="submit">{% translate "Record credit" %}</button>
+        <details class="pm-note"><summary>{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Add a note" %}</span></summary>
+          <label>{% translate "Note" %}
+            <input type="text" name="note" maxlength="300" autocomplete="off"></label></details>
+        <button class="btn btn-danger" type="submit">{% translate "Refund" %}</button>
       </form>
+      {% else %}<p class="pm-hint pm-none"><span class="pm-mono">{{ row.choice.capture.paypal_capture_id }}</span> · {% translate "Nothing can be refunded on this payment now." %}</p>{% endif %}
+      {% endfor %}
     </details>
     {% endif %}
-    {% if manual_forms and manual_codes %}
-    <details class="pm-more">
-      <summary>{% include "portal/partials/icon.html" with name="undo" %}<span>{% translate "Refund cash / card / bank" %}</span></summary>
-      {% for m in manual_forms %}
+    {% if manual_ready %}
+    <details class="pm-more"{% if open_manual %} open{% endif %}>
+      <summary>{% include "portal/partials/icon.html" with name="cash" %}<span>{% translate "Refund cash / card / bank" %}</span></summary>
+      {% for m in manual_forms %}{% if m.options %}
       <form class="pm-form pm-formrow" method="post" action="{% url 'portal:payments_order' number=order.number %}"{% if modal %} hx-post="{% url 'portal:payments_order' number=order.number %}?modal=1" data-nav-problem{% endif %}>
         {% csrf_token %}
         <input type="hidden" name="issued" value="{{ issued }}">
@@ -93,23 +128,41 @@ dialog (_order_modal.html, `modal`: the forms post into the dialog).{% endcommen
         <input type="hidden" name="expected_paid" value="{{ panel.balance.paid|floatformat:"2u" }}">
         <input type="hidden" name="expected_row_left" value="{{ m.row.row_left|floatformat:"2u" }}">
         <input type="hidden" name="form_key" value="{{ m.refund_key }}">
-        <p class="pm-sub">{{ m.row.payment.method|pay_label:"method" }} · {% blocktranslate with a=m.row.payment.amount|money r=m.row.row_left|money %}paid {{ a }}, left {{ r }}{% endblocktranslate %}{% if m.row.payment.reference %} · <span class="pm-mono">{{ m.row.payment.reference }}</span>{% endif %}</p>
+        <p class="pm-sub"><strong>{{ m.row.payment.method|pay_label:"method" }}</strong> · {% blocktranslate with a=m.row.payment.amount|money r=m.row.row_left|money %}paid {{ a }}, left {{ r }}{% endblocktranslate %}{% if m.row.payment.reference %} · <span class="pm-mono">{{ m.row.payment.reference }}</span>{% endif %}</p>
         <div class="pm-pair">
-        <label>{% translate "Amount (EUR)" %}
-          <input type="text" name="amount" inputmode="decimal" autocomplete="off" required></label>
-        <label>{% translate "Why" %}
-          <select name="reason_code" required>
-            {% for value, label in manual_codes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-          </select></label>
+        {% with first=m.options.0 %}
+        {% if m.options|length == 1 %}<input type="hidden" name="reason_code" value="{{ first.0 }}"><p class="pm-fixed"><span>{% translate "Why" %}</span><strong>{{ first.1 }}</strong></p>
+        {% else %}<label>{% translate "Why" %}
+          <select name="reason_code" required data-pm-limit>
+            {% for value, label, limit in m.options %}<option value="{{ value }}" data-limit="{{ limit|floatformat:"2u" }}" data-limit-text="{{ limit|money }}">{{ label }} ({% translate "up to" %} {{ limit|money }})</option>{% endfor %}
+          </select></label>{% endif %}
+        {% include "portal/payments/_amount.html" with full=first.2 select=True %}
+        {% endwith %}
         </div>
-        <label>{% translate "Reason" %}
-          <input type="text" name="reason" maxlength="300" autocomplete="off" required></label>
+        {% translate "Reason" as why %}{% include "portal/payments/_why.html" with label=why texts=quick.refund %}
         <button class="btn btn-danger" type="submit">{% translate "Refund" %}</button>
       </form>
-      {% endfor %}
+      {% endif %}{% endfor %}
     </details>
-    {% elif manual_forms %}
-    <p class="pm-hint">{% translate "No manual refund fits this order now." %}</p>
+    {% endif %}
+    {% if panel.can_credit %}
+    <details class="pm-more">
+      <summary>{% include "portal/partials/icon.html" with name="ticket" %}<span>{% translate "Credit" %}</span></summary>
+      <form class="pm-form pm-formrow" method="post" action="{% url 'portal:payments_order' number=order.number %}"{% if modal %} hx-post="{% url 'portal:payments_order' number=order.number %}?modal=1" data-nav-problem{% endif %}>
+        {% csrf_token %}
+        <input type="hidden" name="issued" value="{{ issued }}">
+        <input type="hidden" name="action" value="credit">
+        <input type="hidden" name="expected_balance" value="{{ panel.balance.balance|floatformat:"2u" }}">
+        <input type="hidden" name="expected_paid" value="{{ panel.balance.paid|floatformat:"2u" }}">
+        <input type="hidden" name="form_key" value="{{ credit_key }}">
+        <p class="pm-sub">{% blocktranslate with b=panel.balance.balance|money %}Lowers what the customer still has to pay. Balance now: {{ b }}.{% endblocktranslate %}</p>
+        <div class="pm-pair">
+        {% include "portal/payments/_amount.html" with full=panel.balance.balance %}
+        {% translate "Reason" as why %}{% include "portal/payments/_why.html" with label=why texts=quick.credit %}
+        </div>
+        <button class="btn btn-primary" type="submit">{% translate "Record credit" %}</button>
+      </form>
+    </details>
     {% endif %}
     {% if manual_forms %}
     <details class="pm-more is-danger">
@@ -124,115 +177,66 @@ dialog (_order_modal.html, `modal`: the forms post into the dialog).{% endcommen
         <input type="hidden" name="expected_paid" value="{{ panel.balance.paid|floatformat:"2u" }}">
         <input type="hidden" name="expected_row_left" value="{{ m.row.row_left|floatformat:"2u" }}">
         <input type="hidden" name="form_key" value="{{ m.reverse_key }}">
-        <p class="pm-sub">{{ m.row.payment.method|pay_label:"method" }} · {% blocktranslate with a=m.row.payment.amount|money r=m.row.row_left|money %}paid {{ a }}, left {{ r }}{% endblocktranslate %}{% if m.row.payment.reference %} · <span class="pm-mono">{{ m.row.payment.reference }}</span>{% endif %}</p>
+        <p class="pm-sub"><strong>{{ m.row.payment.method|pay_label:"method" }}</strong> · {% blocktranslate with a=m.row.payment.amount|money r=m.row.row_left|money %}paid {{ a }}, left {{ r }}{% endblocktranslate %}{% if m.row.payment.reference %} · <span class="pm-mono">{{ m.row.payment.reference }}</span>{% endif %}</p>
         <div class="pm-pair">
-        <label>{% translate "Amount (EUR)" %}
-          <input type="text" name="amount" inputmode="decimal" autocomplete="off" required></label>
-        <label>{% translate "Reason" %}
-          <input type="text" name="reason" maxlength="300" autocomplete="off" required></label>
+        {% include "portal/payments/_amount.html" with full=m.row.row_left %}
+        {% translate "Reason" as why %}{% include "portal/payments/_why.html" with label=why texts=quick.reverse %}
         </div>
         <button class="btn btn-danger" type="submit">{% translate "Reverse" %}</button>
       </form>
       {% endfor %}
     </details>
+    {% if step.busy %}<p class="pm-hint">{% translate "Cash, card and bank refunds have to wait until PayPal has finished." %}</p>{% elif not manual_ready %}<p class="pm-hint">{% translate "No manual refund fits this order now." %}</p>{% endif %}
     {% endif %}
   </section>
   {% endif %}
-
-  {% if panel.unclassified %}
-  <section class="p-section s-card pm-box pm-s-dash" aria-label="{% translate 'PayPal dashboard refunds' %}">
-    <div class="s-card-head"><h2 class="p-h2">{% translate "Refunds made in the PayPal dashboard" %}</h2></div>
-    <p class="pm-hint">{% translate "Say why each one was made. This adds the matching credit once." %}</p>
-    {% for r in panel.unclassified %}
-    <form class="pm-form pm-inline-2" method="post" action="{% url 'portal:payments_order' number=order.number %}"{% if modal %} hx-post="{% url 'portal:payments_order' number=order.number %}?modal=1" data-nav-problem{% endif %}>
-      {% csrf_token %}
-      <input type="hidden" name="issued" value="{{ issued }}">
-      <input type="hidden" name="action" value="classify">
-      <input type="hidden" name="payment" value="{{ r.payment.pk }}">
-      <label>{{ r.payment.amount|money }} · <span class="pm-mono">{{ r.payment.paypal_refund_id }}</span>
-        <input type="text" name="reason" maxlength="300" required autocomplete="off" placeholder="{% translate 'Reason' %}"></label>
-      <button class="btn btn-primary" type="submit">{% translate "Classify" %}</button>
-    </form>
-    {% endfor %}
-  </section>
+  </div>
   {% endif %}
 
-  <section class="p-section s-card pm-box pm-s-refund" aria-label="{% translate 'Refund' %}">
-    <div class="s-card-head"><h2 class="p-h2">{% translate "Refund through PayPal" %}</h2></div>
-    {% for row in refund_rows %}
-    <div class="pm-capture">
-      <p class="pm-sub"><span class="pm-mono">{{ row.choice.capture.paypal_capture_id }}</span> · {% blocktranslate with a=row.choice.capture.amount|money r=row.choice.refundable|money %}captured {{ a }}, refundable {{ r }}{% endblocktranslate %}</p>
-      {% if row.options %}
-      <form class="pm-form pm-inline" method="post" action="{% url 'portal:payments_order' number=order.number %}"{% if modal %} hx-post="{% url 'portal:payments_order' number=order.number %}?modal=1" data-nav-problem{% endif %}>
-        {% csrf_token %}
-        <input type="hidden" name="issued" value="{{ issued }}">
-        <input type="hidden" name="action" value="refund">
-        <input type="hidden" name="capture" value="{{ row.choice.capture.pk }}">
-        <input type="hidden" name="expected_balance" value="{{ panel.balance.balance|floatformat:"2u" }}">
-        <input type="hidden" name="expected_paid" value="{{ panel.balance.paid|floatformat:"2u" }}">
-        <input type="hidden" name="expected_row_left" value="{{ row.choice.refundable|floatformat:"2u" }}">
-        <input type="hidden" name="form_key" value="{{ row.form_key }}">
-        <label>{% translate "Amount (EUR)" %}
-          <input type="text" name="amount" inputmode="decimal" autocomplete="off" required></label>
-        <label>{% translate "Reason" %}
-          <select name="reason" required>
-            {% for value, label, limit in row.options %}<option value="{{ value }}">{{ label }} ({% translate "up to" %} {{ limit|money }})</option>{% endfor %}
-          </select></label>
-        <label>{% translate "Note" %}
-          <input type="text" name="note" maxlength="300" autocomplete="off"></label>
-        <button class="btn btn-danger" type="submit">{% translate "Refund" %}</button>
-      </form>
-      {% else %}<p class="pm-hint">{% translate "Nothing can be refunded on this payment now." %}</p>{% endif %}
-    </div>
-    {% empty %}<p class="pm-hint">{% translate "This order has no PayPal payment." %}</p>
-    {% endfor %}
-  </section>
-  </div>
-
   <div class="pm-side">
-  <section class="p-section s-card pm-box pm-s-bal pm-balbox{% if panel.balance.balance < 0 %} is-over{% elif panel.balance.balance > 0 %} is-due{% endif %}" aria-label="{% translate 'Balance' %}">
-    <div class="s-card-head"><h2 class="p-h2">{% translate "Balance" %}</h2></div>
-    <dl class="s-paysum">
-      <div><dt>{% translate "Order total" %}</dt><dd>{{ panel.balance.total|money }}</dd></div>
-      {% if panel.balance.credits %}<div><dt>{% translate "Credits" %}</dt><dd>{{ panel.balance.credits|money }}</dd></div>
-      <div><dt>{% translate "Amount due" %}</dt><dd>{{ panel.balance.amount_due|money }}</dd></div>{% endif %}
-      <div><dt>{% translate "Paid (net of refunds)" %}</dt><dd>{{ panel.balance.paid|money }}</dd></div>
-      {% if panel.balance.balance < 0 %}
-      <div class="s-paysum-key is-over"><dt>{% translate "Overpaid" %}</dt><dd>{{ panel.balance.balance|money }}</dd></div>
-      {% else %}
-      <div class="s-paysum-key{% if panel.balance.balance > 0 %} is-due{% else %} is-paid{% endif %}"><dt>{% translate "Balance" %}</dt><dd>{{ panel.balance.balance|money }}</dd></div>
-      {% endif %}
-    </dl>
-    <p class="pm-fees">{% translate "PayPal fees" %} <strong>{{ panel.fee_total|money }}</strong> · {% translate "PayPal net received" %} <strong>{{ panel.net_total|money }}</strong></p>
+  <section class="p-section s-card pm-box" aria-label="{% translate 'Ledger' %}">
+    <h2 class="pm-h">{% include "portal/partials/icon.html" with name="history" %}<span>{% translate "Payments and refunds" %}</span>{% if panel.ledger %}<span class="s-chip">{{ panel.ledger|length }}</span>{% endif %}</h2>
+    {% if panel.ledger %}
+    <ul class="s-paylist pm-ledger">
+      {% for r in panel.ledger %}{% with p=r.payment %}
+      <li class="s-payitem{% if p.kind == 'refund' or p.kind == 'reversal' %} is-minus{% endif %}">
+        <span class="s-payitem-main"><strong class="s-money{% if p.kind == 'refund' or p.kind == 'reversal' %} pm-neg{% endif %}">{% if p.kind == "refund" or p.kind == "reversal" %}-{% endif %}{{ p.amount|money }}</strong>
+          <span class="p-pill {% if p.kind == 'payment' or p.kind == 'reinstatement' %}{% else %}warn{% endif %}">{% if p.kind == "payment" %}{% translate "Payment" %}{% elif p.kind == "refund" %}{% translate "Refund" %}{% elif p.kind == "reversal" %}{% translate "Reversal" %}{% else %}{% translate "Reinstatement" %}{% endif %}</span>
+          <span class="s-paymethod">{{ p.method|pay_label:"method" }}</span>{% if r.refund_attempt %} <small>{{ r.refund_attempt.reason|pay_label:"refund_reason" }}</small>{% endif %}</span>
+        <small class="s-payitem-meta">{% if p.verified_at %}{% translate "Verified" %} {{ p.verified_at|date:"d/m/Y H:i" }}{% else %}{{ p.created_at|date:"d/m/Y H:i" }}{% endif %}{% if p.paypal_fee is not None %} · {% translate "Fee / net" %} {{ p.paypal_fee|money }} / {{ p.paypal_net|money }}{% endif %}{% if p.paypal_capture_id %} · <span class="pm-mono">{{ p.paypal_capture_id }}</span>{% elif p.paypal_refund_id %} · <span class="pm-mono">{{ p.paypal_refund_id }}</span>{% elif p.reference %} · <span class="pm-mono">{{ p.reference }}</span>{% endif %}</small>
+      </li>
+      {% endwith %}{% endfor %}
+    </ul>
+    {% else %}<p class="pm-empty">{% translate "No money rows yet." %}</p>{% endif %}
   </section>
 
   {% if panel.credits %}
-  <section class="p-section s-card pm-box pm-s-credits" aria-label="{% translate 'Credits' %}">
-    <div class="s-card-head"><h2 class="p-h2">{% translate "Credits" %}</h2><span class="s-chip">{{ panel.credits|length }}</span></div>
+  <section class="p-section s-card pm-box" aria-label="{% translate 'Credits' %}">
+    <h2 class="pm-h">{% include "portal/partials/icon.html" with name="ticket" %}<span>{% translate "Credits" %}</span><span class="s-chip">{{ panel.credits|length }}</span></h2>
     <ul class="s-paylist">{% for c in panel.credits %}
       <li class="s-payitem"><span class="s-payitem-main"><strong class="s-money">{{ c.amount|money }}</strong> <span class="s-paymethod">{{ c.reason }}</span></span><small class="s-payitem-meta">{{ c.created_at|date:"d/m/Y H:i" }}</small></li>
     {% endfor %}</ul>
   </section>
   {% endif %}
 
-  {% if panel.attempts or not modal %}<section class="p-section s-card pm-box pm-s-att" aria-label="{% translate 'PayPal attempts' %}">
-    <div class="s-card-head"><h2 class="p-h2">{% translate "PayPal payment attempts" %}</h2>{% if panel.attempts %}<span class="s-chip">{{ panel.attempts|length }}</span>{% endif %}</div>
+  {% if panel.attempts or panel.refund_attempts %}
+  <details class="p-section s-card pm-box pm-log"{% if step.show_history %} open{% endif %}>
+    <summary>{% include "portal/partials/icon.html" with name="globe" %}<span>{% translate "PayPal history" %}</span></summary>
     {% if panel.attempts %}
+    <h3 class="pm-h3">{% translate "PayPal payment attempts" %}</h3>
     <ul class="s-paylist">{% for a in panel.attempts %}
       <li class="s-payitem"><span class="s-payitem-main"><strong class="s-money">{{ a.amount|money }}</strong> <span class="p-pill {% if a.status == 'captured' %}{% elif a.status == 'declined' or a.status == 'failed' or a.status == 'needs_owner' %}bad{% else %}warn{% endif %}">{{ a.status|pay_label:"attempt_status" }}</span> <span class="s-paymethod">{{ a.purpose|pay_label:"purpose" }}</span></span>
         <small class="s-payitem-meta"><span class="pm-mono">{{ a.invoice_id }}</span> · {{ a.created_at|date:"d/m/Y H:i" }}{% if a.status_reason %} · {{ a.status_reason }}{% endif %}</small></li>
     {% endfor %}</ul>
-    {% else %}<p class="pm-hint">{% translate "No attempts." %}</p>{% endif %}
-  </section>{% endif %}
-
-  {% if panel.refund_attempts or not modal %}<section class="p-section s-card pm-box pm-s-ratt" aria-label="{% translate 'Refund attempts' %}">
-    <div class="s-card-head"><h2 class="p-h2">{% translate "Refund attempts" %}</h2>{% if panel.refund_attempts %}<span class="s-chip">{{ panel.refund_attempts|length }}</span>{% endif %}</div>
+    {% endif %}
     {% if panel.refund_attempts %}
+    <h3 class="pm-h3">{% translate "Refund attempts" %}</h3>
     <ul class="s-paylist">{% for a in panel.refund_attempts %}
       <li class="s-payitem"><span class="s-payitem-main"><strong class="s-money">{{ a.amount|money }}</strong> <span class="p-pill {% if a.status == 'completed' %}{% elif a.status == 'pending' %}warn{% else %}bad{% endif %}">{{ a.status|pay_label:"refund_status" }}</span> <span class="s-paymethod">{{ a.reason|pay_label:"refund_reason" }}</span></span>
         <small class="s-payitem-meta">{{ a.created_at|date:"d/m/Y H:i" }}{% if a.error_text %} · {{ a.error_text }}{% endif %}</small></li>
     {% endfor %}</ul>
-    {% else %}<p class="pm-hint">{% translate "No refund attempts." %}</p>{% endif %}
-  </section>{% endif %}
+    {% endif %}
+  </details>
+  {% endif %}
   </div>
   </div>

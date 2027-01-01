@@ -7,7 +7,7 @@
 <section class="sec pg-pt-36">
   <div class="wrap">
     <nav class="crumbs" aria-label="{% translate 'Breadcrumb' %}"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span aria-hidden="true">/</span><span>{% translate "Wishlist" %}</span></nav>
-    <div class="page-head pg-mb-24"><h1>{% translate "Your wishlist" %}</h1><p class="pg-muted">{% translate "Saved on this device only." %}</p></div>
+    <div class="page-head pg-mb-24"><h1>{% translate "Your wishlist" %}</h1><p class="pg-muted">{% if request.user.is_authenticated and request.user.role == "customer" %}{% translate "Saved in your account, on every device." %}{% else %}{% translate "Saved on this device only." %}{% endif %}</p></div>
     <p class="nojs-only">{% translate "Turn on JavaScript to see your wishlist." %}</p>
     <div class="js-only wl-wrap">
       <div class="wl-grid" data-wishlist data-src="{% url 'storefront:wishlist_cards' %}" aria-live="polite">

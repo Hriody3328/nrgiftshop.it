@@ -6,6 +6,8 @@ number before) | payment | total | status. On phones the total sits top right an
 strip under the card, each with its own label; from 768 px the header row names them. A row that needs review
 is tinted red, one with an open cancel request amber; their mark sits next to the number (the word shows from
 1280 px). The hidden input is the phone scroll window's dedupe key.
+A sale that waits for PayPal: its status pill looks like a button and .o-ppopen, a link laid over the status cell,
+opens the PayPal page, so the row stays as high as the others (owner 2027-01-01).
 Context: `rows` (see present.list_row), optional `pager`, `query`, `deliver_in_rows`, `return_url`. This is
 also the HTMX partial of the list search, the "Latest orders" block of Home and the orders of a customer page
 (those two load stock.css too and pass no pager).
@@ -26,11 +28,11 @@ also the HTMX partial of the list search, the "Latest orders" block of Home and 
           <span class="s-pf s-ptotal"><small class="s-pf-l">{% translate "Total" %}</small><span class="s-pf-v">{{ r.total|money }}</span></span>
           <span class="s-pfs">
             <span class="s-pf s-ptype"><small class="s-pf-l">{% translate "Payment" %}</small><span class="s-pf-v"><span class="p-pill {{ r.badge.kind }}">{% if r.badge.due %}{% blocktranslate with a=r.badge.amount|money %}Due {{ a }}{% endblocktranslate %}{% else %}{{ r.badge.label }}{% endif %}</span></span></span>
-            <span class="s-pf s-pdue"><small class="s-pf-l">{% translate "Status" %}</small><span class="s-pf-v"><span class="p-pill {{ r.status_class }}">{{ r.status_label }}</span></span></span>
+            <span class="s-pf s-pdue"><small class="s-pf-l">{% translate "Status" %}</small><span class="s-pf-v"><span class="p-pill {{ r.status_class }}{% if r.paypal_url %} o-pppill{% endif %}">{{ r.status_label }}{% if r.paypal_url %}{% include "portal/partials/icon.html" with name="chev-right" %}{% endif %}</span></span></span>
           </span>
         </a>
         {% if r.paypal_url %}
-        <div class="o-row-act"><a class="btn btn-line" href="{{ r.paypal_url }}">{% translate "Open the PayPal page" %}</a></div>
+        <a class="o-ppopen" href="{{ r.paypal_url }}" title="{% translate 'Open the PayPal page' %}"><span class="sr-only">{% translate "Open the PayPal page" %} {{ r.number }}</span></a>
         {% endif %}
         {% if deliver_in_rows %}
         <div class="o-row-act">

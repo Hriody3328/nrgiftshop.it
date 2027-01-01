@@ -252,7 +252,7 @@ def test_reject_needs_a_reason(owner_client, staff, sale):
     path = url(ret, "reject")
     assert "The customer will read this." in owner_client.get(path).content.decode()
     empty = owner_client.post(path, {"reason": " ", "expected_status": "requested"})
-    assert empty.status_code == 422 and "Give a reason." in body(empty)
+    assert empty.status_code == 422 and "Give a reason." in empty.content.decode()
     stale = owner_client.post(path, {"reason": "Used", "expected_status": "approved"})
     assert stale.status_code == 409
     ok = owner_client.post(path, {"reason": "Used", "expected_status": "requested"})
@@ -371,11 +371,33 @@ def test_list_filters_search_and_states(owner_client, staff_client, owner, staff
     assert "Refund</span>" not in body(staff_client.get(BASE))
 
 
+def test_list_channel_tabs_and_customer(staff_client, owner, staff, sale, variant2):
+    Order.objects.filter(pk=sale.pk).update(name="Lucia <b>Bianchi", phone="+39 333 444 5566")
+    counter = counter_sale(owner, staff, variant2, qty=2)
+    online, _ = make_return(sale, staff)
+    shop, _ = make_return(counter, staff)
+    both = body(staff_client.get(BASE))
+    assert online.number in both and shop.number in both
+    assert "Lucia &lt;b&gt;Bianchi" in both and "Walk-in customer" in both
+    page = body(staff_client.get(f"{BASE}?ch=store"))
+    assert shop.number in page and online.number not in page
+    # the tab, the search and the state travel together; the cards count the tab only
+    assert 'name="ch" value="store"' in page and "status=all&amp;ch=store" in page
+    assert re.search(r'is-all.*?s-stat-n">1<', page, re.S)
+    page = body(staff_client.get(f"{BASE}?ch=online"))
+    assert online.number in page and shop.number not in page
+    for q in ("bianchi", "3334445566"):
+        page = body(staff_client.get(BASE, {"q": q}))
+        assert online.number in page and shop.number not in page, q
+    assert "No returns match" in body(staff_client.get(f"{BASE}?ch=store&q=bianchi"))
+    assert shop.number in body(staff_client.get(f"{BASE}?ch=zzz"))  # unknown: all
+
+
 def test_list_pager(owner_client, owner, staff, variant):
     order = counter_sale(owner, staff, variant, qty=30)
     for _ in range(26):
         make_return(order, owner)
-    row = 'class="s-link s-suplink r-row"'
+    row = 'class="s-link s-plink r-row"'
     first = body(owner_client.get(BASE))
     assert first.count(row) == 25 and "p-pager" in first and "page=2" in first
     assert body(owner_client.get(f"{BASE}?page=2")).count(row) == 1
@@ -467,3 +489,95 @@ def test_receive_defaults_follow_the_reason(owner_client, owner, sale, reason, b
     pk = line_id(ret)
     for name, value in ((f"restock_{pk}", back), (f"damaged_{pk}", bad)):
         assert re.search(rf'name="{name}" value="{value}"', html)
+
+
+# ---- few entries (owner 2026-12-31) -------------------------------------------------------------
+def picks(html: str) -> list[str]:
+    return re.findall(r'class="r-sale" href="[^"]*order=([^"]+)"', html)
+
+
+def test_new_return_lists_the_recent_sales(staff_client, owner_client, owner, staff, sale, variant):
+    counter = counter_sale(owner, staff, variant, qty=2)
+    assert set(picks(body(staff_client.get(NEW)))) == {sale.number, counter.number}
+    late(sale)
+    assert picks(body(staff_client.get(NEW))) == [counter.number]  # the window is over
+    make_return(counter, owner, qty=2)
+    page = body(staff_client.get(NEW))
+    assert picks(page) == [] and "No recent sale can be returned." in page
+
+
+def test_typing_finds_a_sale_by_number_name_phone_or_product(staff_client, sale):
+    Order.objects.filter(pk=sale.pk).update(name="Lucia Bianchi", phone="+39 333 444 5566")
+    late(sale)  # a search also finds what is outside the window, and says so
+    for q in (sale.number[-4:], "bianchi", "3334445566", line_of(sale).sku.lower()):
+        response = staff_client.get(LINES, {"order": q}, **HX)
+        html = response.content.decode()
+        assert picks(html) == [sale.number], q
+        assert "Late" in html and response["HX-Replace-Url"] == NEW  # no name in the address
+
+
+def test_a_search_never_offers_an_order_that_is_not_delivered(staff_client, sale):
+    Order.objects.filter(pk=sale.pk).update(status="cancelled")
+    html = staff_client.get(LINES, {"order": sale.number}, **HX).content.decode()
+    assert picks(html) == [] and "No delivered order with this number." in html
+
+
+def test_one_product_starts_with_one_piece(staff_client, owner, staff, sale, variant):
+    field = rf'name="qty_{line_of(sale).pk}" value="(\d+)"'
+    assert re.search(field, body(staff_client.get(f"{NEW}?order={sale.number}"))).group(1) == "1"
+
+
+def test_save_and_check_goes_on_to_the_goods_for_the_owner_only(owner_client, staff_client, sale):
+    response = owner_client.post(NEW, new_data(sale, next="receive"))
+    ret = CustomerReturn.objects.get()
+    assert response["Location"] == url(ret, "receive")
+    response = staff_client.post(NEW, new_data(sale, next="receive"))
+    assert response["Location"] == url(CustomerReturn.objects.latest("pk"))  # waits for approval
+
+
+def test_save_and_refund_opens_the_refund_page_for_the_owner_only(
+    owner_client, staff_client, owner, sale
+):
+    for client, step in ((owner_client, "refund"), (staff_client, "")):
+        ret, _ = make_return(sale, owner)
+        line = line_id(ret)
+        data = {"expected_status": "approved", f"restock_{line}": "1", f"damaged_{line}": "0"}
+        response = client.post(url(ret, "receive"), {**data, "next": "refund"})
+        assert response.status_code == 303 and response["Location"] == url(ret, step)
+        ret.refresh_from_db()
+        assert ret.status == ReturnStatus.RECEIVED
+
+
+def test_save_and_refund_from_a_boosted_form_loads_the_money_page_once(owner_client, owner, sale):
+    ret, _ = make_return(sale, owner)
+    line = line_id(ret)
+    data = {"expected_status": "approved", f"restock_{line}": "1", f"damaged_{line}": "0"}
+    path = url(ret, "receive")
+    response = owner_client.post(path, {**data, "next": "refund"}, **HX, HTTP_HX_BOOSTED="true")
+    assert response.status_code == 204 and response["HX-Redirect"] == url(ret, "refund")
+
+
+def test_reject_in_the_dialog(owner_client, staff, sale):
+    ret, _ = make_return(sale, staff)
+    path = f"{url(ret, 'reject')}?modal=1"
+    form = owner_client.get(path, **HX).content.decode()
+    assert "<html" not in form and "pe-dlg-form" in form
+    empty = owner_client.post(path, {"reason": "", "expected_status": "requested"}, **HX)
+    assert empty.status_code == 422 and "Give a reason." in empty.content.decode()
+    ok = owner_client.post(path, {"reason": "Used", "expected_status": "requested"}, **HX)
+    assert ok.status_code == 204 and url(ret) in ok["HX-Location"]
+    ret.refresh_from_db()
+    assert ret.status == ReturnStatus.REJECTED
+    late_click = owner_client.post(path, {"reason": "x", "expected_status": "requested"}, **HX)
+    assert late_click.status_code == 204 and url(ret) in late_click["HX-Location"]
+
+
+def test_the_sales_list_costs_the_same_for_one_and_many(staff_client, owner, staff, variant):
+    counter_sale(owner, staff, variant)
+    with CaptureQueriesContext(connection) as one:
+        staff_client.get(NEW)
+    for _ in range(4):
+        counter_sale(owner, staff, variant)
+    with CaptureQueriesContext(connection) as many:
+        assert len(picks(body(staff_client.get(NEW)))) == 5
+    assert len(many) == len(one)

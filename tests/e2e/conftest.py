@@ -108,6 +108,12 @@ def make_customer_page(browser: Browser, e2e_base_url: str, customer_credentials
         )
         contexts.append(context)
         page = context.new_page()
+        # every login syncs the wishlist (20 a minute per account): a whole file of logins would
+        # run into that limit; test_wishlist_sync_login_and_logout uses its own page
+        page.route(
+            "**/preferiti/sincronizza/",
+            lambda route: route.fulfill(json={"ids": [], "count": 0}),
+        )
         page.goto(f"{e2e_base_url}/it/accedi/", wait_until="networkidle")
         if page.locator("details.auth-email[open]").count() == 0:
             page.locator("details.auth-email > summary").click()

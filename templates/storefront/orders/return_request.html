@@ -1,0 +1,59 @@
+{% extends "storefront/base.html" %}
+{% load i18n static shop_format %}
+{% block title %}{% translate "Return items" %} {{ order.number }} — NR Gift Shop Firenze{% endblock %}
+{% block page_key %}account{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/account.css' %}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="ret-page">
+  <div class="page-head">
+    <div class="crumbs"><a href="{% url 'storefront:account_orders' %}">{% translate "My orders" %}</a><span>/</span><a href="{{ order_url }}">{{ order.number }}</a><span>/</span><span>{% translate "Return items" %}</span></div>
+    <h1>{% translate "Return items" %}</h1>
+    <p class="muted">{% blocktranslate with d=until|date:"d/m/Y" %}You can return items until {{ d }}.{% endblocktranslate %}</p>
+  </div>
+  <form class="co ret-form" method="post" action="{% url 'storefront:order_return_request' order.number %}" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="entry_key" value="{{ form.entry_key.value }}">
+    {% if form.non_field_errors %}<p class="cbanner err" role="alert">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</p>{% endif %}
+    {% if form.entry_key.errors %}<p class="cbanner err" role="alert">{% translate "This page is too old. Reload it and try again." %}</p>{% endif %}
+
+    <section class="co-card" aria-labelledby="h-what">
+      <h2 id="h-what">{% translate "What do you want to return?" %}</h2>
+      <ul class="ret-lines">
+        {% for r in rows %}
+        <li class="ret-line{% if not r.choices %} off{% endif %}">
+          <span class="ret-img">{% if r.thumb %}<img src="{{ r.thumb }}" alt="" width="56" height="56" loading="lazy">{% endif %}</span>
+          <span class="nm">{{ r.line.name }}{% if r.line.label %} <small>{{ r.line.label }}</small>{% endif %}<small>{{ r.line.unit_price|money }}{% if r.choices %} · {% blocktranslate count n=r.line.qty %}{{ n }} bought{% plural %}{{ n }} bought{% endblocktranslate %}{% endif %}</small></span>
+          {% if r.choices %}
+          <span class="ret-qty"><label class="sr" for="id_{{ r.name }}">{% blocktranslate with name=r.line.name %}How many of {{ name }}{% endblocktranslate %}</label>
+            <select class="sel" id="id_{{ r.name }}" name="{{ r.name }}"{% if r.error %} aria-invalid="true"{% endif %}>
+              {% for n in r.choices %}<option value="{{ n }}"{% if n == r.value %} selected{% endif %}>{{ n }}</option>{% endfor %}
+            </select></span>
+          {% elif not r.line.returnable %}<small class="ret-no">{% translate "Cannot be returned" %}</small>
+          {% else %}<small class="ret-no">{% translate "Already in a return" %}</small>{% endif %}
+          {% if r.error %}<p class="fmsg" role="alert">{{ r.error }}</p>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="co-card" aria-labelledby="h-why">
+      <h2 id="h-why">{% translate "Why?" %}</h2>
+      <div class="ret-why" role="radiogroup" aria-labelledby="h-why"{% if form.reason.errors %} aria-describedby="err_reason"{% endif %}>
+        {% for value, label in form.fields.reason.choices %}
+        <label class="co-opt" for="id_reason_{{ value }}"><input type="radio" id="id_reason_{{ value }}" name="reason" value="{{ value }}" required{% if form.reason.value == value %} checked{% endif %}><span><b>{{ label }}</b></span></label>
+        {% endfor %}
+      </div>
+      {% if form.reason.errors %}<p class="fmsg" id="err_reason" role="alert">{{ form.reason.errors.0 }}</p>{% endif %}
+      <div class="f{% if form.note.errors %} err{% endif %}">
+        <label for="id_note">{% translate "Anything we should know? (optional)" %}</label>
+        <textarea id="id_note" name="note" rows="3" maxlength="500">{{ form.note.value|default_if_none:'' }}</textarea>
+        {% if form.note.errors %}<p class="fmsg" role="alert">{{ form.note.errors.0 }}</p>{% endif %}
+      </div>
+      <p class="muted co-small">{% translate "We check your request and write to you by email how to send the items back. Please do not send anything before." %}</p>
+      <button class="btn btn-red btn-block ret-send" type="submit">{% translate "Send the request" %}</button>
+    </section>
+  </form>
+  </div>
+</div>
+{% endblock %}

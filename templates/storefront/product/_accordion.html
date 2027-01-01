@@ -1,4 +1,4 @@
-{% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}
+{% load i18n shop_format %}{% get_current_language as LANGUAGE_CODE %}{% url "storefront:contact" as contact_url %}
 <div class="acc pdp-acc">
   <details open>
     <summary>{% translate "Details" %}</summary>
@@ -14,10 +14,10 @@
   <details>
     <summary>{% translate "Returns" %}</summary>
     {% if page.product.returnable %}
-    <p>{% translate "You can return non-perishable items within 30 days of delivery. Fresh flowers and sweets cannot be returned." %}</p>
+    <p>{% blocktranslate with n=sf.shop.return_window_days %}You can return this item within {{ n }} days of delivery, unused and in its packaging.{% endblocktranslate %}</p>
     {% else %}
     <p>{% translate "This product cannot be returned." %}</p>
     {% endif %}
-    <p>{% translate "If something arrives damaged, write to us." %}</p>
+    <p>{% blocktranslate with url=contact_url %}If something arrives damaged, <a href="{{ url }}">write to us</a>.{% endblocktranslate %}</p>
   </details>
 </div>

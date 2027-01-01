@@ -181,6 +181,7 @@ def test_cart_and_checkout_split_the_line(
 def _fill_checkout(page: Page) -> None:
     page.fill("#id_email", "e2e-buyer@example.it")
     page.fill("#id_name", "Mario Rossi")
+    page.fill("#id_phone", "3331234567")
     page.fill("#id_street", "Via Roma 1")
     page.fill("#id_cap", "50100")
     page.wait_for_load_state("networkidle")

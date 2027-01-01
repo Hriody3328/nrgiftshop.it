@@ -7,7 +7,7 @@ the visitor to the right address: `alternate_paths` (context) wins over the curr
   {% for code, name in LANGUAGES %}
   <form action="{% url 'set_language' %}" method="post">
     {% csrf_token %}
-    <input type="hidden" name="next" value="{% for c, path in alternate_paths.items %}{% if c == code %}{{ path }}{% endif %}{% empty %}{{ request.get_full_path }}{% endfor %}">
+    <input type="hidden" name="next" value="{% for c, path in alternate_paths.items %}{% if c == code %}{{ path }}{% endif %}{% empty %}{{ request.get_full_path }}{% endfor %}"{% if not alternate_paths %} data-lang-here{% endif %}>
     <button type="submit" name="language" value="{{ code }}" lang="{{ code }}" title="{{ name }}"{% if code == LANGUAGE_CODE %} class="on" aria-current="true"{% endif %}>{{ code|upper }}</button>
   </form>
   {% endfor %}

@@ -1,13 +1,13 @@
 {% extends "portal/base.html" %}
 {% load i18n static shop_format %}
 {% block title %}{% translate "Returns" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/stock.css' %}"><link rel="stylesheet" href="{% static 'portal/css/orders.css' %}"><meta name="referrer" content="same-origin">{% endblock %}
 {% block content %}
-{% comment %}Returns (plan-012), staff and owner. Laid out like the stock list (owner 2026-12-25: "the same design as
-/portal/stock/"): stock.css's head with the count pill, one card per state with its count (a tap filters), the
-search toolbar, then one card per return on phones and a table row from 768 px (s-suptable + returns.css). The live
-search swaps #p-list and, out of band, the count pill and the cards. The refund amount is the owner's only.
-The round icon: store = counter sale, globe = online; its colour is the state.{% endcomment %}
+{% comment %}Returns (plan-012), staff and owner. Built like the orders list (owner 2027-01-01): the same head,
+cards (one per state with its count, a tap filters), channel tabs, search and rows (stock.css `s-ptable`, orders.css
+`o-*`), so both lists change together. Phones: a card per return, the refund top right, reason | status in the strip;
+from 768 px a table row. A return that waits for the owner's approval is tinted amber. The live search swaps #p-list
+and, out of band, the count pill, the cards and the tabs. The refund amount is the owner's only.{% endcomment %}
 <div class="s-page s-listpage r-list">
   <div class="p-head">
     <h1 class="p-h1">{% translate "Returns" %} <span id="r-count" class="p-count">{{ count }}</span></h1>
@@ -20,32 +20,34 @@ The round icon: store = counter sale, globe = online; its colour is the state.{%
       <strong class="s-stat-n">{{ c.count }}</strong>
     </a>{% endfor %}
   </nav>
-  <form class="s-toolbar" method="get" action="{{ list_url }}" role="search">
-    <input type="hidden" name="status" value="{{ status_key }}">
-    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ q }}" maxlength="40" placeholder="{% translate 'Return or order number' %}" aria-label="{% translate 'Search returns' %}" enterkeyhint="search" autocomplete="off"
-      hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="closest form" hx-sync="this:queue last"
-      hx-target="#p-list" hx-select="#p-list" hx-select-oob="#r-stats,#r-count" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
+  <form class="s-toolbar o-toolbar" method="get" action="{{ list_url }}" role="search">
+    <input type="hidden" name="status" value="{{ status_key }}">{% if channel %}<input type="hidden" name="ch" value="{{ channel }}">{% endif %}
+    <nav id="r-seg" class="o-seg" aria-label="{% translate 'Channel' %}">{% for g in segments %}<a title="{{ g.label }}" class="o-seg-b{% if g.on %} on{% endif %}" href="{{ g.url }}"{% if g.on %} aria-current="page"{% endif %}>{% include "portal/partials/icon.html" with name=g.icon %}<span>{{ g.label }}</span></a>{% endfor %}</nav>
+    <label class="p-search">{% include "portal/partials/icon.html" with name="search" %}<input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="{% translate 'Number, name, email or phone' %}" aria-label="{% translate 'Search returns' %}" enterkeyhint="search" autocomplete="off"
+      hx-get="{{ list_url }}" hx-trigger="input changed delay:350ms, search" hx-include="closest form" hx-sync="this:replace"
+      hx-target="#p-list" hx-select="#p-list" hx-select-oob="#r-stats,#r-count,#r-seg" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#p-list" aria-controls="p-list"></label>
     <button class="btn btn-line s-search-btn" type="submit">{% translate "Search" %}</button>
   </form>
   <div id="p-list" class="p-list">
   {% if rows %}
     <div id="p-results" class="p-results">
-      <div class="s-table s-suptable r-table{% if is_owner %} has-money{% endif %}">
-        <div class="s-thead" aria-hidden="true"><span></span><span>{% translate "Return" %}</span><span>{% translate "Order" %}</span><span class="r-th-reason">{% translate "Reason" %}</span><span>{% translate "Status" %}</span>{% if is_owner %}<span class="s-th-num">{% translate "Refund" %}</span>{% endif %}</div>
-        <ul id="s-rows" class="s-rows">{% for r in rows %}
-          <li class="s-row s-suprow r-item">
+      <div class="s-table s-ptable o-table r-table{% if is_owner %} has-money{% endif %}">
+        <div class="s-thead" aria-hidden="true"><span>{% translate "Date" %}</span><span>{% translate "Return" %} · {% translate "Customer" %}</span><span class="s-th-items">{% translate "Order" %} · {% translate "Items" %}</span><span>{% translate "Reason" %}</span>{% if is_owner %}<span class="s-th-num">{% translate "Refund" %}</span>{% endif %}<span class="s-th-num">{% translate "Status" %}</span></div>
+        <ul id="s-rows" class="s-rows">{% now "Y" as this_year %}{% for r in rows %}
+          <li class="s-row s-prow o-srow{% if r.status_key == "requested" %} is-request{% endif %}">
             <input type="hidden" data-select-item value="{{ r.id }}">
-            <a class="s-link s-suplink r-row" href="{{ r.url }}">
-              <span class="s-supav r-av st-{{ r.status_key }}" aria-hidden="true">{% if r.counter %}{% include "portal/partials/icon.html" with name="store" %}{% else %}{% include "portal/partials/icon.html" with name="globe" %}{% endif %}</span>
-              <strong class="s-name r-no r-c-no">{{ r.number }}</strong>
-              <span class="r-c-order">{{ r.order_number }}</span>
-              <time class="r-c-date" datetime="{{ r.created_at|date:'Y-m-d' }}">{{ r.created_at|date:"d/m/Y" }}</time>
-              <span class="r-c-meta">
-                <span class="r-c-items">{% blocktranslate count q=r.pcs %}{{ q }} pc{% plural %}{{ q }} pcs{% endblocktranslate %}</span>
-                <span class="r-c-reason">{{ r.reason }}</span>
+            <a class="s-link s-plink r-row" href="{{ r.url }}">
+              <time class="s-pdate" datetime="{{ r.created_at|date:'c' }}" title="{{ r.created_at|date:'d/m/Y H:i' }}"><b>{{ r.created_at|date:"j" }}</b><small>{{ r.created_at|date:"M" }}{% if r.created_at|date:"Y" != this_year %} {{ r.created_at|date:"y" }}{% endif %}</small></time>
+              <span class="s-text">
+                <span class="s-pnoline"><strong class="s-pno">{{ r.number }}</strong><span class="o-chan {% if r.counter %}is-store{% else %}is-online{% endif %}" title="{% if r.counter %}{% translate 'Counter sale' %}{% else %}{% translate 'Online order' %}{% endif %}">{% if r.counter %}{% include "portal/partials/icon.html" with name="store" %}<span class="o-chan-t">{% translate "Counter" %}</span>{% else %}{% include "portal/partials/icon.html" with name="globe" %}<span class="o-chan-t">{% translate "Online" %}</span>{% endif %}</span></span>
+                <span class="s-psup">{% if r.customer %}{{ r.customer }}{% elif r.counter %}<span class="is-none">{% translate "Walk-in customer" %}</span>{% else %}<span class="is-none">—</span>{% endif %}</span>
               </span>
-              <span class="r-c-status"><span class="p-pill {{ r.status.kind }}">{{ r.status.label }}</span></span>
-              {% if is_owner %}<span class="r-c-money{% if r.refund is None and r.paid_back is None %} is-na{% endif %}">{% if r.refund is not None %}{{ r.refund|money }}{% elif r.paid_back is not None %}<small class="r-paidlabel">{% translate "Paid back" %}</small>{{ r.paid_back|money }}{% else %}<span class="s-pna">—</span>{% endif %}</span>{% endif %}
+              <span class="s-meta"><span class="r-order">{{ r.order_number }}</span><span class="s-pby">{% blocktranslate count q=r.pcs %}{{ q }} pc{% plural %}{{ q }} pcs{% endblocktranslate %}</span></span>
+              {% if is_owner %}{% if r.refund is not None or r.paid_back is not None %}<span class="s-pf s-ptotal"><small class="s-pf-l">{% if r.refund is not None %}{% translate "Refund" %}{% else %}{% translate "Paid back" %}{% endif %}</small><span class="s-pf-v">{% if r.refund is not None %}{{ r.refund|money }}{% else %}<small class="r-paidlabel">{% translate "Paid back" %}</small>{{ r.paid_back|money }}{% endif %}</span></span>{% else %}<span class="s-pf s-ptotal is-na"><span class="s-pf-v"><span class="s-pna">—</span></span></span>{% endif %}{% endif %}
+              <span class="s-pfs">
+                <span class="s-pf s-ptype"><small class="s-pf-l">{% translate "Reason" %}</small><span class="s-pf-v r-why">{% include "portal/partials/icon.html" with name=r.reason_icon %}<span>{{ r.reason }}</span></span></span>
+                <span class="s-pf s-pdue"><small class="s-pf-l">{% translate "Status" %}</small><span class="s-pf-v"><span class="p-pill {{ r.status.kind }}">{{ r.status.label }}</span></span></span>
+              </span>
             </a>
           </li>{% endfor %}
         </ul>

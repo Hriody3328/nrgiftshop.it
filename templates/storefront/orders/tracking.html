@@ -9,6 +9,8 @@
     <h1>{% translate "Your order" %} <span class="co-num">{{ view.number }}</span></h1>
     <p><span class="co-chip st-{{ view.status }}">{{ status_label }}</span>{% if extras.cancel_requested_at and not extras.cancel_request_outcome %} <span class="co-chip st-cancel_requested">{% translate "Cancellation requested" %}</span>{% endif %}</p>
   </div>
+  <div class="od">
+  <div class="od-main">
   {% if view.pickup_pin %}
   <section class="co-card co-pin" aria-labelledby="h-pin">
     <h2 id="h-pin">{% translate "Pickup code" %}</h2>
@@ -28,10 +30,11 @@
     <p>{% translate "Your order is out for delivery today." %}</p>
   </section>
   {% endif %}
-  <section class="co-card" aria-labelledby="h-prog">
+  {% include "storefront/orders/_returns.html" %}
+  {% if timeline %}<section class="co-card" aria-labelledby="h-prog">
     <h2 id="h-prog">{% translate "Progress" %}</h2>
     {% include "storefront/orders/_timeline.html" %}
-  </section>
+  </section>{% endif %}
   <section class="co-card" aria-labelledby="h-items">
     <h2 id="h-items">{% translate "Items" %}</h2>
     <ul class="co-lines">
@@ -47,8 +50,20 @@
     </dl>
     <p class="co-paid">{% blocktranslate with paid=view.ledger.paid|money due=view.ledger.balance|money %}Paid {{ paid }} · To pay {{ due }}{% endblocktranslate %}</p>
   </section>
+  </div>
+  <div class="od-side">
   {% include "storefront/orders/_pay_slot.html" %}
   {% if extras %}{% include "storefront/orders/_owner_extras.html" %}{% endif %}
-  <p class="muted co-small"><a href="{{ link_url }}">{% translate "Lost your order link? Get a new one." %}</a></p>
+  {% if guest_return %}
+  <section class="co-card" aria-labelledby="h-gret">
+    <h2 id="h-gret">{% translate "Returns" %}</h2>
+    <p class="muted">{% translate "To return something from this order, write to us with the order number." %}</p>
+    <a class="btn btn-line btn-block" href="{{ contact_url }}">{% translate "Contact us" %}</a>
+  </section>
+  {% endif %}
+  {% if login_url %}<p class="cbanner ok co-login">{% translate "Have an account?" %} <a href="{{ login_url }}">{% translate "Log in" %}</a></p>{% endif %}
+  {% if not extras %}<p class="muted co-small"><a class="od-link" href="{{ link_url }}">{% translate "Lost your order link? Get a new one." %}</a></p>{% endif %}
+  </div>
+  </div>
 </div>
 {% endblock %}

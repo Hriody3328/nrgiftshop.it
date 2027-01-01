@@ -19,6 +19,7 @@ from apps.orders.return_selectors import (
 from apps.payments import selectors as payment_selectors
 from apps.portal.catalogue.forms.products import MoneyField
 from apps.portal.orders import texts as order_texts
+from apps.portal.stock.present import thumb_url
 
 from . import texts
 
@@ -50,7 +51,9 @@ def list_row(row: dict[str, Any], *, owner: bool) -> dict[str, Any]:
         "status": pill(row["status"]),
         "status_key": row["status"],
         "counter": row["channel"] == "store",
+        "customer": row["customer"],
         "reason": texts.reason_label(row["reason"]),
+        "reason_icon": texts.REASON_ICONS.get(row["reason"], "dots"),
         "created_at": row["created_at"],
         "order_number": row["order_number"],
         "pcs": row["pcs"],
@@ -103,6 +106,43 @@ def line(row: ReturnLineView) -> dict[str, Any]:
         "damaged": row.qty_damaged,
         "received": row.qty_restock is not None,
         "value": row.value,
+        "thumb_url": thumb_url(row.thumb),
+    }
+
+
+def next_step(status: str, *, owner: bool) -> dict[str, str] | None:
+    """The one line that says what happens now; None when the return is finished."""
+    if status == S.APPROVED:
+        return {
+            "icon": "clipboard",
+            "title": _("Check the goods"),
+            "text": _("Count what goes back to stock and what is damaged."),
+        }
+    if status == S.REFUNDING:
+        return {
+            "icon": "clock",
+            "title": _("Refund on its way"),
+            "text": _("A PayPal refund is still open."),
+        }
+    if status not in (S.REQUESTED, S.RECEIVED):
+        return None
+    if not owner:
+        text = (
+            _("The owner approves the return first.")
+            if status == S.REQUESTED
+            else _("The goods are checked. The owner gives the money back.")
+        )
+        return {"icon": "clock", "title": _("Waiting for the owner."), "text": text}
+    if status == S.REQUESTED:
+        return {
+            "icon": "check-square",
+            "title": _("Approve this return?"),
+            "text": _("After this the goods can be received and checked."),
+        }
+    return {
+        "icon": "cash",
+        "title": _("Give the money back"),
+        "text": _("The goods are checked. Refund the customer, or close without a refund."),
     }
 
 
@@ -163,7 +203,6 @@ def actions(status: str, *, owner: bool) -> dict[str, bool]:
         "reject": owner and status in (S.REQUESTED, S.APPROVED),
         "refund": owner and status == S.RECEIVED,
         "close": owner and status == S.RECEIVED,
-        "waiting": not owner and status in (S.REQUESTED, S.RECEIVED),
     }
 
 
@@ -187,7 +226,7 @@ def detail(
         for e in reversed(page.timeline)
     ]
     doing = actions(row.status, owner=owner)
-    context = {
+    context: dict[str, Any] = {
         "number": number,
         "status_raw": row.status,
         "status": pill(row.status),
@@ -195,8 +234,11 @@ def detail(
         "order_number": row.order.number,
         "order_url": reverse("portal:order_detail", kwargs={"number": row.order.number}),
         "channel": _("Counter") if row.order.channel == "store" else _("Online"),
+        "customer": row.order.name,
+        "delivered_at": row.order.delivered_at,
         "created_at": row.created_at,
         "pcs": page.pcs,
+        "next": next_step(row.status, owner=owner),
         "steps": progress(
             row.status,
             was_approved=row.approved_at is not None,
@@ -210,7 +252,8 @@ def detail(
         "timeline": timeline,
         "is_owner": owner,
         "do": doing,
-        "has_bar": any(doing[k] for k in ("approve", "receive", "reject", "refund", "close")),
+        "has_bar": any(doing[k] for k in ("approve", "receive", "refund")),
+        "has_menu": doing["reject"] or doing["close"],
         "parts": None,
         "money": None,
         "list_url": reverse("portal:return_list"),

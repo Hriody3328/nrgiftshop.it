@@ -136,14 +136,14 @@
     if (!isNaN(n)) setCount(n);
   });
 
-  // 429 is not swapped by htmx: say it in the drawer
-  document.addEventListener("htmx:responseError", (e) => {
+  // errors are not swapped by htmx (429, a stale page after a login, no connection): say it in the drawer
+  function failed(e) {
     const target = e.detail && e.detail.target;
-    if (!target || target.id !== "drawer-inner") return;
     const el = $("cart-flash");
-    if (e.detail.xhr && e.detail.xhr.status === 429 && el) {
-      setDrawer(true);
-      flash(el.dataset.msgLimit);
-    }
-  });
+    if (!target || target.id !== "drawer-inner" || !el) return;
+    setDrawer(true);
+    flash(e.detail.xhr && e.detail.xhr.status === 429 ? el.dataset.msgLimit : el.dataset.msgError);
+  }
+  document.addEventListener("htmx:responseError", failed);
+  document.addEventListener("htmx:sendError", failed);
 })();

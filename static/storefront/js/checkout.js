@@ -11,6 +11,8 @@
     if (!f || !box) return;
     const picked = f.querySelector("input[name=delivery_method]:checked");
     box.hidden = !!picked && picked.value === "pickup";
+    const mark = document.getElementById("phone-req");
+    if (mark) mark.hidden = box.hidden; // no phone needed to collect in the shop
     syncManual();
   }
 

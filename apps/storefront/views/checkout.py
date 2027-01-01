@@ -575,7 +575,7 @@ def _keep_address(request: HttpRequest, d: dict[str, Any]) -> None:
         cap=d["cap"],
         city=d["city"],
         province=d["province"],
-        phone=d["address_phone"],
+        phone=d["address_phone"] or d["phone"],  # the next order may use it as it is
         notes=d["notes"],
     )
     if not save_checkout_address(customer, snapshot):

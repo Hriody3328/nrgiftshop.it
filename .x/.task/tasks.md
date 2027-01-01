@@ -4,6 +4,9 @@
 - [x] /plan-new 001 Project setup (draft v1)
 
 ## Next
+- [x] 2027-01-01 home PC: money pages, storefront audit + fixes, plan-012 slice B (customer return request). Committed + pushed.
+- [ ] Add `return_request_seed.py` + `variant_seed.py` to nightly.yml so those e2e tests stop skipping
+- [x] 2026-12-31 home PC: customer Returns pages redesign (few entries, every screen). Committed + pushed.
 - [x] 2026-12-31 home PC: storefront SEO, cookie box removed, legal drafts IT + EN, plan-015 C5 copy commands + runbook. Committed + pushed (`a1d81e5`).
 - [ ] Owner: check the new gold; choose the products for the copy; release date
 - [ ] Before stage 2 (online orders): withdrawal button, standard shipping in a withdrawal refund (adviser first)

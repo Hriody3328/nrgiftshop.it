@@ -5,7 +5,7 @@ Nothing here returns cost, profit, `Payment.reference` / `note` or a PayPal id.
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -17,7 +17,9 @@ from django.utils.translation import get_language
 from apps.catalogue.models import ProductImage
 from apps.shop import selectors as shop_selectors
 
+from . import return_selectors
 from .models import Channel, Order, OrderCredit, OrderLine, OrderStatus, Payment
+from .return_selectors import CustomerReturnView
 from .selectors import SIGNED_AMOUNT, balance
 
 PAGE_SIZE = 10
@@ -26,6 +28,18 @@ ZERO = Decimal("0.00")
 CANCELLABLE = (OrderStatus.NEW, OrderStatus.CONFIRMED)
 # only these ledger rows are the customer's business (a reversal or reinstatement is internal)
 VISIBLE_KINDS = ("payment", "refund")
+# closed without a sale, or already delivered (which needs a zero balance: a later gap is money
+# PayPal took back, the shop's matter): nothing more is asked of the customer
+NO_DUE = (
+    OrderStatus.CANCELLING,
+    OrderStatus.CANCELLED,
+    OrderStatus.EXPIRED,
+    OrderStatus.REJECTED,
+    OrderStatus.DELIVERY_REFUSED,
+    OrderStatus.DELIVERED,
+    OrderStatus.PARTIALLY_RETURNED,
+    OrderStatus.RETURNED,
+)
 
 
 @dataclass(frozen=True)
@@ -38,6 +52,7 @@ class OrderRow:
     thumbs: tuple[str, ...]
     paid: Decimal
     payment_badge: str  # "unpaid" | "deposit" | "paid" (no full balance maths, BRD 07 section 4)
+    due: Decimal  # still to pay, never below 0; 0 once the order is closed
 
 
 @dataclass(frozen=True)
@@ -156,6 +171,7 @@ def customer_orders(user_id: int, page: int = 1) -> OrdersPage:
             thumbs=tuple(thumbs.get(o.pk, [])),
             paid=o.paid_sum,
             payment_badge=_badge(o.paid_sum, o.total - o.credit_sum),
+            due=ZERO if o.status in NO_DUE else max(o.total - o.credit_sum - o.paid_sum, ZERO),
         )
         for o in orders
     ]
@@ -171,6 +187,9 @@ class OwnerExtras:
     can_request_cancel: bool
     cancel_requested_at: datetime | None
     cancel_request_outcome: str  # "" (open or none) / "approved" / "declined"
+    returns: list[CustomerReturnView]
+    can_request_return: bool
+    return_until: date | None  # the last day a return can be asked, None before delivery
 
 
 def _visible_payments(order_id: int) -> list[dict[str, Any]]:
@@ -188,6 +207,7 @@ def owner_extras(order: Order, user_id: int) -> OwnerExtras | None:
         return None
     credits = OrderCredit.objects.filter(order_id=order.pk).aggregate(s=Sum("amount"))["s"]
     pickup = order.delivery_method == "pickup"
+    delivered = order.delivered_at is not None  # nothing to read about returns before that
     return OwnerExtras(
         address={}
         if pickup
@@ -210,6 +230,9 @@ def owner_extras(order: Order, user_id: int) -> OwnerExtras | None:
         ),
         cancel_requested_at=order.cancel_requested_at,
         cancel_request_outcome=order.cancel_request_outcome,
+        returns=return_selectors.customer_returns(order.pk) if delivered else [],
+        can_request_return=delivered and return_selectors.can_request_return(order),
+        return_until=return_selectors.window_end(order) if delivered else None,
     )
 
 

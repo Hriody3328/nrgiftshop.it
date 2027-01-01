@@ -159,8 +159,10 @@ def test_money_steps_are_plain_pages():
     for name, count in links.items():
         tags = re.findall(r"<a\b[^>]*(?:money_url|a\.url|payments_order)[^>]*>", template(name))
         assert len(tags) == count, name
-        dialog = "portal/partials/_dialog_link.html"
-        assert all('hx-boost="false"' in t or dialog in t for t in tags), name
+        # `_gate_link.html` (only the password in the dialog) is built on `_dialog_link.html`
+        parts = ('hx-boost="false"', "partials/_dialog_link.html", "partials/_gate_link.html")
+        assert all(any(part in t for part in parts) for t in tags), name
+    assert "partials/_dialog_link.html" in template("partials/_gate_link.html")
     assert 'hx-boost="false"' in template("partials/_dialog_link.html")
 
 
@@ -172,7 +174,7 @@ def test_return_money_links_load_normally_and_the_order_find_keeps_to_itself():
     assert len(tags) == 3 and all('hx-boost="false"' in t for t in tags), tags
     assert 'data-shell="portal-plain"' in template("returns/reason.html")
     find = re.search(r'<form class="r-find"[^>]*>', template("returns/new.html")).group(0)
-    assert "hx-disinherit=" in find and 'hx-sync="this:queue last"' in find
+    assert "hx-disinherit=" in find and 'hx-sync="this:replace"' in find
 
 
 @pytest.mark.django_db

@@ -134,3 +134,14 @@ body[data-page="auth"] .p-forgot { margin: 12px 0 0; text-align: center; }
   body[data-page="auth"] #main, .auth-card { padding: 28px; }
 }
 .acct-stack .btn-block { width: 100%; height: auto; min-height: 48px; white-space: normal; text-align: center; }
+/* 2027-01-01: no card inside a card on the log-in and confirm pages */
+body[data-page="auth"] #main > .wrap { padding: 0; }
+body[data-page="auth"] #main .auth-card { max-width: none; margin: 0; padding: 0; border: 0; }
+.od-until { margin: -4px 0 4px; text-align: center; }
+/* wide screens: the account menu on the left, the page beside it (BRD 08 section 5) */
+@media (min-width: 960px) {
+  .acct:has(> .acct-nav) { max-width: 1080px; display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: auto repeat(10, auto) 1fr; column-gap: 32px; align-items: start; }
+  .acct:has(> .acct-nav) > * { grid-column: 2; }
+  .acct:has(> .acct-nav) > .page-head { grid-column: 1 / -1; grid-row: 1; }
+  .acct > .acct-nav { grid-column: 1; grid-row: 2 / -1; }
+}

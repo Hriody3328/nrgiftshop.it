@@ -76,3 +76,48 @@
 .co-lines .cl-part s { margin-right: 2px; }
 .co-lines .cl-part.on-offer b { color: var(--red); font-weight: 600; }
 .co-lines .cl-note { color: var(--muted); }
+/* ---------- 2027-01-01: two columns on wide screens ---------- */
+.co-side { display: contents; } /* phone: the submit bar sticks to the bottom of the whole form */
+.co-opt-t { color: var(--muted); font-weight: 400; }
+.co .frow { grid-template-columns: 1fr 1fr; } /* postcode + province share a row on phones too */
+.co .f label.opt { display: flex; }
+.co-more { margin-top: 12px; }
+.co-more > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 500; color: var(--red); }
+.page-head p:has(.co-chip) { margin-top: 10px; }
+.od-link { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
+.co-card .btn-block { width: 100%; height: auto; min-height: 48px; }
+@media (min-width: 960px) {
+  #co-form.co { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 420px); gap: 0 28px; align-items: start; margin-bottom: 64px; }
+  #co-form > .cbanner { grid-column: 1 / -1; }
+  #co-form .co-side { display: block; position: sticky; top: 16px; grid-column: 2; }
+  #co-form .co-main { grid-column: 1; min-width: 0; }
+  #co-form .co-submit { position: static; border-top: 0; padding-bottom: 0; background: none; }
+  .od { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 0 28px; align-items: start; padding-bottom: 48px; }
+  .od > * { min-width: 0; }
+}
+
+/* returns on the order page and the request page (plan-012 slice B) */
+.ret-list, .ret-lines { list-style: none; margin: 0; padding: 0; }
+.ret-list li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ret-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.ret-list p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.ret-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.co-chip.rt-approved, .co-chip.rt-refunded, .co-chip.rt-received { background: #e6f3ea; color: var(--green); }
+.co-chip.rt-rejected { background: #fff7f7; color: var(--red); }
+.ret-page { max-width: 680px; margin: 0 auto; }
+.ret-form.co { margin-bottom: 56px; }
+.ret-line { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ret-line:last-child { border-bottom: 0; }
+.ret-line .nm { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.ret-line small { color: var(--muted); font-size: 13px; font-weight: 400; }
+.ret-line .fmsg { grid-column: 1 / -1; color: var(--red); font-size: 14px; margin: 0; }
+.ret-line.off .nm, .ret-line.off .ret-img { opacity: .55; }
+.ret-img { width: 56px; height: 56px; border-radius: 10px; background: var(--soft); overflow: hidden; }
+.ret-img img { width: 100%; height: 100%; object-fit: cover; }
+.ret-qty .sel { min-width: 72px; height: 44px; font-size: 16px; }
+.ret-why { display: grid; gap: 10px; margin-top: 12px; }
+.ret-why .co-opt { min-height: 48px; align-items: center; }
+.ret-why .co-opt input { margin-top: 0; }
+.ret-form .fmsg { color: var(--red); font-size: 14px; }
+@media (min-width: 640px) { .ret-why { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .ret-page .crumbs > span:nth-last-child(-n + 2) { display: none; } }

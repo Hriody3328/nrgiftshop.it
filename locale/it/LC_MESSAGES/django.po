@@ -8196,7 +8196,8 @@ msgstr "Inserisci un nome."
 
 #: apps/orders/services/details.py
 msgid "Once an order is paid, only the owner can change its address."
-msgstr "Quando un ordine è pagato, solo il titolare può cambiarne l'indirizzo."
+msgstr ""
+"Quando un ordine è pagato, solo il titolare può cambiarne l'indirizzo."
 
 #: apps/orders/services/details.py
 msgid "The details changed since you opened this page."
@@ -8268,8 +8269,11 @@ msgstr "Solo il titolare può correggere uno stato Tax Free definitivo."
 msgid "Tax Free can only be recorded on a delivered sale."
 msgstr "Il Tax Free si registra solo su una vendita consegnata."
 
-msgid "Tax Free is only for counter sales: the goods leave with the traveller."
-msgstr "Il Tax Free è solo per le vendite in negozio: la merce parte con il viaggiatore."
+msgid ""
+"Tax Free is only for counter sales: the goods leave with the traveller."
+msgstr ""
+"Il Tax Free è solo per le vendite in negozio: la merce parte con il "
+"viaggiatore."
 
 msgid "The Tax Free record changed since you opened this page."
 msgstr "Il record Tax Free è cambiato da quando hai aperto questa pagina."
@@ -8316,8 +8320,12 @@ msgstr "Si possono ancora restituire solo %(n)d pezzi."
 msgid "Only a delivered order can be returned."
 msgstr "Si può fare il reso solo di un ordine consegnato."
 
-msgid "Only the owner can return items outside the return window or marked as not returnable."
-msgstr "Solo il titolare può accettare resi fuori termine o di articoli non restituibili."
+msgid ""
+"Only the owner can return items outside the return window or marked as not "
+"returnable."
+msgstr ""
+"Solo il titolare può accettare resi fuori termine o di articoli non "
+"restituibili."
 
 msgid "Give the reason for the exception."
 msgstr "Indica il motivo dell'eccezione."
@@ -8347,7 +8355,8 @@ msgid "This is not a payment of this order."
 msgstr "Questo non è un pagamento di quest'ordine."
 
 msgid "The order is overpaid: fix it in the money panel first."
-msgstr "L'ordine ha un pagamento in eccesso: sistemalo prima nel pannello pagamenti."
+msgstr ""
+"L'ordine ha un pagamento in eccesso: sistemalo prima nel pannello pagamenti."
 
 msgid "Give the reason for changing the amount."
 msgstr "Indica perché hai cambiato l'importo."
@@ -8422,8 +8431,12 @@ msgstr "L'ordine conta solo %(a)s come ancora dovuto."
 
 #: apps/orders/services/counter.py
 #, python-format
-msgid "PayPal sale %(number)s is still waiting. Open or cancel it, or confirm that this is another customer."
-msgstr "La vendita PayPal %(number)s è ancora in attesa. Aprila o annullala, oppure conferma che si tratta di un altro cliente."
+msgid ""
+"PayPal sale %(number)s is still waiting. Open or cancel it, or confirm that "
+"this is another customer."
+msgstr ""
+"La vendita PayPal %(number)s è ancora in attesa. Aprila o annullala, oppure "
+"conferma che si tratta di un altro cliente."
 
 #: apps/orders/services/pay_token.py
 msgid "This sale cannot be paid now."
@@ -8431,11 +8444,14 @@ msgstr "Questa vendita ora non può essere pagata."
 
 #: apps/orders/services/review.py
 msgid "This sale has money on it. Refund it before clearing."
-msgstr "Su questa vendita ci sono dei soldi. Rimborsali prima di togliere il segnale."
+msgstr ""
+"Su questa vendita ci sono dei soldi. Rimborsali prima di togliere il "
+"segnale."
 
 #: apps/orders/services/counter_paypal.py
 msgid "This sale is too old for a new QR. Cancel it and start again."
-msgstr "Questa vendita è troppo vecchia per un nuovo QR. Annullala e ricomincia."
+msgstr ""
+"Questa vendita è troppo vecchia per un nuovo QR. Annullala e ricomincia."
 
 #: apps/orders/services/counter_paypal.py
 msgid "This sale already has money on it."
@@ -8490,8 +8506,11 @@ msgid "Not paid yet."
 msgstr "Non ancora pagato."
 
 #: apps/portal/sales/views_counter_paypal.py
-msgid "This sale already has money on it. The owner cancels it on the order page."
-msgstr "Su questa vendita ci sono già dei soldi. La annulla la titolare dalla pagina dell'ordine."
+msgid ""
+"This sale already has money on it. The owner cancels it on the order page."
+msgstr ""
+"Su questa vendita ci sono già dei soldi. La annulla la titolare dalla pagina"
+" dell'ordine."
 
 #: apps/portal/sales/views_counter_paypal.py
 msgid "Too many checks. Wait a moment."
@@ -8502,16 +8521,23 @@ msgid "PayPal is not available. Choose cash, card or bank transfer."
 msgstr "PayPal non è disponibile. Scegli contanti, carta o bonifico."
 
 #: apps/portal/sales/views_counter_paypal.py
-msgid "PayPal is checking the payment. Do not give the goods. Do not take other money yet."
-msgstr "PayPal sta controllando il pagamento. Non consegnare la merce. Per ora non incassare altri soldi."
+msgid ""
+"PayPal is checking the payment. Do not give the goods. Do not take other "
+"money yet."
+msgstr ""
+"PayPal sta controllando il pagamento. Non consegnare la merce. Per ora non "
+"incassare altri soldi."
 
 #: apps/portal/sales/views_counter_paypal.py
 msgid "The payment was declined. The customer can try again."
 msgstr "Il pagamento è stato rifiutato. Il cliente può riprovare."
 
 #: apps/portal/sales/views_counter_paypal.py
-msgid "PayPal is not reachable. Try again, or take cash, card or bank transfer."
-msgstr "PayPal non è raggiungibile. Riprova, oppure incassa in contanti, con carta o con bonifico."
+msgid ""
+"PayPal is not reachable. Try again, or take cash, card or bank transfer."
+msgstr ""
+"PayPal non è raggiungibile. Riprova, oppure incassa in contanti, con carta o"
+" con bonifico."
 
 #: templates/portal/counter/done.html
 msgid "Paid. Give the goods."
@@ -8569,7 +8595,9 @@ msgstr "Apri la pagina PayPal"
 
 #: templates/portal/orders/_request.html
 msgid "The goods are held. Do not give them until the payment is confirmed."
-msgstr "La merce è messa da parte. Non consegnarla finché il pagamento non è confermato."
+msgstr ""
+"La merce è messa da parte. Non consegnarla finché il pagamento non è "
+"confermato."
 
 #: templates/storefront/payments/_paypal.html
 msgid "Paid. Show this to the shop."
@@ -8645,27 +8673,48 @@ msgstr "Tempo scaduto. Non è stato pagato nulla."
 
 #: templates/portal/counter/_paypal_status.html
 msgid "Money arrived, but the owner must check this sale."
-msgstr "I soldi sono arrivati, ma la titolare deve controllare questa vendita."
+msgstr ""
+"I soldi sono arrivati, ma la titolare deve controllare questa vendita."
 
 #: templates/portal/counter/_paypal_status.html
 msgid "The owner must check this sale."
 msgstr "La titolare deve controllare questa vendita."
 
 #: apps/orders/services/counter_paypal.py
-msgid "The sale could not be completed because the stock records are wrong. Nothing was saved. Do not give the goods. Give back any money you just took and ask the owner to check the stock."
-msgstr "Impossibile completare la vendita perché i dati di magazzino sono errati. Non è stato salvato nulla. Non consegnare la merce. Restituisci il denaro appena incassato e chiedi alla titolare di controllare il magazzino."
+msgid ""
+"The sale could not be completed because the stock records are wrong. Nothing"
+" was saved. Do not give the goods. Give back any money you just took and ask"
+" the owner to check the stock."
+msgstr ""
+"Impossibile completare la vendita perché i dati di magazzino sono errati. "
+"Non è stato salvato nulla. Non consegnare la merce. Restituisci il denaro "
+"appena incassato e chiedi alla titolare di controllare il magazzino."
 
 #: apps/portal/sales/views_counter.py
-msgid "This sale was already started with PayPal. No cash or card was recorded. Start a new sale."
-msgstr "Questa vendita è già stata avviata con PayPal. Non è stato registrato nessun pagamento in contanti o con carta. Avvia una nuova vendita."
+msgid ""
+"This sale was already started with PayPal. No cash or card was recorded. "
+"Start a new sale."
+msgstr ""
+"Questa vendita è già stata avviata con PayPal. Non è stato registrato nessun"
+" pagamento in contanti o con carta. Avvia una nuova vendita."
 
 #: apps/portal/sales/views_counter.py
-msgid "This sale was already started with PayPal. No cash or card was recorded. The owner must check this sale."
-msgstr "Questa vendita è già stata avviata con PayPal. Non è stato registrato nessun pagamento in contanti o con carta. La titolare deve controllare questa vendita."
+msgid ""
+"This sale was already started with PayPal. No cash or card was recorded. The"
+" owner must check this sale."
+msgstr ""
+"Questa vendita è già stata avviata con PayPal. Non è stato registrato nessun"
+" pagamento in contanti o con carta. La titolare deve controllare questa "
+"vendita."
 
 #: apps/portal/sales/views_counter.py
-msgid "This sale was already started with PayPal. No cash or card was recorded. To take cash, card or bank transfer, use the buttons on this page."
-msgstr "Questa vendita è già stata avviata con PayPal. Non è stato registrato nessun pagamento in contanti o con carta. Per incassare in contanti, con carta o con bonifico, usa i pulsanti di questa pagina."
+msgid ""
+"This sale was already started with PayPal. No cash or card was recorded. To "
+"take cash, card or bank transfer, use the buttons on this page."
+msgstr ""
+"Questa vendita è già stata avviata con PayPal. Non è stato registrato nessun"
+" pagamento in contanti o con carta. Per incassare in contanti, con carta o "
+"con bonifico, usa i pulsanti di questa pagina."
 
 #: templates/portal/counter/_paypal_status.html
 msgid "A refund is in progress."
@@ -8709,8 +8758,263 @@ msgid "Version %(number)s · in force from %(date)s"
 msgstr "Versione %(number)s · in vigore dal %(date)s"
 
 #, python-format
-msgid "Have a question? Read the <a href=\"%(url)s\">frequently asked questions</a>."
+msgid ""
+"Have a question? Read the <a href=\"%(url)s\">frequently asked "
+"questions</a>."
 msgstr "Hai una domanda? Leggi le <a href=\"%(url)s\">domande frequenti</a>."
 
-msgid "The terms of sale or the privacy notice have changed. Please read them and tick the box again."
-msgstr "Le condizioni di vendita o l'informativa sulla privacy sono cambiate. Leggile e spunta di nuovo la casella."
+msgid ""
+"The terms of sale or the privacy notice have changed. Please read them and "
+"tick the box again."
+msgstr ""
+"Le condizioni di vendita o l'informativa sulla privacy sono cambiate. "
+"Leggile e spunta di nuovo la casella."
+
+msgid "order/<str:number>/return/"
+msgstr "ordine/<str:number>/reso/"
+
+#, python-format
+msgid "<b>Free</b> shipping across Italy over %(amount)s"
+msgstr "Spedizione <b>gratuita</b> in tutta Italia sopra i %(amount)s"
+
+msgid "Something went wrong. Reload the page and try again."
+msgstr "Qualcosa è andato storto. Ricarica la pagina e riprova."
+
+msgid "Saved in your account, on every device."
+msgstr "Salvati nel tuo account, su ogni dispositivo."
+
+msgid "Track your order"
+msgstr "Traccia il tuo ordine"
+
+#, python-format
+msgid ""
+"You can return this item within %(n)s days of delivery, unused and in its "
+"packaging."
+msgstr ""
+"Puoi restituire questo articolo entro %(n)s giorni dalla consegna, non usato"
+" e nella sua confezione."
+
+#, python-format
+msgid "If something arrives damaged, <a href=\"%(url)s\">write to us</a>."
+msgstr "Se qualcosa arriva danneggiato, <a href=\"%(url)s\">scrivici</a>."
+
+#, python-format
+msgid "Returns within %(n)s days"
+msgstr "Resi entro %(n)s giorni"
+
+#, python-format
+msgid "due %(a)s"
+msgstr "da pagare %(a)s"
+
+msgid ""
+"To return something from this order, write to us with the order number."
+msgstr ""
+"Per restituire qualcosa di questo ordine, scrivici indicando il numero "
+"dell'ordine."
+
+msgid "Return items"
+msgstr "Restituisci articoli"
+
+#, python-format
+msgid "You can return items until %(d)s."
+msgstr "Puoi restituire gli articoli fino al %(d)s."
+
+msgid "if it is not you"
+msgstr "se non sei tu"
+
+msgid "Add a note or the recipient's phone"
+msgstr "Aggiungi una nota o il telefono del destinatario"
+
+msgid "Recipient's phone"
+msgstr "Telefono del destinatario"
+
+#, python-format
+msgid "Refunded: <b>%(a)s</b>"
+msgstr "Rimborsato: <b>%(a)s</b>"
+
+msgid "This page is too old. Reload it and try again."
+msgstr "Questa pagina è troppo vecchia. Ricaricala e riprova."
+
+msgid "What do you want to return?"
+msgstr "Cosa vuoi restituire?"
+
+#, python-format
+msgid "How many of %(name)s"
+msgstr "Quanti di %(name)s"
+
+msgid "Cannot be returned"
+msgstr "Non si può restituire"
+
+msgid "Already in a return"
+msgstr "Già in un reso"
+
+msgid "Why?"
+msgstr "Perché?"
+
+msgid "Anything we should know? (optional)"
+msgstr "Vuoi dirci altro? (facoltativo)"
+
+msgid ""
+"We check your request and write to you by email how to send the items back. "
+"Please do not send anything before."
+msgstr ""
+"Controlliamo la richiesta e ti scriviamo per email come rimandarci gli "
+"articoli. Non spedire nulla prima."
+
+msgid "Send the request"
+msgstr "Invia la richiesta"
+
+msgid "This page is too old"
+msgstr "Questa pagina è troppo vecchia"
+
+msgid "Nothing was saved. Go back, reload the page and try again."
+msgstr ""
+"Non è stato salvato nulla. Torna indietro, ricarica la pagina e riprova."
+
+msgid "I changed my mind"
+msgstr "Ho cambiato idea"
+
+msgid "It arrived damaged"
+msgstr "È arrivato danneggiato"
+
+msgid "It is not what I ordered"
+msgstr "Non è quello che ho ordinato"
+
+msgid "Another reason"
+msgstr "Un altro motivo"
+
+msgid "Choose how many from the list."
+msgstr "Scegli la quantità dall'elenco."
+
+msgid "Choose at least one item to return."
+msgstr "Scegli almeno un articolo da restituire."
+
+msgid "A return cannot be asked for this order here. Contact us."
+msgstr "Per questo ordine non si può chiedere un reso da qui. Contattaci."
+
+msgid "A return of this order is already open."
+msgstr "C'è già un reso aperto per questo ordine."
+
+msgid "The time to return this order is over."
+msgstr "Il tempo per restituire questo ordine è scaduto."
+
+#, python-format
+msgid "Return %(number)s requested. We will write to you by email."
+msgstr "Reso %(number)s richiesto. Ti scriveremo per email."
+
+msgid "This return was already requested."
+msgstr "Questo reso era già stato richiesto."
+
+msgid "Enter a valid phone number."
+msgstr "Inserisci un numero di telefono valido."
+
+msgid "Enter a phone number for the delivery."
+msgstr "Inserisci un numero di telefono per la consegna."
+
+msgid "Request received"
+msgstr "Richiesta ricevuta"
+
+msgid "We are checking your request and will write to you."
+msgstr "Stiamo controllando la richiesta e ti scriveremo."
+
+msgid "Approved"
+msgstr "Approvato"
+
+msgid "Bring or send the items to our shop with the return number on them."
+msgstr ""
+"Porta o spedisci gli articoli al nostro negozio con il numero del reso."
+
+msgid "Not accepted"
+msgstr "Non accettato"
+
+msgid "We have the items and are preparing your refund."
+msgstr "Abbiamo gli articoli e stiamo preparando il rimborso."
+
+msgid "Refund on its way"
+msgstr "Rimborso in arrivo"
+
+msgid "PayPal is sending your money back."
+msgstr "PayPal ti sta restituendo i soldi."
+
+msgid "Closed"
+msgstr "Chiuso"
+
+#, python-format
+msgid "%(n)s bought"
+msgid_plural "%(n)s bought"
+msgstr[0] "%(n)s acquistato"
+msgstr[1] "%(n)s acquistati"
+
+#, python-format
+msgid ""
+"<strong>%(a)s</strong> is on its way back. PayPal has not confirmed it yet."
+msgstr ""
+"<strong>%(a)s</strong> stanno tornando al cliente. PayPal non ha ancora "
+"confermato."
+
+#, python-format
+msgid ""
+"<strong>%(a)s</strong> may already be back with the customer. Check it in "
+"PayPal."
+msgstr ""
+"<strong>%(a)s</strong> potrebbero essere già tornati al cliente. Controlla "
+"su PayPal."
+
+#, python-format
+msgid "<strong>%(a)s</strong> still has to go back to the customer."
+msgstr "<strong>%(a)s</strong> devono ancora tornare al cliente."
+
+#, python-format
+msgid ""
+"<strong>%(a)s</strong> was taken back after the delivery. Look at the PayPal"
+" history, then at the dispute in PayPal."
+msgstr ""
+"<strong>%(a)s</strong> sono stati ripresi dopo la consegna. Guarda lo "
+"storico PayPal, poi la contestazione su PayPal."
+
+#, python-format
+msgid "A PayPal payment of <strong>%(a)s</strong> is being processed."
+msgstr "Un pagamento PayPal di <strong>%(a)s</strong> è in elaborazione."
+
+msgid "Cash, card and bank refunds have to wait until PayPal has finished."
+msgstr ""
+"I rimborsi in contanti, con carta o bonifico devono attendere che PayPal "
+"abbia finito."
+
+#, python-format
+msgid "Delivery refused: the shop keeps <strong>%(a)s</strong>."
+msgstr "Consegna rifiutata: il negozio trattiene <strong>%(a)s</strong>."
+
+msgid ""
+"First say why the PayPal dashboard refund was made. Then the balance is "
+"right."
+msgstr ""
+"Prima indica perché è stato fatto il rimborso dalla dashboard PayPal. Poi il"
+" saldo sarà corretto."
+
+msgid "No money is open on this order."
+msgstr "Non ci sono importi in sospeso su questo ordine."
+
+msgid "PayPal history"
+msgstr "Storico PayPal"
+
+msgid "Payments and refunds"
+msgstr "Pagamenti e rimborsi"
+
+msgid "Refund or correct"
+msgstr "Rimborsa o correggi"
+
+#, python-format
+msgid "The customer paid <strong>%(a)s</strong> too much."
+msgstr "Il cliente ha pagato <strong>%(a)s</strong> in più."
+
+#, python-format
+msgid "The customer still has to pay <strong>%(a)s</strong>."
+msgstr "Il cliente deve ancora pagare <strong>%(a)s</strong>."
+
+msgid "Choose"
+msgstr "Scegli"
+
+#, python-format
+msgid "Choose: %(name)s"
+msgstr "Scegli: %(name)s"

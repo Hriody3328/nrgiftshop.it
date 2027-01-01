@@ -30,6 +30,7 @@ from .models import (
     OrderEvent,
     OrderLine,
     PaymentOption,
+    ReturnOrigin,
     ReturnPartKind,
     ReturnPartStatus,
     ReturnRefund,
@@ -211,7 +212,7 @@ def _fresh_token(order: Order) -> str:
     return raw
 
 
-RETURN_MAILS = ("return_approved", "return_rejected", "return_refunded")
+RETURN_MAILS = ("return_requested", "return_approved", "return_rejected", "return_refunded")
 
 
 def _shop_lines() -> list[str]:
@@ -227,6 +228,9 @@ def _return_mail(order: Order, event: OrderEvent) -> None:
     ret = CustomerReturn.objects.filter(pk=event.data.get("return_id"), order_id=order.pk).first()
     if ret is None:
         return
+    kind = event.type.removeprefix("return_")
+    if kind == "requested" and ret.origin != ReturnOrigin.CUSTOMER:
+        return  # the shop wrote it: the customer hears about it when it is approved
     en = order.language == "en"
     items = []
     rows = CustomerReturnLine.objects.filter(customer_return_id=ret.pk).select_related("order_line")
@@ -238,13 +242,12 @@ def _return_mail(order: Order, event: OrderEvent) -> None:
         if qty:
             items.append({"name": f"{name} ({label})" if label else name, "qty": qty})
     context = {**_base_context(order), "return_number": ret.number, "items": items}
-    kind = event.type.removeprefix("return_")
     if kind == "approved":
         context["shop_address"] = _shop_lines()
         context["shop_fault"] = ret.reason in SHOP_FAULT
     elif kind == "rejected":
         context["reason"] = ret.decision_reason
-    else:
+    elif kind == "refunded":
         sums = dict(
             ReturnRefund.objects.filter(
                 customer_return_id=ret.pk, status=ReturnPartStatus.COMPLETED

@@ -493,3 +493,23 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .nav-offers { display: inline-flex; align-items: center; gap: 6px; }
 .odot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--red); flex: none; }
 .hnav a.nav-offers { color: var(--red); }
+/* ---------- 2027-01-01: every screen ---------- */
+/* prices, order numbers and dates in the serif face: figures of one height */
+h1, h2, h3, .co-num, .hero, .stats { font-variant-numeric: lining-nums; }
+/* a consent line is a row (box, text), not a small block label */
+.f label.opt { display: flex; font-size: 14px; font-weight: 400; margin-bottom: 0; }
+.f label.opt a { text-decoration: underline; }
+.f label.opt input { flex: 0 0 22px; width: 22px; height: 22px; padding: 0; }
+@media (max-width: 640px) {
+  .page-head { padding-top: 14px; }
+  .crumbs { margin-bottom: 4px; }
+  /* Filters and Sort on one line */
+  .shop-top { flex-wrap: nowrap; gap: 10px; }
+  .shop-top .ftoggle { flex: 0 0 auto; padding: 0 20px; }
+  .shop-top .r { flex: 1 1 0; min-width: 0; }
+  .shop-top .sel { width: 100%; min-width: 0; }
+}
+@media (max-width: 640px) {
+  .grid, .grid.g5, .grid.g6 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .page-head .co-num { display: block; margin-top: 4px; }
+}

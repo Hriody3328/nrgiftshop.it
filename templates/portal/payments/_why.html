@@ -1,0 +1,5 @@
+{% load i18n %}{% comment %}The "why" box of a money form with ready texts to tap (payments.js shows them). `texts`, `label`.{% endcomment %}<div class="pm-fld" data-pm-fld>
+  <label>{{ label }}
+    <input type="text" name="reason" maxlength="300" autocomplete="off" required></label>
+  <div class="pm-chips">{% for t in texts %}<button class="pm-chip" type="button" data-pm-fill="{{ t }}" hidden>{{ t }}</button>{% endfor %}</div>
+</div>

@@ -6,6 +6,7 @@ from .views import (
     account_auth,
     account_orders,
     account_privacy,
+    account_returns,
     account_settings,
     cart,
     checkout,
@@ -64,6 +65,11 @@ urlpatterns: list[URLPattern | URLResolver] = [
         _("order/<str:number>/cancel-request/"),
         account_orders.cancel_request,
         name="order_cancel_request",
+    ),
+    path(
+        _("order/<str:number>/return/"),
+        account_returns.return_request,
+        name="order_return_request",
     ),
     path(_("order/<str:number>/receipt/"), account_orders.receipt, name="order_receipt"),
     # customer accounts (plan-007)

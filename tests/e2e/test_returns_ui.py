@@ -7,8 +7,8 @@ the stock pages); the owner closes it without a refund. A second return is rejec
 also loaded directly and checked for horizontal scroll, tap targets and console errors.
 
 The refund: the owner gives a received return back in cash (the refund page asks for the password
-and loads normally, not boosted), the order becomes Partially returned; a second return of the rest
-is refunded from a direct load and the order becomes Returned.
+and loads normally, not boosted), the order becomes Partially returned; the rest goes the short
+way (Everything, Save & check, Save & refund) and the order becomes Returned.
 
 Seeds its own `ZZE2E<ms>` product (a purchase and a counter sale of 3, made by the e2e staff user
 of `ops_seed`) through the services on the e2e database. Run e2e files one after another. Needs the
@@ -18,6 +18,7 @@ e2e server (see conftest.py):
       tests/e2e/test_returns_ui.py -m mobile -q -p no:randomly
 """
 
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -116,6 +117,12 @@ def _go(page: Page, selector: str) -> None:
 
 def _act(page: Page, name: str) -> None:
     box = page.locator(".r-headacts, .r-actionbar").locator("visible=true")
+    if name in ("Reject", "Close without refund"):  # in the header's menu, answered in the dialog
+        _tap(page, ".r-menu summary")
+        page.locator(".r-menu").get_by_role("link", name=name, exact=True).click()
+        expect(page.locator("#pe-modal #r-reason")).to_be_visible()
+        page.wait_for_timeout(600)  # the dialog has settled
+        return
     button = box.get_by_role("button", name=name, exact=True).or_(
         box.get_by_role("link", name=name, exact=True)
     )
@@ -163,11 +170,22 @@ def test_a_return_from_the_order_page_to_closed(
     expect(staff.locator("h1")).to_contain_text("Returns")
     _same_document(staff, "the menu")
     _check(staff, width, staff_errors, "list-staff")
-    # New return -> Find swaps the order's part in place
+    # New return: the sale is among the recent ones; a tap opens it in place
     _go(staff, ".r-newbtn")
+    row = f".r-sale[href$='order={sale['order']}']"
+    expect(staff.locator(row)).to_be_visible()
+    _check(staff, width, staff_errors, "new-pick-staff")
+    _go(staff, row)
+    expect(staff.locator(".r-form")).to_be_visible()
+    expect(staff.locator(".r-find")).to_be_hidden()
+    _go(staff, ".r-change")
+    # typing searches: the product finds the sale, the whole number opens the form
+    with staff.expect_response("**/portal/returns/new/lines/**"):
+        staff.fill("#r-order-number", sale["stamp"])
+    expect(staff.locator(".r-sale")).to_have_count(1)
+    assert "order=" not in staff.url
     with staff.expect_response("**/portal/returns/new/lines/**"):
         staff.fill("#r-order-number", sale["order"])
-        _tap(staff, ".r-findrow button")
     expect(staff.locator(".r-form")).to_be_visible()
     assert f"order={sale['order']}" in staff.url
     _same_document(staff, "Find")
@@ -180,9 +198,12 @@ def test_a_return_from_the_order_page_to_closed(
     _check(staff, width, staff_errors, "new-staff")
     plus = staff.locator(".r-pick [data-r-step='1']")
     minus = staff.locator(".r-pick [data-r-step='-1']")
+    expect(staff.locator(".r-pick input[data-r-qty]")).to_have_value("1")  # one product: one piece
+    _tap(staff, ".r-pick [data-r-step='-1']")
     expect(minus).to_be_disabled()
-    for _ in range(2):
-        _tap(staff, ".r-pick [data-r-step='1']")
+    _tap(staff, ".r-pick [data-r-tap]")  # the product itself adds the first piece
+    _tap(staff, ".r-pick [data-r-step='1']")
+    expect(staff.locator("[data-r-picked]")).to_have_text("2 pcs selected")
     expect(staff.locator(".r-pick input[data-r-qty]")).to_have_value("2")
     expect(plus).to_be_enabled()
     staff.locator(".r-radio", has_text="Damaged").click()
@@ -241,8 +262,11 @@ def test_a_return_from_the_order_page_to_closed(
     _check(owner, width, owner_errors, "detail-received-owner")
     _act(owner, "Close without refund")
     _check(owner, width, owner_errors, "close-owner")
+    _tap(owner, "#pe-modal .btn-danger")  # without a reason: the dialog stays and says so
+    expect(owner.locator("#pe-modal .r-error")).to_have_text("Give a reason.")
+    owner_errors.clear()  # the browser logs the 422
     owner.fill("#r-reason", "Exchanged at the counter")
-    _go(owner, ".r-reason .btn-danger")
+    _go(owner, "#pe-modal .btn-danger")
     _same_document(owner, "Close")
     assert _status(owner) == "Closed"
     _check(owner, width, owner_errors, "detail-closed-owner")
@@ -256,12 +280,18 @@ def test_a_return_from_the_order_page_to_closed(
     # a second return of the last unit, rejected
     _mark(owner)
     _go(owner, f"#returns a[href='/portal/returns/new/?order={sale['order']}']")
-    _tap(owner, ".r-pick [data-r-step='1']")
-    owner.locator(".r-radio", has_text="Other").click()
-    _go(owner, ".r-savebar button")
+    owner.locator(".r-radio", has_text="Other").click()  # the last piece is chosen already
+    _go(owner, ".r-savebar button[value='receive']")
+    _same_document(owner, "Save & check")
+    second_path = owner.url.removeprefix(base).removesuffix("receive/")
+    second = second_path.rstrip("/").rsplit("/", 1)[1]
+    _tap(owner, "[data-r-fill='damaged']")
+    expect(owner.locator("input[name^='damaged_']")).to_have_value("1")
+    _tap(owner, "[data-r-fill='restock']")
+    expect(owner.locator("input[name^='damaged_']")).to_have_value("0")
+    owner.goto(f"{base}{second_path}", wait_until="networkidle")
     assert _status(owner) == "Approved"  # the owner's own return
-    second = owner.locator(".r-head h1").inner_text().strip()
-    second_path = f"/portal/returns/{second}/"
+    assert owner.locator(".r-head h1").inner_text().strip() == second
     for target, name in (
         (f"{second_path}receive/", "receive"),
         (f"{second_path}reject/", "reject"),
@@ -376,7 +406,9 @@ def test_the_owner_refunds_a_received_return_in_cash(
     expect(page.locator("[data-r-give]")).to_have_text("€8.00")
     expect(page.locator("[data-r-allocated]")).to_have_text("€10.00")
     expect(summed).to_contain_class("r-warn")
+    expect(page.locator("#r-why")).to_be_visible()
     total.fill(total_was)
+    expect(page.locator("#r-why")).to_be_hidden()  # nothing to explain
     expect(page.locator("#r-why")).not_to_have_attribute("required", "")
     expect(summed).not_to_contain_class("r-warn")
 
@@ -389,8 +421,19 @@ def test_the_owner_refunds_a_received_return_in_cash(
     _check(page, width, errors, "refund-detail")
     assert _order_pill(page, base, sale["order"]) == "Partially returned"
 
-    # the rest of the order, on a direct load of the refund page
-    second = seed_received(sale["order_id"], email, QTY_SOLD - 1)
+    # the rest of the order the short way: Everything, a reason, Save & check, Save & refund
+    page.goto(f"{base}/portal/returns/new/?order={sale['order']}", wait_until="networkidle")
+    _tap(page, "[data-r-all]")
+    page.locator(".r-radio", has_text="Changed mind").click()
+    _go(page, ".r-savebar button[value='receive']")
+    second = page.url.rstrip("/").rsplit("/", 2)[1]
+    _tap(page, ".r-savebar button[value='refund']")
+    page.wait_for_url(re.compile(rf"/accounts/reauthenticate/|/{second}/refund/$"))
+    page.wait_for_load_state("networkidle")
+    if not _password_if_asked(page, password):
+        expect(page.locator(".p-toast-text").first).to_have_text("Return received and checked.")
+    page.wait_for_url(f"**/portal/returns/{second}/refund/")
+    # and on a direct load
     page.goto(f"{base}/portal/returns/{second}/refund/", wait_until="networkidle")
     _password_if_asked(page, password)
     expect(page.locator("#r-total")).to_have_value("20.00")

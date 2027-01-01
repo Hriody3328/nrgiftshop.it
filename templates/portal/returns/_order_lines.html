@@ -1,67 +1,106 @@
 {% load i18n shop_format %}{% comment %}
-The order's part of the New return form (the page and the Find fragment). `found.state`: empty, none,
-done or form. Staff outside the window, or on a product that cannot be returned, get disabled steppers;
-the service refuses them anyway.
+The order's part of New return (the page and the search fragment). `found.state`: pick (the sales to choose from),
+none, done or form. Staff outside the window, or on a product that cannot be returned, get disabled steppers;
+the service refuses them anyway. returns.js: + / -, a tap on the product adds one, Return everything, the count.
 {% endcomment %}
 {% if found.state == "none" %}
-<p class="p-alert" role="alert">{% translate "No delivered order with this number." %}</p>
+<div class="r-empty" role="alert"><span aria-hidden="true">{% include "portal/partials/icon.html" with name="search" %}</span><p><strong>{% translate "No delivered order with this number." %}</strong></p><p>{% translate "Try the customer's name, the phone or the product. Only delivered orders and counter sales can be returned." %}</p></div>
 {% elif found.state == "done" %}
-<p class="p-alert" role="alert">{% translate "Everything is already returned." %}</p>
-{% elif found.state == "form" %}
-<form class="r-form" method="post" action="{{ found.action }}" novalidate>
+<div class="r-empty" role="alert"><span aria-hidden="true">{% include "portal/partials/icon.html" with name="check" %}</span><p><strong>{% translate "Everything is already returned." %}</strong></p></div>
+{% elif found.state == "pick" %}
+{% if found.orders %}
+<section class="pe-card r-sales" aria-labelledby="r-sales-h">
+  <h2 class="pe-h2" id="r-sales-h">{% include "portal/partials/icon.html" with name="receipt" %}<span>{% if found.order_number %}{% translate "Found sales" %}{% else %}{% translate "Recent sales" %}{% endif %}</span></h2>
+  <ul class="r-salelist">
+    {% for o in found.orders %}
+    <li><a class="r-sale" href="{{ o.url }}">
+      {% include "portal/returns/_thumb.html" with url=o.thumb_url %}
+      <span class="r-sale-t"><strong>{{ o.products }}{% if o.more %} +{{ o.more }}{% endif %}</strong>
+        <small><span class="r-no">{{ o.number }}</span>{% if o.name %} · {{ o.name }}{% elif o.counter %} · {% translate "Counter" %}{% endif %}</small></span>
+      <span class="r-sale-s"><strong>{{ o.total|money }}</strong><small{% if o.outside %} class="r-warn"{% endif %}>{% if o.outside %}{% translate "Late" %} · {% endif %}{{ o.delivered_at|date:"j M" }}</small></span>
+    </a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<div class="r-empty"><span aria-hidden="true">{% include "portal/partials/icon.html" with name="receipt" %}</span><p>{% translate "No recent sale can be returned. Search for an older one." %}</p></div>
+{% endif %}
+{% else %}
+<form class="r-form" method="post" action="{{ found.action }}" novalidate data-r-new>
   {% csrf_token %}
   <input type="hidden" name="entry_key" value="{{ found.entry_key }}">
   <input type="hidden" name="order" value="{{ found.order_number }}">
   <div class="r-orderhead">
-    <p><a class="r-orderlink" href="{{ found.order_url }}">{{ found.order_number }}</a> · {% blocktranslate with d=found.delivered_at|date:"d/m/Y" %}Delivered {{ d }}{% endblocktranslate %}</p>
-    {% if found.outside %}
-    <p class="r-warn" role="status">{% blocktranslate with n=found.window_days %}Outside the {{ n }}-day window{% endblocktranslate %}{% if found.refused %}. {% translate "Only the owner can do this." %}{% endif %}</p>
-    {% else %}
-    <p class="r-muted">{% blocktranslate with d=found.window_end|date:"d/m/Y" %}Return window ends {{ d }}{% endblocktranslate %}</p>
-    {% endif %}
-    {% if found.tax_free %}<p class="r-warn" role="status">{% translate "This sale has a Tax Free record. The owner must correct the paper form by hand." %}</p>{% endif %}
+    <span class="r-orderico" aria-hidden="true">{% if found.counter %}{% include "portal/partials/icon.html" with name="store" %}{% else %}{% include "portal/partials/icon.html" with name="globe" %}{% endif %}</span>
+    <div class="r-ordertext">
+      <p><a class="r-orderlink" href="{{ found.order_url }}">{{ found.order_number }}</a>{% if found.customer %} <span>{{ found.customer }}</span>{% endif %}</p>
+      <p class="r-muted">{% blocktranslate with d=found.delivered_at|date:"d/m/Y" %}Delivered {{ d }}{% endblocktranslate %}{% if not found.outside %} · {% blocktranslate with d=found.window_end|date:"d/m/Y" %}Return window ends {{ d }}{% endblocktranslate %}{% endif %}</p>
+    </div>
+    <a class="btn btn-line r-change" href="{{ found.change_url }}">{% translate "Change" %}</a>
+    {% if found.outside %}<p class="r-flag" role="status">{% include "portal/partials/icon.html" with name="alert" %}<span>{% blocktranslate with n=found.window_days %}Outside the {{ n }}-day window{% endblocktranslate %}{% if found.refused %}. {% translate "Only the owner can do this." %}{% endif %}</span></p>{% endif %}
+    {% if found.tax_free %}<p class="r-flag" role="status">{% include "portal/partials/icon.html" with name="alert" %}<span>{% translate "This sale has a Tax Free record. The owner must correct the paper form by hand." %}</span></p>{% endif %}
   </div>
   <div class="r-cols">
-    <ul class="r-pick">
-      {% for r in found.rows %}
-      <li class="r-card{% if r.locked %} is-off{% endif %}{% if r.errors %} has-error{% endif %}" data-r-line>
-        <div class="r-what">
-          <strong>{{ r.name }}</strong>{% if r.label %} <span class="r-muted">{{ r.label }}</span>{% endif %}
-          <small class="r-muted">{{ r.sku }}</small>
-          <small>{% blocktranslate with a=r.unit_price|money %}Paid {{ a }} each{% endblocktranslate %} · {% blocktranslate with n=r.left %}Can return: {{ n }}{% endblocktranslate %}</small>
-          {% if not r.returnable %}<span class="p-pill off">{% translate "Not returnable" %}</span>{% endif %}
-        </div>
-        <div class="r-step">
-          <button type="button" class="r-stepbtn" data-r-step="-1" aria-label="{% blocktranslate with n=r.name %}Less {{ n }}{% endblocktranslate %}"{% if r.locked %} disabled{% endif %}>&minus;</button>
-          <input type="number" name="qty_{{ r.id }}" value="{{ r.value }}" min="0" max="{{ r.left }}" step="1" inputmode="numeric" autocomplete="off" data-r-qty aria-label="{% blocktranslate with n=r.name %}Quantity of {{ n }}{% endblocktranslate %}"{% if r.locked %} disabled{% endif %}>
-          <button type="button" class="r-stepbtn" data-r-step="1" aria-label="{% blocktranslate with n=r.name %}More {{ n }}{% endblocktranslate %}"{% if r.locked %} disabled{% endif %}>+</button>
-        </div>
-        {% for e in r.errors %}<p class="r-error" role="alert">{{ e }}</p>{% endfor %}
-      </li>
-      {% endfor %}
-    </ul>
-    <div class="r-side">
-      <fieldset class="r-reasons">
-        <legend>{% translate "Reason" %}</legend>
-        {% for value, label, on in found.reasons %}
-        <label class="r-radio"><input type="radio" name="reason" value="{{ value }}"{% if on %} checked{% endif %} required> <span>{{ label }}</span></label>
+    <section class="pe-card r-itemcard" aria-labelledby="r-what-h">
+      <div class="pe-cardhead">
+        <h2 class="pe-h2" id="r-what-h">{% include "portal/partials/icon.html" with name="gift" %}<span>{% translate "What comes back?" %}</span></h2>
+        {% if found.can_all %}<button class="btn btn-line r-allbtn" type="button" data-r-all hidden>{% translate "Everything" %}</button>{% endif %}
+      </div>
+      <ul class="r-pick">
+        {% for r in found.rows %}
+        <li class="r-card{% if r.locked %} is-off{% endif %}{% if r.errors %} has-error{% endif %}" data-r-line{% if not r.returnable %} data-r-exc{% endif %}>
+          <div class="r-item" data-r-tap>
+            {% include "portal/returns/_thumb.html" with url=r.thumb_url %}
+            <div class="r-what">
+              <strong>{{ r.name }}</strong>{% if r.label %} <span class="r-muted">{{ r.label }}</span>{% endif %}
+              <small class="r-muted">{{ r.sku }}</small>
+              <small>{% blocktranslate with a=r.unit_price|money %}Paid {{ a }} each{% endblocktranslate %} · {% blocktranslate with n=r.left %}Can return: {{ n }}{% endblocktranslate %}</small>
+              {% if not r.returnable %}<span class="p-pill off">{% translate "Not returnable" %}</span>{% endif %}
+            </div>
+          </div>
+          <div class="r-step">
+            <button type="button" class="r-stepbtn" data-r-step="-1" aria-label="{% blocktranslate with n=r.name %}Less {{ n }}{% endblocktranslate %}"{% if r.locked %} disabled{% endif %}>&minus;</button>
+            <input type="number" name="qty_{{ r.id }}" value="{{ r.value }}" min="0" max="{{ r.left }}" step="1" inputmode="numeric" autocomplete="off" data-r-qty aria-label="{% blocktranslate with n=r.name %}Quantity of {{ n }}{% endblocktranslate %}"{% if r.locked %} disabled{% endif %}>
+            <button type="button" class="r-stepbtn" data-r-step="1" aria-label="{% blocktranslate with n=r.name %}More {{ n }}{% endblocktranslate %}"{% if r.locked %} disabled{% endif %}>+</button>
+          </div>
+          {% for e in r.errors %}<p class="r-error" role="alert">{{ e }}</p>{% endfor %}
+        </li>
         {% endfor %}
-      </fieldset>
-      <div class="fld"><label for="r-note">{% translate "Note (optional)" %}</label>
-        <textarea id="r-note" name="note" maxlength="500" rows="3">{{ found.note }}</textarea></div>
-      {% if found.ask_exception %}
-      <div class="fld"><label for="r-exception">{% translate "Reason for the exception" %}</label>
-        <textarea id="r-exception" name="exception_reason" maxlength="300" rows="2" aria-describedby="r-exception-help">{{ found.exception_reason }}</textarea>
-        <p class="help" id="r-exception-help">{% translate "Needed outside the window or for a product that cannot be returned. No personal data here." %}</p></div>
+      </ul>
+    </section>
+    <div class="r-side">
+      {% if not found.refused %}
+      <section class="pe-card r-whycard">
+        <fieldset class="r-reasons">
+          <legend class="pe-h2">{% include "portal/partials/icon.html" with name="help" %}<span>{% translate "Why?" %}</span></legend>
+          <div class="r-chips">
+            {% for value, label, on, icon in found.reasons %}
+            <label class="r-radio"><input type="radio" name="reason" value="{{ value }}"{% if on %} checked{% endif %} required>{% include "portal/partials/icon.html" with name=icon %}<span>{{ label }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        {% if found.ask_exception %}
+        <div class="fld" data-r-exception{% if found.outside %} data-r-always{% endif %}><label for="r-exception">{% translate "Reason for the exception" %}</label>
+          <textarea id="r-exception" name="exception_reason" maxlength="300" rows="2" aria-describedby="r-exception-help">{{ found.exception_reason }}</textarea>
+          <p class="help" id="r-exception-help">{% translate "Needed outside the window or for a product that cannot be returned. No personal data here." %}</p></div>
+        {% endif %}
+        <details class="r-more"{% if found.note %} open{% endif %}>
+          <summary>{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Add a note" %}</span></summary>
+          <div class="fld"><label class="sr-only" for="r-note">{% translate "Note (optional)" %}</label>
+            <textarea id="r-note" name="note" maxlength="500" rows="3" placeholder="{% translate 'Note (optional)' %}">{{ found.note }}</textarea></div>
+        </details>
+      </section>
+      <div class="p-savebar r-bar r-savebar">
+        <p class="r-picked" data-r-picked aria-live="polite" hidden><strong data-r-count>0</strong> {% translate "pcs selected" %}</p>
+        {% if found.is_owner %}
+        <button class="btn btn-line" type="submit">{% translate "Save return" %}</button>
+        <button class="btn btn-primary" type="submit" name="next" value="receive">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save & check" %}</span></button>
+        {% else %}
+        <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save return" %}</span></button>
+        {% endif %}
+      </div>
       {% endif %}
     </div>
   </div>
-  {% if not found.refused %}
-  <div class="p-savebar r-bar r-savebar">
-    <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save return" %}</span></button>
-  </div>
-  {% endif %}
 </form>
-{% else %}
-<p class="r-muted">{% translate "Type the number of a delivered order or counter sale, then Find." %}</p>
 {% endif %}

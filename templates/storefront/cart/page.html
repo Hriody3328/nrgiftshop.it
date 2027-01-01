@@ -5,8 +5,9 @@
 {% block content %}
 <section class="wrap cart-page">
   <h1>{% translate "Cart" %}</h1>
-  {% include "storefront/cart/_lines.html" %}
-  {% if view.lines %}{% include "storefront/cart/_coupon.html" %}{% endif %}
-  {% if view.lines %}<div class="cart-page-sum">{% include "storefront/cart/_summary.html" %}</div>{% endif %}
+  <div class="cart-cols{% if not view.lines %} is-empty{% endif %}">
+    <div class="cart-main">{% include "storefront/cart/_lines.html" %}</div>
+    {% if view.lines %}<div class="cart-page-sum">{% include "storefront/cart/_coupon.html" %}{% include "storefront/cart/_summary.html" %}</div>{% endif %}
+  </div>
 </section>
 {% endblock %}

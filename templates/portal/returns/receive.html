@@ -1,54 +1,79 @@
 {% extends "portal/base.html" %}
-{% load i18n shop_format %}
+{% load i18n static shop_format %}
 {% block title %}{% translate "Receive & check" %} {{ number }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'portal/products.css' %}">{% endblock %}
 {% block content %}
-{% comment %}Receive and check (plan-012 AC4): per line how many go back to stock and how many are damaged.
-returns.js keeps the two together at most the asked quantity and shows what did not arrive.{% endcomment %}
-<div class="r-page r-receive">
-  <header class="p-edithead">
+{% comment %}Receive and check (plan-012 AC4): per line how many go back to stock and how many are damaged; the usual
+answer is filled in, or one tap sets every line. returns.js keeps the two together at most the asked quantity and
+shows what did not arrive. "Save & refund" (owner) goes on to the refund page.{% endcomment %}
+<div class="pe r-page r-receive">
+  <header class="pe-head">
     <a class="btn btn-line p-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">&larr;</a>
-    <div class="p-edithead-title"><h1 class="p-h1">{% translate "Receive & check" %}</h1></div>
+    <div class="pe-title"><h1 class="p-h1 pe-h1">{% translate "Receive & check" %}</h1>
+      <p class="pe-sub">{{ number }} · {% translate "Order" %} {{ order_number }} · {{ reason }}</p></div>
   </header>
-  <p class="r-sub">{{ number }} · {% translate "Order" %} {{ order_number }} · {{ reason }}</p>
   {% if error_lines %}<div class="p-alert" role="alert">{% for line in error_lines %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
   <form class="r-form" method="post" action="{{ action }}" novalidate>
     {% csrf_token %}
     <input type="hidden" name="expected_status" value="{{ expected_status }}">
-    <div class="r-rtable">
-      <div class="r-rhead" aria-hidden="true"><span>{% translate "Product" %}</span><span>{% translate "Back to stock" %}</span><span>{% translate "Damaged" %}</span></div>
-      <ul class="r-pick">
-        {% for r in rows %}
-        <li class="r-card r-rline{% if r.errors %} has-error{% endif %}" data-r-line data-r-asked="{{ r.qty }}">
-          <div class="r-what">
-            <strong>{{ r.name }}</strong>{% if r.label %} <span class="r-muted">{{ r.label }}</span>{% endif %}
-            <small class="r-muted">{{ r.sku }}</small>
-            <small>{% blocktranslate with n=r.qty %}Asked {{ n }}{% endblocktranslate %} · <span role="status">{% translate "Not received:" %} <strong data-r-left>0</strong></span></small>
+    <div class="r-cols">
+      <section class="pe-card r-itemcard" aria-labelledby="r-goods-h">
+        <div class="pe-cardhead r-goodshead">
+          <h2 class="pe-h2" id="r-goods-h">{% include "portal/partials/icon.html" with name="clipboard" %}<span>{% translate "The goods" %}</span></h2>
+          <div class="r-quick" data-r-quick hidden>
+            <button class="btn btn-line" type="button" data-r-fill="restock">{% translate "All to stock" %}</button>
+            <button class="btn btn-line" type="button" data-r-fill="damaged">{% translate "All damaged" %}</button>
           </div>
-          <div class="r-count">
-            <span class="r-countlabel" aria-hidden="true">{% translate "Back to stock" %}</span>
-            <div class="r-step">
-              <button type="button" class="r-stepbtn" data-r-step="-1" aria-label="{% blocktranslate with n=r.name %}Less back to stock, {{ n }}{% endblocktranslate %}">&minus;</button>
-              <input type="number" name="restock_{{ r.id }}" value="{{ r.restock_value }}" min="0" max="{{ r.qty }}" step="1" inputmode="numeric" autocomplete="off" data-r-qty aria-label="{% blocktranslate with n=r.name %}Back to stock, {{ n }}{% endblocktranslate %}">
-              <button type="button" class="r-stepbtn" data-r-step="1" aria-label="{% blocktranslate with n=r.name %}More back to stock, {{ n }}{% endblocktranslate %}">+</button>
+        </div>
+        <ul class="r-pick">
+          {% for r in rows %}
+          <li class="r-card r-rline{% if r.errors %} has-error{% endif %}" data-r-line data-r-asked="{{ r.qty }}">
+            <div class="r-item">
+              {% include "portal/returns/_thumb.html" with url=r.thumb_url %}
+              <div class="r-what">
+                <strong>{{ r.name }}</strong>{% if r.label %} <span class="r-muted">{{ r.label }}</span>{% endif %}
+                <small class="r-muted">{{ r.sku }}</small>
+                <small>{% blocktranslate with n=r.qty %}Asked {{ n }}{% endblocktranslate %} · <span role="status">{% translate "Not received:" %} <strong data-r-left>0</strong></span></small>
+              </div>
             </div>
-          </div>
-          <div class="r-count">
-            <span class="r-countlabel" aria-hidden="true">{% translate "Damaged" %}</span>
-            <div class="r-step">
-              <button type="button" class="r-stepbtn" data-r-step="-1" aria-label="{% blocktranslate with n=r.name %}Less damaged, {{ n }}{% endblocktranslate %}">&minus;</button>
-              <input type="number" name="damaged_{{ r.id }}" value="{{ r.damaged_value }}" min="0" max="{{ r.qty }}" step="1" inputmode="numeric" autocomplete="off" data-r-qty aria-label="{% blocktranslate with n=r.name %}Damaged, {{ n }}{% endblocktranslate %}">
-              <button type="button" class="r-stepbtn" data-r-step="1" aria-label="{% blocktranslate with n=r.name %}More damaged, {{ n }}{% endblocktranslate %}">+</button>
+            <div class="r-count is-ok">
+              <span class="r-countlabel" aria-hidden="true">{% translate "Back to stock" %}</span>
+              <div class="r-step">
+                <button type="button" class="r-stepbtn" data-r-step="-1" aria-label="{% blocktranslate with n=r.name %}Less back to stock, {{ n }}{% endblocktranslate %}">&minus;</button>
+                <input type="number" name="restock_{{ r.id }}" value="{{ r.restock_value }}" min="0" max="{{ r.qty }}" step="1" inputmode="numeric" autocomplete="off" data-r-qty aria-label="{% blocktranslate with n=r.name %}Back to stock, {{ n }}{% endblocktranslate %}">
+                <button type="button" class="r-stepbtn" data-r-step="1" aria-label="{% blocktranslate with n=r.name %}More back to stock, {{ n }}{% endblocktranslate %}">+</button>
+              </div>
             </div>
-          </div>
-          {% for e in r.errors %}<p class="r-error" role="alert">{{ e }}</p>{% endfor %}
-        </li>
-        {% endfor %}
-      </ul>
-    </div>
-    <div class="fld"><label for="r-note">{% translate "Note (optional)" %}</label>
-      <textarea id="r-note" name="note" maxlength="500" rows="3">{{ note }}</textarea></div>
-    <div class="p-savebar r-bar r-savebar">
-      <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save" %}</span></button>
+            <div class="r-count is-bad">
+              <span class="r-countlabel" aria-hidden="true">{% translate "Damaged" %}</span>
+              <div class="r-step">
+                <button type="button" class="r-stepbtn" data-r-step="-1" aria-label="{% blocktranslate with n=r.name %}Less damaged, {{ n }}{% endblocktranslate %}">&minus;</button>
+                <input type="number" name="damaged_{{ r.id }}" value="{{ r.damaged_value }}" min="0" max="{{ r.qty }}" step="1" inputmode="numeric" autocomplete="off" data-r-qty aria-label="{% blocktranslate with n=r.name %}Damaged, {{ n }}{% endblocktranslate %}">
+                <button type="button" class="r-stepbtn" data-r-step="1" aria-label="{% blocktranslate with n=r.name %}More damaged, {{ n }}{% endblocktranslate %}">+</button>
+              </div>
+            </div>
+            {% for e in r.errors %}<p class="r-error" role="alert">{{ e }}</p>{% endfor %}
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      <div class="r-side">
+        <section class="pe-card r-whycard">
+          <details class="r-more"{% if note %} open{% endif %}>
+            <summary>{% include "portal/partials/icon.html" with name="plus" %}<span>{% translate "Add a note" %}</span></summary>
+            <div class="fld"><label class="sr-only" for="r-note">{% translate "Note (optional)" %}</label>
+              <textarea id="r-note" name="note" maxlength="500" rows="3" placeholder="{% translate 'Note (optional)' %}">{{ note }}</textarea></div>
+          </details>
+        </section>
+        <div class="p-savebar r-bar r-savebar">
+          {% if is_owner %}
+          <button class="btn btn-line" type="submit">{% translate "Save" %}</button>
+          <button class="btn btn-primary" type="submit" name="next" value="refund">{% include "portal/partials/icon.html" with name="cash" %}<span>{% translate "Save & refund" %}</span></button>
+          {% else %}
+          <button class="btn btn-primary" type="submit">{% include "portal/partials/icon.html" with name="check" %}<span>{% translate "Save" %}</span></button>
+          {% endif %}
+        </div>
+      </div>
     </div>
   </form>
 </div>

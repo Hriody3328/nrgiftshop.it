@@ -28,6 +28,13 @@ REASON_LABELS = {
     "wrong_item": gettext_lazy("Wrong item"),
     "other": gettext_lazy("Other"),
 }
+REASON_ICONS = {"changed_mind": "undo", "damaged": "alert", "wrong_item": "swap", "other": "dots"}
+# All / Online / Counter above the list, as on the orders list: (order channel, label, icon)
+CHANNELS = (
+    ("", gettext_lazy("All"), "layers"),
+    ("online", gettext_lazy("Online"), "globe"),
+    ("store", gettext_lazy("Counter"), "store"),
+)
 # the cards above the list (stock.css `s-stat`): (status key, label, icon); each shows its count
 CHIPS = (
     ("open", gettext_lazy("Open"), "undo"),

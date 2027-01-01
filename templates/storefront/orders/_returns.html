@@ -1,0 +1,17 @@
+{% load i18n shop_format %}{% comment %}The returns of an order, in the customer's words (plan-012 slice B). Context: `returns` ({row, chip, next}).{% endcomment %}
+{% if returns %}
+<section class="co-card" aria-labelledby="h-ret">
+  <h2 id="h-ret">{% translate "Returns" %}</h2>
+  <ul class="ret-list">
+    {% for r in returns %}
+    <li>
+      <p class="ret-top"><b>{{ r.row.number }}</b><span class="co-chip rt-{{ r.row.status }}">{{ r.chip }}</span></p>
+      <p class="muted co-small">{{ r.row.created_at|date:"d/m/Y" }} · {% blocktranslate count n=r.row.pcs %}{{ n }} item{% plural %}{{ n }} items{% endblocktranslate %}</p>
+      {% if r.next %}<p>{{ r.next }}</p>{% endif %}
+      {% if r.row.refunded %}<p>{% blocktranslate with a=r.row.refunded|money %}Refunded: <b>{{ a }}</b>{% endblocktranslate %}</p>{% endif %}
+      {% if r.row.rejected_reason %}<p>{% translate "Reason" %}: {{ r.row.rejected_reason }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

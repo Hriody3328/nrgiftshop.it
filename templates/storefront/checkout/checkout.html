@@ -25,6 +25,7 @@
     {% for n in notices %}<p class="cbanner err" role="alert">{{ n }}</p>{% endfor %}
     {% if form.non_field_errors %}<p class="cbanner err" role="alert">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</p>{% endif %}
 
+    <div class="co-main">
     <section class="co-card" aria-labelledby="h-contact">
       <h2 id="h-contact">{% translate "Contact" %}</h2>
       <div class="f{% if form.email.errors %} err{% endif %}">
@@ -39,7 +40,7 @@
         {% if form.name.errors %}<p class="fmsg" id="err_name">{{ form.name.errors.0 }}</p>{% endif %}
       </div>
       <div class="f{% if form.phone.errors %} err{% endif %}">
-        <label for="id_phone">{% translate "Phone" %}</label>
+        <label for="id_phone">{% translate "Phone" %} <span class="req" id="phone-req"{% if delivery == "pickup" %} hidden{% endif %}>*</span></label>
         <input id="id_phone" name="phone" type="tel" inputmode="tel" maxlength="30" autocomplete="tel" value="{{ form.phone.value|default_if_none:'' }}"{% if form.phone.errors %} aria-invalid="true" aria-describedby="err_phone"{% endif %}>
         {% if form.phone.errors %}<p class="fmsg" id="err_phone">{{ form.phone.errors.0 }}</p>{% endif %}
       </div>
@@ -62,40 +63,44 @@
       {% include "storefront/checkout/_address_pick.html" %}
       <div id="co-manual">
       <div class="f{% if form.recipient.errors %} err{% endif %}">
-        <label for="id_recipient">{% translate "Recipient" %}</label>
+        <label for="id_recipient">{% translate "Recipient" %} <span class="co-opt-t">{% translate "if it is not you" %}</span></label>
         <input id="id_recipient" name="recipient" type="text" maxlength="150" autocomplete="shipping name" value="{{ form.recipient.value|default_if_none:'' }}"{% if form.recipient.errors %} aria-invalid="true" aria-describedby="err_recipient"{% endif %}>
         {% if form.recipient.errors %}<p class="fmsg" id="err_recipient">{{ form.recipient.errors.0 }}</p>{% endif %}
       </div>
       <div class="f{% if form.street.errors %} err{% endif %}">
-        <label for="id_street">{% translate "Street and number" %}</label>
+        <label for="id_street">{% translate "Street and number" %} <span class="req">*</span></label>
         <input id="id_street" name="street" type="text" maxlength="150" autocomplete="shipping street-address" value="{{ form.street.value|default_if_none:'' }}"{% if form.street.errors %} aria-invalid="true" aria-describedby="err_street"{% endif %}>
         {% if form.street.errors %}<p class="fmsg" id="err_street">{{ form.street.errors.0 }}</p>{% endif %}
       </div>
       <div class="frow">
         <div class="f{% if form.cap.errors %} err{% endif %}">
-          <label for="id_cap">{% translate "Postcode" %}</label>
+          <label for="id_cap">{% translate "Postcode" %} <span class="req">*</span></label>
           <input id="id_cap" name="cap" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="shipping postal-code" data-quote value="{{ form.cap.value|default_if_none:'' }}"{% if form.cap.errors %} aria-invalid="true" aria-describedby="err_cap"{% endif %}>
           {% if form.cap.errors %}<p class="fmsg" id="err_cap">{{ form.cap.errors.0 }}</p>{% endif %}
         </div>
         <div class="f{% if form.province.errors %} err{% endif %}">
-          <label for="id_province">{% translate "Province" %}</label>
+          <label for="id_province">{% translate "Province" %} <span class="req">*</span></label>
           <input id="id_province" name="province" type="text" maxlength="2" autocapitalize="characters" autocomplete="shipping address-level1" value="{{ form.province.value|default_if_none:'' }}"{% if form.province.errors %} aria-invalid="true" aria-describedby="err_province"{% endif %}>
           {% if form.province.errors %}<p class="fmsg" id="err_province">{{ form.province.errors.0 }}</p>{% endif %}
         </div>
       </div>
       <div class="f{% if form.city.errors %} err{% endif %}">
-        <label for="id_city">{% translate "City" %}</label>
+        <label for="id_city">{% translate "City" %} <span class="req">*</span></label>
         <input id="id_city" name="city" type="text" maxlength="80" autocomplete="shipping address-level2" value="{{ form.city.value|default_if_none:'' }}"{% if form.city.errors %} aria-invalid="true" aria-describedby="err_city"{% endif %}>
         {% if form.city.errors %}<p class="fmsg" id="err_city">{{ form.city.errors.0 }}</p>{% endif %}
       </div>
+      <details class="co-more"{% if form.address_phone.value or form.notes.value or form.address_phone.errors %} open{% endif %}>
+      <summary>{% translate "Add a note or the recipient's phone" %}</summary>
       <div class="f{% if form.address_phone.errors %} err{% endif %}">
-        <label for="id_address_phone">{% translate "Phone for the courier" %}</label>
-        <input id="id_address_phone" name="address_phone" type="tel" inputmode="tel" maxlength="30" autocomplete="shipping tel" value="{{ form.address_phone.value|default_if_none:'' }}">
+        <label for="id_address_phone">{% translate "Recipient's phone" %}</label>
+        <input id="id_address_phone" name="address_phone" type="tel" inputmode="tel" maxlength="30" autocomplete="shipping tel" value="{{ form.address_phone.value|default_if_none:'' }}"{% if form.address_phone.errors %} aria-invalid="true" aria-describedby="err_address_phone"{% endif %}>
+        {% if form.address_phone.errors %}<p class="fmsg" id="err_address_phone">{{ form.address_phone.errors.0 }}</p>{% endif %}
       </div>
       <div class="f">
         <label for="id_notes">{% translate "Notes" %}</label>
         <textarea id="id_notes" name="notes" rows="3" maxlength="300">{{ form.notes.value|default_if_none:'' }}</textarea>
       </div>
+      </details>
       {% if customer and can_save_address %}
       <label class="opt" for="id_save_address"><input type="checkbox" id="id_save_address" name="save_address"{% if form.save_address.value %} checked{% endif %}><span>{% translate "Save this address to my account" %}</span></label>
       {% endif %}
@@ -117,6 +122,8 @@
       {% include "storefront/checkout/_options.html" %}
     </section>
 
+    </div>
+    <div class="co-side">
     <section class="co-card" aria-labelledby="h-sum">
       <h2 id="h-sum">{% translate "Order summary" %}</h2>
       <div id="co-summary" aria-live="polite">{% include "storefront/checkout/_summary.html" %}</div>
@@ -131,6 +138,7 @@
 
     <div class="co-submit">
       <button class="btn btn-red" type="submit" id="co-submit">{% translate "Confirm order" %}</button>
+    </div>
     </div>
   </form>
 </div>
