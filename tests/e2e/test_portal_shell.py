@@ -51,8 +51,8 @@ def test_sidebar_footer_holds_profile_and_theme_button(make_page, e2e_base_url) 
     assert menu.locator("[data-theme-set]").count() == 3
     for href in ("password", "2fa", "logout"):
         assert menu.locator(f"a[href*='{href}']").count() == 1, href
-    assert menu.locator("a[href='/']").count() == 1
-    assert menu.locator("a").count() == 4
+    assert menu.locator("a[href='/']").count() == 0
+    assert menu.locator("a").count() == 3
     page.keyboard.press("Escape")
     assert not menu.is_visible()
     foot.locator(".p-profile summary").click()
@@ -134,7 +134,7 @@ def test_phone_has_only_the_bottom_bar_and_more_holds_the_account(
     for button in sheet.locator(".p-ms-prefs button").all():
         size = button.bounding_box()
         assert size and size["width"] >= 44 and size["height"] >= 44
-    assert sheet.locator(".p-ms-account a").count() == 4  # password, 2FA, view site, log out
+    assert sheet.locator(".p-ms-account a").count() == 3  # password, 2FA, log out
     sheet.locator("[data-theme-set='dark']").click()
     assert theme(page) == "dark"
     page.evaluate("window.nrTheme.set('auto')")

@@ -6,6 +6,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
+from apps.core.hosts import shop_url, split_enabled
 from apps.payments import checks
 from apps.payments.models import PayPalCheck
 from integrations.paypal import PayPalError, get_paypal_client
@@ -27,6 +28,12 @@ def evaluate() -> tuple[bool, str]:
         problems.append("webhook id differs")
     if not (hook.url or "").split("?")[0].endswith(checks.WEBHOOK_PATH):
         problems.append(f"webhook url does not end with {checks.WEBHOOK_PATH}")
+    elif (
+        getattr(settings, "IS_PRODUCTION", False)
+        and split_enabled()
+        and hook.url != shop_url(checks.WEBHOOK_PATH)
+    ):  # the portal's address answers 404 there (plan-028)
+        problems.append(f"webhook url must be {shop_url(checks.WEBHOOK_PATH)}")
     missing = [t for t in checks.REQUIRED_EVENT_TYPES if t not in hook.event_types]
     if missing:
         problems.append("missing event types: " + ", ".join(missing))

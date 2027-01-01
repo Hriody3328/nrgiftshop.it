@@ -1,8 +1,21 @@
 # Plan 028 — Portal and storefront on separate hosts
-Status: planned, **v1.1** (adversarial review written in, build-ready on paper) · Created: 2026-12-28 · Requirement: one project, one database, one deploy, but the staff portal lives on portal.nrgiftshop.it and the shop on nrgiftshop.it, with separate logins and cookies
+Status: **Release 1 built 2027-01-01** (WP1 to WP5; WP6 go-live and WP7 open) from v1.1 · Created: 2026-12-28 · Requirement: one project, one database, one deploy, but the staff portal lives on portal.nrgiftshop.it and the shop on nrgiftshop.it, with separate logins and cookies
 
 Decision: [D0016](../decisions/0016-portal-and-storefront-hosts.md) · Rules: D0006, D0008, D0009, D0010, D0011, D0012 · Depends on: plan-027 (built first) · Goes live with: plan-015
 Not built. Review 1 (independent, adversarial, 2026-12-28): 3 blockers, 11 majors, 11 minors, all written into this text; the list is in "Review 1" at the end. Verdict: build-ready after these changes, no redesign. Money (D0006): no path found that confirms an order or records PayPal money without a verified capture.
+
+## As built (2027-01-01): this section wins over the text below
+Owner: "one project, but no linkup between storefront and portal; after logout the portal shows its login page; they must work like separate projects, the portal goes on the portal. subdomain".
+
+- **No redirect between the sites at all.** AC4 and the route table: a shop page on the portal host is a 404 (not a 302). So no token can reach a log through a redirect (AC17), and the `Location` log filter was not needed.
+- **No link from the portal to the shop:** "View site", "View in shop", "Open on the site" and "Are you a customer?" are removed; there is no `shop_href`. Only the pay link / QR code and customer mails use `shop_url()`. Staff mails name the portal in the footer.
+- **Wrong-site password (AC6):** the password is swapped for a random one before it is checked, so the normal wrong-password path runs (same hashes, limit and message).
+- **Reset key on the wrong site (AC18):** the "invalid link" page (`ResetTokenGenerator.check_token`).
+- **Limits** (failed logins, reset requests) are counted per site, never by the raw Host header. Ports are ignored when the host is compared.
+- **Dev is split by default:** `http://localhost:8000` and `http://portal.localhost:8000`; with DEBUG every other allowed host shows the shop.
+- **One shared address (`PORTAL_URL` empty):** a staff logout ends at the staff login, and the portal has its own 404 / 403 / 500 / CSRF pages there too (a wanted change of AC1).
+- **Not built:** landing by privilege (wait for plan-027; today everybody lands on Home).
+- Runbook: [docs/ops/domains.md](../ops/domains.md). Tests: `tests/hosts/`, `tests/e2e/test_two_hosts_ui.py`.
 
 ## Goal and acceptance criteria
 

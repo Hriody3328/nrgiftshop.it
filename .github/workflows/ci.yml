@@ -74,6 +74,17 @@ jobs:
           IP_HASH_SALT: ci-only-salt-0123456789abcdef
           OWNER_ALERT_EMAIL: owner@example.it
           PICKUP_PIN_KEY: ci-only-pickup-pin-key-0123456789
+      - name: Deploy check with the portal on its own address (plan-028)
+        run: uv run python manage.py check --deploy --fail-level WARNING
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          SECRET_KEY: ci-only-0123456789-abcdefghijklmnopqrstuvwxyz-ZXCVBNMASDFGHJKL-qwertyuiop
+          ALLOWED_HOSTS: nrgiftshop.it,portal.nrgiftshop.it
+          PORTAL_URL: https://portal.nrgiftshop.it
+          SITE_URL: https://nrgiftshop.it
+          IP_HASH_SALT: ci-only-salt-0123456789abcdef
+          OWNER_ALERT_EMAIL: owner@example.it
+          PICKUP_PIN_KEY: ci-only-pickup-pin-key-0123456789
       - name: Tests with coverage
         # In parallel (one test DB per worker, copied from template1 with the extensions):
         # one after another the suite takes longer than this job's time limit.

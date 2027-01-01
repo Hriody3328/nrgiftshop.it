@@ -6,7 +6,7 @@ from django.urls import URLResolver, include, path, re_path
 from django.urls.resolvers import RoutePattern
 from django.views.decorators.csrf import csrf_exempt
 
-from apps.accounts.views import signup_closed
+from apps.accounts.views import password_reset, signup_closed
 from apps.core.robots import robots_txt
 from apps.core.views.private_media import private_media
 
@@ -27,6 +27,10 @@ _google_off = URLResolver(
     [re_path(r"", signup_closed)],
 )
 
+handler404 = "apps.core.views.errors.not_found"
+handler403 = "apps.core.views.errors.forbidden"
+handler500 = "apps.core.views.errors.server_error"
+
 urlpatterns = [
     path("robots.txt", robots_txt, name="robots_txt"),  # plan-015 C6
     path("", include("apps.storefront.urls_root")),  # /sitemap.xml, /favicon.ico
@@ -44,6 +48,7 @@ urlpatterns = [
     path("accounts/social/connections/", signup_closed),
     path("accounts/google/login/token/", csrf_exempt(signup_closed)),
     _google_off,
+    path("accounts/password/reset/", password_reset),  # before allauth's own
     path("accounts/", include("allauth.urls")),
     path("payments/", include("apps.payments.urls")),  # JSON only, outside i18n_patterns
     path("fulfilment/", include("apps.fulfilment.urls")),  # Sendcloud webhook, JSON only

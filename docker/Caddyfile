@@ -7,6 +7,11 @@
 	import app.caddy
 }
 
+# The staff portal on its own address (plan-028): same app, Django tells the two apart by host.
+{$PORTAL_DOMAIN:portal.nrgiftshop.it} {
+	import app.caddy
+}
+
 www.{$SITE_DOMAIN:nrgiftshop.it} {
 	redir https://{$SITE_DOMAIN:nrgiftshop.it}{uri} permanent
 }

@@ -9,12 +9,12 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.conf import settings
 from django.db.models import Sum
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone, translation
 
 from apps.accounts.models import Role, User
+from apps.core.hosts import portal_url, shop_url
 from apps.core.money import format_eur
 from apps.core.privacy import ERASED_DOMAIN
 from apps.notify import selectors as notify_selectors
@@ -58,7 +58,7 @@ LIFECYCLE_TEMPLATES = {
 def _absolute(name: str, language: str, args: list[str] | None = None) -> str:
     with translation.override(language):
         path = reverse(f"storefront:{name}", args=args)
-    return f"{settings.SITE_URL.rstrip('/')}{path}"
+    return shop_url(path)
 
 
 def account_url(language: str) -> str:
@@ -66,18 +66,18 @@ def account_url(language: str) -> str:
     try:
         return _absolute("account", language)
     except NoReverseMatch:
-        return settings.SITE_URL.rstrip("/") + "/"
+        return shop_url()
 
 
 def portal_order_url(order: Order) -> str:
     """The staff portal page of an order, for alerts. A string only: `orders` never imports the
     portal, so the path is written out here."""
-    return f"{settings.SITE_URL.rstrip('/')}/portal/orders/{order.number}/"
+    return portal_url(f"/portal/orders/{order.number}/")
 
 
 def portal_return_url(number: str) -> str:
     """The staff portal page of a return, for alerts (same rule as `portal_order_url`)."""
-    return f"{settings.SITE_URL.rstrip('/')}/portal/returns/{number}/"
+    return portal_url(f"/portal/returns/{number}/")
 
 
 def _tracking_url(order: Order, raw_token: str) -> str:

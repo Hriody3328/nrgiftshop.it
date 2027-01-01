@@ -44,7 +44,7 @@ def accounts_enabled(view: View) -> View:
 
 
 def customer_required(view: View) -> View:
-    """Anonymous -> login?next=; staff / owner -> the portal; customers pass."""
+    """Anonymous -> login?next=; staff / owner -> the login page, which says so; customers pass."""
 
     @wraps(view)
     @accounts_enabled
@@ -53,7 +53,7 @@ def customer_required(view: View) -> View:
             query = urlencode({"next": request.get_full_path()})
             return _redirect(f"{reverse('storefront:login')}?{query}")
         if not is_customer(request):
-            return _redirect(settings.LOGIN_REDIRECT_URL)
+            return _redirect(reverse("storefront:login"))
         return view(request, *args, **kwargs)
 
     return wrapper

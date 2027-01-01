@@ -2,7 +2,6 @@ import logging
 from urllib.parse import quote
 
 from allauth.account.models import EmailAddress
-from django.conf import settings
 from django.contrib.auth import password_validation
 from django.core.exceptions import ValidationError
 from django.core.mail import EmailMessage
@@ -14,6 +13,7 @@ from django.urls import reverse
 from django.utils import timezone, translation
 
 from apps.audit.services import log_activity
+from apps.core.hosts import portal_url, shop_url
 
 from . import hooks, selectors
 from .actors import SYSTEM, Actor, is_owner
@@ -522,7 +522,13 @@ def _reset_url(user: User) -> str:
 
     key = f"{user_pk_to_url_str(user)}-{default_token_generator.make_token(user)}"
     path = reverse("account_reset_password_from_key", kwargs={"uidb36": "UID", "key": "KEY"})
-    return settings.SITE_URL.rstrip("/") + path.replace("UID-KEY", quote(key))
+    path = path.replace("UID-KEY", quote(key))
+    return shop_url(path) if user.role == Role.CUSTOMER else portal_url(path)
+
+
+def _home_of(user: User) -> str:
+    """The address in the mail's footer: the site this account logs in to (plan-028)."""
+    return shop_url("") if user.role == Role.CUSTOMER else portal_url("")
 
 
 def _send_mail(user: User, kind: str, url: str) -> None:
@@ -532,7 +538,7 @@ def _send_mail(user: User, kind: str, url: str) -> None:
             "user": user,
             "username": user.username,
             "password_reset_url": url,
-            "SITE_URL": settings.SITE_URL,
+            "SITE_URL": _home_of(user),
         }
         subject = " ".join(render_to_string(f"{prefix}_subject.txt", context).split())
         body = render_to_string(f"{prefix}_message.txt", context)
@@ -544,7 +550,7 @@ def _send_email_changed_notice(user: User, old_email: str) -> None:
     logged without any address and never fails the edit."""
     try:
         with translation.override(language_of(user)):
-            context = {"user": user, "SITE_URL": settings.SITE_URL}
+            context = {"user": user, "SITE_URL": _home_of(user)}
             subject = " ".join(
                 render_to_string("account/email/email_changed_subject.txt", context).split()
             )

@@ -40,6 +40,7 @@ services:
       - "443:443/udp"
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:-nrgiftshop.it}
+      PORTAL_DOMAIN: ${PORTAL_DOMAIN:-portal.nrgiftshop.it}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./app.caddy:/etc/caddy/app.caddy:ro

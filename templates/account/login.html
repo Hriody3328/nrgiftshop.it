@@ -38,5 +38,4 @@
         {{ redirect_field }}
         <div class="p-actions"><button class="btn btn-primary" type="submit">{% trans "Sign in" %}<svg class="pi auth-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
     </form>
-    {% if sf.account_enabled %}<p class="auth-alt"><a href="{% url 'storefront:login' %}">{% trans "Are you a customer? Log in to the shop" %}</a></p>{% endif %}
 {% endblock content %}

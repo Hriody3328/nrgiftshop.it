@@ -9166,3 +9166,24 @@ msgstr "Da €%(low)s in su"
 #: templates/storefront/partials/footer.html
 msgid "Secure payment"
 msgstr "Pagamento sicuro"
+
+#: templates/storefront/account/staff_here.html
+msgid "You are logged in as staff"
+msgstr "Sei collegato come staff"
+
+#: templates/storefront/account/staff_here.html
+#, python-format
+msgid ""
+"This browser is using the staff login %(email)s. To see the shop as a "
+"customer, log out first."
+msgstr ""
+"Questo browser usa l'accesso staff %(email)s. Per vedere il negozio come "
+"cliente, esci prima."
+
+#: templates/storefront/account/staff_here.html
+msgid "Log out and log in as a customer"
+msgstr "Esci e accedi come cliente"
+
+#: templates/portal/404.html
+msgid "Back to the portal"
+msgstr "Torna all'area staff"

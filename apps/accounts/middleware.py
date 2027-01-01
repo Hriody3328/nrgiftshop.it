@@ -6,6 +6,8 @@ from django.conf import settings
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.utils import translation
 
+from apps.core.hosts import Face, face
+
 from . import reauth
 from .adapters import LANGUAGE_SESSION_KEY, reverse_in, valid_language
 from .language import STAFF_LANGUAGE, language_of
@@ -33,8 +35,11 @@ class PortalLanguageMiddleware:
     def __call__(self, request: HttpRequest) -> HttpResponse:
         if request.path.startswith(PORTAL_PREFIXES):
             user = request.user
-            if user.is_authenticated:
-                language: str | None = language_of(user)
+            language: str | None
+            if face(request) is Face.PORTAL:
+                language = STAFF_LANGUAGE
+            elif user.is_authenticated:
+                language = language_of(user)
             elif request.path.startswith("/accounts/"):
                 language = valid_language(request.session.get(LANGUAGE_SESSION_KEY))
                 if language is None and request.path == STAFF_LOGIN_PATH:

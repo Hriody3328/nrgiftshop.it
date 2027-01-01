@@ -62,7 +62,6 @@ password, 2FA, log out) and every menu page, grouped, as icon tiles.{% endcommen
     <div class="p-ms-account">
       <a href="{% url 'account_change_password' %}" hx-boost="false" data-pe-ensure="{% url 'portal:password_change' %}" data-sheet-close>{% include "portal/partials/icon.html" with name="lock" %}<span>{% translate "Change password" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</a>
       <a href="{% url 'mfa_index' %}" hx-boost="false">{% include "portal/partials/icon.html" with name="shield" %}<span>{% translate "Two-factor authentication" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</a>
-      <a href="/" target="_blank" rel="noopener">{% include "portal/partials/icon.html" with name="external" %}<span>{% translate "View site" %}</span>{% include "portal/partials/icon.html" with name="chev-right" %}</a>
       <a class="p-danger" href="{% url 'account_logout' %}" hx-boost="false">{% include "portal/partials/icon.html" with name="logout" %}<span>{% translate "Log out" %}</span></a>
     </div>
   </div>

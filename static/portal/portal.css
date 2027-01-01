@@ -2076,3 +2076,4 @@ html .p-toasts > li[hidden] { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { html .p-toasts > li { animation: none; transition: none; } }
 @media print { .p-toasts { display: none; } }
+.auth-card .p-form + .p-text { margin-top: 16px; }

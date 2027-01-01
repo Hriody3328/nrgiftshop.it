@@ -577,9 +577,7 @@ def test_detail_shows_the_numbers_and_the_margin_to_the_owner(owner_client, owne
     html = response.content.decode()
     text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
     assert response.status_code == 200
-    assert (
-        "Christmas" in html and "View in shop" in html and "/shop/?offer=" in html
-    ) or "?offer=" in html
+    assert "Christmas" in html and "?offer=" not in html  # no link to the shop (plan-028)
     assert f"€{stocked.price:.2f}" in text and f"€{stocked.price * D('0.8'):.2f}" in text
     assert "Offer qty 10" in text and "Reserved 2" in text and "Sold 3" in text and "Left 5" in text
     assert "Margin" in html and "€0.00" in html
@@ -592,7 +590,7 @@ def test_detail_of_an_ended_offer_has_duplicate_and_no_edit(owner_client, owner,
     offer = make_offer(owner, line(stocked))
     svc.end_now(offer.pk, actor=owner)
     html = owner_client.get(url("offer_detail", offer_id=offer.pk)).content.decode()
-    assert "Duplicate" in html and "View in shop" not in html and "End now" not in html
+    assert "Duplicate" in html and "End now" not in html
     assert url("offer_edit", offer_id=offer.pk) not in html
 
 

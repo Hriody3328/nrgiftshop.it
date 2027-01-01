@@ -15,3 +15,4 @@ All Claude memory for this project lives in this folder and travels with git. On
 - [feedback-small-ui-checks.md](feedback-small-ui-checks.md) — small UI tweaks: check in the browser and report; no new tests or long suites
 - [feedback-one-branch.md](feedback-one-branch.md) — all work on `main`, no separate branches
 - [feedback-password-dialog.md](feedback-password-dialog.md) — big New/Edit forms are pages in the view page's look; only the password opens in the dialog
+- [feedback-portal-shop-apart.md](feedback-portal-shop-apart.md) — portal and shop act like two separate projects: no link or redirect between them (2027-01-01)

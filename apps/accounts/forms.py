@@ -12,6 +12,9 @@ from django.urls import NoReverseMatch, reverse
 from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.hosts import face
+
+from .host_rules import kind_allowed
 from .language import STAFF_LANGUAGE, is_staff_role
 
 logger = logging.getLogger(__name__)
@@ -68,8 +71,12 @@ class ResetPasswordForm(AllauthResetPasswordForm):
         from .models import Role
 
         everyone = self.users
-        link_users = [u for u in everyone if u.role != Role.CUSTOMER or u.has_usable_password()]
-        google_only = [u for u in everyone if u not in link_users]
+        # Each site mails only its own kind of account (plan-028); the screen stays the same.
+        here = [u for u in everyone if kind_allowed(u, face(request))]
+        if len(here) != len(everyone):
+            logger.info("password reset mail not sent: account of the other site")
+        link_users = [u for u in here if u.role != Role.CUSTOMER or u.has_usable_password()]
+        google_only = [u for u in here if u not in link_users]
         self.users = link_users
         email = self.cleaned_data["email"]
         # Owner and staff get their link mail in English (the portal is English only).

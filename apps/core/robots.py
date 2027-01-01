@@ -24,6 +24,9 @@ from django.utils import translation
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_safe
 
+from . import host_paths
+from .hosts import Face, face, split_enabled
+
 NOINDEX = "noindex, nofollow"
 
 # Outside the language prefix: listed in robots.txt as they are.
@@ -74,7 +77,9 @@ def is_private(path: str) -> bool:
 @require_safe
 @cache_control(public=True, max_age=3600)
 def robots_txt(request: HttpRequest) -> HttpResponse:
-    lines = ["User-agent: *", *(f"Disallow: {p}" for p in (*SITE_PRIVATE, *storefront_private()))]
+    # With the portal on its own address the shop does not mention it.
+    site = [p for p in SITE_PRIVATE if not (split_enabled() and p == "/portal/")]
+    lines = ["User-agent: *", *(f"Disallow: {p}" for p in (*site, *storefront_private()))]
     lines += ["", f"Sitemap: {settings.SITE_URL.rstrip('/')}{reverse('sitemap')}"]
     return HttpResponse("\n".join(lines) + "\n", content_type="text/plain; charset=utf-8")
 
@@ -87,6 +92,10 @@ class RobotsTagMiddleware:
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
         response = self.get_response(request)
-        if is_private(request.path_info) and "X-Robots-Tag" not in response:
+        here, path = face(request), request.path_info
+        private = here is Face.PORTAL or is_private(path)
+        if here is Face.SHOP and host_paths.staff_only(path):
+            private = False  # an ordinary 404 there: nothing says that the address means something
+        if private and "X-Robots-Tag" not in response:
             response["X-Robots-Tag"] = NOINDEX
         return response

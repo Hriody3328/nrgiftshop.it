@@ -39,10 +39,10 @@ def test_anonymous_goes_to_login_with_next(client, name, args):
 
 
 @pytest.mark.parametrize(("name", "args"), PAGES)
-def test_staff_goes_to_the_portal(client, owner, name, args):
+def test_staff_goes_to_the_login_page_never_to_the_portal(client, owner, name, args):
     client.force_login(owner)
     r = client.get(u(name, *args))
-    assert r.status_code == 302 and r["Location"] == "/portal/"
+    assert r.status_code == 302 and r["Location"] == u("login")
 
 
 @pytest.mark.parametrize(("name", "args"), PAGES)

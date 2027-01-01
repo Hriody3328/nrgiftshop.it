@@ -9,7 +9,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.accounts.language import language_of
+from apps.accounts.language import is_staff_role, language_of
 from apps.accounts.models import Language, Role, User
 from apps.core.privacy import ERASED_DOMAIN
 from integrations.mail import MailError, get_mail_client
@@ -132,9 +132,16 @@ def claim_batch(limit: int | None = None) -> list[NotificationOutbox]:
     return rows
 
 
+def _to_staff(row: NotificationOutbox) -> bool:
+    """The owner, a staff member or the shop's alert address; everybody else is a customer."""
+    if row.to_user is not None:
+        return is_staff_role(row.to_user)
+    return row.to_address == settings.OWNER_ALERT_EMAIL
+
+
 def _deliver(row: NotificationOutbox) -> None:
     if row.channel == Channel.EMAIL:
-        mail = render_email(row.template, row.context, row.language)
+        mail = render_email(row.template, row.context, row.language, staff=_to_staff(row))
         get_mail_client().send(
             to=row.to_address, subject=mail.subject, text=mail.text, html=mail.html
         )

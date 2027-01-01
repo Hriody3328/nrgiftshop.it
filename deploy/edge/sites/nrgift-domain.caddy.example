@@ -1,0 +1,12 @@
+# NR Gift Shop on its own names (plan-028). Takes the place of nrgift.caddy when the domain goes
+# live: copy it to /srv/edge/sites/nrgift.caddy (the edge loads *.caddy only, so this example is
+# never active by itself). Runbook: docs/ops/domains.md.
+
+# The shop and the staff portal: one app, which tells them apart by the host name.
+nrgiftshop.it, portal.nrgiftshop.it {
+	reverse_proxy nrgift-app:80
+}
+
+www.nrgiftshop.it {
+	redir https://nrgiftshop.it{uri} permanent
+}

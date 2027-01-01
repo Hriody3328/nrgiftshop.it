@@ -13,7 +13,7 @@ from django.contrib import messages
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import render
 from django.urls import reverse
-from django.utils import timezone, translation
+from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -203,11 +203,6 @@ def _clock(offer: Any, now: Any) -> dict[str, int]:
     return {"total": total, "passed": min(max(passed, 0), total)}
 
 
-def _shop_url(slug: str) -> str:
-    with translation.override("it"):
-        return f"{reverse('storefront:shop')}?offer={slug}"
-
-
 @require_role(Role.OWNER)
 @require_GET
 def offer_detail(request: HttpRequest, offer_id: int) -> HttpResponse:
@@ -230,7 +225,6 @@ def offer_detail(request: HttpRequest, offer_id: int) -> HttpResponse:
         "duplicate_url": reverse("portal:offer_new") + f"?from={offer_id}",
         "end_url": reverse("portal:offer_end", kwargs=kwargs),
         "delete_url": reverse("portal:offer_delete", kwargs=kwargs),
-        "shop_url": _shop_url(d.offer.slug) if d.status == "active" else "",
     }
     return protect(render(request, "portal/offers/detail.html", context), form=False)
 

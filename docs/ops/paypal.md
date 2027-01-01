@@ -58,7 +58,7 @@ Dev PC: `ORDERS_CHECKOUT_DEV_PREVIEW=True` in the dev settings opens the checkou
 
 1. Start the dev server on port 8000.
 2. Start a tunnel, for example `cloudflared tunnel --url http://localhost:8000`. It prints an `https://<random>.trycloudflare.com` address.
-3. Add that host to `ALLOWED_HOSTS` / CSRF trusted origins for the run if the dev settings do not already allow it.
+3. Add that host to `ALLOWED_HOSTS` / CSRF trusted origins for the run if the dev settings do not already allow it. Through the tunnel you see the shop; the portal stays on `http://portal.localhost:8000`. To scan a pay QR code with a phone, also set `SITE_URL` to the tunnel address for that run.
 4. Register a **sandbox** webhook with `https://<random>.trycloudflare.com/payments/paypal/webhook/` and the ten events. Put its id in `.env`.
 5. The address changes every time the tunnel restarts: edit the webhook URL in the dashboard (the webhook id stays) and re-run `paypal_check`.
 

@@ -64,7 +64,6 @@
       {% if o %}
       <div class="pg-more" role="group" aria-label="{% translate 'More actions' %}">
         <a class="btn btn-line" href="{% url 'portal:page_history' page_id=o.pk %}">{% translate "History" %}</a>
-        {% if site_url %}<a class="btn btn-line" href="{{ site_url }}" hx-boost="false" target="_blank" rel="noopener">{% translate "Open on the site" %}</a>{% endif %}
         {% if custom %}<a class="btn btn-line pg-danger" href="{% url 'portal:page_delete' page_id=o.pk %}">{% translate "Delete" %}</a>{% endif %}
       </div>
       {% endif %}

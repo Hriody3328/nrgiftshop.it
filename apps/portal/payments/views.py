@@ -19,6 +19,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.accounts.models import Role, User
 from apps.accounts.permissions import require_role
+from apps.core.hosts import shop_url, split_enabled
 from apps.orders.errors import OrderError, PermissionDeniedError, StaleOrder, ValidationFailed
 from apps.orders.models import Channel, Order
 from apps.orders.selectors import balance, latest_flag_event_id
@@ -431,7 +432,10 @@ def pay_url(request: HttpRequest, order: Order, token: str) -> str:
     """Absolute storefront pay link `/<lang>/order/<number>/pay/?p=<token>`."""
     with translation.override(order.language):
         path = reverse("storefront:order_pay", kwargs={"number": order.number})
-    return request.build_absolute_uri(f"{path}?p={token}")
+    path = f"{path}?p={token}"
+    # The customer pays on the shop, never on the portal's address. On one shared address: the
+    # address in use (a phone test on the LAN).
+    return shop_url(path) if split_enabled() else request.build_absolute_uri(path)
 
 
 def _collect_response(

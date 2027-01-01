@@ -8505,3 +8505,22 @@ msgstr ""
 #: templates/storefront/partials/footer.html
 msgid "Secure payment"
 msgstr ""
+
+#: templates/storefront/account/staff_here.html
+msgid "You are logged in as staff"
+msgstr ""
+
+#: templates/storefront/account/staff_here.html
+#, python-format
+msgid ""
+"This browser is using the staff login %(email)s. To see the shop as a "
+"customer, log out first."
+msgstr ""
+
+#: templates/storefront/account/staff_here.html
+msgid "Log out and log in as a customer"
+msgstr ""
+
+#: templates/portal/404.html
+msgid "Back to the portal"
+msgstr ""

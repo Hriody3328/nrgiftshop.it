@@ -18,7 +18,6 @@ End now and Delete open in the dialog; their links stay full pages without a scr
     <div class="pe-acts">
       {% if status != "ended" %}<a class="btn btn-primary of-btn" href="{{ edit_url }}" {% include "portal/partials/_gate_link.html" with url=edit_url %}>{% include "portal/partials/icon.html" with name="pencil" %}<span>{% translate "Edit" %}</span></a>
       {% else %}<a class="btn btn-primary of-btn" href="{{ duplicate_url }}" {% include "portal/partials/_gate_link.html" with url=duplicate_url %}>{% include "portal/partials/icon.html" with name="layers" %}<span>{% translate "Duplicate" %}</span></a>{% endif %}
-      {% if shop_url %}<a class="btn btn-line of-btn" href="{{ shop_url }}" hx-boost="false" target="_blank" rel="noopener">{% include "portal/partials/icon.html" with name="external" %}<span>{% translate "View in shop" %}</span></a>{% endif %}
       {% if status != "ended" %}
       <details class="p-menu pe-menu">
         <summary class="pe-iconbtn" aria-label="{% translate 'More actions' %}">{% include "portal/partials/icon.html" with name="dots" %}</summary>

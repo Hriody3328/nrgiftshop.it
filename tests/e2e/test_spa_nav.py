@@ -256,7 +256,7 @@ def test_error_pages(browser, e2e_base_url) -> None:
         settled(page)
         assert same_document(page)
         assert page.locator("#main").is_visible() and page.locator("#p-side-nav").is_visible()
-        assert page.locator("a.btn[href='/']").is_visible()  # the 403 page's own button
+        assert page.locator("a.btn[href='/portal/']").is_visible()  # the 403 page's own button
 
         add_link(page, "x404", "/portal/orders/NOPE-000000/")
         page.locator("#x404").click()

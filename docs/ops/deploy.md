@@ -92,9 +92,9 @@ $C restart web              # restart the app
 4. Reload the edge Caddy (command above). Keep a copy of the site file in that app's repo.
 
 ## Going live on the domain (plan-015)
-1. Point the DNS of `nrgiftshop.it` / `www` at the server.
-2. In `/srv/edge/sites/nrgift.caddy`, replace the address with `nrgiftshop.it, www.nrgiftshop.it` and drop the `tls` block. Add a `www` → apex redirect if wanted.
-3. In `.env`, set `SITE_URL=https://nrgiftshop.it`, `ALLOWED_HOSTS=nrgiftshop.it,www.nrgiftshop.it` and `CSRF_TRUSTED_ORIGINS`.
+1. The shop goes live on `nrgiftshop.it` and the staff portal on `portal.nrgiftshop.it`, together: follow [domains.md](domains.md) for DNS, the edge file, `.env` and the webhooks. The short version:
+2. Copy `deploy/edge/sites/nrgift-domain.caddy.example` over `/srv/edge/sites/nrgift.caddy`.
+3. In `.env`, set `SITE_URL=https://nrgiftshop.it`, `PORTAL_URL=https://portal.nrgiftshop.it`, `ALLOWED_HOSTS=nrgiftshop.it,portal.nrgiftshop.it` and remove `CSRF_TRUSTED_ORIGINS`.
 4. Run `$C up -d`, then reload the edge.
 5. Decide whether to start from an empty database. The preview data is a copy of the dev DB.
 

@@ -24,7 +24,7 @@
     <a href="{% url 'storefront:account' %}">{% translate "My account" %}</a>
     <a href="{% url 'storefront:account_orders' %}">{% translate "My orders" %}</a>
     {% else %}
-    <a href="/portal/">{% translate "Staff portal" %}</a>
+    <a href="{% url 'storefront:login' %}">{% translate "My account" %}</a>
     {% endif %}
     {% else %}
     <a href="{% url 'storefront:login' %}">{% translate "Log in" %}</a>

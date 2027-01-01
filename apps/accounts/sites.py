@@ -11,6 +11,7 @@ class OwnerAdminSite(admin.AdminSite):
     """Owner-only admin; login goes through allauth so rate limits and 2FA apply."""
 
     site_header = "NR Gift Shop admin"
+    site_url = None  # no "View site": nothing of the portal leads to the shop (plan-028)
 
     def has_permission(self, request: HttpRequest) -> bool:
         user = request.user

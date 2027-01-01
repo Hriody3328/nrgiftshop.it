@@ -1,0 +1,20 @@
+{% load static %}{# The portal's 500 and "form too old" pages: no user, no database, no link to the shop. English only (D0012). #}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{{ title }} · NR Gift Shop</title>
+  <link rel="stylesheet" href="{% static 'storefront/css/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'portal/portal.css' %}">
+</head>
+<body class="portal">
+  <main class="p-main">
+    <div class="p-page">
+      <h1 class="p-h1">{{ title }}</h1>
+      <p class="p-text">{{ text }}</p>
+      <p><a class="btn btn-primary" href="/portal/">Back to the portal</a></p>
+    </div>
+  </main>
+</body>
+</html>

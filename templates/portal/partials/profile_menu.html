@@ -20,7 +20,6 @@
     <hr class="p-profile-hr">
     <a href="{% url 'account_change_password' %}" hx-boost="false" data-pe-ensure="{% url 'portal:password_change' %}">{% translate "Change password" %}</a>
     <a href="{% url 'mfa_index' %}" hx-boost="false">{% translate "Two-factor authentication" %}</a>
-    <a href="/" target="_blank" rel="noopener">{% translate "View site" %}</a>
     <a class="p-danger" href="{% url 'account_logout' %}" hx-boost="false">{% translate "Log out" %}</a>
   </div>
 </details>

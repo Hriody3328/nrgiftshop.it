@@ -1,8 +1,13 @@
-{% extends "portal/base.html" %}
+{% extends "storefront/base.html" %}
 {% load i18n %}
-{% block title %}{% translate "Not allowed" %}{% endblock %}
+{% block title %}{% translate "Not allowed" %} · NR Gift Shop{% endblock %}
+{% block seo %}{% endblock %}
 {% block content %}
-<h1 class="p-h1">{% translate "Not allowed" %}</h1>
-<p class="p-text">{% translate "You do not have permission to open this page." %}</p>
-<p><a class="btn btn-line" href="/" hx-boost="false">{% translate "Back to the site" %}</a></p>
+<section class="sec">
+  <div class="wrap">
+    <h1>{% translate "Not allowed" %}</h1>
+    <p class="muted">{% translate "You do not have permission to open this page." %}</p>
+    <a class="btn btn-red" href="/">{% translate "Back to the home page" %}</a>
+  </div>
+</section>
 {% endblock %}

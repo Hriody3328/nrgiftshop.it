@@ -52,7 +52,7 @@
     {% if not nav.show %}
     {# Brand panel beside the form on a desktop (mouse) from 768 px and on any screen from 1024 px; hidden on phones and tablets (the card carries the brand there). #}
     <aside class="auth-art">
-      <a class="auth-art-brand" href="/"><img src="{% static 'storefront/img/logo-120.webp' %}" alt="" width="64" height="64"><span>NR Gift Shop</span></a>
+      <a class="auth-art-brand" href="/portal/"><img src="{% static 'storefront/img/logo-120.webp' %}" alt="" width="64" height="64"><span>NR Gift Shop</span></a>
       <div class="auth-art-copy">
         <p class="auth-art-kicker">{% translate "Shop portal" %}</p>
         <p class="auth-art-title">{% translate "Orders, products and customers in one place." %}</p>
@@ -63,7 +63,7 @@
     {% endif %}
     <div class="{% if nav.show %}p-page{% else %}auth-card{% endif %}">
       {% if not nav.show %}
-      <a class="auth-brand" href="/"><img src="{% static 'storefront/img/logo-120.webp' %}" alt="" width="56" height="56"><span>NR Gift Shop</span></a>
+      <a class="auth-brand" href="/portal/"><img src="{% static 'storefront/img/logo-120.webp' %}" alt="" width="56" height="56"><span>NR Gift Shop</span></a>
       {% endif %}
       {% if messages and not nav.show %}
       <ul class="p-messages" role="status">

@@ -228,7 +228,6 @@ def _form_page(
     errors = set(form.errors) if form.is_bound else set()
     if any(e.endswith("_en") for e in errors) and not any(e.endswith("_it") for e in errors):
         lang = "en"
-    live = shown.live_number is not None
     context: dict[str, Any] = {
         "form": form,
         "o": page,
@@ -250,7 +249,6 @@ def _form_page(
         "slug_locked": bool(page and page.first_published_at),
         "action": edit_url(page.pk) if page else reverse("portal:page_new"),
         "back_url": reverse("portal:pages"),
-        "site_url": address_of(page) if page and (live or (spec and spec.builtin_template)) else "",
         **preview_context(request, content, key=key, kind=kind, lang=lang, warnings=warnings),
     }
     return protect(render(request, "portal/pages/form.html", context, status=status))

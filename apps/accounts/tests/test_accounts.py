@@ -271,3 +271,35 @@ def test_staff_session_expires_after_12h_idle():
 def test_signup_closed(client):
     assert client.get("/accounts/signup/").status_code == 404
     assert client.post("/accounts/signup/", {"email": "n@example.it"}).status_code == 404
+
+
+# plan-028: the portal on its own address
+SPLIT = {
+    **PROD_ENV,
+    "PORTAL_URL": "https://portal.example.it",
+    "ALLOWED_HOSTS": "shop.example.it,portal.example.it",
+}
+
+
+def test_prod_starts_with_a_portal_address():
+    result = _run_prod(SPLIT)
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize(
+    ("change", "named"),
+    [
+        ({"PORTAL_URL": "http://portal.example.it"}, "PORTAL_URL"),
+        ({"PORTAL_URL": "https://portal.example.it/portal"}, "PORTAL_URL"),
+        ({"PORTAL_URL": "https://u:p@portal.example.it"}, "PORTAL_URL"),
+        ({"PORTAL_URL": "https://portal.example.it?x=1"}, "PORTAL_URL"),
+        ({"PORTAL_URL": "https://shop.example.it"}, "different hosts"),
+        ({"ALLOWED_HOSTS": "shop.example.it"}, "ALLOWED_HOSTS"),
+        ({"ALLOWED_HOSTS": "shop.example.it,portal.example.it,.example.it"}, "ALLOWED_HOSTS"),
+        ({"CSRF_TRUSTED_ORIGINS": "https://shop.example.it"}, "CSRF_TRUSTED_ORIGINS"),
+    ],
+)
+def test_prod_refuses_a_wrong_pair_of_addresses(change, named):
+    result = _run_prod({**SPLIT, **change})
+    assert result.returncode != 0
+    assert "ImproperlyConfigured" in result.stderr and named in result.stderr

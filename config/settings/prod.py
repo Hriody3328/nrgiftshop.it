@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 import sentry_sdk
 from django.core.exceptions import ImproperlyConfigured
 
@@ -8,6 +10,7 @@ from .base import (
     ORDERS_CHECKOUT_DEV_PREVIEW,
     ORDERS_CHECKOUT_OPEN,
     PICKUP_PIN_KEY_DEFAULT,
+    PORTAL_URL,
     SENTRY_DSN,
     SITE_URL,
     env,
@@ -121,6 +124,27 @@ SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 CSRF_COOKIE_HTTPONLY = False  # HTMX reads the token from the cookie/meta in plan-003/006
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[SITE_URL])
+
+# --- Portal on its own address (plan-028, D0016) -------------------------
+if PORTAL_URL:
+    _portal, _shop = urlsplit(PORTAL_URL), urlsplit(SITE_URL)
+    if f"https://{_portal.hostname}" != PORTAL_URL:
+        raise ImproperlyConfigured("PORTAL_URL must be https://<host> and nothing more.")
+    if _portal.hostname == _shop.hostname:
+        raise ImproperlyConfigured("PORTAL_URL and SITE_URL must be two different hosts.")
+    if not {_portal.hostname, _shop.hostname} <= set(ALLOWED_HOSTS) or any(
+        h == "*" or h.startswith(".") for h in ALLOWED_HOSTS
+    ):
+        raise ImproperlyConfigured(
+            "ALLOWED_HOSTS must name the hosts of SITE_URL and PORTAL_URL, without wildcards."
+        )
+    if env.list("CSRF_TRUSTED_ORIGINS", default=[]):
+        # The two hosts are one "site" for browsers: a trusted origin would let one post to the
+        # other. Forms on their own host need none.
+        raise ImproperlyConfigured("Remove CSRF_TRUSTED_ORIGINS when PORTAL_URL is set.")
+    CSRF_TRUSTED_ORIGINS = []
+    # Host-only and https-only by the browser's own rule: one host cannot set it for the other.
+    SESSION_COOKIE_NAME = "__Host-sessionid"
 
 # --- Email: SMTP from env ----------------------------------------------
 MAILERS = {

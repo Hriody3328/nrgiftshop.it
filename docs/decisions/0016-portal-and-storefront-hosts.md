@@ -1,6 +1,6 @@
 # 0016 — Portal and storefront on separate hosts, one process
 
-_Status: **Proposed** (owner requirement 2026-12-28; adversarial review done 2026-12-28 and written into the plan; waits for the owner's answers) · plan: [plan-028](../plan-028/plan.md) · Related: [D0010](0010-server-layout-edge-proxy.md), [D0011](0011-spa-navigation.md), [D0012](0012-portal-english-only.md), [D0015](0015-dynamic-roles-and-capabilities.md), plan-015_
+_Status: **Accepted**, built 2027-01-01 (owner: "portal and storefront must work like separate projects, no linkup"). Stricter than the text below where they differ: nothing redirects from one site to the other (a page of the other site is a 404), the portal has no link to the shop ("View site", "View in shop" and "Open on the site" are gone), and only the customer's pay link / QR code names the shop. Page after login is always Home until plan-027 · plan: [plan-028](../plan-028/plan.md) · Related: [D0010](0010-server-layout-edge-proxy.md), [D0011](0011-spa-navigation.md), [D0012](0012-portal-english-only.md), [D0015](0015-dynamic-roles-and-capabilities.md), plan-015_
 
 ## Context
 The staff portal and the shop are one Django project on one address. The owner wants them to behave as two sites: `portal.nrgiftshop.it` for staff and `nrgiftshop.it` for customers, with separate logins and cookies, while staying one project, one database and one deploy. IP and device limits for the portal and a request guard for the shop follow after the first release.

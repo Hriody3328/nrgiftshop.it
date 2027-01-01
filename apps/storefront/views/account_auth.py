@@ -13,7 +13,7 @@ from django.views.decorators.http import require_http_methods
 from apps.accounts.adapters import LANGUAGE_SESSION_KEY
 from apps.accounts.legal_hooks import remember_privacy_code
 from apps.storefront.context_processors import shell_for
-from apps.storefront.decorators import customer_required
+from apps.storefront.decorators import customer_required, is_customer
 
 from .account import page
 from .checkout import harden
@@ -34,6 +34,13 @@ class CustomerLoginView(LoginView):
             request.session[LANGUAGE_SESSION_KEY] = get_language()
             # a Google sign-up from here stores the privacy text shown on this page
             remember_privacy_code(request.session, shell_for(request).pages.codes.privacy)
+            if (
+                request.user.is_authenticated
+                and not is_customer(request)
+                and "next" not in request.GET
+            ):
+                # one browser holds one login: say so instead of jumping to the portal
+                return page(request, "storefront/account/staff_here.html", {"page_key": "auth"})
         return harden(super().dispatch(request, *args, **kwargs))
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:

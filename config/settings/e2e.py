@@ -8,8 +8,17 @@ the fake is refused outside the dev and test settings).
     DJANGO_SETTINGS_MODULE=config.settings.e2e python manage.py runserver 127.0.0.1:8010
 """
 
+import os
+from urllib.parse import urlsplit
+
 from .dev import *  # noqa: F403
-from .dev import DATABASES
+from .dev import ALLOWED_HOSTS, DATABASES
+
+# One address, unless a run asks for the split (tests/e2e/test_two_hosts_ui.py).
+PORTAL_URL = os.environ.get("E2E_PORTAL_URL", "").rstrip("/")
+
+if PORTAL_URL:  # never depends on the developer's own .env
+    ALLOWED_HOSTS = [*ALLOWED_HOSTS, urlsplit(PORTAL_URL).hostname or ""]
 
 E2E_DB_NAME = "nrgift_e2e_run"
 DATABASES["default"]["NAME"] = E2E_DB_NAME

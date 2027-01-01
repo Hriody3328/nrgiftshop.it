@@ -233,7 +233,7 @@ def test_address_is_locked_after_publish(owner_client, owner):
     page = make_custom(owner)
     publish(owner, page)
     markup = owner_client.get(url("page_edit", page_id=page.pk)).content.decode()
-    assert "readonly" in markup and 'href="/it/pagine/news/" hx-boost="false"' in markup
+    assert "readonly" in markup and 'href="/it/pagine/news/"' not in markup
     data = edit_post(owner_client, page, slug="other")
     response = owner_client.post(url("page_edit", page_id=page.pk), data)
     assert response.status_code == 422 and "cannot change" in response.content.decode()

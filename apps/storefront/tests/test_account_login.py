@@ -1,6 +1,8 @@
 # ruff: noqa: F401, F811  (fixtures imported from the orders tests)
 """plan-007 S1: the shop login page, the confirm page, the header (T60, T61, T70, T72, T75)."""
 
+import re
+
 import pytest
 from django.test import override_settings
 
@@ -160,8 +162,27 @@ def test_header_for_a_customer(client):
 def test_header_for_staff(client, owner):
     client.force_login(owner)
     html = client.get("/en/").text
-    assert 'href="/portal/"' in html and 'aria-label="Staff portal"' in html
+    assert f'href="{u("login")}" aria-label="My account"' in html and 'href="/portal/"' not in html
     assert f'href="{u("account")}"' not in html
+
+
+def test_staff_see_who_is_logged_in_and_can_switch_to_a_customer(client, owner):
+    client.force_login(owner)
+    r = client.get(u("login"))
+    assert r.status_code == 200 and r["Cache-Control"] == "no-store"
+    assert owner.email in r.text and "/portal/" not in r.text
+    assert f'name="next" value="{u("login")}"' in r.text
+    out = client.post("/accounts/logout/", {"next": u("login")})
+    assert out.status_code == 302 and out["Location"] == u("login")
+    assert "_auth_user_id" not in client.session
+    login = client.get(u("login")).text
+    assert 'name="password"' in login and "You have signed out" not in login
+
+
+def test_a_logged_in_customer_still_skips_the_login_page(client):
+    client.force_login(make_customer())
+    r = client.get(u("login"))
+    assert r.status_code == 302 and r["Location"] == u("account")
 
 
 @override_settings(CUSTOMER_ACCOUNTS_ENABLED=False)
@@ -185,12 +206,12 @@ def test_password_reset_is_in_the_storefront_layout_for_anonymous(client):
     assert 'data-page="auth"' in r.text and "account.css" in r.text
 
 
-def test_staff_login_keeps_the_portal_layout_and_shows_the_shop_link(client):
+def test_staff_login_keeps_the_portal_layout_and_has_no_link_to_the_shop(client):
     r = client.get("/accounts/login/")
     assert r.status_code == 200
     assert ('data-page="auth"' not in r.text and "p-card" in r.text) or "p-form" in r.text
-    assert "Log in to the shop" in r.text and "Accedi al negozio" not in r.text  # staff: English
-    assert u("login", lang="en") in r.text
+    assert "Staff area" in r.text  # staff: English
+    assert not re.findall(r'href="/(?:it|en)?/?"|href="/(?:it|en)/', r.text)
 
 
 def test_staff_login_follows_the_shop_language_the_visitor_was_browsing(client):
@@ -198,7 +219,7 @@ def test_staff_login_follows_the_shop_language_the_visitor_was_browsing(client):
     session["nr_lang"] = "it"
     session.save()
     r = client.get("/accounts/login/")
-    assert "Accedi al negozio" in r.text
+    assert '<html lang="it"' in r.text
 
 
 def test_without_a_shop_language_login_is_english_other_accounts_pages_follow_the_browser(client):

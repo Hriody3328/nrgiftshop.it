@@ -1,0 +1,1 @@
+{% load i18n %}{# silent on the staff -> customer switch of the shop: the login page that follows says it #}{% if request.POST.next and request.user.role != "customer" %}{% else %}{% blocktranslate %}You have signed out.{% endblocktranslate %}{% endif %}

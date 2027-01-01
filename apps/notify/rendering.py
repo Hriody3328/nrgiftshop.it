@@ -8,6 +8,8 @@ from django.conf import settings
 from django.template.loader import render_to_string
 from django.utils import translation
 
+from apps.core.hosts import portal_url, shop_url
+
 
 @dataclass(frozen=True)
 class RenderedEmail:
@@ -16,17 +18,20 @@ class RenderedEmail:
     html: str
 
 
-def _context(context: dict[str, Any]) -> dict[str, Any]:
+def _context(context: dict[str, Any], *, staff: bool = False) -> dict[str, Any]:
+    """`SITE_URL` is the address in the footer: staff mails name the portal (plan-028)."""
     return {
         **context,
-        "SITE_URL": settings.SITE_URL,
+        "SITE_URL": portal_url("") if staff else shop_url(""),
         "LANGUAGE_CODE": translation.get_language() or settings.LANGUAGE_CODE,
     }
 
 
-def render_email(template: str, context: dict[str, Any], language: str) -> RenderedEmail:
+def render_email(
+    template: str, context: dict[str, Any], language: str, *, staff: bool = False
+) -> RenderedEmail:
     with translation.override(language):
-        ctx = _context(context)
+        ctx = _context(context, staff=staff)
         base = f"notify/{template}"
         subject = render_to_string(f"{base}/email_subject.txt", ctx).strip()
         subject = " ".join(subject.split())  # a header must be one line

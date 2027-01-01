@@ -12,6 +12,19 @@ Owner's request: return entry and view modern, easy on every screen, few entries
 - **Orders list:** a sale waiting for PayPal no longer has a button line of its own; its status pill is the button (`.o-ppopen` over the status cell), rows keep one height at 360 to 1920. 146 related unit tests passed.
 - **Money pages** (2027-01-01): `/portal/payments/review/` opens the money page in the dialog after the password; the money page is redesigned (what the money still needs in one line, folded forms, PayPal history). `apps/portal/payments/present.py` (`next_step`, `manual_limits`); display only, the services still check every amount.
 
+## 2027-01-01 home PC: portal and shop are two separate sites, plan-028 Release 1 BUILT (COMMITTED)
+- Owner: no linkup at all between portal and storefront, portal logout -> portal login, portal will live on `portal.`. Built stricter than the plan: see "As built" in `docs/plan-028/plan.md`, D0016 (Accepted), runbook `docs/ops/domains.md`.
+- **New local addresses:** shop `http://localhost:8000`, portal `http://portal.localhost:8000` (`localhost:8000/portal/` is a 404 now). `PORTAL_URL=` empty in `.env` = one address again.
+- Code: `apps/core/hosts.py`, `host_paths.py`, `views/errors.py`, `apps/accounts/host_rules.py`, `host_middleware.py`, `adapters.py`; tests `tests/hosts/`, `tests/e2e/test_two_hosts_ui.py` (needs `E2E_PORTAL_URL`).
+- Two independent reviews (security, adversarial): no way in on the wrong site, no money path; all findings fixed. Full unit suite 9480 passed.
+- **Domain (2027-01-01):** GoDaddy, nameservers now GoDaddy's own (ns81 / ns82.domaincontrol.com; before: matt / fatima.ns.cloudflare.com). `@` and `www` -> the OLD site's hosting `169.58.200.166` (kept running), `portal` -> our VPS. The shop switches when the owner sets `@` to `173.249.14.4`; back = the old IP. Cloudflare may be added later (then trusted proxies for the client IP + SSL Full strict).
+- Open: go-live (WP6, with the domain), WP7 (make `PORTAL_URL` required), landing by privilege (with plan-027). The VPS preview on the bare IP stays on one address until the domain is live.
+
+## 2027-01-01 home PC: Google login keys set, user icon for staff (COMMITTED)
+- The owner put the Google keys in this PC's `.env`: Google accepts the id + secret and both callbacks (`localhost:8000`, `nrgiftshop.it`; `www` is not registered). A real Gmail login is still to be done by the owner. Before launch: Publish app, keys on the VPS.
+- The shop's user icon no longer throws a staff login into the portal: `/it/accedi/` shows `account/staff_here.html` (log out and log in as a customer / open the portal).
+- Checks: storefront + accounts unit tests 1150 passed; walked in a browser at 1366 and 360 px.
+
 ## 2027-01-01 home PC: product cards and occasion tiles restyled (COMMITTED, latest)
 Owner asked: make the cards more gorgeous. Display only.
 - `product_card.html` in shop mode is `.pc-shop` (end of `cards.css`): framed, lifts under the mouse, serif name, gold button with a bag icon that turns red, second photo on hover (`ShopCard.hover_image`, not loaded on touch screens), a Details button when sold out. Portal cards are byte-identical. Occasion tiles: end of `pages.css`.

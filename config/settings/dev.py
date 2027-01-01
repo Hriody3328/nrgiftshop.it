@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 from .base import *  # noqa: F403
 from .base import env
 
@@ -11,6 +13,12 @@ ORDERS_CHECKOUT_DEV_PREVIEW = True
 CUSTOMER_ACCOUNTS_ENABLED = True
 SECRET_KEY = env.str("SECRET_KEY", default="dev-insecure-key-change-me")
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+# Two sites on this PC as in production (plan-028): the shop on http://localhost:8000, the portal on
+# http://portal.localhost:8000 (browsers resolve *.localhost by themselves). `PORTAL_URL=` in .env
+# puts both on one address again, e.g. to open the portal from a phone on the LAN.
+PORTAL_URL = env.str("PORTAL_URL", default="http://portal.localhost:8000").strip().rstrip("/")
+if PORTAL_URL:
+    ALLOWED_HOSTS = [*ALLOWED_HOSTS, urlsplit(PORTAL_URL).hostname or ""]
 DATABASES = {
     "default": env.db("DATABASE_URL", default="postgres://nrgift:nrgift@localhost:5432/nrgift_dev")
 }

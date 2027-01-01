@@ -22,7 +22,7 @@ Rules for Claude sessions: `CLAUDE.md`. Plans: `docs/`.
    uv run python manage.py createcachetable
    uv run python manage.py create_owner --email owner@example.it
    ```
-5. **Run:** `make dev` (or `uv run python manage.py runserver`), open `http://localhost:8000/it/` and `/portal/`.
+5. **Run:** `make dev` (or `uv run python manage.py runserver`), open the shop at `http://localhost:8000/it/` and the staff portal at `http://portal.localhost:8000/` (two separate sites, [docs/ops/domains.md](docs/ops/domains.md)).
 
 ## Checks (same as CI)
 ```bash

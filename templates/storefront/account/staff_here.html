@@ -1,0 +1,17 @@
+{% extends "storefront/account/auth_base.html" %}
+{% load i18n static %}{# the shop's user icon for a staff login: one browser holds one login at a time #}
+{% block title %}{% translate "My account" %} — NR Gift Shop Firenze{% endblock %}
+{% block content %}{% url 'storefront:login' as login_url %}
+<div class="wrap">
+  <div class="auth-card">
+    <img class="auth-logo" src="{% static 'storefront/img/logo-120.webp' %}" alt="" width="64" height="64">
+    <h1>{% translate "You are logged in as staff" %}</h1>
+    <p class="muted">{% blocktranslate with email=request.user.email %}This browser is using the staff login {{ email }}. To see the shop as a customer, log out first.{% endblocktranslate %}</p>
+    <form method="post" action="{% url 'account_logout' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ login_url }}">
+      <button class="btn btn-red btn-block" type="submit">{% translate "Log out and log in as a customer" %}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -51,6 +51,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    "apps.accounts.host_middleware.HostGuardMiddleware",  # portal and shop apart (plan-028)
     "apps.accounts.middleware.PortalLanguageMiddleware",
     "apps.accounts.middleware.SessionPolicyMiddleware",
     "apps.accounts.middleware.CustomerAuthGuardMiddleware",
@@ -147,6 +148,7 @@ SESSION_SAVE_EVERY_REQUEST = True
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_FAILURE_VIEW = "apps.core.views.errors.form_too_old"
 
 # allauth: sign in with the email or the (optional) username; no public signup (plan-007 opens it).
 ACCOUNT_ADAPTER = "apps.accounts.adapters.ClosedAccountAdapter"
@@ -205,6 +207,9 @@ MFA_TOTP_ISSUER = "NR Gift Shop"
 
 # --- App settings read by later plans ----------------------------------
 SITE_URL = env.str("SITE_URL", default="http://localhost:8000")
+# The staff portal's own address, e.g. https://portal.nrgiftshop.it (plan-028). Empty = portal and
+# shop share SITE_URL.
+PORTAL_URL = env.str("PORTAL_URL", default="").strip().rstrip("/")
 ADMIN_URL = env.str("ADMIN_URL", default="nr-control/").strip("/") + "/"
 IP_HASH_SALT = env.str("IP_HASH_SALT", default="dev-only-salt")
 TELEGRAM_BOT_TOKEN = env.str("TELEGRAM_BOT_TOKEN", default="")

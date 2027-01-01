@@ -1,0 +1,8 @@
+{% extends "portal/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Not allowed" %}{% endblock %}
+{% block content %}
+<h1 class="p-h1">{% translate "Not allowed" %}</h1>
+<p class="p-text">{% translate "You do not have permission to open this page." %}</p>
+{% if request.user.role == "owner" or request.user.role == "staff" %}<p><a class="btn btn-line" href="/portal/">{% translate "Back to the portal" %}</a></p>{% endif %}
+{% endblock %}
