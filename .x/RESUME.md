@@ -1,7 +1,7 @@
 # Resume
-_Last updated: 2027-01-02 (home PC). **Latest: whole storefront + customer area redesigned in the look of the home page, NOT COMMITTED, not deployed.** The shop is live on the VPS at `1100a36`. Earlier notes below still hold._
+_Last updated: 2027-01-02 (home PC). **Latest: whole storefront + customer area redesigned in the look of the home page, pushed and LIVE on the VPS at `2b52879`.** Earlier notes below still hold._
 
-## 2027-01-02 home PC: every storefront page and the customer area in the home look (NOT COMMITTED, NOT DEPLOYED)
+## 2027-01-02 home PC: every storefront page and the customer area in the home look (commit `2b52879`, deployed)
 
 - Owner 2027-01-02: the shop page top band (breadcrumb, title, category pictures) is **hidden for now**. It is kept in `templates/storefront/shop/_head.html`; the note in `shop/page.html` says how to show it again.
 Owner asked: follow the home page design on all other storefront pages, modern and user friendly, customer panel too. No migration, no setting, no money / stock rule changed.
