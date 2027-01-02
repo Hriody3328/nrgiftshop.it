@@ -8524,3 +8524,78 @@ msgstr ""
 #: templates/portal/404.html
 msgid "Back to the portal"
 msgstr ""
+
+msgid "Overview"
+msgstr ""
+
+msgid "Saved addresses fill in the checkout for you."
+msgstr ""
+
+msgid "Need help?"
+msgstr ""
+
+msgid ""
+"Write to us about an order, a product or a special gift. We reply within one"
+" working day."
+msgstr ""
+
+msgid "Your gifts, all in one place"
+msgstr ""
+
+msgid "Follow your orders step by step"
+msgstr ""
+
+msgid "Save your addresses for a quick checkout"
+msgstr ""
+
+msgid "Find your wishlist on every device"
+msgstr ""
+
+msgid "Follow your orders, order again or ask for a return."
+msgstr ""
+
+msgid "Login, language, newsletter and your data."
+msgstr ""
+
+msgid "Continue shopping"
+msgstr ""
+
+msgid "Already ordered?"
+msgstr ""
+
+msgid "Use the link in our email, or ask for a new one."
+msgstr ""
+
+msgid "Shipping, gift notes, returns."
+msgstr ""
+
+msgid "Read the answers"
+msgstr ""
+
+msgid "Add a message for the card"
+msgstr ""
+
+msgid "Active filters"
+msgstr ""
+
+#, python-format
+msgid "Remove filter: %(name)s"
+msgstr ""
+
+msgctxt "categories"
+msgid "All"
+msgstr ""
+
+msgid "Order steps"
+msgstr ""
+
+msgid "Confirmation"
+msgstr ""
+
+#, python-format
+msgid "Up to %(price)s"
+msgstr ""
+
+#, python-format
+msgid "From %(price)s"
+msgstr ""

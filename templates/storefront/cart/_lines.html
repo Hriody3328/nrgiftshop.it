@@ -5,6 +5,7 @@ drawer; on the page the forms post normally and the server answers 303).
 {% if notices %}<ul class="cart-notes" role="status">{% for n in notices %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
 {% if not view.lines %}
 <div class="empty">
+  <span class="state-ic">{% include "storefront/partials/icon.html" with n="bag" only %}</span>
   <h3>{% translate "Your cart is empty" %}</h3>
   <p>{% translate "Add a gift you like and it will show up here." %}</p>
   <a class="btn btn-red" href="{% url 'storefront:shop' %}">{% translate "Go to the shop" %}</a>

@@ -6,15 +6,16 @@ With the cart on, the form posts to storefront:cart_add: htmx swaps the drawer i
 without JS the same action answers 303 to the cart page.
 {% endcomment %}
 <div class="pdp-add">
-  <form id="pdp-form" class="pdp-form" method="post" novalidate{% if sf.cart_enabled %} action="{% url 'storefront:cart_add' %}" hx-post="{% url 'storefront:cart_add' %}" hx-target="#drawer-inner" hx-swap="innerHTML" hx-disabled-elt="[data-add-btn]"{% endif %}>
+  <form id="pdp-form" class="pdp-form" method="post" novalidate{% if sf.cart_enabled %} action="{% url 'storefront:cart_add' %}" hx-post="{% url 'storefront:cart_add' %}" hx-target="#drawer-inner" hx-swap="innerHTML" hx-disabled-elt="[data-add-btn], [data-bar-btn]" hx-sync="this:drop"{% endif %}>
     {% csrf_token %}
     <input type="hidden" name="variant_id" value="{{ selected.id }}" data-variant-input>
     <fieldset class="pdp-fs"{% if not sf.cart_enabled %} disabled{% endif %}>
       <legend class="pdp-legend">{% translate "Order options" %}</legend>
-      <div class="pdp-field">
+      <details class="pdp-field pdp-note">
+        <summary>{% include "storefront/partials/icon.html" with n="pen" only %}<span>{% translate "Add a message for the card" %}</span></summary>
         <label for="pdp-note">{% translate "Card message" %} <span class="muted" data-note-count>0/200</span></label>
         <textarea id="pdp-note" name="gift_note" maxlength="200" rows="3" placeholder="{% translate 'We write it by hand.' %}"></textarea>
-      </div>
+      </details>
       <label class="opt pdp-wrap"><input type="checkbox" name="gift_wrap" value="1" checked><span><b>{% translate "Gift wrapping" %}</b><small>{% translate "Paper, ribbon and card, free of charge" %}</small></span></label>
       <div class="pdp-qty-row">
         <label for="pdp-qty">{% translate "Quantity" %}</label>

@@ -11,3 +11,4 @@ the box the user ticked. Rendered only when `oob` is true (the response of an ht
 <span id="filter-badge" class="fbadge" hx-swap-oob="true">{% if query.active_filters %}({{ query.active_filters }}){% endif %}</span>
 <a class="clear" id="clear-link" href="{% url 'storefront:shop' %}" hx-swap-oob="true"{% if not query.active_filters and not query.q %} hidden{% endif %}>{% translate "Clear filters" %}</a>
 <span class="lbl-show" id="show-label" hx-swap-oob="true">{% blocktranslate count n=result.total %}Show {{ n }} product{% plural %}Show {{ n }} products{% endblocktranslate %}</span>
+<h1 id="shop-title" class="sr" hx-swap-oob="true">{{ title }}</h1>

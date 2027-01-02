@@ -2,13 +2,17 @@
 {% load static i18n shop_format %}
 {% block title %}{% translate "Your order" %} {{ view.number }} — NR Gift Shop Firenze{% endblock %}
 {% block page_key %}tracking{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}">{% if extras %}<link rel="stylesheet" href="{% static 'storefront/css/account.css' %}">{% endif %}<meta name="robots" content="noindex">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/account.css' %}"><meta name="robots" content="noindex">{% endblock %}
 {% block content %}
-<div class="wrap">
-  <div class="page-head">
+<div class="wrap{% if extras %} acct{% endif %}">
+  {% if extras %}{% include "storefront/account/_nav.html" %}{% endif %}
+  <div class="{% if extras %}acct-main{% else %}od-guest{% endif %}">
+  <header class="acct-top od-top">
+    {% if extras %}<div class="crumbs"><a href="{% url 'storefront:account_orders' %}">{% translate "My orders" %}</a><span>/</span><span>{{ view.number }}</span></div>{% endif %}
     <h1>{% translate "Your order" %} <span class="co-num">{{ view.number }}</span></h1>
-    <p><span class="co-chip st-{{ view.status }}">{{ status_label }}</span>{% if extras.cancel_requested_at and not extras.cancel_request_outcome %} <span class="co-chip st-cancel_requested">{% translate "Cancellation requested" %}</span>{% endif %}</p>
-  </div>
+    <p class="od-chips"><span class="co-chip st-{{ view.status }}">{{ status_label }}</span>{% if extras.cancel_requested_at and not extras.cancel_request_outcome %} <span class="co-chip st-cancel_requested">{% translate "Cancellation requested" %}</span>{% endif %} <span class="muted">{{ order.created_at|date:"d/m/Y" }}</span></p>
+  </header>
+  {% if steps %}<section class="co-card od-prog">{% include "storefront/orders/_progress.html" %}</section>{% endif %}
   <div class="od">
   <div class="od-main">
   {% if view.status == "expired" %}
@@ -37,15 +41,11 @@
   </section>
   {% endif %}
   {% include "storefront/orders/_returns.html" %}
-  {% if timeline %}<section class="co-card" aria-labelledby="h-prog">
-    <h2 id="h-prog">{% translate "Progress" %}</h2>
-    {% include "storefront/orders/_timeline.html" %}
-  </section>{% endif %}
   <section class="co-card" aria-labelledby="h-items">
     <h2 id="h-items">{% translate "Items" %}</h2>
-    <ul class="co-lines">
+    <ul class="co-lines co-lines-pics">
       {% for ln in view.lines %}
-      <li><span class="nm">{% if LANGUAGE_CODE == "en" and ln.product_name_en %}{{ ln.product_name_en }}{% else %}{{ ln.product_name_it }}{% endif %}{% with label=ln.variant_label_it %}{% if LANGUAGE_CODE == "en" and ln.variant_label_en %} <small>{{ ln.variant_label_en }}</small>{% elif label %} <small>{{ label }}</small>{% endif %}{% endwith %}<small>{{ ln.qty }} × {{ ln.unit_price|money }}</small></span></li>
+      <li><span class="ln-pic">{% if ln.thumb %}<img src="{{ ln.thumb }}" alt="" width="64" height="64" loading="lazy">{% else %}{% include "storefront/partials/icon.html" with n="gift" only %}{% endif %}</span><span class="nm">{% if LANGUAGE_CODE == "en" and ln.product_name_en %}{{ ln.product_name_en }}{% else %}{{ ln.product_name_it }}{% endif %}{% with label=ln.variant_label_it %}{% if LANGUAGE_CODE == "en" and ln.variant_label_en %} <small>{{ ln.variant_label_en }}</small>{% elif label %} <small>{{ label }}</small>{% endif %}{% endwith %}<small>{{ ln.qty }} × {{ ln.unit_price|money }}</small></span></li>
       {% endfor %}
     </ul>
     <dl class="co-totals">
@@ -56,6 +56,10 @@
     </dl>
     <p class="co-paid">{% blocktranslate with paid=view.ledger.paid|money due=view.ledger.balance|money %}Paid {{ paid }} · To pay {{ due }}{% endblocktranslate %}</p>
   </section>
+  {% if timeline %}<section class="co-card" aria-labelledby="h-prog">
+    <h2 id="h-prog">{% translate "Progress" %}</h2>
+    {% include "storefront/orders/_timeline.html" %}
+  </section>{% endif %}
   </div>
   <div class="od-side">
   {% include "storefront/orders/_pay_slot.html" %}
@@ -69,6 +73,7 @@
   {% endif %}
   {% if login_url %}<p class="cbanner ok co-login">{% translate "Have an account?" %} <a href="{{ login_url }}">{% translate "Log in" %}</a></p>{% endif %}
   {% if not extras %}<p class="muted co-small"><a class="od-link" href="{{ link_url }}">{% translate "Lost your order link? Get a new one." %}</a></p>{% endif %}
+  </div>
   </div>
   </div>
 </div>

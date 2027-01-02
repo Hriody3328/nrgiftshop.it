@@ -1,5 +1,17 @@
 # Resume
-_Last updated: 2027-01-01 (home PC). **Latest: product cards, Home, footer, portal dashboard, storefront check, Damaged stock. COMMITTED; run `uv sync` after a pull (allauth extras).** Earlier notes below still hold._
+_Last updated: 2027-01-02 (home PC). **Latest: whole storefront + customer area redesigned in the look of the home page, NOT COMMITTED, not deployed.** The shop is live on the VPS at `1100a36`. Earlier notes below still hold._
+
+## 2027-01-02 home PC: every storefront page and the customer area in the home look (NOT COMMITTED, NOT DEPLOYED)
+
+- Owner 2027-01-02: the shop page top band (breadcrumb, title, category pictures) is **hidden for now**. It is kept in `templates/storefront/shop/_head.html`; the note in `shop/page.html` says how to show it again.
+Owner asked: follow the home page design on all other storefront pages, modern and user friendly, customer panel too. No migration, no setting, no money / stock rule changed.
+- **Shop:** cream band with category pictures, title follows the filter, removable filter tags (`apps/storefront/shop_filters.py`). **Product:** framed buy box, card message folded, sticky buy bar on phones / tablets (`[data-buybar]`, `product.js`). **Cart / checkout / done:** three steps, numbered sections, promises. **Contact, About, info and legal pages, login, 404 / 403:** same look (legal texts untouched, CSS only).
+- **Customer area:** `account/layout.html` + `_nav.html` (side menu, pills on phones), overview with counts, recent orders, address, help; order page with four steps (`order_progress.py`) and photos (`tracking_view` lines carry `thumb`); addresses, settings, returns, privacy pages.
+- Shared pieces at the end of `utilities.css`; `account.css` rewritten. IT strings added to the .po / .mo.
+- Independent review: one real bug (double tap on the buy bar added two) fixed with `hx-sync="this:drop"` + e2e test. Flaky coupon test ("99" in a random token) fixed.
+- Checks: full unit suite 9489 passed, 1 failed (a new test with a wrong field name, corrected; storefront + that file rerun: 868 passed); e2e storefront, account, cart, checkout, returns, offers, coupons, PayPal, banners, legal, mobile layout green after fixes; ruff, mypy, import contracts clean; looked at 360 to 1920 px. Lighthouse not run.
+- Also uncommitted: `deploy/push_env.py`, `.x/.memory/vps.md`. Never commit `docs/user pass.txt`.
+- Waiting for the owner: commit + push + deploy; which PC has the right catalogue.
 
 ## 2026-12-31 home PC: customer Returns pages, few entries, every screen (COMMITTED + PUSHED)
 Owner's request: return entry and view modern, easy on every screen, few entries. No migration, no setting, no change in a service, money or stock rule.

@@ -17,11 +17,12 @@ from apps.accounts import customer_services as services
 from apps.accounts import selectors
 from apps.accounts.models import CustomerProfile, User
 from apps.core import ratelimit
-from apps.orders.customer_selectors import customer_orders
+from apps.orders.customer_selectors import OrderRow, customer_orders
 from apps.storefront.decorators import customer_required
 from apps.storefront.forms_account import AddressForm, ProfileForm
 
 from .checkout import harden, too_many
+from .tracking import STATUS_LABELS, _label
 
 HOUR = 3600
 WRITE_LIMIT = 30  # profile / address writes per hour per account
@@ -62,14 +63,22 @@ def _apply_service_errors(form: Any, exc: services.InvalidInput) -> None:
         form.add_error(field if field in form.fields else None, _(text))
 
 
+def order_rows(rows: list[OrderRow]) -> list[dict[str, Any]]:
+    """The rows of `account/_order_card.html`: My orders and the account home."""
+    return [{"row": r, "status_label": _label(STATUS_LABELS, r.status)} for r in rows]
+
+
 @customer_required
 @require_http_methods(["GET", "HEAD"])
 def home(request: HttpRequest) -> HttpResponse:
     user = _user(request)
-    recent = customer_orders(user.pk, 1).rows[:3]
+    mine = customer_orders(user.pk, 1)
+    saved = selectors.addresses_of(user.pk)
     ctx = {
         "overview": selectors.customer_overview(user),
-        "recent": recent,
+        "recent": order_rows(mine.rows[:3]),
+        "order_count": mine.total,
+        "address": saved[0] if saved else None,  # the default one comes first
         "welcome": request.GET.get("welcome") == "1",
         "nav": "home",
     }

@@ -4,16 +4,19 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/pages.css' %}">{% endblock %}
 {% block page_key %}wishlist{% endblock %}
 {% block content %}
-<section class="sec pg-pt-36">
+<section class="sec pg-list">
   <div class="wrap">
+    <div class="page-head band">
     <nav class="crumbs" aria-label="{% translate 'Breadcrumb' %}"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span aria-hidden="true">/</span><span>{% translate "Wishlist" %}</span></nav>
-    <div class="page-head pg-mb-24"><h1>{% translate "Your wishlist" %}</h1><p class="pg-muted">{% if request.user.is_authenticated and request.user.role == "customer" %}{% translate "Saved in your account, on every device." %}{% else %}{% translate "Saved on this device only." %}{% endif %}</p></div>
+    <h1>{% translate "Your wishlist" %}</h1><p class="pg-muted">{% if request.user.is_authenticated and request.user.role == "customer" %}{% translate "Saved in your account, on every device." %}{% else %}{% translate "Saved on this device only." %}{% endif %}</p>
+    </div>
     <p class="nojs-only">{% translate "Turn on JavaScript to see your wishlist." %}</p>
     <div class="js-only wl-wrap">
       <div class="wl-grid" data-wishlist data-src="{% url 'storefront:wishlist_cards' %}" aria-live="polite">
         <div class="wl-skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       </div>
       <div class="noresults" data-wishlist-empty hidden>
+        <span class="state-ic">{% include "storefront/partials/icon.html" with n="heart" only %}</span>
         <h3>{% translate "No favourites yet" %}</h3>
         <p>{% translate "Tap the heart on a product to save it here." %}</p>
         <a class="btn btn-red" href="{% url 'storefront:shop' %}">{% translate "Discover the shop" %}</a>

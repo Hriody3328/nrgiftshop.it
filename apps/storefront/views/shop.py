@@ -10,6 +10,7 @@ from apps.marketing.offer_selectors import ActiveOffer
 from ..context_processors import shell_for
 from ..forms import ShopFilterForm, SuggestForm
 from ..selectors.shop import SORTS, shop_page, suggest
+from ..shop_filters import filter_tags, shop_title
 
 
 def _lang() -> str:
@@ -51,6 +52,9 @@ def shop(request: HttpRequest) -> HttpResponse:
         "banner": _banner(query.offer, offers),
         "oob": fragment,  # filter requests also refresh the counts, badge and button label
     }
+    if result.facets is not None:
+        context["tags"] = filter_tags(query, result.facets, request.GET)
+        context["title"] = shop_title(query, result.facets)
     if more:
         template = "storefront/shop/_grid_page.html"
     elif fragment:

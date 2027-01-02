@@ -4,10 +4,10 @@
 {% block page_key %}cart{% endblock %}
 {% block content %}
 <section class="wrap cart-page">
-  <h1>{% translate "Cart" %}</h1>
+  <div class="flow-head"><h1>{% translate "Cart" %}{% if view.count %} <small>({{ view.count }})</small>{% endif %}</h1>{% if view.lines %}{% include "storefront/partials/_steps.html" with step=1 %}{% endif %}</div>
   <div class="cart-cols{% if not view.lines %} is-empty{% endif %}">
-    <div class="cart-main">{% include "storefront/cart/_lines.html" %}</div>
-    {% if view.lines %}<div class="cart-page-sum">{% include "storefront/cart/_coupon.html" %}{% include "storefront/cart/_summary.html" %}</div>{% endif %}
+    <div class="cart-main">{% include "storefront/cart/_lines.html" %}{% if view.lines %}<a class="link cart-more" href="{% url 'storefront:shop' %}">← {% translate "Continue shopping" %}</a>{% endif %}</div>
+    {% if view.lines %}<div class="cart-side"><div class="cart-page-sum">{% include "storefront/cart/_coupon.html" %}{% include "storefront/cart/_summary.html" %}</div>{% include "storefront/partials/_promises.html" %}</div>{% endif %}
   </div>
 </section>
 {% endblock %}

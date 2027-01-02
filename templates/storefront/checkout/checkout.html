@@ -7,9 +7,10 @@
 {% block content %}
 {% url 'storefront:privacy' as privacy_url %}{% url 'storefront:terms' as terms_url %}
 <div class="wrap">
-  <div class="page-head">
-    <div class="crumbs"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span>/</span><a href="{% url 'storefront:cart' %}">{% translate "Cart" %}</a><span>/</span><span>{% translate "Checkout" context "page" %}</span></div>
+  <div class="flow-head">
     <h1>{% translate "Checkout" context "page" %}</h1>
+    {% include "storefront/partials/_steps.html" with step=2 %}
+    <a class="link" href="{% url 'storefront:cart' %}">← {% translate "Back to the cart" %}</a>
   </div>
   {# Re-quote trigger: a plain div, not the form, so htmx does not validate the (maybe empty) required fields first. #}
   <div id="co-quote" hidden hx-post="{% url 'storefront:checkout_quote' %}" hx-trigger="co-quote" hx-include="#co-form" hx-target="#co-summary" hx-swap="innerHTML" hx-sync="this:replace"></div>
@@ -142,6 +143,7 @@
     <div class="co-submit">
       <button class="btn btn-red" type="submit" id="co-submit">{% translate "Order with obligation to pay" %}</button>
     </div>
+    {% include "storefront/partials/_promises.html" %}
     </div>
   </form>
 </div>

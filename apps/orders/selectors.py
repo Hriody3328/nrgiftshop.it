@@ -10,8 +10,10 @@ from decimal import Decimal
 from typing import Any
 
 from django.conf import settings
+from django.core.files.storage import default_storage
 from django.db.models import (
     Case,
+    CharField,
     DecimalField,
     F,
     OuterRef,
@@ -22,12 +24,13 @@ from django.db.models import (
     Value,
     When,
 )
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, NullIf
 from django.utils import timezone
 
 from apps.catalogue.models import Variant
 from apps.shop import selectors as shop_selectors
 from apps.shop.models import CapKind
+from apps.stock.selectors import thumb_subquery
 from apps.stock.selectors.stock import available_for
 
 from . import pin, pricing_providers, tokens
@@ -436,11 +439,22 @@ def tracking_view(order: Order, *, pin_allowed: bool = True) -> dict[str, Any]:
         .values("type", "at")
     )
     lines = list(
-        OrderLine.objects.filter(order_id=order.pk).values(
+        OrderLine.objects.filter(order_id=order.pk)
+        .annotate(
+            thumb=Coalesce(
+                NullIf(F("variant__image__thumb"), Value("")),
+                thumb_subquery("variant__product_id"),
+                Value(""),
+                output_field=CharField(),
+            )
+        )
+        .values(
             "product_name_it", "product_name_en", "variant_label_it", "variant_label_en", "qty",
-            "unit_price", "gift_wrap", "gift_note",
+            "unit_price", "gift_wrap", "gift_note", "thumb",
         )
     )  # fmt: skip
+    for line in lines:  # the photo of the product today; "" when it has none
+        line["thumb"] = default_storage.url(line["thumb"]) if line["thumb"] else ""
     show_pin = (
         pin_allowed
         and order.delivery_method == "pickup"

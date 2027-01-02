@@ -127,6 +127,10 @@
     if (menu && !menu.classList.contains("open")) menu.setAttribute("inert", ""); // closed menu is not focusable
     document.body.classList.remove("noscroll");
     syncFooter();
+    // phones: the account menu is a sliding row, start it at the current page
+    const here = document.querySelector(".acct-nav [aria-current]");
+    const row = here && here.closest(".acct-menu");
+    if (row && row.scrollWidth > row.clientWidth) row.scrollLeft = here.offsetLeft - row.offsetLeft - 20;
   }
   document.addEventListener("htmx:historyRestore", initShell);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initShell);

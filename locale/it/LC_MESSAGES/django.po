@@ -9187,3 +9187,80 @@ msgstr "Esci e accedi come cliente"
 #: templates/portal/404.html
 msgid "Back to the portal"
 msgstr "Torna all'area staff"
+
+msgid "Overview"
+msgstr "Panoramica"
+
+msgid "Saved addresses fill in the checkout for you."
+msgstr "Gli indirizzi salvati compilano la cassa per te."
+
+msgid "Need help?"
+msgstr "Serve aiuto?"
+
+msgid ""
+"Write to us about an order, a product or a special gift. We reply within one"
+" working day."
+msgstr ""
+"Scrivici per un ordine, un prodotto o un regalo speciale. Rispondiamo entro "
+"un giorno lavorativo."
+
+msgid "Your gifts, all in one place"
+msgstr "I tuoi regali, tutti in un posto"
+
+msgid "Follow your orders step by step"
+msgstr "Segui i tuoi ordini passo dopo passo"
+
+msgid "Save your addresses for a quick checkout"
+msgstr "Salva gli indirizzi per ordinare più in fretta"
+
+msgid "Find your wishlist on every device"
+msgstr "Ritrova i preferiti su ogni dispositivo"
+
+msgid "Follow your orders, order again or ask for a return."
+msgstr "Segui i tuoi ordini, riordina o chiedi un reso."
+
+msgid "Login, language, newsletter and your data."
+msgstr "Accesso, lingua, newsletter e i tuoi dati."
+
+msgid "Continue shopping"
+msgstr "Continua gli acquisti"
+
+msgid "Already ordered?"
+msgstr "Hai già ordinato?"
+
+msgid "Use the link in our email, or ask for a new one."
+msgstr "Usa il link nella nostra email o chiedine uno nuovo."
+
+msgid "Shipping, gift notes, returns."
+msgstr "Spedizioni, biglietti, resi."
+
+msgid "Read the answers"
+msgstr "Leggi le risposte"
+
+msgid "Add a message for the card"
+msgstr "Aggiungi un messaggio per il biglietto"
+
+msgid "Active filters"
+msgstr "Filtri attivi"
+
+#, python-format
+msgid "Remove filter: %(name)s"
+msgstr "Rimuovi il filtro: %(name)s"
+
+msgctxt "categories"
+msgid "All"
+msgstr "Tutti"
+
+msgid "Order steps"
+msgstr "Fasi dell'ordine"
+
+msgid "Confirmation"
+msgstr "Conferma"
+
+#, python-format
+msgid "Up to %(price)s"
+msgstr "Fino a %(price)s"
+
+#, python-format
+msgid "From %(price)s"
+msgstr "Da %(price)s"

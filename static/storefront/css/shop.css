@@ -74,3 +74,50 @@ html:not(.js) .density { display: none; }
   .obanner-txt { padding: 24px; }
   .obanner-txt h2 { font-size: 26px; }
 }
+
+/* ---------- 2027-01-02: the look of the home page ---------- */
+.shop-band { margin-bottom: 24px; }
+.shop-cats { display: flex; gap: 8px; margin: 18px 0 0; padding: 2px 0; list-style: none; }
+.shop-cats li { flex: 1 1 0; min-width: 0; max-width: 116px; }
+.shop-cat { display: grid; justify-items: center; gap: 8px; min-height: 44px; text-align: center; }
+.shop-cat .ph { display: grid; place-items: center; width: 68px; height: 68px; overflow: hidden; border: 3px solid #fff; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #e6dac0; color: var(--red); transition: box-shadow .2s; }
+.shop-cat img { width: 100%; height: 100%; object-fit: cover; }
+.shop-cat b { max-width: 100%; overflow: hidden; font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.shop-cat:hover .ph { box-shadow: 0 0 0 2px #dcc691; }
+.shop-cat[aria-current] .ph { box-shadow: 0 0 0 2px var(--red); }
+.shop-cat[aria-current] b { color: var(--red); font-weight: 600; }
+.shop-cat:focus-visible { border-radius: 12px; outline: 2px solid var(--red); outline-offset: 2px; }
+/* the gift drawing sits above the category photos, never behind them */
+.shop-band.band::after { top: 12px; width: 84px; height: 84px; transform: rotate(8deg); }
+
+.active { margin: 0 0 16px; }
+.atag { min-height: 44px; height: auto; padding: 0 8px 0 14px; border: 1px solid #e6dac0; transition: border-color .2s, color .2s; }
+.atag svg.i { width: 18px; height: 18px; }
+.atag:hover { border-color: var(--red); color: var(--red); }
+.atag:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.ftoggle svg.i { width: 19px; height: 19px; color: var(--gold-t); }
+.shop-top { padding-bottom: 14px; }
+.density button.on { background: var(--red); }
+.obanner { border-radius: 20px; }
+
+@media (min-width: 960px) {
+  .shop { grid-template-columns: 264px minmax(0, 1fr); gap: 28px; }
+  .side { margin-left: 0; padding: 6px 20px 8px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+  .side-head { min-height: 52px; padding-bottom: 0; }
+  .side-body > .fgroup:last-child { border-bottom: 0; }
+  .fo { margin: 0 -8px; }
+}
+@media (max-width: 860px) {
+  .shop-cats { margin: 14px -24px 0; padding: 2px 24px 4px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 24px; }
+  .shop-cats::-webkit-scrollbar { display: none; }
+  .shop-cats li { flex: 0 0 78px; scroll-snap-align: start; }
+  .shop-cat .ph { width: 60px; height: 60px; }
+  .shop-cat b { font-size: 13px; }
+  .shop-band.band::after { top: 8px; width: 48px; height: 48px; transform: rotate(8deg); }
+  .shop-band h1 { padding-right: 36px; }
+}
+@media (max-width: 640px) { .shop-cats { margin-left: -18px; margin-right: -18px; padding-left: 18px; padding-right: 18px; } .shop-band { margin-bottom: 14px; } }
+
+/* the top band is hidden (shop/page.html): keep air between the header and the filters */
+#shop-title.sr + .shop { padding-top: 24px; }
+@media (max-width: 960px) { #shop-title.sr + .shop { padding-top: 14px; } }

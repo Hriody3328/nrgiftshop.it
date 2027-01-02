@@ -17,6 +17,11 @@
 
   {% include "storefront/product/_related.html" %}
 </div>
+{% if sf.cart_enabled %}{# phones and tablets: the button follows the visitor once the real one is off screen (product.js) #}
+<div class="pdp-bar" data-buybar hidden>
+  <span class="pdp-bar-t"><b>{{ page.name }}</b><small data-bar-price>{{ page.selected.price_text }}</small></span>
+  <button type="submit" form="pdp-form" class="btn btn-red" data-bar-btn>{% translate "Add to bag" %}</button>
+</div>{% endif %}
 {{ page.variants_json|json_script:"pdp-variants" }}
 {% endblock %}
 {% block extra_body %}<script src="{% static 'storefront/js/product.js' %}" defer></script>{% endblock %}

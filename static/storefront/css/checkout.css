@@ -104,7 +104,7 @@
 .ret-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .co-chip.rt-approved, .co-chip.rt-refunded, .co-chip.rt-received { background: #e6f3ea; color: var(--green); }
 .co-chip.rt-rejected { background: #fff7f7; color: var(--red); }
-.ret-page { max-width: 680px; margin: 0 auto; }
+.ret-page .ret-form.co { max-width: 760px; margin-left: 0; }
 .ret-form.co { margin-bottom: 56px; }
 .ret-line { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .ret-line:last-child { border-bottom: 0; }
@@ -120,4 +120,53 @@
 .ret-why .co-opt input { margin-top: 0; }
 .ret-form .fmsg { color: var(--red); font-size: 14px; }
 @media (min-width: 640px) { .ret-why { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 640px) { .ret-page .crumbs > span:nth-last-child(-n + 2) { display: none; } }
+
+
+/* payments of an order: the order page and the receipt */
+.acct-pays { margin: 0; padding: 0; list-style: none; }
+.acct-pays li { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.acct-pays li:last-child { border-bottom: 0; }
+.acct-pays time { color: var(--muted); font-size: 13px; }
+
+/* ---------- 2027-01-02: the look of the home page ---------- */
+.co-card, .rcp { border-radius: 16px; }
+.co-opt { border-radius: 12px; transition: border-color .2s, background .2s; }
+.co-opt:has(input:checked) { border-color: var(--red); background: #fffafa; box-shadow: inset 0 0 0 1px var(--red); }
+@media (hover: hover) { .co-opt:not(.off):hover { border-color: #dcc691; } }
+.co-center { padding: 36px 20px; border-radius: 20px; }
+.co-center .state-ic { margin-bottom: 0; }
+.steps + .co-center { margin-bottom: 72px; }
+h1 > .co-num { white-space: nowrap; }
+.co-card h2 + .btn { margin-top: 12px; }
+.co-center h1 { font-size: clamp(26px, 3vw, 34px); }
+/* the sections of the checkout are counted: what is left to fill in is clear at a glance */
+.co-main { counter-reset: part; }
+.co-main > .co-card { counter-increment: part; }
+.co-main > .co-card > h2 { display: flex; align-items: center; gap: 12px; }
+.co-main > .co-card > h2::before { content: counter(part); display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--gold-l); color: var(--red); font: 600 15px var(--sans); }
+#co-form .promises { padding-bottom: 8px; }
+
+/* the four steps of an order */
+.prog { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin: 0; padding: 0; list-style: none; text-align: center; }
+.prog li { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 0 4px; color: var(--muted); font-size: 13px; line-height: 1.3; }
+.prog li + li::before { content: ""; position: absolute; top: 17px; right: calc(50% + 20px); left: calc(-50% + 20px); height: 3px; border-radius: 3px; background: var(--line); }
+.prog li.done + li.done::before { background: var(--green); }
+.prog i { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 6px; border: 2px solid var(--line); border-radius: 50%; background: #fff; font-style: normal; font-weight: 600; }
+.prog i svg.i { width: 18px; height: 18px; stroke-width: 2.6; }
+.prog b { font-weight: 500; }
+.prog .done { color: var(--ink); }
+.prog .done i { border-color: var(--green); background: var(--green); color: #fff; }
+.prog .now b { font-weight: 600; }
+.prog .now i { box-shadow: 0 0 0 5px #e0f1e6; }
+.prog time { color: var(--muted); font-size: 12px; }
+@media (min-width: 720px) { .prog li { font-size: 15px; } .prog time { font-size: 13px; } }
+
+/* the items of an order with their photo */
+.co-lines-pics li { align-items: center; justify-content: flex-start; }
+.ln-pic { display: grid; place-items: center; flex: none; width: 60px; height: 60px; overflow: hidden; border-radius: 12px; background: var(--gold-l); color: var(--gold-t); }
+.ln-pic img { width: 100%; height: 100%; object-fit: cover; }
+.co-lines-pics .nm { font-weight: 500; }
+.co-lines-pics .nm small { font-weight: 400; }
+.co-pin { border-color: #dcc691; background: linear-gradient(110deg, var(--gold-l), #fbf8f1); text-align: center; }
+.co-pin h2 { justify-content: center; }
+.co-ship p:last-child { margin-bottom: 0; }

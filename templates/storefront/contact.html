@@ -6,26 +6,25 @@
 {% block content %}
 {% url 'storefront:privacy' as privacy_url %}
 <div class="wrap">
-  <div class="page-head">
+  <div class="page-head band">
     <div class="crumbs"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span>/</span><span>{% translate "Contact" %}</span></div>
     <h1>{% translate "Get in touch" %}</h1>
     <p class="muted">{% translate "We reply within one working day." %}</p>
   </div>
-  {% if sf.address_lines or sf.shop.phone or sf.shop.email or sf.whatsapp_digits or sf.shop.opening_hours_it or sf.shop.opening_hours_en %}
   <div class="contact">
     <div class="cinfo">
-      {% if sf.address_lines %}<div class="cbox"><div><b>{% translate "Shop" %}</b>{% for line in sf.address_lines %}<span>{{ line }}</span><br>{% endfor %}</div></div>{% endif %}
-      {% if sf.shop.phone %}<div class="cbox"><div><b>{% translate "Phone" %}</b><a href="tel:{{ sf.phone_href }}">{{ sf.shop.phone }}</a></div></div>{% endif %}
-      {% if sf.shop.email %}<div class="cbox"><div><b>{% translate "Email" %}</b><a href="mailto:{{ sf.shop.email }}">{{ sf.shop.email }}</a></div></div>{% endif %}
-      {% if sf.whatsapp_digits %}<div class="cbox"><div><b>WhatsApp</b><a href="https://wa.me/{{ sf.whatsapp_digits }}" rel="noopener" target="_blank">{{ sf.shop.whatsapp }}</a></div></div>{% endif %}
-      {% if LANGUAGE_CODE == "en" and sf.shop.opening_hours_en %}<div class="cbox"><div><b>{% translate "Opening hours" %}</b><span>{{ sf.shop.opening_hours_en|linebreaksbr }}</span></div></div>
-      {% elif sf.shop.opening_hours_it %}<div class="cbox"><div><b>{% translate "Opening hours" %}</b><span>{{ sf.shop.opening_hours_it|linebreaksbr }}</span></div></div>{% endif %}
+      {% if sf.address_lines %}<div class="cbox"><span class="ic">{% include "storefront/partials/icon.html" with n="pin" only %}</span><div><b>{% translate "Shop" %}</b>{% for line in sf.address_lines %}<span>{{ line }}</span><br>{% endfor %}</div></div>{% endif %}
+      {% if sf.shop.phone %}<div class="cbox"><span class="ic">{% include "storefront/partials/icon.html" with n="phone" only %}</span><div><b>{% translate "Phone" %}</b><a href="tel:{{ sf.phone_href }}">{{ sf.shop.phone }}</a></div></div>{% endif %}
+      {% if sf.shop.email %}<div class="cbox"><span class="ic">{% include "storefront/partials/icon.html" with n="mail" only %}</span><div><b>{% translate "Email" %}</b><a href="mailto:{{ sf.shop.email }}">{{ sf.shop.email }}</a></div></div>{% endif %}
+      {% if sf.whatsapp_digits %}<div class="cbox"><span class="ic">{% include "storefront/partials/icon.html" with n="chat" only %}</span><div><b>WhatsApp</b><a href="https://wa.me/{{ sf.whatsapp_digits }}" rel="noopener" target="_blank">{{ sf.shop.whatsapp }}</a></div></div>{% endif %}
+      {% if LANGUAGE_CODE == "en" and sf.shop.opening_hours_en %}<div class="cbox"><span class="ic">{% include "storefront/partials/icon.html" with n="clock" only %}</span><div><b>{% translate "Opening hours" %}</b><span>{{ sf.shop.opening_hours_en|linebreaksbr }}</span></div></div>
+      {% elif sf.shop.opening_hours_it %}<div class="cbox"><span class="ic">{% include "storefront/partials/icon.html" with n="clock" only %}</span><div><b>{% translate "Opening hours" %}</b><span>{{ sf.shop.opening_hours_it|linebreaksbr }}</span></div></div>{% endif %}
+      <div class="cbox"><span class="ic">{% include "storefront/partials/icon.html" with n="truck" only %}</span><div><b>{% translate "Already ordered?" %}</b><span>{% translate "Use the link in our email, or ask for a new one." %}</span><br><a class="cb-go" href="{% url 'storefront:order_link' %}">{% translate "Track order" %} →</a></div></div>
+      <div class="cbox"><span class="ic">{% include "storefront/partials/icon.html" with n="help" only %}</span><div><b>{% translate "Frequently asked questions" %}</b><span>{% translate "Shipping, gift notes, returns." %}</span><br><a class="cb-go" href="#faq">{% translate "Read the answers" %} →</a></div></div>
     </div>
-  {% else %}
-  <div class="contact solo">{# no shop details set yet: the form alone, centred #}
-  {% endif %}
     {% if sent %}
     <div class="cform csent" role="status">
+      <span class="state-ic ok">{% include "storefront/partials/icon.html" with n="check" only %}</span>
       <h2>{% translate "Thank you!" %}</h2>
       <p>{% translate "Your message is on its way. We reply within one working day." %}</p>
     </div>

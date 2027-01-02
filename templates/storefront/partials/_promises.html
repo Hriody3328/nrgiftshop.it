@@ -1,0 +1,6 @@
+{% load i18n %}{# Three short facts beside the basket and the checkout; only facts from the settings. #}
+<ul class="promises">
+  <li>{% include "storefront/partials/icon.html" with n="gift" only %}<span>{% translate "Gift wrapping and card included" %}</span></li>
+  <li>{% include "storefront/partials/icon.html" with n="back" only %}<span>{% blocktranslate with n=sf.shop.return_window_days %}Returns within {{ n }} days{% endblocktranslate %}</span></li>
+  {% if sf.paypal_open %}<li>{% include "storefront/partials/icon.html" with n="lock" only %}<span>{% translate "Secure payment with PayPal" %}</span></li>{% endif %}
+</ul>

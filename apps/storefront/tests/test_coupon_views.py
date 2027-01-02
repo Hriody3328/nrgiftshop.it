@@ -143,7 +143,11 @@ def test_the_twenty_first_apply_from_one_ip_is_limited(client, cart):
 def test_posted_price_and_discount_fields_are_ignored(client, cart):
     make_coupon("NATALE10")
     r = apply(client, "NATALE10", discount="99", price="0.01", coupon_discount="50", total="1")
-    assert DISCOUNT in r.text and "99" not in r.text and "0.01" not in r.text
+    page = re.sub(r'(csrfmiddlewaretoken" value=|X-CSRFToken"?: ?)"[^"]*"', "", r.text)
+    page = re.sub(
+        r"(/media/|\?v=)\S*", "", page
+    )  # random tokens and file names may hold any digits
+    assert DISCOUNT in page and "99" not in page and "0.01" not in page
 
 
 def test_the_cart_is_404_when_it_is_off_and_csrf_is_enforced(client, cart, settings):

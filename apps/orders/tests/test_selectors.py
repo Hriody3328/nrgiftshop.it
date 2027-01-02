@@ -133,3 +133,21 @@ def test_tracking_and_receipt_views_show_the_coupon(variant):
         Decimal("50.00"), "TEN", Decimal("5.00"), Decimal("5.90"),
     )  # fmt: skip
     assert receipt_view(o)["coupon_code"] == "TEN"
+
+
+def test_tracking_lines_carry_the_photo_of_the_variant_or_the_product(variant):
+    from apps.catalogue.models import ProductImage
+    from apps.orders.selectors import tracking_view
+    from apps.orders.tests.factories import make_line, make_order
+
+    o = make_order()
+    line = make_line(o, variant)
+    assert [ln["thumb"] for ln in tracking_view(o)["lines"]] == [""]  # no photo: an icon is shown
+    product_id = line.variant.product_id
+    ProductImage.objects.create(product_id=product_id, image="p/a.webp", thumb="p/a-t.webp")
+    assert tracking_view(o)["lines"][0]["thumb"].endswith("p/a-t.webp")
+    own = ProductImage.objects.create(
+        product_id=product_id, image="p/b.webp", thumb="p/b-t.webp", sort=5
+    )
+    Variant.objects.filter(pk=line.variant_id).update(image=own)
+    assert tracking_view(o)["lines"][0]["thumb"].endswith("p/b-t.webp")

@@ -2,9 +2,10 @@
 Count + grid + "Show more": the content of #shop-results. For an htmx filter request (`oob`) the
 counts, badge and button label follow as out-of-band elements.
 {% endcomment %}{% if banner %}{% include "marketing/_offer_banner.html" with offer=banner %}{% endif %}<p class="count" id="shop-count" role="status" aria-live="polite">{% blocktranslate count n=result.total %}{{ n }} product{% plural %}{{ n }} products{% endblocktranslate %}{% if query.q %} · {% blocktranslate with q=query.q %}for “{{ q }}”{% endblocktranslate %}{% endif %}</p>
+{% if tags %}<div class="active" role="group" aria-label="{% translate 'Active filters' %}">{% for t in tags %}<a class="atag" href="{{ t.href }}" data-untick="{{ t.name }}" data-value="{{ t.value }}" aria-label="{% blocktranslate with name=t.label %}Remove filter: {{ name }}{% endblocktranslate %}">{{ t.label }}<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></a>{% endfor %}</div>{% endif %}
 {% if result.cards %}
 <div class="grid" id="shop-grid">{% include "storefront/shop/_grid_page.html" %}</div>
 {% else %}
-<div class="noresults"><h3>{% translate "No products found" %}</h3><p>{% translate "Try fewer filters or a different search." %}</p><a class="btn btn-line" href="{% url 'storefront:shop' %}">{% translate "Clear filters" %}</a></div>
+<div class="noresults"><span class="state-ic">{% include "storefront/partials/icon.html" with n="search" only %}</span><h3>{% translate "No products found" %}</h3><p>{% translate "Try fewer filters or a different search." %}</p><a class="btn btn-line" href="{% url 'storefront:shop' %}">{% translate "Clear filters" %}</a></div>
 {% endif %}
 {% if oob %}{% include "storefront/shop/_facet_oob.html" %}{% endif %}

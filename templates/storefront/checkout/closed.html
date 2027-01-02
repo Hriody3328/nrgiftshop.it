@@ -6,6 +6,7 @@
 {% block content %}
 <div class="wrap">
   <section class="co-card co-center" role="status">
+    <span class="state-ic">{% include "storefront/partials/icon.html" with n="clock" only %}</span>
     <h1>{% translate "Orders coming soon" %}</h1>
     <p class="muted">{% translate "Online ordering is not open yet. Write to us and we will help you with your gift." %}</p>
     <a class="btn btn-red" href="{% url 'storefront:contact' %}">{% translate "Contact us" %}</a>

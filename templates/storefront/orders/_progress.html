@@ -1,0 +1,6 @@
+{% load i18n %}{# The order's four steps. Context: `steps` (order_progress.Step). #}
+<ol class="prog" aria-label="{% translate 'Order progress' %}">
+  {% for s in steps %}
+  <li class="{% if s.done %}done{% endif %}{% if s.current %} now{% endif %}"{% if s.current %} aria-current="step"{% endif %}><i>{% if s.done %}{% include "storefront/partials/icon.html" with n="check" only %}{% else %}{{ forloop.counter }}{% endif %}</i><b>{{ s.label }}</b>{% if s.at %}<time datetime="{{ s.at|date:'c' }}">{{ s.at|date:"d/m/Y" }}</time>{% endif %}</li>
+  {% endfor %}
+</ol>

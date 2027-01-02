@@ -1,0 +1,12 @@
+{% load i18n shop_format %}{% comment %}
+Breadcrumb, title and category pictures above the shop. Hidden for now (owner, 2027-01-02): page.html
+does not include it. To show it again, see the note in page.html.
+{% endcomment %}
+  <section class="page-head band shop-band">
+    <nav class="crumbs" aria-label="{% translate 'Breadcrumb' %}"><a href="{% url 'storefront:home' %}">{% translate "Home" %}</a><span aria-hidden="true">/</span><span aria-current="page">{% translate "Shop" %}</span></nav>
+    <h1 id="shop-title">{{ title }}</h1>
+    <ul class="shop-cats" aria-label="{% translate 'Categories' %}">
+      <li><a class="shop-cat" data-cat="" href="{% url 'storefront:shop' %}"{% if not query.cats %} aria-current="true"{% endif %}><span class="ph">{% include "storefront/partials/icon.html" with n="gift" only %}</span><b>{% translate "All" context "categories" %}</b></a></li>
+      {% for c in sf.categories %}{% if c.count %}<li><a class="shop-cat" data-cat="{{ c.slug }}" href="{% url 'storefront:shop' %}?cat={{ c.slug }}"{% if c.slug in query.cats %} aria-current="true"{% endif %}><span class="ph">{% if c.image_url %}<img src="{{ c.image_url }}" alt="" width="64" height="64" decoding="async">{% else %}{% include "storefront/partials/icon.html" with n="gift" only %}{% endif %}</span><b>{{ c|tr:"name" }}</b></a></li>{% endif %}{% endfor %}
+    </ul>
+  </section>

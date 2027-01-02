@@ -4,8 +4,9 @@
 {% block page_key %}account{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/account.css' %}"><meta name="robots" content="noindex">{% endblock %}
 {% block content %}
-<div class="wrap acct">
-  <div class="auth-card">
+<div class="wrap">
+  <div class="auth-card auth-confirm">
+    <span class="state-ic">{% include "storefront/partials/icon.html" with n="lock" only %}</span>
     <h1>{% translate "Confirm it's you" %}</h1>
     <p class="muted">{% translate "For your security, please confirm your identity before we continue." %}</p>
     {% if google_enabled %}

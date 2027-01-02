@@ -16,3 +16,20 @@
 .csent h2 { margin-bottom: 8px; }
 @media (max-width: 640px) { .cform { padding: 20px; } }
 .page-head .muted { margin-top: 8px; }
+
+/* ---------- 2027-01-02: the look of the home page ---------- */
+.contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 28px; }
+.cbox { align-items: flex-start; border-radius: 16px; background: #fff; }
+.cbox b { margin-bottom: 2px; font-weight: 600; }
+.cbox a.cb-go { color: var(--red); font-weight: 500; }
+.cform { border-radius: 20px; }
+.contact .cform { margin: 0; }
+#faq .faq { max-width: none; }
+#faq .acc { overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: #fff; }
+#faq .acc details { padding: 0 24px; }
+#faq .acc details:last-child { border-bottom: 0; }
+#faq .acc summary { align-items: center; min-height: 56px; padding: 12px 0; font-weight: 600; }
+#faq .acc p { max-width: 80ch; font-size: 15px; }
+@media (max-width: 960px) { .contact { grid-template-columns: minmax(0, 1fr); gap: 18px; } .contact .cform { order: -1; } }
+@media (min-width: 641px) and (max-width: 960px) { .cinfo { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { #faq .acc details { padding: 0 16px; } .cbox { padding: 16px; } }

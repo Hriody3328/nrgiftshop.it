@@ -1,6 +1,6 @@
 {% load i18n %}{% comment %}Toolbar above the grid. Lives inside the filter form, so the sort select is part of it.{% endcomment %}
 <div class="shop-top">
-  <button type="button" class="btn btn-line ftoggle" data-open-filters aria-controls="shop-side" aria-expanded="false">{% translate "Filters" %}<span id="filter-badge" class="fbadge">{% if query.active_filters %}({{ query.active_filters }}){% endif %}</span></button>
+  <button type="button" class="btn btn-line ftoggle" data-open-filters aria-controls="shop-side" aria-expanded="false">{% include "storefront/partials/icon.html" with n="sliders" only %}{% translate "Filters" %}<span id="filter-badge" class="fbadge">{% if query.active_filters %}({{ query.active_filters }}){% endif %}</span></button>
   <div class="r">
     <label class="sr" for="shop-sort">{% translate "Sort by" %}</label>
     <select class="sel" id="shop-sort" name="sort">

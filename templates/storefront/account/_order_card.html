@@ -1,0 +1,13 @@
+{% load i18n shop_format %}{# One order as a row. Context: `item` ({row, status_label}). #}{% with r=item.row %}
+<a class="ocard" href="{% url 'storefront:order' r.number %}">
+  <span class="ocard-pics{% if r.thumbs|length > 1 %} many{% endif %}">{% for t in r.thumbs %}<img src="{{ t }}" alt="" width="64" height="64" loading="lazy">{% empty %}<span class="ocard-none">{% include "storefront/partials/icon.html" with n="gift" only %}</span>{% endfor %}</span>
+  <span class="ocard-main">
+    <b class="co-num">{{ r.number }}</b>
+    <small>{{ r.created_at|date:"d/m/Y" }} · {% blocktranslate count n=r.items %}{{ n }} item{% plural %}{{ n }} items{% endblocktranslate %}</small>
+  </span>
+  <span class="ocard-state"><span class="co-chip st-{{ r.status }}">{{ item.status_label }}</span></span>
+  <span class="ocard-money">
+    <b class="acct-total">{{ r.total|money }}</b>
+    <span class="acct-pay {{ r.payment_badge }}">{% if r.payment_badge == "paid" %}{% translate "Paid" %}{% elif r.payment_badge == "deposit" %}{% translate "Deposit paid" %}{% else %}{% translate "Unpaid" %}{% endif %}{% if r.due and r.payment_badge != "paid" and r.due != r.total %} · {% blocktranslate with a=r.due|money %}due {{ a }}{% endblocktranslate %}{% endif %}</span>
+  </span>
+</a>{% endwith %}

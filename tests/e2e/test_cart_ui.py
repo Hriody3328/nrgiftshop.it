@@ -78,3 +78,31 @@ def test_header_link_reopens_drawer_at_360(anon, e2e_base_url: str) -> None:
     page.locator("#cart-link").click()
     expect(page.locator("#drawer")).to_have_class(re.compile(r"\bopen\b"))
     expect(page.locator("#drawer-inner .cl")).to_have_count(1)
+
+
+def test_the_buy_bar_follows_the_visitor_and_a_double_tap_adds_one(
+    anon,
+    e2e_base_url: str,
+    screenshot_dir: Path,
+) -> None:
+    page = anon(PHONE)
+    goto(page, e2e_base_url, PRODUCT)
+    button, bar = page.locator("[data-add-btn]"), page.locator("[data-buybar]")
+    if button.is_disabled():
+        pytest.skip("cart is off on the e2e server or the product is sold out")
+    button.scroll_into_view_if_needed()
+    expect(bar).to_be_hidden()
+    page.evaluate("window.scrollTo(0, 0)")
+    expect(bar).to_be_visible()
+    # two taps in the same moment, before the answer of the first one
+    page.locator("[data-bar-btn]").evaluate("b => { b.click(); b.click(); }")
+    expect(page.locator("#drawer")).to_have_class(re.compile(r"\bopen\b"))
+    page.wait_for_load_state("networkidle")
+    expect(page.locator("#cart-link [data-cart-count]")).to_have_text("1")
+    assert_clean(page, screenshot_dir, "buy-bar", width=PHONE)
+
+
+def test_the_buy_bar_stays_on_phones_and_tablets(anon, e2e_base_url: str) -> None:
+    page = anon(DESKTOP)
+    goto(page, e2e_base_url, PRODUCT)
+    expect(page.locator("[data-buybar]")).to_be_hidden()

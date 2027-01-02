@@ -82,3 +82,43 @@ html:not(.js) .pdp-qty button { display: none; }
 /* Offer on the product page (plan-010): accent badge and the "Only N at this price" note. */
 .pdp-price .off.offer { background: var(--red); color: #fff; }
 .pdp-offer-note { margin: -6px 0 14px; font-size: 14px; font-weight: 600; color: var(--red); }
+
+/* ---------- 2027-01-02: the look of the home page ---------- */
+.main-img { border: 1px solid var(--line); border-radius: 20px; }
+.pdp-info h1 { margin-top: 8px; font-size: clamp(28px, 2.8vw, 42px); }
+.pdp-price { margin-bottom: 12px; font-size: 28px; }
+.pdp-state { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 5px 14px; border-radius: 999px; background: #e6f3ea; color: #256340; }
+.pdp-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.pdp-state[data-state="low"] { background: var(--gold-l); color: #7a5b17; }
+.pdp-state[data-state="out"] { background: var(--soft); }
+.pdp-state:empty { display: none; }
+.pdp-offer-note { margin-top: 0; }
+/* everything needed to buy, in one card */
+.pdp-box { margin: 18px 0; padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: #fff; box-shadow: 0 10px 30px rgba(28, 27, 26, .05); }
+.pdp-box .pdp-add { margin: 0; }
+.pdp-box .pdp-opt { margin: 0 0 16px; }
+.pdp-opt .chip.on { border-color: var(--red); background: var(--red); }
+.pdp-note { border-bottom: 1px solid var(--line); }
+.pdp-note summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; cursor: pointer; font-weight: 500; list-style: none; }
+.pdp-note summary::-webkit-details-marker { display: none; }
+.pdp-note summary::after { content: "+"; margin-left: auto; color: var(--muted); font-size: 20px; }
+.pdp-note[open] summary::after { content: "−"; }
+.pdp-note summary svg.i { width: 20px; height: 20px; color: var(--gold-t); }
+.pdp-note textarea { margin-bottom: 12px; }
+.pdp-box .pdp-wrap { align-items: center; padding: 12px 0; }
+.pdp-perks { gap: 12px; padding: 18px; border-radius: 16px; background: linear-gradient(110deg, var(--gold-l), #fbf8f1); }
+.pdp-perks li { display: flex; align-items: center; gap: 12px; }
+.pdp-acc { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; }
+.pdp-acc details { padding: 0 18px; }
+.pdp-acc details:last-child { border-bottom: 0; }
+.pdp-acc summary { min-height: 52px; padding: 12px 0; font-weight: 600; }
+@media (min-width: 961px) { .pdp-box { padding: 22px 24px; } .pdp-thumbs { max-height: 640px; overflow-y: auto; } }
+
+/* small screens: price and button stay at hand (product.js shows it) */
+.pdp-bar { position: fixed; z-index: 30; right: 0; bottom: 0; left: 0; display: flex; align-items: center; gap: 14px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; box-shadow: 0 -8px 24px rgba(28, 27, 26, .1); }
+.pdp-bar-t { display: grid; flex: 1 1 0; min-width: 0; line-height: 1.35; }
+.pdp-bar-t b { overflow: hidden; font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.pdp-bar-t small { font-size: 16px; font-weight: 600; }
+.pdp-bar .btn { flex: none; }
+@media (min-width: 961px) { .pdp-bar { display: none; } }
+@media (max-width: 960px) { body:has(.pdp-bar:not([hidden])) .footer { padding-bottom: 84px; } }

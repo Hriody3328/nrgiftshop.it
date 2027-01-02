@@ -28,6 +28,7 @@ from apps.payments.selectors import pay_link
 from apps.storefront.decorators import is_customer
 from apps.storefront.forms_account import CancelRequestForm
 from apps.storefront.forms_checkout import ORDER_NUMBER, ResendLinkForm
+from apps.storefront.order_progress import progress_steps
 
 from .checkout import client_ip, harden, too_many, unfinished_sale
 
@@ -165,6 +166,8 @@ def render_order(
         "view": view,
         "status_label": _label(STATUS_LABELS, found.status),
         "timeline": timeline,
+        "steps": progress_steps(found.status, found.delivery_method, timeline),
+        "nav": "orders",
         "link_url": reverse("storefront:order_link"),
         "pay_link": pay_link(found, request),
         "pay_url": reverse("storefront:order_pay", args=[found.number]),

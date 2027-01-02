@@ -7,6 +7,7 @@
 <div class="wrap">
   <section class="co-card co-center">
     {% for n in notices %}<p class="cbanner err" role="alert">{{ n }}</p>{% endfor %}
+    <span class="state-ic">{% include "storefront/partials/icon.html" with n="bag" only %}</span>
     <h1>{% translate "Your cart is empty" %}</h1>
     <p class="muted">{% translate "Add a gift to your cart to check out." %}</p>
     <a class="btn btn-red" href="{% url 'storefront:shop' %}">{% translate "Go to the shop" %}</a>

@@ -18,7 +18,7 @@
   {% if cancel_error %}<p class="cbanner err" role="alert">{{ cancel_error }}</p>{% endif %}
   <div class="acct-stack">
     {% if sf.cart_enabled %}
-    <form method="post" action="{% url 'storefront:order_reorder' view.number %}">{% csrf_token %}<button class="btn btn-line btn-block" type="submit">{% translate "Order again" %}</button></form>
+    <form method="post" action="{% url 'storefront:order_reorder' view.number %}">{% csrf_token %}<button class="btn btn-red btn-block" type="submit">{% translate "Order again" %}</button></form>
     {% endif %}
     {% if extras.can_request_return %}
     <a class="btn btn-line btn-block" href="{% url 'storefront:order_return_request' view.number %}">{% translate "Return items" %}</a>

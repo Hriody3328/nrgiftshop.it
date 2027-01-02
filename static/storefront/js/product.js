@@ -24,6 +24,18 @@
   var cartOn = !!addBtn && !document.querySelector(".pdp-fs[disabled]");
   var current = input ? parseInt(input.value, 10) : null;
 
+  // Small screens: a bar with the price and the button while the real button is off screen.
+  var bar = document.querySelector("[data-buybar]");
+  var barPrice = document.querySelector("[data-bar-price]");
+  var addSeen = true;
+  function syncBar() { if (bar) bar.hidden = addSeen || !addBtn || addBtn.disabled; }
+  if (bar && addBtn && "IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      addSeen = entries[entries.length - 1].isIntersecting;
+      syncBar();
+    }).observe(addBtn);
+  }
+
   function key(pos) { return pos === 1 ? "v1" : "v2"; }
 
   // Same rule as the server: keep the other option's value if that variant exists, else the
@@ -53,6 +65,7 @@
     current = id;
     if (input) input.value = String(id);
     if (priceEl) priceEl.textContent = v.price;
+    if (barPrice) barPrice.textContent = v.price;
     if (fromEl) { fromEl.hidden = true; }
     if (compareEl) { compareEl.textContent = v.compare; compareEl.hidden = !v.compare; }
     if (badgeEl) {
@@ -62,6 +75,7 @@
     if (noteEl) { noteEl.textContent = v.note || ""; noteEl.hidden = !v.note; }
     if (stateEl) { stateEl.textContent = v.label; stateEl.setAttribute("data-state", v.state); }
     if (addBtn) addBtn.disabled = !cartOn || v.out;
+    syncBar();
     chips.forEach(function (c) {
       var pos = parseInt(c.dataset.pos, 10), val = parseInt(c.dataset.value, 10);
       var on = v[key(pos)] === val;

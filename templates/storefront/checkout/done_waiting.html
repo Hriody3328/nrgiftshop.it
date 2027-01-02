@@ -5,7 +5,9 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}">{% if slot %}<link rel="stylesheet" href="{% static 'storefront/css/payments.css' %}">{% endif %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
 <div class="wrap">
+  {% include "storefront/partials/_steps.html" with step=3 %}
   <section class="co-card co-center" role="status">
+    <span class="state-ic{% if slot or pay_state == "received" %} ok{% endif %}">{% if slot or pay_state == "received" %}{% include "storefront/partials/icon.html" with n="check" only %}{% else %}{% include "storefront/partials/icon.html" with n="clock" only %}{% endif %}</span>
     <p class="co-num">{{ order.number }}</p>
     {% if slot %}
     <h1>{% translate "Order received" %}</h1>

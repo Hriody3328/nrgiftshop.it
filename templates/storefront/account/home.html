@@ -1,37 +1,42 @@
-{% extends "storefront/base.html" %}
-{% load i18n static shop_format %}
+{% extends "storefront/account/layout.html" %}
+{% load i18n shop_format %}
 {% block title %}{% translate "My account" %} — NR Gift Shop Firenze{% endblock %}
-{% block page_key %}account{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/account.css' %}"><meta name="robots" content="noindex">{% endblock %}
-{% block content %}
-<div class="wrap acct">
-  <div class="page-head acct-head">
-    <span class="acct-avatar" aria-hidden="true">{{ request.user.full_name|default:request.user.email|slice:":1"|upper }}</span>
-    <div>
-      <h1>{% if request.user.full_name %}{% blocktranslate with name=request.user.full_name %}Hello, {{ name }}{% endblocktranslate %}{% else %}{% translate "Hello" %}{% endif %}</h1>
-      <p class="muted acct-email">{{ request.user.email }}</p>
-    </div>
-  </div>
+{% block acct %}
+  <section class="acct-hero">
+    <span class="eyebrow">{% translate "My account" %}</span>
+    <h1>{% if request.user.full_name %}{% blocktranslate with name=request.user.full_name %}Hello, {{ name }}{% endblocktranslate %}{% else %}{% translate "Hello" %}{% endif %}</h1>
+    <p class="acct-email">{{ request.user.email }}</p>
+    <a class="btn btn-light" href="{% url 'storefront:shop' %}">{% translate "Go to the shop" %}</a>
+  </section>
   {% if welcome %}<p class="acct-msg success" role="status">{% translate "Welcome! Your account is ready." %}</p>{% endif %}
+  <div class="acct-tiles">
+    <a class="acct-tile" href="{% url 'storefront:account_orders' %}"><span class="ic">{% include "storefront/partials/icon.html" with n="box" only %}</span><span><b>{{ order_count }}</b><small>{% translate "My orders" %}</small></span></a>
+    <a class="acct-tile" href="{% url 'storefront:wishlist' %}"><span class="ic">{% include "storefront/partials/icon.html" with n="heart" only %}</span><span><b data-wish-count></b><small>{% translate "Wishlist" %}</small></span></a>
+    <a class="acct-tile" href="{% url 'storefront:account_addresses' %}"><span class="ic">{% include "storefront/partials/icon.html" with n="pin" only %}</span><span><b>{{ overview.address_count }}</b><small>{% translate "Addresses" %}</small></span></a>
+  </div>
   {% include "storefront/account/_level_card.html" %}
   <section class="acct-card" aria-labelledby="h-recent">
-    <h2 id="h-recent">{% translate "Recent orders" %}</h2>
+    <div class="acct-card-head"><h2 id="h-recent">{% translate "Recent orders" %}</h2>{% if recent %}<a class="link" href="{% url 'storefront:account_orders' %}">{% translate "All my orders" %} →</a>{% endif %}</div>
     {% if recent %}
-    <ul class="acct-orders">
-      {% for r in recent %}
-      <li><a class="acct-order" href="{% url 'storefront:order' r.number %}"><b class="co-num">{{ r.number }}</b><span class="muted">{{ r.created_at|date:"d/m/Y" }}</span><span class="acct-total">{{ r.total|money }}</span></a></li>
-      {% endfor %}
+    <ul class="acct-orders acct-orders-flat">
+      {% for item in recent %}<li>{% include "storefront/account/_order_card.html" %}</li>{% endfor %}
     </ul>
-    <a class="btn btn-line btn-block" href="{% url 'storefront:account_orders' %}">{% translate "All my orders" %}</a>
     {% else %}
-    <p class="muted">{% translate "No orders yet." %}</p>
-    <a class="btn btn-red btn-block" href="{% url 'storefront:shop' %}">{% translate "Start shopping" %}</a>
+    <div class="acct-empty">
+      <span class="ic">{% include "storefront/partials/icon.html" with n="bag" only %}</span>
+      <p class="muted">{% translate "No orders yet." %}</p>
+      <a class="btn btn-red" href="{% url 'storefront:shop' %}">{% translate "Start shopping" %}</a>
+    </div>
     {% endif %}
   </section>
-  {% include "storefront/account/_nav.html" %}
-  <form method="post" action="{% url 'account_logout' %}" class="acct-logout">
-    {% csrf_token %}
-    <button class="btn btn-line btn-block" type="submit">{% translate "Log out" %}</button>
-  </form>
-</div>
+  <div class="acct-two">
+    <section class="acct-card" aria-labelledby="h-addr">
+      <div class="acct-card-head"><h2 id="h-addr">{% translate "Delivery address" %}</h2><a class="link" href="{% url 'storefront:account_addresses' %}">{% if address %}{% translate "Edit" %}{% else %}{% translate "Add address" %}{% endif %}</a></div>
+      {% if address %}<p class="acct-address">{{ address.recipient_name }}<br>{{ address.street }}<br>{{ address.cap }} {{ address.city }} ({{ address.province }})</p>{% else %}<p class="muted">{% translate "You have no saved address yet." %}</p>{% endif %}
+    </section>
+    <section class="acct-card" aria-labelledby="h-help">
+      <div class="acct-card-head"><h2 id="h-help">{% translate "Need help?" %}</h2><a class="link" href="{% url 'storefront:contact' %}">{% translate "Contact us" %}</a></div>
+      <p class="muted">{% translate "Write to us about an order, a product or a special gift. We reply within one working day." %}</p>
+    </section>
+  </div>
 {% endblock %}

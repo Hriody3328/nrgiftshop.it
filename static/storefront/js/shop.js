@@ -79,6 +79,40 @@
     }
   });
 
+  // A removable tag or a category picture changes the filter form in place; both are also links.
+  function untick(tag) {
+    const form = q("#shop-filters");
+    const name = tag.dataset.untick;
+    const fields = form ? Array.from(form.querySelectorAll(`input[name="${name}"]`)) : [];
+    if (!fields.length || name === "q") return false;
+    fields.forEach((f) => {
+      if (f.type === "radio") f.checked = f.value === "";
+      else if (!tag.dataset.value || f.value === tag.dataset.value) f.checked = false;
+    });
+    if (name === "price") form.querySelectorAll("input[name=min], input[name=max]").forEach((f) => { f.value = ""; });
+    return true;
+  }
+  function syncCats() {
+    const on = new Set(Array.from(document.querySelectorAll("#shop-filters input[name=cat]:checked")).map((i) => i.value));
+    document.querySelectorAll(".shop-cat").forEach((a) => {
+      const slug = a.dataset.cat;
+      if (slug ? on.has(slug) : !on.size) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!(t instanceof Element) || e.ctrlKey || e.metaKey || e.shiftKey || !window.htmx) return;
+    const form = q("#shop-filters");
+    const tag = t.closest("a[data-untick]");
+    const cat = t.closest("a.shop-cat");
+    if (!form || (!tag && !cat)) return;
+    if (tag && !untick(tag)) return;
+    if (cat) form.querySelectorAll("input[name=cat]").forEach((i) => { i.checked = i.value === cat.dataset.cat; });
+    e.preventDefault();
+    form.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  document.addEventListener("htmx:afterSettle", syncCats);
+
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && sheetOpen() && phone && phone.matches) setSheet(false);
   });

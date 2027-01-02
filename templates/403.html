@@ -4,10 +4,12 @@
 {% block seo %}{% endblock %}
 {% block content %}
 <section class="sec">
-  <div class="wrap">
+  <div class="wrap err-page">
+    <span class="state-ic">{% include "storefront/partials/icon.html" with n="lock" only %}</span>
     <h1>{% translate "Not allowed" %}</h1>
     <p class="muted">{% translate "You do not have permission to open this page." %}</p>
     <a class="btn btn-red" href="/">{% translate "Back to the home page" %}</a>
+    <a class="btn btn-line" href="{% url 'storefront:shop' %}">{% translate "Go to the shop" %}</a>
   </div>
 </section>
 {% endblock %}

@@ -106,3 +106,27 @@ html:not(.js) .pc-add-btn { white-space: normal; }
   .cart-cols:not(.is-empty) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 0 40px; align-items: start; }
   .cart-cols .cart-page-sum { position: sticky; top: 16px; margin-top: 16px; padding: 8px 24px 24px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; }
 }
+
+/* ---------- 2027-01-02: the cart page in the look of the home page ---------- */
+.cart-page { padding-top: 0; }
+.cart-main .cl-list { margin-top: 16px; padding: 4px 18px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.cart-main .cl:last-child { border-bottom: 0; }
+.cart-main .empty { margin-top: 16px; padding: 48px 20px; border: 1px solid var(--line); border-radius: 20px; background: #fff; }
+.cart-page-sum { padding: 6px 18px 18px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.cart-more { margin-top: 10px; }
+.cl-name a { font-weight: 600; }
+.cl .cl-total { font-size: 16px; }
+.freebar { border-radius: 12px; }
+.cl-gift summary::before { content: "✎"; color: var(--gold-t); }
+@media (min-width: 720px) {
+  .cart-main .cl { grid-template-columns: 104px minmax(0, 1fr) auto; gap: 4px 20px; padding: 20px 0; }
+  .cart-main .cl-img { width: 104px; height: 130px; border-radius: 12px; }
+  .cart-main .cl-name { font-family: var(--serif); font-size: 18px; }
+  .cart-main .cl-side { grid-column: 3; flex-direction: column; align-items: flex-end; justify-content: space-between; padding-top: 10px; }
+  .cart-main .cl-total { font-size: 18px; }
+}
+@media (min-width: 960px) {
+  .cart-side { position: sticky; top: 92px; }
+  .cart-cols .cart-page-sum { position: static; padding: 10px 24px 24px; border-radius: 16px; }
+  .cart-main .cl-list { padding: 4px 24px; }
+}

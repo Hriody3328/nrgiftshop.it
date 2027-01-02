@@ -24,9 +24,9 @@ from apps.storefront.decorators import customer_required
 from apps.storefront.forms_account import CancelRequestForm
 from apps.storefront.forms_checkout import ORDER_NUMBER
 
-from .account import _user, page, see_other, write_limited
+from .account import _user, order_rows, page, see_other, write_limited
 from .checkout import harden, unfinished_sale
-from .tracking import STATUS_LABELS, _label, render_order
+from .tracking import render_order
 
 HOUR = 3600
 CANCEL_LIMIT = 5  # cancellation requests per hour per account
@@ -50,8 +50,7 @@ def orders(request: HttpRequest) -> HttpResponse:
     result = customer_orders(request.user.pk, int(raw))
     if result.out_of_range:
         raise Http404
-    rows = [{"row": r, "status_label": _label(STATUS_LABELS, r.status)} for r in result.rows]
-    ctx = {"orders": result, "rows": rows, "nav": "orders"}
+    ctx = {"orders": result, "rows": order_rows(result.rows), "nav": "orders"}
     return page(request, "storefront/account/orders.html", ctx)
 
 

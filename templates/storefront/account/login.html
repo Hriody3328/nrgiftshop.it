@@ -2,7 +2,19 @@
 {% load i18n static socialaccount %}
 {% block title %}{% translate "Log in" %} — NR Gift Shop Firenze{% endblock %}
 {% block content %}
-<div class="wrap">
+<div class="wrap auth-split">
+  <div class="auth-side">
+    <img src="{% static 'storefront/img/hero-sm.webp' %}" alt="" width="640" height="480" decoding="async">
+    <div>
+      <span class="eyebrow">NR Gift Shop Firenze</span>
+      <h2>{% translate "Your gifts, all in one place" %}</h2>
+      <ul>
+        <li>{% include "storefront/partials/icon.html" with n="box" only %}{% translate "Follow your orders step by step" %}</li>
+        <li>{% include "storefront/partials/icon.html" with n="pin" only %}{% translate "Save your addresses for a quick checkout" %}</li>
+        <li>{% include "storefront/partials/icon.html" with n="heart" only %}{% translate "Find your wishlist on every device" %}</li>
+      </ul>
+    </div>
+  </div>
   <div class="auth-card">
     <img class="auth-logo" src="{% static 'storefront/img/logo-120.webp' %}" alt="" width="64" height="64">
     <h1>{% translate "Log in" %}</h1>

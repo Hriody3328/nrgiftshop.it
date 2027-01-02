@@ -5,7 +5,9 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'storefront/css/checkout.css' %}"><meta name="robots" content="noindex">{% endblock %}
 {% block content %}
 <div class="wrap">
+  {% include "storefront/partials/_steps.html" with step=3 %}
   <section class="co-card co-center" role="status">
+    <span class="state-ic ok">{% include "storefront/partials/icon.html" with n="check" only %}</span>
     <p class="co-num">{{ order.number }}</p>
     <h1>{% translate "Order received" %}</h1>
     <p>{% translate "Thank you! We will contact you to confirm your order." %}</p>

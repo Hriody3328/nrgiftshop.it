@@ -15,7 +15,6 @@
   {% endwith %}
   {% if page.short %}<p class="pdp-desc">{{ page.short }}</p>{% endif %}
 
-  {% include "storefront/product/_pickers.html" %}
 
   {% if page.contents %}
   <div class="pdp-contents">
@@ -24,12 +23,15 @@
   </div>
   {% endif %}
 
+  <div class="pdp-box">
+  {% include "storefront/product/_pickers.html" %}
   {% include "storefront/partials/add_to_cart.html" with selected=page.selected product_id=page.product_id slug=page.slug %}
+  </div>
 
   <ul class="perks pdp-perks">
-    {% if sf.free_shipping_threshold %}<li>{% blocktranslate with amount=sf.free_shipping_threshold|money:LANGUAGE_CODE %}Free shipping over {{ amount }}{% endblocktranslate %}</li>{% endif %}
-    <li>{% translate "Gift wrapping and card included" %}</li>
-    {% if page.product.returnable %}<li>{% blocktranslate with n=sf.shop.return_window_days %}Returns within {{ n }} days{% endblocktranslate %}</li>{% else %}<li>{% translate "This product cannot be returned." %}</li>{% endif %}
+    {% if sf.free_shipping_threshold %}<li>{% include "storefront/partials/icon.html" with n="truck" only %}{% blocktranslate with amount=sf.free_shipping_threshold|money:LANGUAGE_CODE %}Free shipping over {{ amount }}{% endblocktranslate %}</li>{% endif %}
+    <li>{% include "storefront/partials/icon.html" with n="gift" only %}{% translate "Gift wrapping and card included" %}</li>
+    {% if page.product.returnable %}<li>{% include "storefront/partials/icon.html" with n="back" only %}{% blocktranslate with n=sf.shop.return_window_days %}Returns within {{ n }} days{% endblocktranslate %}</li>{% else %}<li>{% include "storefront/partials/icon.html" with n="back" only %}{% translate "This product cannot be returned." %}</li>{% endif %}
   </ul>
 
   {% include "storefront/product/_accordion.html" %}

@@ -1,8 +1,21 @@
-{% load i18n %}
-<nav class="acct-nav" aria-label="{% translate 'My account' %}">
-  <a href="{% url 'storefront:account_profile' %}"{% if nav == "profile" %} aria-current="page"{% endif %}><span>{% translate "Profile" %}</span></a>
-  <a href="{% url 'storefront:account_addresses' %}"{% if nav == "addresses" %} aria-current="page"{% endif %}><span>{% translate "Addresses" %}</span></a>
-  <a href="{% url 'storefront:account_orders' %}"{% if nav == "orders" %} aria-current="page"{% endif %}><span>{% translate "My orders" %}</span></a>
-  <a href="{% url 'storefront:wishlist' %}"><span>{% translate "Wishlist" %}</span></a>
-  <a href="{% url 'storefront:account_settings' %}"{% if nav == "settings" %} aria-current="page"{% endif %}><span>{% translate "Settings" %}</span></a>
-</nav>
+{% load i18n %}{# The menu of the customer's area. Context: `nav` = the current entry. #}
+<aside class="acct-side">
+  <div class="acct-who">
+    <span class="acct-avatar" aria-hidden="true">{{ request.user.full_name|default:request.user.email|slice:":1"|upper }}</span>
+    <span class="acct-who-t"><b>{{ request.user.full_name|default:request.user.email }}</b>{% if request.user.full_name %}<small>{{ request.user.email }}</small>{% endif %}</span>
+  </div>
+  <div class="acct-menu">
+    <nav class="acct-nav" aria-label="{% translate 'My account' %}">
+      <a href="{% url 'storefront:account' %}"{% if nav == "home" %} aria-current="page"{% endif %}>{% include "storefront/partials/icon.html" with n="home" only %}<span>{% translate "Overview" %}</span></a>
+      <a href="{% url 'storefront:account_orders' %}"{% if nav == "orders" %} aria-current="page"{% endif %}>{% include "storefront/partials/icon.html" with n="box" only %}<span>{% translate "My orders" %}</span></a>
+      <a href="{% url 'storefront:account_addresses' %}"{% if nav == "addresses" %} aria-current="page"{% endif %}>{% include "storefront/partials/icon.html" with n="pin" only %}<span>{% translate "Addresses" %}</span></a>
+      <a href="{% url 'storefront:account_profile' %}"{% if nav == "profile" %} aria-current="page"{% endif %}>{% include "storefront/partials/icon.html" with n="user" only %}<span>{% translate "Profile" %}</span></a>
+      <a href="{% url 'storefront:wishlist' %}">{% include "storefront/partials/icon.html" with n="heart" only %}<span>{% translate "Wishlist" %}</span></a>
+      <a href="{% url 'storefront:account_settings' %}"{% if nav == "settings" %} aria-current="page"{% endif %}>{% include "storefront/partials/icon.html" with n="gear" only %}<span>{% translate "Settings" %}</span></a>
+    </nav>
+    <form method="post" action="{% url 'account_logout' %}" class="acct-logout">
+      {% csrf_token %}
+      <button type="submit">{% include "storefront/partials/icon.html" with n="out" only %}<span>{% translate "Log out" %}</span></button>
+    </form>
+  </div>
+</aside>
