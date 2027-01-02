@@ -1,6 +1,11 @@
 # Resume
 _Last updated: 2027-01-02 (home PC). **Latest: whole storefront + customer area redesigned in the look of the home page, pushed and LIVE on the VPS at `2b52879`.** Earlier notes below still hold._
 
+## 2027-01-02 home PC (later): test site demo.nrgiftshop.it built and live
+- Owner: "demo.nrgiftshop.it banate hobe, test database, sob kora jay". Runbook `docs/ops/demo.md`. `prod.py` is now `server.py` (hardening) + `prod.py` (money rules); `demo.py` = sandbox, open checkout, no mail. Independent review done, findings fixed. Full suite: 9504 passed.
+- Checked on the server: order placed on the demo, live order count unchanged, `reset` run.
+- **Open:** owner runs `deploy/push_env.py --demo` (PayPal sandbox keys), then first payment with a sandbox Personal account; Google redirect for the demo (optional).
+
 ## 2027-01-02 home PC: every storefront page and the customer area in the home look (commit `2b52879`, deployed)
 
 - Owner 2027-01-02: the shop page top band (breadcrumb, title, category pictures) is **hidden for now**. It is kept in `templates/storefront/shop/_head.html`; the note in `shop/page.html` says how to show it again.

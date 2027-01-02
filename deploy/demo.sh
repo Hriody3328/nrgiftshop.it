@@ -85,7 +85,16 @@ start() {
 	[ "$(state)" = ready ] || { echo "The last load did not finish: run reset." >&2; exit 1; }
 	"${demo[@]}" up -d --remove-orphans --wait --wait-timeout 180 web tick watchdog caddy </dev/null
 	"${demo[@]}" restart caddy </dev/null
+	test_customer
 	"${demo[@]}" ps
+}
+
+# The test buyer of the shop. Email and password are in `.env.customer` (two words on one line).
+test_customer() {
+	[ -s .env.customer ] || return 0
+	local email password
+	read -r email password <.env.customer
+	"${demo[@]}" exec -T web python manage.py create_demo_customer --email "$email" --password "$password" </dev/null 2>/dev/null
 }
 
 case "${1:-}" in

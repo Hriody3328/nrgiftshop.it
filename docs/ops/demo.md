@@ -31,7 +31,7 @@ ssh deploy@173.249.14.4 /srv/apps/nrgift-demo/deploy/demo.sh reset    # all test
 ## Outside services
 - **PayPal sandbox:** the webhook of the sandbox app points to `https://demo.nrgiftshop.it/payments/paypal/webhook/`. Payments made on a developer's PC with the same sandbox app also send their events there; the demo does not know those orders and may raise a "money for an unknown order" alert. Ignore it.
 - **Order numbers** start above 1,000,000 and jump at each reset, because PayPal refuses an invoice number it has seen before.
-- **Google sign-in:** add `https://demo.nrgiftshop.it/accounts/google/login/callback/` to the client's redirect addresses, or use the test customer (`manage.py create_demo_customer`).
+- **Google sign-in:** add `https://demo.nrgiftshop.it/accounts/google/login/callback/` to the client's redirect addresses, or use the test customer `cliente@demo.nrgiftshop.it` (password in `.env.customer` on the server; `demo.sh` makes the account again after a reset).
 - **Mail:** never sent. Each mail is written to the log instead: `docker logs nr-gift-shop-demo-web-1` or `...-tick-1`.
 - **Telegram, Sendcloud:** off; `demo.py` refuses their keys.
 - **Staff logins** are the ones of the real portal on the day of the seed, without the second factor. Private files (labels, return photos) are not copied.
