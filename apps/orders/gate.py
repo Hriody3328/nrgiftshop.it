@@ -10,8 +10,9 @@ def cart_enabled() -> bool:
 
 
 def checkout_open() -> bool:
-    """The checkout form, the quote endpoint and the placing POST. The dev preview works only
-    with DEBUG (production refuses to start with it on)."""
+    """The checkout form, the quote endpoint and the placing POST. The preview works only
+    with DEBUG or on the demo site (production refuses to start with it on)."""
     if getattr(settings, "ORDERS_CHECKOUT_OPEN", False):
         return True
-    return bool(settings.DEBUG and getattr(settings, "ORDERS_CHECKOUT_DEV_PREVIEW", False))
+    test_site = settings.DEBUG or settings.DEMO_SITE
+    return bool(test_site and getattr(settings, "ORDERS_CHECKOUT_DEV_PREVIEW", False))

@@ -19,15 +19,15 @@ def _running_tests() -> bool:
 
 
 class Command(BaseCommand):
-    help = "DEBUG / tests only: create or update a demo customer (password, profile, address)."
+    help = "DEBUG / demo site / tests: create or update a demo customer (password, address)."
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("--email", required=True)
         parser.add_argument("--password", required=True)
 
     def handle(self, *args: Any, **options: Any) -> None:
-        if not (settings.DEBUG or _running_tests()):
-            raise CommandError("create_demo_customer only runs with DEBUG on (or in tests).")
+        if not (settings.DEBUG or settings.DEMO_SITE or _running_tests()):
+            raise CommandError("create_demo_customer needs DEBUG, the demo site or a test run.")
         email = options["email"].strip().lower()
         existing = User.objects.filter(email__iexact=email).first()
         if existing is not None and existing.role != Role.CUSTOMER:

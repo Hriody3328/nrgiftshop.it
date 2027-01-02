@@ -1,0 +1,51 @@
+# The public test site on the same server (docs/ops/demo.md): its own project, image, database,
+# volumes and edge name. Used INSTEAD of compose.edge.yml, never together with it: compose joins
+# the alias lists, and the demo would then answer under the real shop's name.
+#
+#   docker compose -f docker/compose.prod.yml -f docker/compose.demo.yml up -d --build
+name: nr-gift-shop-demo
+
+x-demo: &demo
+  image: nr-gift-shop-demo-web:latest
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.demo
+
+# Hard limits: a busy or attacked test site must not slow the real shop down.
+services:
+  static-sync: *demo
+  web:
+    <<: *demo
+    mem_limit: 1536m
+    cpus: 1.5
+    pids_limit: 200
+  tick:
+    <<: *demo
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 100
+  watchdog:
+    <<: *demo
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 100
+  db:
+    mem_limit: 768m
+    cpus: 1
+    # Over TCP: on a new volume the first start runs a temporary server on the socket only.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+  caddy:
+    mem_limit: 256m
+    cpus: 0.5
+    ports: !reset []
+    volumes:
+      - ./Caddyfile.edge:/etc/caddy/Caddyfile:ro
+    networks:
+      default: {}
+      edge:
+        aliases:
+          - nrgift-demo-app
+
+networks:
+  edge:
+    external: true

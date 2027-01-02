@@ -80,6 +80,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "apps.storefront.context_processors.storefront",
                 "apps.accounts.context_processors.auth_layout",
+                "apps.core.context_processors.demo_site",
             ],
         },
     },
@@ -206,6 +207,9 @@ MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
 MFA_TOTP_ISSUER = "NR Gift Shop"
 
 # --- App settings read by later plans ----------------------------------
+# The public test site (config/settings/demo.py, docs/ops/demo.md): a notice on every page, no
+# search engines, sandbox money only.
+DEMO_SITE = False
 SITE_URL = env.str("SITE_URL", default="http://localhost:8000")
 # The staff portal's own address, e.g. https://portal.nrgiftshop.it (plan-028). Empty = portal and
 # shop share SITE_URL.
@@ -303,7 +307,7 @@ STOCK_PURCHASE_MAX_AGE_DAYS = 365
 
 # Orders (plan-005). The checkout stays closed until payments and the order screens exist (V28).
 ORDERS_CHECKOUT_OPEN = False
-# DEBUG-only way to try the checkout without opening it (prod.py refuses it).
+# Try the checkout without opening it: needs DEBUG or DEMO_SITE (prod.py refuses it).
 ORDERS_CHECKOUT_DEV_PREVIEW = False
 # Version stamp stored as terms_version / privacy_version on every order until plan-009.
 LEGAL_VERSION = "legal-2026-12-v0"

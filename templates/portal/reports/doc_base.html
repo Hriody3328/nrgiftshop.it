@@ -18,7 +18,7 @@ presenter (`shop_name` included). Blocks: title, doc_class ("r-wide" for many co
     <div class="r-sheet">
       <header class="r-brand">
         <img src="{% static 'storefront/img/logo-120.webp' %}" alt="" width="40" height="40">
-        <span>{{ shop_name }}</span>
+        <span>{{ shop_name }}{% if demo_site %} · DEMO{% endif %}</span>
       </header>
       {% block doc %}{% endblock %}
     </div>

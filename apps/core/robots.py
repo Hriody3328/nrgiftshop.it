@@ -96,6 +96,8 @@ class RobotsTagMiddleware:
         private = here is Face.PORTAL or is_private(path)
         if here is Face.SHOP and host_paths.staff_only(path):
             private = False  # an ordinary 404 there: nothing says that the address means something
+        if settings.DEMO_SITE:
+            private = True  # the whole test site stays out of search engines
         if private and "X-Robots-Tag" not in response:
             response["X-Robots-Tag"] = NOINDEX
         return response

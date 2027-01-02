@@ -9264,3 +9264,7 @@ msgstr "Fino a %(price)s"
 #, python-format
 msgid "From %(price)s"
 msgstr "Da %(price)s"
+
+#: templates/partials/demo_bar.html
+msgid "Test site: orders and payments are not real."
+msgstr "Sito di prova: ordini e pagamenti non sono reali."

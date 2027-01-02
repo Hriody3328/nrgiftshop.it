@@ -60,7 +60,7 @@ def xlsx_response(data: bytes, *, filename: str) -> HttpResponse:
 def render_doc_html(template: str, ctx: Mapping[str, Any]) -> str:
     """The standalone report document. Rendered without a request (no context processors), so the
     frame and the PDF get the same markup; the presenter passes everything, `shop_name` included."""
-    return render_to_string(template, dict(ctx))
+    return render_to_string(template, {**ctx, "demo_site": settings.DEMO_SITE})
 
 
 def doc_csp() -> dict[str, Any]:

@@ -25,6 +25,7 @@ long page. Words come from ticket.TEXTS in the ticket's language.{% endcomment %
       {% if shop.vat_number %}<p>{{ t.vat }} {{ shop.vat_number }}</p>{% endif %}
     </header>
     <hr>
+    {% if demo_site %}<p class="tk-title">DEMO</p>{% endif %}
     <p class="tk-title">{{ t.title }}</p>
     <p class="tk-row"><span>{{ t.order }}</span><span>{{ number }}</span></p>
     <p class="tk-row"><span>{{ created_at|date:"d/m/Y" }}</span><span>{{ created_at|date:"H:i" }}</span></p>

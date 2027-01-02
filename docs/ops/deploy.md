@@ -85,6 +85,8 @@ $C restart web              # restart the app
   cd /srv/edge && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
   ```
 
+The test site (`demo.nrgiftshop.it`) is described in [demo.md](demo.md).
+
 ## Add another app to this server
 1. Clone it to `/srv/apps/<name>`. Give it its own `.env` and its own DB container and volumes.
 2. Its web-facing container joins the external network `edge` with a unique alias and publishes **no** ports.

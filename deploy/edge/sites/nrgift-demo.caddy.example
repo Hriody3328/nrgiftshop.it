@@ -1,0 +1,4 @@
+# The test site (docs/ops/demo.md). Copy it to /srv/edge/sites/nrgift-demo.caddy on the server.
+demo.nrgiftshop.it, demo-portal.nrgiftshop.it {
+	reverse_proxy nrgift-demo-app:80
+}

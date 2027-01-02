@@ -1,0 +1,4 @@
+/* Notice of the public test site (config/settings/demo.py); loaded there only. */
+.demo-bar { margin: 0; padding: 8px 16px; background: #ffd84d; color: #1c1b1a; font-size: 13px; line-height: 1.4; text-align: center; }
+.demo-bar b { margin-right: 4px; letter-spacing: .06em; }
+.portal .demo-bar { margin: 0 0 14px; border-radius: 10px; }

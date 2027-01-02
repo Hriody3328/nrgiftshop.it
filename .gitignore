@@ -39,3 +39,6 @@ docker/rclone/
 # Node tooling (Lighthouse CI installs here in CI)
 node_modules/
 .lighthouseci/
+
+# State of the test site on the server (deploy/demo.sh)
+.demo-state

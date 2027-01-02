@@ -41,7 +41,7 @@ def test_the_checks_are_registered():
 def test_prod_settings_set_the_https_scheme():
     from pathlib import Path
 
-    text = (Path(__file__).resolve().parents[3] / "config/settings/prod.py").read_text("utf-8")
+    text = (Path(__file__).resolve().parents[3] / "config/settings/server.py").read_text("utf-8")
     assert 'ACCOUNT_DEFAULT_HTTP_PROTOCOL = "https"' in text
 
 

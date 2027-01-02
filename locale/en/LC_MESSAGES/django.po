@@ -8599,3 +8599,7 @@ msgstr ""
 #, python-format
 msgid "From %(price)s"
 msgstr ""
+
+#: templates/partials/demo_bar.html
+msgid "Test site: orders and payments are not real."
+msgstr ""

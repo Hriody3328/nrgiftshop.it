@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="{% static 'portal/css/reports.css' %}">
   <link rel="stylesheet" href="{% static 'portal/css/returns.css' %}">
   <link rel="stylesheet" href="{% static 'portal/css/dialog.css' %}">
+  {% if demo_site %}<link rel="stylesheet" href="{% static 'shared/demo.css' %}">{% endif %}
   {% block extra_head %}{% endblock %}
   {# Pages change without a browser reload (D0011): every page script is loaded here, once, and sets itself up on htmx:load. Never put a script tag in a page block. #}
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
@@ -62,6 +63,7 @@
     <div class="auth-side">
     {% endif %}
     <div class="{% if nav.show %}p-page{% else %}auth-card{% endif %}">
+      {% include "partials/demo_bar.html" %}
       {% if not nav.show %}
       <a class="auth-brand" href="/portal/"><img src="{% static 'storefront/img/logo-120.webp' %}" alt="" width="56" height="56"><span>NR Gift Shop</span></a>
       {% endif %}
